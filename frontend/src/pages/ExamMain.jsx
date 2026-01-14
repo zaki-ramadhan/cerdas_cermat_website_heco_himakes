@@ -1,0 +1,320 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router';
+import Webcam from 'react-webcam';
+import api from '../api/axios';
+import { cn } from '../utils/utils';
+import { Button, Card } from '../components/ui';
+import { Clock, AlertTriangle, Maximize, CheckCircle2, Video } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const ExamMain = () => {
+    const [questions, setQuestions] = useState([]);
+    const [currentIdx, setCurrentIdx] = useState(0);
+    const [answers, setAnswers] = useState({});
+    const [timeLeft, setTimeLeft] = useState(3600);
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const [isFullScreen, setIsFullScreen] = useState(true);
+    const [violation, setViolation] = useState(null); // { message: string, level: 'warning' | 'danger' }
+    
+    const navigate = useNavigate();
+    const timerRef = useRef(null);
+
+    // --- Data Fetching ---
+    useEffect(() => {
+        const initExam = async () => {
+            try {
+                const response = await api.get('/exam/questions');
+                setQuestions(response.data);
+                
+                // Sync Timer
+                const attempt = JSON.parse(localStorage.getItem('exam_attempt'));
+                if (attempt) {
+                    const endsAt = new Date(attempt.ends_at).getTime();
+                    const now = new Date().getTime();
+                    const diff = Math.floor((endsAt - now) / 1000);
+                    setTimeLeft(diff > 0 ? diff : 0);
+                }
+            } catch (error) {
+                console.error("Failed init", error);
+                navigate('/');
+            } finally {
+                setLoading(false);
+            }
+        };
+        initExam();
+    }, []);
+
+    // --- Timer Logic ---
+    useEffect(() => {
+        timerRef.current = setInterval(() => {
+            setTimeLeft(prev => {
+                if (prev <= 1) {
+                    clearInterval(timerRef.current);
+                    handleAutoSubmit();
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(timerRef.current);
+    }, []);
+
+    // --- Proctoring Logic ---
+    const triggerViolation = (msg, type = 'danger', eventType) => {
+        setViolation({ message: msg, level: type });
+        logEvent(eventType, type === 'danger' ? 'high' : 'medium', { message: msg });
+        
+        // Auto-dismiss warning
+        setTimeout(() => setViolation(null), 5000);
+    };
+
+    const logEvent = async (type, severity, details) => {
+        try {
+            await api.post('/exam/log-event', { event_type: type, severity, details });
+        } catch (e) { /* silent fail */ }
+    };
+
+    useEffect(() => {
+        const handleVisibility = () => {
+            if (document.hidden) triggerViolation('Dilarang berpindah tab!', 'danger', 'tab_switch');
+        };
+        const handleBlur = () => {
+            triggerViolation('Fokus window hilang!', 'warning', 'window_blur');
+        };
+        const handleFullscreen = () => {
+            const isFull = !!document.fullscreenElement;
+            setIsFullScreen(isFull);
+            if (!isFull) triggerViolation('Mode Fullscreen wajib aktif!', 'danger', 'fullscreen_exit');
+        };
+
+        document.addEventListener('visibilitychange', handleVisibility);
+        window.addEventListener('blur', handleBlur);
+        document.addEventListener('fullscreenchange', handleFullscreen);
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibility);
+            window.removeEventListener('blur', handleBlur);
+            document.removeEventListener('fullscreenchange', handleFullscreen);
+        };
+    }, []);
+
+    // --- Handlers ---
+    const handleOptionSelect = async (qId, optId) => {
+        setAnswers(prev => ({ ...prev, [qId]: optId }));
+        // Optimistic UI update, then sync
+        try {
+            await api.post('/exam/submit-answer', { question_id: qId, option_id: optId });
+        } catch (e) {
+            console.error("Save failed", e);
+        }
+    };
+
+    const handleAutoSubmit = async () => {
+        if(submitting) return;
+        setSubmitting(true);
+        try { await api.post('/exam/finish'); navigate('/exam/finished'); } catch (e) {}
+    };
+
+    const formatTime = (seconds) => {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+        return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    };
+
+    const requestFullscreen = () => {
+        document.documentElement.requestFullscreen().catch(e => console.error(e));
+    };
+
+    if (loading) return <div className="h-screen flex items-center justify-center bg-zinc-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div></div>;
+
+    const currentQ = questions[currentIdx];
+
+    return (
+        <div className="min-h-screen bg-zinc-50 flex flex-col font-sans text-zinc-900 relative overflow-hidden">
+            {/* --- Violation Toast --- */}
+            <AnimatePresence>
+                {violation && (
+                    <motion.div 
+                        initial={{ y: -100, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -100, opacity: 0 }}
+                        className={cn(
+                            "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full shadow-lg font-medium flex items-center gap-2",
+                            violation.level === 'danger' ? "bg-red-600 text-white" : "bg-amber-500 text-white"
+                        )}
+                    >
+                        <AlertTriangle size={18} />
+                        {violation.message}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* --- Header --- */}
+            <header className="h-16 bg-white border-b border-zinc-200 flex items-center justify-between px-6 sticky top-0 z-20">
+                <div className="flex items-center gap-4">
+                    <div className="font-bold text-lg tracking-tight">Cerdas Cermat <span className="text-blue-600">HeCo</span></div>
+                    {!isFullScreen && (
+                        <button onClick={requestFullscreen} className="bg-red-100 text-red-600 px-3 py-1 rounded-full text-xs font-bold animate-pulse flex items-center gap-1">
+                            <Maximize size={12} /> MODE LAYAR PENUH MATI
+                        </button>
+                    )}
+                </div>
+                <div className="flex items-center gap-4">
+                    <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", 
+                        timeLeft < 300 ? "bg-red-50 text-red-600 border-red-200" : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                    )}>
+                        <Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />
+                        {formatTime(timeLeft)}
+                    </div>
+                    <Button 
+                        variant="primary" 
+                        onClick={() => {
+                            if(window.confirm("Yakin ingin mengumpulkan jawaban? Ujian akan berakhir.")) handleAutoSubmit();
+                        }}
+                        className="bg-zinc-900 hover:bg-zinc-800"
+                    >
+                        Selesai Ujian
+                    </Button>
+                </div>
+            </header>
+
+            {/* --- Main Layout --- */}
+            <div className="flex-1 max-w-[1600px] mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                {/* Left: Question Area */}
+                <div className="lg:col-span-9 flex flex-col h-full">
+                    <Card className="flex-1 flex flex-col min-h-[500px]">
+                        <div className="border-b border-zinc-100 px-8 py-6 flex justify-between items-center bg-zinc-50/50 rounded-t-xl">
+                            <span className="text-sm font-semibold text-zinc-500 uppercase tracking-wider">
+                                {currentQ?.category?.name || 'UMUM'}
+                            </span>
+                            <span className="text-sm font-medium text-zinc-400">
+                                Soal {currentIdx + 1} / {questions.length}
+                            </span>
+                        </div>
+                        
+                        <div className="p-8 flex-1 overflow-y-auto">
+                            {currentQ ? (
+                                <>
+                                    <div className="prose max-w-none mb-8">
+                                        <h3 className="text-xl md:text-2xl font-medium leading-relaxed text-zinc-800">
+                                            {currentQ.question_text}
+                                        </h3>
+                                        {currentQ.image_url && (
+                                            <img src={currentQ.image_url} alt="Soal" className="mt-4 rounded-lg border max-h-[300px] object-contain" />
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-3 max-w-3xl">
+                                        {currentQ.options.map((opt, idx) => {
+                                            const isSelected = answers[currentQ.id] === opt.id;
+                                            return (
+                                                <div 
+                                                    key={opt.id}
+                                                    onClick={() => handleOptionSelect(currentQ.id, opt.id)}
+                                                    className={cn(
+                                                        "group relative flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200",
+                                                        isSelected 
+                                                            ? "border-blue-600 bg-blue-50/50" 
+                                                            : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50"
+                                                    )}
+                                                >
+                                                    <div className={cn(
+                                                        "w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors",
+                                                        isSelected ? "border-blue-600 bg-blue-600" : "border-zinc-300 group-hover:border-zinc-400"
+                                                    )}>
+                                                        {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
+                                                    </div>
+                                                    <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-zinc-700")}>
+                                                        <span className="font-bold mr-2 text-zinc-400 uppercase">{String.fromCharCode(65 + idx)}.</span>
+                                                        {opt.option_text}
+                                                    </span>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="text-center text-zinc-400 mt-20">Tidak ada soal.</div>
+                            )}
+                        </div>
+
+                        <div className="p-6 border-t border-zinc-100 bg-zinc-50 rounded-b-xl flex justify-between">
+                            <Button 
+                                variant="secondary"
+                                onClick={() => setCurrentIdx(p => Math.max(0, p - 1))}
+                                disabled={currentIdx === 0}
+                            >
+                                Sebelumnya
+                            </Button>
+                            <Button 
+                                variant="primary"
+                                onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}
+                                disabled={currentIdx === questions.length - 1}
+                            >
+                                Selanjutnya
+                            </Button>
+                        </div>
+                    </Card>
+                </div>
+
+                {/* Right: Sidebar & Camera */}
+                <div className="lg:col-span-3 flex flex-col gap-6">
+                    {/* Camera Feed (Floating / Fixed) */}
+                    <Card className="overflow-hidden border-zinc-300 shadow-md">
+                        <div className="bg-zinc-900 aspect-video relative flex items-center justify-center">
+                            <Webcam 
+                                audio={false} // Disable audio feedback loop, but browser still tracks mic permission
+                                className="w-full h-full object-cover opacity-90"
+                                screenshotFormat="image/jpeg"
+                            />
+                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-full uppercase font-bold tracking-wider animate-pulse">
+                                <div className="w-1.5 h-1.5 bg-white rounded-full" /> REC
+                            </div>
+                        </div>
+                        <div className="p-3 bg-white text-xs text-center text-zinc-500 font-medium border-t">
+                            Pengawasan Aktif
+                        </div>
+                    </Card>
+
+                    {/* Navigation Grid */}
+                    <Card className="flex-1 flex flex-col">
+                        <div className="p-4 border-b border-zinc-100 font-bold text-zinc-700">Navigasi Soal</div>
+                        <div className="p-4 grid grid-cols-5 gap-2 content-start overflow-y-auto max-h-[400px]">
+                            {questions.map((q, idx) => {
+                                const isAnswered = answers[q.id] !== undefined;
+                                const isCurrent = currentIdx === idx;
+                                return (
+                                    <button
+                                        key={q.id}
+                                        onClick={() => setCurrentIdx(idx)}
+                                        className={cn(
+                                            "aspect-square rounded-md text-sm font-medium transition-all border",
+                                            isCurrent 
+                                                ? "bg-zinc-900 text-white border-zinc-900" 
+                                                : isAnswered 
+                                                    ? "bg-blue-100 text-blue-700 border-blue-200" 
+                                                    : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50"
+                                        )}
+                                    >
+                                        {idx + 1}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                        <div className="mt-auto p-4 border-t border-zinc-100 bg-zinc-50 text-xs text-zinc-400 space-y-1">
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-zinc-900 rounded-sm"></div> Sekarang</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-100 border border-blue-200 rounded-sm"></div> Dijawab</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-white border border-zinc-200 rounded-sm"></div> Belum</div>
+                        </div>
+                    </Card>
+                </div>
+
+            </div>
+        </div>
+    );
+};
+
+export default ExamMain;

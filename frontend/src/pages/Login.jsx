@@ -1,0 +1,103 @@
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router';
+import { useAuth } from '../context/AuthContext';
+import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '../components/ui';
+import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+
+const Login = () => {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const { login } = useAuth();
+    const navigate = useNavigate();
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setIsLoading(true);
+        try {
+            await login(email, password);
+            navigate('/');
+        } catch (err) {
+            setError(err.response?.data?.message || 'Login failed');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div className="flex items-center justify-center min-h-screen bg-zinc-50 p-4">
+            <Card className="w-full max-w-[400px]">
+                <CardHeader className="text-center pb-2">
+                    <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Selamat Datang</h1>
+                    <p className="text-sm text-zinc-500">Masukan email dan password untuk masuk</p>
+                </CardHeader>
+                <CardContent>
+                    {error && (
+                        <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-2 mb-4 border border-red-100">
+                            <AlertCircle size={16} />
+                            {error}
+                        </div>
+                    )}
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-1">
+                            <Label>Email</Label>
+                            <Input 
+                                type="email" 
+                                placeholder="nama@contoh.com" 
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <Label>Password</Label>
+                            <div className="relative">
+                                <Input 
+                                    type={showPassword ? "text" : "password"} 
+                                    placeholder="••••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                    className="pr-10"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-900 rounded-md p-0.5"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                >
+                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
+                            </div>
+                        </div>
+                        <Button className="w-full" disabled={isLoading}>
+                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}
+                        </Button>
+                    </form>
+
+                    <div className="relative my-6">
+                        <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-zinc-200"></span></div>
+                        <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-zinc-500">Atau</span></div>
+                    </div>
+
+                    <a href="http://localhost:8000/api/auth/google" className="w-full">
+                        <Button variant="secondary" className="w-full">
+                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-4 h-4 mr-2" alt="Google" />
+                            Login dengan Google
+                        </Button>
+                    </a>
+                </CardContent>
+                <CardFooter className="justify-center">
+                    <p className="text-sm text-zinc-600">
+                        Belum punya akun? <Link to="/register" className="text-zinc-900 font-semibold hover:underline">Daftar sekarang</Link>
+                    </p>
+                </CardFooter>
+            </Card>
+        </div>
+    );
+};
+
+export default Login;

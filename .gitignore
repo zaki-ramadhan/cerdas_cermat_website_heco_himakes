@@ -1,0 +1,19 @@
+# IDE and Editor
+.vscode/
+.idea/
+
+# Environment
+.env
+*.env.local
+
+# Dependencies
+/node_modules
+/vendor
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Custom Ignores
+AI*
+erd

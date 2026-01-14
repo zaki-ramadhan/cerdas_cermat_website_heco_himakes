@@ -1,0 +1,64 @@
+import React, { useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router';
+import { useAuth } from './context/AuthContext';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ExamPreparation from './pages/ExamPreparation';
+import ExamMain from './pages/ExamMain';
+import ExamFinished from './pages/ExamFinished';
+import AdminDashboard from './pages/AdminDashboard';
+
+function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
+      <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
+      
+      {/* Auth callback for Google */}
+      <Route path="/auth/callback" element={<AuthCallback />} />
+
+      {/* Protected Routes */}
+      <Route path="/exam/prep" element={user ? <ExamPreparation /> : <Navigate to="/login" />} />
+      <Route path="/exam/main" element={user ? <ExamMain /> : <Navigate to="/login" />} />
+      <Route path="/exam/finished" element={user ? <ExamFinished /> : <Navigate to="/login" />} />
+      
+      {/* Admin routes */}
+      <Route 
+        path="/admin" 
+        element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminDashboard /> : <Navigate to="/" />} 
+      />
+    </Routes>
+  );
+}
+
+const AuthCallback = () => {
+  const { checkAuth } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    if (token) {
+      localStorage.setItem('token', token);
+      checkAuth().then(() => navigate('/'));
+    } else {
+      navigate('/login');
+    }
+  }, []);
+
+  return <div>Authenticating...</div>;
+};
+
+export default App;

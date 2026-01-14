@@ -1,0 +1,32 @@
+/* 1. Import Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&display=swap');
+
+/* 2. Import Tailwind */
+@import "tailwindcss";
+
+/* 3. Konfigurasi Theme (Pengganti tailwind.config.js di v4) */
+@theme {
+  /* Override font-sans default menjadi Inter */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  
+  /* Tambahkan utility baru font-heading */
+  --font-heading: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* 4. Terapkan Global Styles menggunakan Utility Classes (@apply) */
+@layer base {
+  body {
+    /* 
+       font-sans: Menggunakan Inter
+       antialiased: Teks lebih halus
+       text-zinc-950: Warna hitam pekat premium
+       bg-zinc-50: Background abu sangat muda
+    */
+    @apply font-sans antialiased text-zinc-950 bg-zinc-50;
+  }
+
+  /* Terapkan font heading otomatis ke semua tag h1-h6 */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight;
+  }
+}

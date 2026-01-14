@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ExamAttempt extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id', 
+        'access_code_id', 
+        'started_at', 
+        'ends_at', 
+        'submitted_at', 
+        'status', 
+        'device_type', 
+        'score'
+    ];
+
+    protected $casts = [
+        'started_at' => 'datetime',
+        'ends_at' => 'datetime',
+        'submitted_at' => 'datetime',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function accessCode()
+    {
+        return $this->belongsTo(AccessCode::class);
+    }
+
+    public function answers()
+    {
+        return $this->hasMany(ExamAnswer::class);
+    }
+
+    public function proctoringLogs()
+    {
+        return $this->hasMany(ProctoringLog::class);
+    }
+}
