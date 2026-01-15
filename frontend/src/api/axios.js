@@ -23,10 +23,11 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
+            // Kita tidak melakukan window.location.href di sini karena akan menyebabkan loop.
+            // Cukup hapus token, dan biarkan aplikasi merespon perubahan state user menjadi null.
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('exam_attempt');
-            window.location.href = '/login?message=Sesi+habis,+silakan+login+kembali';
         }
         return Promise.reject(error);
     }

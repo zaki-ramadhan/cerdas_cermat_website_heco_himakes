@@ -10,6 +10,7 @@ import ExamPreparation from './pages/ExamPreparation';
 import ExamMain from './pages/ExamMain';
 import ExamFinished from './pages/ExamFinished';
 import AdminDashboard from './pages/AdminDashboard';
+import VerifyEmail from './pages/VerifyEmail';
 
 function App() {
   const { user, loading } = useAuth();
@@ -29,6 +30,7 @@ function App() {
         <Route path="/" element={<Home />} />
       <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
       <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       
       {/* Auth callback for Google */}
       <Route path="/auth/callback" element={<AuthCallback />} />

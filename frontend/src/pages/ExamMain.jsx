@@ -425,24 +425,27 @@ const ExamMain = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
-            <ConfirmModal 
-                isOpen={isDisqualified} 
-                onClose={null} 
-                onConfirm={() => navigate('/exam/finished')} 
-                title="Peringatan Kecurangan!" 
-                message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." 
-                confirmText="Keluar Halaman" 
-                cancelText={null} 
-                type="danger" 
-                footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`}
-            />
-            <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleAutoSubmit} title="Selesaikan Ujian?" message={confirmMessage} confirmText="Ya, Selesai" cancelText="Cek Lagi" type="warning" />
-            <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
+                        <ConfirmModal isOpen={isDisqualified} onClose={null} onConfirm={() => navigate('/exam/finished')} title="Peringatan Kecurangan!" message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." confirmText="Keluar Halaman" cancelText={null} type="danger" footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`} />
+                        <ConfirmModal 
+                            isOpen={isConfirmOpen} 
+                            onClose={() => setIsConfirmOpen(false)} 
+                            onConfirm={() => {
+                                setIsConfirmOpen(false); // Tutup modal konfirmasi dulu
+                                handleAutoSubmit();      // Baru jalankan proses simpan & buka modal download
+                            }} 
+                            title="Selesaikan Ujian?" 
+                            message={confirmMessage} 
+                            confirmText="Ya, Selesai" 
+                            cancelText="Cek Lagi" 
+                            type="warning" 
+                        />
+                        <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
+            
 
             <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
                     <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" />
-                    <div className="font-bold text-lg tracking-tight text-slate-800">Cerdas Cermat <span className="text-blue-600">HeCo</span></div>
+                    <div className="font-bold text-lg tracking-tight text-slate-800">Heco <span className="text-blue-600">by Himakes</span></div>
                 </div>
                 <div className="flex items-center gap-4">
                     {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-200 hover:bg-red-100 hidden md:flex items-center gap-2 animate-pulse"><Maximize size={14} /> Masuk Fullscreen</Button>}

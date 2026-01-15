@@ -23,7 +23,7 @@ const Home = () => {
                     </div>
 
                     <h1 className="text-4xl md:text-6xl font-bold text-slate-800 tracking-tight leading-[1.1]">
-                        Cerdas Cermat <span className="text-blue-700">HeCo</span>
+                        Heco by <span className="text-blue-700">Himakes</span>
                     </h1>
 
                     <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -56,7 +56,7 @@ const Home = () => {
                                         <ArrowRight className="w-4 h-4" />
                                     </Link>
 
-                                    <button 
+                                    <button
                                         onClick={logout}
                                         className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 py-3 rounded-lg font-medium transition-all text-sm mt-4"
                                     >
@@ -90,7 +90,7 @@ const Home = () => {
                 </Card>
 
                 <footer className="text-xs text-slate-400 font-medium">
-                    &copy; 2026 HeCo Himakes System.
+                    &copy; 2026 Heco by Himakes.
                 </footer>
             </div>
         </div>

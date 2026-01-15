@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router';
+import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
+import { cn } from '../utils/utils';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '../components/ui';
 import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
@@ -9,6 +11,7 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
@@ -18,19 +21,39 @@ const Login = () => {
         const params = new URLSearchParams(location.search);
         const msg = params.get('message');
         if (msg) {
-            setError(msg);
+            // Tentukan tipe toast berdasarkan isi pesan
+            if (msg.toLowerCase().includes('habis') || msg.toLowerCase().includes('gagal') || msg.toLowerCase().includes('tidak valid')) {
+                toast.warning(msg, { position: "top-center", autoClose: 6000 });
+            } else {
+                toast.success(msg, { position: "top-center", autoClose: 6000 });
+            }
+            // Clean up the URL to prevent showing the toast again on refresh
+            navigate(location.pathname, { replace: true });
         }
-    }, [location]);
+    }, [location, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setFieldErrors({});
         setIsLoading(true);
         try {
             await login(email, password);
+            toast.success('Berhasil masuk! Selamat mengerjakan.');
             navigate('/');
         } catch (err) {
-            setError(err.response?.data?.message || 'Login failed');
+            const data = err.response?.data;
+            const status = err.response?.status;
+
+            if (status === 403 && data?.needs_verification) {
+                // Spesifik untuk masalah verifikasi email
+                setError(data.message);
+                toast.warning("Verifikasi email diperlukan.");
+            } else if (data?.errors) {
+                setFieldErrors(data.errors);
+            } else {
+                setError(data?.message || 'Gagal masuk. Periksa kembali koneksi atau data Anda.');
+            }
         } finally {
             setIsLoading(false);
         }
@@ -55,7 +78,7 @@ const Login = () => {
                     )}
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="space-y-1">
-                            <Label>Email</Label>
+                            <Label className={fieldErrors.email ? "text-red-600" : ""}>Email</Label>
                             <Input 
                                 type="email" 
                                 placeholder="nama@contoh.com" 
@@ -63,10 +86,12 @@ const Login = () => {
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
                                 autoComplete="username"
+                                className={fieldErrors.email ? "border-red-500 focus:ring-red-200" : ""}
                             />
+                            {fieldErrors.email && <p className="text-[11px] text-red-600 font-medium">{fieldErrors.email[0]}</p>}
                         </div>
                         <div className="space-y-1">
-                            <Label>Password</Label>
+                            <Label className={fieldErrors.password ? "text-red-600" : ""}>Password</Label>
                             <div className="relative">
                                 <Input 
                                     type={showPassword ? "text" : "password"} 
@@ -74,7 +99,7 @@ const Login = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
-                                    className="pr-10"
+                                    className={cn("pr-10", fieldErrors.password ? "border-red-500 focus:ring-red-200" : "")}
                                     autoComplete="current-password"
                                 />
                                 <button
@@ -86,6 +111,7 @@ const Login = () => {
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
+                            {fieldErrors.password && <p className="text-[11px] text-red-600 font-medium">{fieldErrors.password[0]}</p>}
                         </div>
                         <Button className="w-full bg-zinc-700 hover:bg-zinc-800 text-white" disabled={isLoading}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}

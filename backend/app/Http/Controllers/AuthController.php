@@ -26,8 +26,7 @@ class AuthController extends Controller
             'role' => 'user',
         ]);
 
-        // Send verification email if needed (Laravel's default or custom)
-        // For now, we'll just return success
+        $user->sendEmailVerificationNotification();
         
         return response()->json([
             'message' => 'Registration successful. Please verify your email.',
@@ -42,16 +41,24 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
-            return response()->json(['message' => 'Invalid login details'], 401);
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json(['message' => 'Email ini belum terdaftar. Silakan daftar akun terlebih dahulu.'], 404);
         }
 
-        $user = User::where('email', $request->email)->firstOrFail();
-        
+        if (!Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Password yang Anda masukkan salah. Silakan coba lagi.'], 401);
+        }
+
         if (!$user->hasVerifiedEmail()) {
-            return response()->json(['message' => 'Email not verified'], 403);
+            return response()->json([
+                'message' => 'Akun Anda belum diverifikasi. Silakan cek inbox (atau folder spam) email Anda untuk mengaktifkan akun.',
+                'needs_verification' => true
+            ], 403);
         }
 
+        Auth::login($user);
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
@@ -107,8 +114,74 @@ class AuthController extends Controller
         }
     }
 
-    public function me(Request $request)
-    {
-        return response()->json($request->user());
+        public function me(Request $request)
+
+        {
+
+            return response()->json($request->user());
+
+        }
+
+    
+
+        public function verify(Request $request)
+
+        {
+
+            $user = User::findOrFail($request->id);
+
+    
+
+            if (!hash_equals((string) $request->hash, sha1($user->getEmailForVerification()))) {
+
+                return response()->json(['message' => 'Invalid verification link'], 403);
+
+            }
+
+    
+
+            if ($user->hasVerifiedEmail()) {
+
+                return response()->json(['message' => 'Email already verified']);
+
+            }
+
+    
+
+            if ($user->markEmailAsVerified()) {
+
+                event(new \Illuminate\Auth\Events\Verified($user));
+
+            }
+
+    
+
+            return response()->json(['message' => 'Email verified successfully']);
+
+        }
+
+    
+
+        public function resendVerificationEmail(Request $request)
+
+        {
+
+            if ($request->user()->hasVerifiedEmail()) {
+
+                return response()->json(['message' => 'Email already verified']);
+
+            }
+
+    
+
+            $request->user()->sendEmailVerificationNotification();
+
+    
+
+            return response()->json(['message' => 'Verification link sent']);
+
+        }
+
     }
-}
+
+    

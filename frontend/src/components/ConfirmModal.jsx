@@ -88,14 +88,15 @@ const ConfirmModal = ({
                                             {cancelText}
                                         </Button>
                                     )}
-                                    {confirmText && (
-                                        <Button 
-                                            onClick={() => { onConfirm(); if(onClose) onClose(); }}
-                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : type === 'info' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-semibold`}
-                                        >
-                                            {confirmText}
-                                        </Button>
-                                    )}
+                                                                    {confirmText && (
+                                                                        <Button 
+                                                                            onClick={() => { onConfirm(); }}
+                                                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : type === 'info' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-semibold`}
+                                                                        >
+                                                                            {confirmText}
+                                                                        </Button>
+                                                                    )}
+                                    
                                 </div>
                             </div>
                         </motion.div>

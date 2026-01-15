@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
+import { cn } from '../utils/utils';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '../components/ui';
 import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
@@ -9,6 +10,7 @@ const Register = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const { register } = useAuth();
     const navigate = useNavigate();
@@ -16,12 +18,20 @@ const Register = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setFieldErrors({});
         setIsLoading(true);
         try {
             await register(formData);
-            navigate('/login');
+            toast.success('Akun berhasil dibuat! Silakan cek email Anda.');
+            navigate('/login?message=Pendaftaran berhasil! Silakan cek email Anda untuk memverifikasi akun sebelum masuk.');
         } catch (err) {
-            setError(err.response?.data?.message || 'Registration failed');
+            console.error("Registration error detail:", err.response?.data);
+            const data = err.response?.data;
+            if (data?.errors) {
+                setFieldErrors(data.errors);
+            } else {
+                setError(data?.message || 'Pendaftaran gagal. Silakan coba beberapa saat lagi.');
+            }
         } finally {
             setIsLoading(false);
         }
@@ -46,28 +56,34 @@ const Register = () => {
                     )}
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="space-y-1">
-                            <Label>Nama Lengkap</Label>
+                            <Label className={fieldErrors.name ? "text-red-600" : ""}>Nama Lengkap</Label>
                             <Input 
                                 type="text" 
                                 placeholder="Nama sesuai identitas" 
                                 value={formData.name}
                                 onChange={(e) => setFormData({...formData, name: e.target.value})}
                                 required
+                                className={fieldErrors.name ? "border-red-500 focus:ring-red-200" : ""}
+                                autoComplete="name"
                             />
+                            {fieldErrors.name && <p className="text-[11px] text-red-600 font-medium">{fieldErrors.name[0]}</p>}
                         </div>
                         <div className="space-y-1">
-                            <Label>Email</Label>
+                            <Label className={fieldErrors.email ? "text-red-600" : ""}>Email</Label>
                             <Input 
                                 type="email" 
                                 placeholder="nama@contoh.com" 
                                 value={formData.email}
                                 onChange={(e) => setFormData({...formData, email: e.target.value})}
                                 required
+                                className={fieldErrors.email ? "border-red-500 focus:ring-red-200" : ""}
+                                autoComplete="email"
                             />
+                            {fieldErrors.email && <p className="text-[11px] text-red-600 font-medium">{fieldErrors.email[0]}</p>}
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1">
-                                <Label>Password</Label>
+                                <Label className={fieldErrors.password ? "text-red-600" : ""}>Password</Label>
                                 <div className="relative">
                                     <Input 
                                         type={showPassword ? "text" : "password"} 
@@ -75,7 +91,8 @@ const Register = () => {
                                         value={formData.password}
                                         onChange={(e) => setFormData({...formData, password: e.target.value})}
                                         required
-                                        className="pr-10"
+                                        className={cn("pr-10", fieldErrors.password ? "border-red-500 focus:ring-red-200" : "")}
+                                        autoComplete="new-password"
                                     />
                                     <button
                                         type="button"
@@ -86,9 +103,10 @@ const Register = () => {
                                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                     </button>
                                 </div>
+                                {fieldErrors.password && <p className="text-[11px] text-red-600 font-medium">{fieldErrors.password[0]}</p>}
                             </div>
                             <div className="space-y-1">
-                                <Label>Konfirmasi</Label>
+                                <Label className={fieldErrors.password ? "text-red-600" : ""}>Konfirmasi</Label>
                                 <div className="relative">
                                     <Input 
                                         type={showConfirmPassword ? "text" : "password"} 
@@ -96,7 +114,8 @@ const Register = () => {
                                         value={formData.password_confirmation}
                                         onChange={(e) => setFormData({...formData, password_confirmation: e.target.value})}
                                         required
-                                        className="pr-10"
+                                        className={cn("pr-10", fieldErrors.password ? "border-red-500 focus:ring-red-200" : "")}
+                                        autoComplete="new-password"
                                     />
                                     <button
                                         type="button"

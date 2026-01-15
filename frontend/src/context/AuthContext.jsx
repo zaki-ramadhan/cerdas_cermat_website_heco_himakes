@@ -33,6 +33,7 @@ export const AuthProvider = ({ children }) => {
     const checkAuth = async () => {
         const token = localStorage.getItem('token');
         if (!token) {
+            setUser(null);
             setLoading(false);
             return;
         }
