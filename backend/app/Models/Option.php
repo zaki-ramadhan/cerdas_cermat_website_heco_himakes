@@ -9,7 +9,7 @@ class Option extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['question_id', 'option_text', 'is_correct'];
+    protected $fillable = ['question_id', 'option_text', 'image_url', 'is_correct'];
 
     public function question()
     {

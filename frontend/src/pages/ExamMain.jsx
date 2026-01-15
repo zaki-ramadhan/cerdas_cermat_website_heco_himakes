@@ -13,6 +13,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 const ImageWithSkeleton = ({ src, alt, className }) => {
     const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState(false);
+
+    // Reset state when src changes (essential for carousel/list usage)
+    useEffect(() => {
+        setLoaded(false);
+        setError(false);
+    }, [src]);
+
     return (
         <div className={cn("relative overflow-hidden bg-slate-100 rounded-lg flex items-center justify-center", className)}>
             {!loaded && !error && <div className="absolute inset-0 animate-pulse bg-slate-200 z-10" />}
@@ -51,6 +58,7 @@ const ExamMain = () => {
     const [violationCount, setViolationCount] = useState(0);
     const [isDisqualified, setIsDisqualified] = useState(false);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [confirmMessage, setConfirmMessage] = useState("");
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [downloadUrl, setDownloadUrl] = useState(null);
     const [absentSeconds, setAbsentSeconds] = useState(0);
@@ -285,15 +293,42 @@ const ExamMain = () => {
         setIsDownloadModalOpen(false); navigate('/exam/finished');
     };
 
+    const handleToggleFlag = () => {
+        if (!currentQ) return;
+        
+        // Cek apakah soal ini sudah dijawab
+        if (!answers[currentQ.id]) {
+            toast.warn("Pilih salah satu jawaban terlebih dahulu sebelum menandai ragu-ragu!", {
+                position: "top-center",
+                autoClose: 3000
+            });
+            return;
+        }
+
+        setFlagged(prev => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }));
+    };
+
     const handleManualSubmit = () => {
         const total = questions.length;
-        const answered = Object.keys(answers).length;
+        const answeredIds = Object.keys(answers);
         const flaggedCount = Object.values(flagged).filter(Boolean).length;
-        const empty = total - answered;
-        let msg = "Pastikan Anda telah memeriksa semua jawaban.";
-        if (flaggedCount > 0 || empty > 0) {
-            msg = `Anda memiliki ${flaggedCount > 0 ? `${flaggedCount} soal ragu-ragu` : ''} ${flaggedCount > 0 && empty > 0 ? 'dan' : ''} ${empty > 0 ? `${empty} soal belum dijawab` : ''}. Yakin ingin mengumpulkan?`;
+        const emptyCount = total - answeredIds.length;
+        const timeStr = formatTime(timeLeft);
+
+        if (flaggedCount > 0 || emptyCount > 0) {
+            const listItems = [];
+            if (emptyCount > 0) listItems.push(`${emptyCount} soal belum dijawab`);
+            if (flaggedCount > 0) listItems.push(`${flaggedCount} soal masih ditandai ragu-ragu`);
+
+            setConfirmMessage({
+                top: `Waktu Anda masih tersisa ${timeStr}. Mohon tinjau kembali pekerjaan Anda:`,
+                list: listItems,
+                bottom: "Apakah Anda yakin ingin menyelesaikan ujian sekarang? Tindakan ini tidak dapat dibatalkan."
+            });
+        } else {
+            setConfirmMessage(`Waktu Anda masih tersisa ${timeStr}. Anda telah menjawab semua soal. Yakin ingin menyelesaikan ujian sekarang?`);
         }
+        
         setIsConfirmOpen(true);
     };
 
@@ -330,7 +365,7 @@ const ExamMain = () => {
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
             <ConfirmModal isOpen={isDisqualified} onClose={null} onConfirm={() => navigate('/exam/finished')} title="Peringatan Kecurangan!" message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." confirmText="Keluar Halaman" cancelText={null} type="danger" />
-            <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleAutoSubmit} title="Selesaikan Ujian?" message="Pastikan Anda telah memeriksa semua jawaban." confirmText="Ya, Selesai" cancelText="Cek Lagi" type="warning" />
+            <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleAutoSubmit} title="Selesaikan Ujian?" message={confirmMessage} confirmText="Ya, Selesai" cancelText="Cek Lagi" type="warning" />
             <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
 
             <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
@@ -378,7 +413,7 @@ const ExamMain = () => {
                         <div className="p-6 border-t border-slate-100 bg-slate-50 rounded-b-xl grid grid-cols-3 items-center">
                             <div className="flex justify-start"><Button className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 min-w-[120px]" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button></div>
                             <div className="flex justify-center">
-                                <Button onClick={() => currentQ && setFlagged(prev => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }))} className={cn("font-bold transition-all border min-w-[140px] rounded-lg shadow-sm flex items-center justify-center gap-2", flagged[currentQ?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50")}>
+                                <Button onClick={handleToggleFlag} className={cn("font-bold transition-all border min-w-[140px] rounded-lg shadow-sm flex items-center justify-center gap-2", flagged[currentQ?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50")}>
                                     <Flag className={cn("w-4 h-4", flagged[currentQ?.id] ? "fill-current" : "")} />{flagged[currentQ?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
                                 </Button>
                             </div>

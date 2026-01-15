@@ -45,9 +45,21 @@ const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText 
 
                             {/* Body */}
                             <div className="p-6">
-                                <p className="text-slate-600 leading-relaxed">
-                                    {message}
-                                </p>
+                                {typeof message === 'object' ? (
+                                    <div className="text-slate-600 leading-relaxed space-y-2">
+                                        <p>{message.top}</p>
+                                        <ul className="list-disc list-inside pl-2 font-semibold">
+                                            {message.list.map((item, i) => (
+                                                <li key={i}>{item}</li>
+                                            ))}
+                                        </ul>
+                                        <p>{message.bottom}</p>
+                                    </div>
+                                ) : (
+                                    <p className="text-slate-600 leading-relaxed">
+                                        {message}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Footer */}

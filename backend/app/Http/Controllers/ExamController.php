@@ -173,10 +173,13 @@ class ExamController extends Controller
             return response()->json(['message' => 'Exam time has expired'], 403);
         }
 
-        // Return questions with options (hide is_correct)
-        $questions = Question::with(['options' => function ($query) {
-            $query->select('id', 'question_id', 'option_text', 'image_url');
-        }])->get();
+        // Return questions with category and options in random order
+        $questions = Question::with([
+            'category', 
+            'options' => function ($query) {
+                $query->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder();
+            }
+        ])->inRandomOrder()->get();
 
         return response()->json($questions);
     }

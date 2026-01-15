@@ -9,23 +9,23 @@ const Home = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative">
-            
+
             {/* Subtle Grid Background */}
             <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
 
             <div className="max-w-4xl w-full text-center space-y-10 z-10">
-                
+
                 {/* Header Section */}
                 <div className="space-y-6">
                     <div className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm hover:shadow-md transition-all">
                         <img src="/LOGO HIMAKES.PNG" alt="Logo Himakes" className="w-6 h-6 object-contain" />
                         <span>Sistem Ujian Terintegrasi</span>
                     </div>
-                    
+
                     <h1 className="text-4xl md:text-6xl font-bold text-slate-800 tracking-tight leading-[1.1]">
                         Cerdas Cermat <span className="text-blue-700">HeCo</span>
                     </h1>
-                    
+
                     <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
                         Platform ujian berbasis standar kompetensi nasional. <br className="hidden md:block"/>
                         Fokus, jujur, dan raih prestasi terbaikmu.
@@ -41,7 +41,7 @@ const Home = () => {
                                     <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
                                     <h3 className="text-xl font-bold text-slate-700 truncate">{user.name}</h3>
                                 </div>
-                                
+
                                 <div className="space-y-3 pt-2">
                                     {user.role === 'admin' || user.role === 'super_admin' ? (
                                         <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-colors text-sm">
@@ -80,7 +80,7 @@ const Home = () => {
                         )}
                     </div>
                 </Card>
-                
+
                 <footer className="text-xs text-slate-400 font-medium">
                     &copy; 2026 HeCo Himakes System.
                 </footer>

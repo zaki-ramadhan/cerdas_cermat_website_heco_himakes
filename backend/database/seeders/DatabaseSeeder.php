@@ -14,73 +14,80 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Users
-        User::create(['name' => 'Super Admin', 'email' => 'admin@heco.com', 'password' => Hash::make('password'), 'role' => 'super_admin', 'email_verified_at' => now()]);
-        User::create(['name' => 'Peserta Tes', 'email' => 'user@heco.com', 'password' => Hash::make('password'), 'role' => 'user', 'email_verified_at' => now()]);
+        // 1. Reset & Create Users
+        User::create([
+            'name' => 'Administrator',
+            'email' => 'admin@heco.com',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+            'email_verified_at' => now(),
+        ]);
 
-        // Categories
+        User::create([
+            'name' => 'Peserta Demo',
+            'email' => 'user@heco.com',
+            'password' => Hash::make('password'),
+            'role' => 'user',
+            'email_verified_at' => now(),
+        ]);
+
+        // 2. Create Categories
         $categories = [
-            'Umum' => Category::create(['name' => 'Pengetahuan Umum']),
-            'MTK' => Category::create(['name' => 'Matematika']),
-            'IPA' => Category::create(['name' => 'Sains & IPA']),
-            'IPS' => Category::create(['name' => 'Sejarah & IPS']),
-            'Logika' => Category::create(['name' => 'Logika & Visual']),
+            'Anatomi & Fisiologi',
+            'Farmakologi',
+            'Etika Keperawatan',
+            'Keperawatan Medikal Bedah',
+            'Kesehatan Masyarakat'
         ];
-
-        $allQuestions = [
-            // --- UMUM (12) ---
-            ['cat' => 'Umum', 'text' => 'Apa ibukota Indonesia saat ini?', 'img' => 'https://placehold.co/600x400/000000/FFFFFF/png?text=Ibukota+Indonesia', 'opts' => [['t' => 'Jakarta', 'c' => true], ['t' => 'IKN', 'c' => false], ['t' => 'Bandung', 'c' => false], ['t' => 'Surabaya', 'c' => false]]],
-            ['cat' => 'Umum', 'text' => 'Siapa penemu benua Amerika?', 'img' => 'https://placehold.co/600x400/000000/FFFFFF/png?text=Benua+Amerika', 'opts' => [['t' => 'Christopher Columbus', 'c' => true], ['t' => 'Vasco da Gama', 'c' => false], ['t' => 'Marco Polo', 'c' => false], ['t' => 'Amerigo Vespucci', 'c' => false]]],
-            ['cat' => 'Umum', 'text' => 'Mata uang negara Jepang adalah...', 'img' => null, 'opts' => [['t' => 'Yen', 'i' => 'https://placehold.co/200x200?text=Yen', 'c' => true], ['t' => 'Won', 'i' => 'https://placehold.co/200x200?text=Won', 'c' => false], ['t' => 'Dollar', 'i' => 'https://placehold.co/200x200?text=Dollar', 'c' => false], ['t' => 'Euro', 'i' => 'https://placehold.co/200x200?text=Euro', 'c' => false]]],
-            // ... (adding more to reach 60 unique items)
-        ];
-
-        // Generator for 60 questions
-        $catsKeys = array_keys($categories);
-        for ($i = count($allQuestions); $i < 60; $i++) {
-            $catKey = $catsKeys[$i % count($catsKeys)];
-            $id = $i + 1;
-            
-            // Randomly decide if question has image or options have images
-            $hasQImg = ($i % 3 !== 0); // 66% have Q images
-            $hasOptImg = ($i % 4 === 0); // 25% have Opt images
-
-            $qText = "Soal nomor $id: Berapakah hasil analisa dari gambar tersebut untuk kategori {$categories[$catKey]->name}?";
-            if ($catKey === 'MTK') $qText = "Hitunglah nilai X pada gambar di bawah ini (Soal $id)";
-            if ($catKey === 'Logika') $qText = "Pola manakah yang melengkapi gambar berikut? (Soal $id)";
-
-            $allQuestions[] = [
-                'cat' => $catKey,
-                'text' => $qText,
-                'img' => $hasQImg ? "https://placehold.co/600x400/2563eb/FFFFFF/png?text=Gambar+Soal+$id" : null,
-                'opts' => [
-                    ['t' => "Jawaban A untuk $id", 'i' => $hasOptImg ? "https://placehold.co/200x200/475569/FFFFFF/png?text=Opt+A+$id" : null, 'c' => true],
-                    ['t' => "Jawaban B untuk $id", 'i' => $hasOptImg ? "https://placehold.co/200x200/475569/FFFFFF/png?text=Opt+B+$id" : null, 'c' => false],
-                    ['t' => "Jawaban C untuk $id", 'i' => $hasOptImg ? "https://placehold.co/200x200/475569/FFFFFF/png?text=Opt+C+$id" : null, 'c' => false],
-                    ['t' => "Jawaban D untuk $id", 'i' => $hasOptImg ? "https://placehold.co/200x200/475569/FFFFFF/png?text=Opt+D+$id" : null, 'c' => false],
-                ]
-            ];
+        
+        $catModels = [];
+        foreach ($categories as $catName) {
+            $catModels[] = Category::create(['name' => $catName]);
         }
 
-        foreach ($allQuestions as $qData) {
-            $question = Question::create([
-                'category_id' => $categories[$qData['cat']]->id,
-                'question_text' => $qData['text'],
-                'image_url' => $qData['img'],
-                'points' => 1
+        // 3. Create 60 Questions
+        $subjects = [
+            ['Anatomi', 'Bagian tubuh yang berfungsi sebagai...', 'Jantung', 'Paru-paru', 'Hati', 'Ginjal'],
+            ['Farmakologi', 'Dosis lazim untuk pemberian obat...', '10mg', '50mg', '100mg', '500mg'],
+            ['Etika', 'Tindakan perawat yang menjaga rahasia pasien disebut...', 'Confidentiality', 'Justice', 'Fidelity', 'Autonomy'],
+            ['KMB', 'Intervensi utama pada pasien dengan sesak napas adalah...', 'Pemberian Oksigen', 'Bedrest', 'Diet Rendah Garam', 'Cek Tanda Vital'],
+        ];
+
+        for ($i = 1; $i <= 60; $i++) {
+            $subject = $subjects[$i % count($subjects)];
+            $category = $catModels[$i % count($catModels)];
+            
+            // Logika Gambar Soal: Muncul pada soal genap
+            $hasQuestionImage = ($i % 2 == 0); 
+            // Logika Opsi Bergambar: Muncul serentak tiap kelipatan 4 soal
+            $hasImageOptions = ($i % 4 == 0);
+
+            $q = Question::create([
+                'category_id' => $category->id,
+                'question_text' => "($i) " . $subject[1] . " (Materi " . $subject[0] . " Seri " . ceil($i/4) . ")",
+                'image_url' => $hasQuestionImage ? "https://picsum.photos/seed/heco_q{$i}/800/450" : null,
+                'points' => 10,
             ]);
 
-            foreach ($qData['opts'] as $oData) {
+            // Create 4 Options
+            for ($j = 2; $j <= 5; $j++) {
                 Option::create([
-                    'question_id' => $question->id,
-                    'option_text' => $oData['t'],
-                    'image_url' => $oData['i'] ?? null,
-                    'is_correct' => $oData['c']
+                    'question_id' => $q->id,
+                    'option_text' => $subject[$j] . " Varian " . $i . ($j == 2 ? " (Kunci)" : ""),
+                    'is_correct' => ($j == 2),
+                    // Jika soal ini hasImageOptions, maka SEMUA opsi mendapat gambar
+                    'image_url' => $hasImageOptions ? "https://picsum.photos/seed/heco_opt{$i}_{$j}/400/300" : null,
                 ]);
             }
         }
 
-        AccessCode::create(['code' => 'HECO-2026', 'expires_at' => now()->addDays(7)]);
-        AccessCode::create(['code' => 'TEST-CODE', 'expires_at' => now()->addDays(7)]);
+        // 4. Create Access Code
+        AccessCode::create([
+            'code' => 'HECO-2026',
+            'duration' => 60,
+            'usage_limit' => 100,
+            'start_at' => now(),
+            'expires_at' => now()->addDays(7),
+        ]);
     }
 }

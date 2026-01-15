@@ -62,6 +62,7 @@ const Login = () => {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
+                                autoComplete="username"
                             />
                         </div>
                         <div className="space-y-1">
@@ -74,6 +75,7 @@ const Login = () => {
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
                                     className="pr-10"
+                                    autoComplete="current-password"
                                 />
                                 <button
                                     type="button"
