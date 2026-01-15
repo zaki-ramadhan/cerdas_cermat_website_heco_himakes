@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import Webcam from 'react-webcam';
 import { toast } from 'react-toastify';
 import api from '../api/axios';
+import { cn } from '../utils/utils';
 import { Card, CardContent, Button, Input, Badge } from '../components/ui';
 import { Loader2, CheckCircle2, XCircle, AlertCircle, Monitor, Video, KeyRound, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -190,24 +191,24 @@ const ExamPreparation = () => {
                             </div>
 
                             <CardContent className="px-6 pb-6 pt-0">
-                                {error && (
-                                    <div className="flex items-start gap-3 text-red-600 text-sm mb-6 bg-red-50 p-3 rounded-md border border-red-100">
-                                        <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                                        <span className="leading-tight">{error}</span>
-                                    </div>
-                                )}
-
                                 <form onSubmit={handleValidateCode} className="space-y-3">
                                     <div>
-                                        <label className="mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Kode Akses</label>
+                                        <label className={cn("mb-2 text-xs font-semibold uppercase tracking-wider", error ? "text-red-600" : "text-slate-500")}>Kode Akses</label>
                                         <Input
-                                            className="mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-lg bg-white placeholder:text-slate-300"
+                                            className={cn(
+                                                "mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase transition-all rounded-lg bg-white placeholder:text-slate-300",
+                                                error ? "border-red-500 focus:ring-red-200 ring-2 ring-red-100" : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                                            )}
                                             placeholder="XXXX-XXXX"
                                             value={code}
                                             onChange={(e) => setCode(e.target.value)}
                                             maxLength={12}
                                             autoFocus
                                         />
+                                        {error && <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1">
+                                            <AlertCircle size={12} />
+                                            {error}
+                                        </p>}
                                     </div>
 
                                     <Button

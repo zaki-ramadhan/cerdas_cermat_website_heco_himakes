@@ -7,8 +7,26 @@ import { CheckCircle2, XCircle, Loader2, Mail } from 'lucide-react';
 const VerifyEmail = () => {
     const [status, setStatus] = useState('verifying'); // verifying, success, error
     const [message, setMessage] = useState('');
+    const [countdown, setCountdown] = useState(5);
     const location = useLocation();
     const navigate = useNavigate();
+
+    useEffect(() => {
+        let timer;
+        if (status === 'success' && countdown > 0) {
+            timer = setInterval(() => {
+                setCountdown(prev => {
+                    if (prev <= 1) {
+                        clearInterval(timer);
+                        navigate('/login');
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+        }
+        return () => clearInterval(timer);
+    }, [status, countdown, navigate]);
 
     useEffect(() => {
         const verify = async () => {
@@ -59,12 +77,17 @@ const VerifyEmail = () => {
                             </div>
                             <h2 className="text-xl font-bold text-slate-800">Verifikasi Berhasil!</h2>
                             <p className="text-slate-500 text-sm leading-relaxed">{message}</p>
-                            <Button 
-                                onClick={() => navigate('/login')}
-                                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold h-12"
-                            >
-                                Masuk ke Akun
-                            </Button>
+                            <div className="pt-2">
+                                <Button 
+                                    onClick={() => navigate('/login')}
+                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold h-12"
+                                >
+                                    Masuk Sekarang
+                                </Button>
+                                <p className="mt-4 text-xs text-slate-400 italic">
+                                    Otomatis beralih ke halaman Login dalam {countdown} detik...
+                                </p>
+                            </div>
                         </div>
                     )}
 

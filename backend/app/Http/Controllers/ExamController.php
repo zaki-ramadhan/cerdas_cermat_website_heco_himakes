@@ -325,13 +325,16 @@ class ExamController extends Controller
 
     private function calculateScore($attempt)
     {
-        $answers = ExamAnswer::where('exam_attempt_id', $attempt->id)->get();
+        $answers = ExamAnswer::where('exam_attempt_id', $attempt->id)
+            ->with(['question.options' => function($q) {
+                $q->where('is_correct', true);
+            }])
+            ->get();
+
         $totalScore = 0;
 
         foreach ($answers as $answer) {
-            $correctOption = \App\Models\Option::where('question_id', $answer->question_id)
-                ->where('is_correct', true)
-                ->first();
+            $correctOption = $answer->question->options->first();
 
             if ($correctOption && $answer->option_id == $correctOption->id) {
                 $totalScore += $answer->question->points ?? 1;

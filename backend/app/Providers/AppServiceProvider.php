@@ -27,15 +27,11 @@ class AppServiceProvider extends ServiceProvider
             $verificationUrl = $frontendUrl . '/verify-email?url=' . urlencode($url);
 
             return (new MailMessage)
-                ->success() // Mencoba memberikan indikasi warna hijau (level success)
-                ->subject('Aktivasi Akun Heco by Himakes')
-                ->greeting('Halo, ' . $notifiable->name . '!')
-                ->line('Selamat datang di platform ujian online Heco by Himakes.')
-                ->line('Terima kasih telah mendaftar. Satu langkah lagi untuk mengaktifkan akun Anda, silakan klik tombol di bawah ini untuk memverifikasi alamat email Anda:')
-                ->action('Verifikasi Email Sekarang', $verificationUrl)
-                ->line('Link verifikasi ini berlaku selama 60 menit.')
-                ->line('Jika Anda tidak merasa melakukan pendaftaran ini, abaikan saja email ini.')
-                ->salutation('Salam hangat,' . "\r\n" . 'Panitia Heco by Himakes');
+                ->subject('Heco by Himakes - Aktivasi Akun')
+                ->view('emails.verify', [
+                    'name' => $notifiable->name,
+                    'url' => $verificationUrl
+                ]);
         });
     }
 }

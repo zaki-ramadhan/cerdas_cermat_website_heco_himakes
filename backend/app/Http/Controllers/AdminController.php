@@ -25,9 +25,7 @@ class AdminController extends Controller
     public function getParticipants()
     {
         $participants = User::where('role', 'user')
-            ->with(['examAttempt' => function($q) {
-                $q->latest();
-            }])
+            ->with(['latestExamAttempt'])
             ->get();
         
         return response()->json($participants);

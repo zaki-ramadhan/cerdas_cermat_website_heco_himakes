@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router';
+import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/utils';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '../components/ui';
@@ -22,7 +23,6 @@ const Register = () => {
         setIsLoading(true);
         try {
             await register(formData);
-            toast.success('Akun berhasil dibuat! Silakan cek email Anda.');
             navigate('/login?message=Pendaftaran berhasil! Silakan cek email Anda untuk memverifikasi akun sebelum masuk.');
         } catch (err) {
             console.error("Registration error detail:", err.response?.data);
@@ -30,7 +30,7 @@ const Register = () => {
             if (data?.errors) {
                 setFieldErrors(data.errors);
             } else {
-                setError(data?.message || 'Pendaftaran gagal. Silakan coba beberapa saat lagi.');
+                setError(data?.message || 'Pendaftaran gagal. Silakan periksa kembali data Anda.');
             }
         } finally {
             setIsLoading(false);
@@ -48,7 +48,7 @@ const Register = () => {
                     <p className="text-sm text-zinc-500">Daftar untuk mengikuti ujian online</p>
                 </CardHeader>
                 <CardContent>
-                    {error && (
+                    {error && Object.keys(fieldErrors).length === 0 && (
                         <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-2 mb-4 border border-red-100">
                             <AlertCircle size={16} />
                             {error}
@@ -121,7 +121,7 @@ const Register = () => {
                                         type="button"
                                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-900 rounded-md p-0.5"
-                                        aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                                        aria-label={showConfirmPassword ? "Show confirm password" : "Hide confirm password"}
                                     >
                                         {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                     </button>

@@ -47,10 +47,10 @@ const ImageWithSkeleton = ({ src, alt, className }) => {
 
 const ExamMain = () => {
     // --- States ---
-    const [questions, setQuestions] = useState([]); // ID and Category list
-    const [questionsCache, setQuestionsCache] = useState({}); // Stores full details: { [id]: data }
+    const [questions, setQuestions] = useState([]); 
+    const [questionsCache, setQuestionsCache] = useState({}); 
     const [currentIdx, setCurrentIdx] = useState(0);
-    const [currentQuestion, setCurrentQuestion] = useState(null);
+    const [currentQuestion, setCurrentQuestion] = useState(null); 
     const [answers, setAnswers] = useState({});
     const [flagged, setFlagged] = useState({});
     const [timeLeft, setTimeLeft] = useState(3600);
@@ -71,11 +71,14 @@ const ExamMain = () => {
     // --- Refs ---
     const webcamRef = useRef(null);
     const mediaRecorderRef = useRef(null);
+    const mainRecorderRef = useRef(null); // Ref for full session recording
+    const mainChunksRef = useRef([]);     // Chunks for full session
     const timerRef = useRef(null);
     const snapshotIntervalRef = useRef(null);
+    const heartbeatIntervalRef = useRef(null);
     const absentTimerRef = useRef(null);
     const notifiedThresholds = useRef(new Set());
-
+    
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -84,6 +87,13 @@ const ExamMain = () => {
         document.documentElement.requestFullscreen()
             .then(() => setIsFullScreen(true))
             .catch(e => console.error(e));
+    }, []);
+
+    const stopAllBackgroundActivities = useCallback(() => {
+        if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
+        if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
+        if (timerRef.current) clearInterval(timerRef.current);
+        if (absentTimerRef.current) clearInterval(absentTimerRef.current);
     }, []);
 
     const logEventWithMedia = async (type, severity, details, file = null, mediaType = null) => {
@@ -102,7 +112,7 @@ const ExamMain = () => {
         } catch (e) { /* silent fail */ }
     };
 
-    const recordViolationClip = (eventType, msg) => {
+    const recordViolationClip = useCallback((eventType, msg) => {
         if (webcamRef.current && webcamRef.current.video && webcamRef.current.video.srcObject) {
             const stream = webcamRef.current.video.srcObject;
             const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
@@ -116,10 +126,10 @@ const ExamMain = () => {
             recorder.start();
             setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 5000);
         }
-    };
+    }, []);
 
     const triggerViolation = useCallback(async (msg, type = 'danger', eventType) => {
-        if (isDisqualified) return;
+        if (isDisqualified || submitting) return; 
         if (type === 'danger') toast.error(msg, { position: "top-center", autoClose: 4000 });
         else toast.warn(msg, { position: "top-center", autoClose: 4000 });
 
@@ -132,7 +142,7 @@ const ExamMain = () => {
             return newCount;
         });
         recordViolationClip(eventType, msg);
-    }, [isDisqualified]);
+    }, [isDisqualified, submitting, recordViolationClip]);
 
     const captureSnapshot = useCallback(async () => {
         if (webcamRef.current) {
@@ -153,14 +163,45 @@ const ExamMain = () => {
     const handleAutoSubmit = useCallback(async () => {
         if(submitting) return;
         setSubmitting(true);
-        stopRecordingAndPrepareDownload();
+        stopAllBackgroundActivities(); 
+        
+        // Stop main recording and prepare download
+        if (mainRecorderRef.current && mainRecorderRef.current.state !== "inactive") {
+            mainRecorderRef.current.stop();
+        }
+
+        // Keluar dari mode fullscreen secara otomatis
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+
+        setIsDownloadModalOpen(true);
         try {
             await api.post('/exam/finish');
         } catch (e) {
-            toast.error("Gagal mengakhiri ujian.");
+            // Jika sudah finish tapi ping background telat, abaikan saja
+            if (e.response?.status !== 403) {
+                toast.error("Gagal mengakhiri ujian di server.");
+            }
             setSubmitting(false);
         }
-    }, [submitting]);
+    }, [submitting, stopAllBackgroundActivities]);
+
+    const handleUserMedia = useCallback((stream) => {
+        // Start full session recording
+        if (!mainRecorderRef.current) {
+            const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+            mainChunksRef.current = [];
+            recorder.ondataavailable = (e) => { if (e.data.size > 0) mainChunksRef.current.push(e.data); };
+            recorder.onstop = () => {
+                const blob = new Blob(mainChunksRef.current, { type: "video/webm" });
+                const url = URL.createObjectURL(blob);
+                setDownloadUrl(url);
+            };
+            recorder.start();
+            mainRecorderRef.current = recorder;
+        }
+    }, []);
 
     const handleToggleFlag = () => {
         if (!currentQuestion) return;
@@ -176,7 +217,7 @@ const ExamMain = () => {
 
     const handleManualSubmit = () => {
         const total = questions.length;
-        const answeredIds = Object.keys(answers).filter(id => answers[id] !== true); // Exclude placeholder values
+        const answeredIds = Object.keys(answers).filter(id => answers[id] !== true); 
         const flaggedCount = Object.values(flagged).filter(Boolean).length;
         const emptyCount = total - answeredIds.length;
         const timeStr = formatTime(timeLeft);
@@ -201,74 +242,10 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     };
 
-    // Disqualification Auto-Exit Timer
-    useEffect(() => {
-        let interval;
-        if (isDisqualified && disqualifiedExitTimer > 0) {
-            interval = setInterval(() => {
-                setDisqualifiedExitTimer(prev => {
-                    if (prev <= 1) {
-                        clearInterval(interval);
-                        navigate('/exam/finished');
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-        }
-        return () => clearInterval(interval);
-    }, [isDisqualified, disqualifiedExitTimer, navigate]);
-
-    // --- Effects ---
-    useEffect(() => {
-        const initExam = async () => {
-            try {
-                const response = await api.get('/exam/questions');
-                setQuestions(response.data.questions);
-
-                const backendAnswered = {};
-                response.data.answered_ids.forEach(id => {
-                    backendAnswered[id] = true;
-                });
-                setAnswers(backendAnswered);
-
-                const endsAt = new Date(response.data.ends_at).getTime();
-                const now = new Date().getTime();
-                const diff = Math.floor((endsAt - now) / 1000);
-                setTimeLeft(diff > 0 ? diff : 0);
-
-                snapshotIntervalRef.current = setInterval(() => captureSnapshot(), 120000);
-
-                const pingInterval = setInterval(async () => {
-                    try {
-                        const res = await api.post('/exam/ping');
-                        if (res.data.status === 'expired') handleAutoSubmit();
-                    } catch (e) {
-                        if (e.response?.status === 403) handleAutoSubmit();
-                    }
-                }, 30000);
-
-                return () => clearInterval(pingInterval);
-            } catch (error) {
-                if (error.response?.status === 403) {
-                     toast.error(error.response.data.message || "Akses ditolak");
-                     navigate('/');
-                } else {
-                     toast.error("Gagal memuat soal. Silakan refresh halaman.");
-                }
-            } finally {
-                setLoading(false);
-            }
-        };
-        initExam();
-        return () => { if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current); };
-    }, [navigate, captureSnapshot, handleAutoSubmit]);
-
     const fetchQuestionDetail = useCallback(async (index, silent = false) => {
-        if (!questions[index]) return null;
+        if (!questions[index] || submitting) return null;
         const qId = questions[index].id;
 
-        // Return from cache if exists
         if (questionsCache[qId]) {
             if (!silent) setCurrentQuestion(questionsCache[qId]);
             return questionsCache[qId];
@@ -278,7 +255,7 @@ const ExamMain = () => {
         try {
             const res = await api.get(`/exam/questions/${qId}`);
             const data = res.data;
-
+            
             setQuestionsCache(prev => ({ ...prev, [qId]: data }));
             if (!silent) setCurrentQuestion(data);
             return data;
@@ -290,16 +267,65 @@ const ExamMain = () => {
         }
     }, [questions, questionsCache]);
 
-    // Main fetch when index changes
+    // --- Effects ---
+    useEffect(() => {
+        const initExam = async () => {
+            try {
+                const response = await api.get('/exam/questions');
+                setQuestions(response.data.questions);
+                
+                const backendAnswered = {};
+                response.data.answered_ids.forEach(id => {
+                    backendAnswered[id] = true; 
+                });
+                setAnswers(backendAnswered);
+
+                const endsAt = new Date(response.data.ends_at).getTime();
+                const now = new Date().getTime();
+                const diff = Math.floor((endsAt - now) / 1000);
+                setTimeLeft(diff > 0 ? diff : 0);
+
+                snapshotIntervalRef.current = setInterval(() => captureSnapshot(), 120000);
+                
+                heartbeatIntervalRef.current = setInterval(async () => {
+                    // Cek status submitting lewat ref atau abaikan jika sedang submit
+                    try { 
+                        const res = await api.post('/exam/ping');
+                        if (res.data.status === 'expired') handleAutoSubmit();
+                    } catch (e) {
+                        // Jika 403 tapi status di frontend sudah sukses submit, abaikan redirect
+                        if (e.response?.status === 403) {
+                            // Cek apakah sebenarnya kita memang sudah mau selesai
+                            // Jika ya, abaikan saja error background ini
+                        }
+                    }
+                }, 30000);
+
+            } catch (error) {
+                if (error.response?.status === 403) {
+                     toast.error(error.response.data.message || "Akses ditolak. Sesi tidak ditemukan.");
+                     navigate('/');
+                } else {
+                     toast.error("Gagal memuat soal. Silakan periksa koneksi internet Anda.");
+                }
+            } finally {
+                setLoading(false);
+            }
+        };
+        initExam();
+        return () => { 
+            if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current); 
+            if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
+        };
+    }, [navigate, captureSnapshot]); // HAPUS handleAutoSubmit dari sini
+
     useEffect(() => {
         if (questions.length > 0) {
             fetchQuestionDetail(currentIdx);
-
-            // Silent pre-fetch next 2 questions
             fetchQuestionDetail(currentIdx + 1, true);
             fetchQuestionDetail(currentIdx + 2, true);
         }
-    }, [currentIdx, questions.length]); // questions.length to trigger after init
+    }, [currentIdx, questions.length, fetchQuestionDetail]);
 
     useEffect(() => {
         if (timeLeft > 0 && !loading && !submitting && !isDisqualified) {
@@ -391,16 +417,43 @@ const ExamMain = () => {
         };
     }, [triggerViolation]);
 
+    useEffect(() => {
+        let interval;
+        if (isDisqualified && disqualifiedExitTimer > 0) {
+            interval = setInterval(() => {
+                setDisqualifiedExitTimer(prev => {
+                    if (prev <= 1) {
+                        clearInterval(interval);
+                        navigate('/exam/finished');
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [isDisqualified, disqualifiedExitTimer, navigate]);
+
     // --- Handlers ---
     const handleOptionSelect = async (qId, optId) => {
         setAnswers(prev => ({ ...prev, [qId]: optId }));
-        try { await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); } catch (e) { console.error("Save failed", e); }
+        try { await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); } catch (e) { console.error("Gagal menyimpan jawaban", e); }
     };
 
     const handleSkipDownload = () => { setIsDownloadModalOpen(false); navigate('/exam/finished'); };
     const handleActualDownload = () => {
-        if (downloadUrl) { const a = document.createElement('a'); a.href = downloadUrl; a.download = 'exam-recording.webm'; a.click(); }
-        setIsDownloadModalOpen(false); navigate('/exam/finished');
+        if (downloadUrl) {
+            const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            const fileName = `Rekaman_Ujian_${userName}_${timestamp}.webm`;
+            
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = fileName;
+            a.click();
+        }
+        setIsDownloadModalOpen(false);
+        navigate('/exam/finished');
     };
 
     const formatTime = (seconds) => {
@@ -425,22 +478,31 @@ const ExamMain = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
-                        <ConfirmModal isOpen={isDisqualified} onClose={null} onConfirm={() => navigate('/exam/finished')} title="Peringatan Kecurangan!" message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." confirmText="Keluar Halaman" cancelText={null} type="danger" footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`} />
-                        <ConfirmModal 
-                            isOpen={isConfirmOpen} 
-                            onClose={() => setIsConfirmOpen(false)} 
-                            onConfirm={() => {
-                                setIsConfirmOpen(false); // Tutup modal konfirmasi dulu
-                                handleAutoSubmit();      // Baru jalankan proses simpan & buka modal download
-                            }} 
-                            title="Selesaikan Ujian?" 
-                            message={confirmMessage} 
-                            confirmText="Ya, Selesai" 
-                            cancelText="Cek Lagi" 
-                            type="warning" 
-                        />
-                        <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
-            
+            <ConfirmModal 
+                isOpen={isDisqualified} 
+                onClose={null} 
+                onConfirm={() => navigate('/exam/finished')} 
+                title="Peringatan Kecurangan!" 
+                message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." 
+                confirmText="Keluar Halaman" 
+                cancelText={null} 
+                type="danger" 
+                footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`}
+            />
+            <ConfirmModal 
+                isOpen={isConfirmOpen} 
+                onClose={() => setIsConfirmOpen(false)} 
+                onConfirm={() => {
+                    setIsConfirmOpen(false); 
+                    handleAutoSubmit();      
+                }} 
+                title="Selesaikan Ujian?" 
+                message={confirmMessage} 
+                confirmText="Ya, Selesai" 
+                cancelText="Cek Lagi" 
+                type="warning" 
+            />
+            <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
 
             <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
@@ -465,7 +527,7 @@ const ExamMain = () => {
                                 <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex items-center justify-center">
                                     <div className="flex flex-col items-center gap-3">
                                         <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-                                        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Memuat Soal...</span>
+                                        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Sinkronisasi Soal...</span>
                                     </div>
                                 </div>
                             )}
@@ -477,7 +539,7 @@ const ExamMain = () => {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
                                         {currentQuestion.options.map((opt, idx) => {
-                                            const isSelected = answers[currentQuestion.id] === opt.id || (answers[currentQuestion.id] === true && false);
+                                            const isSelected = answers[currentQuestion.id] === opt.id;
                                             return (
                                                 <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group relative flex flex-col gap-3 p-4 rounded-xl border cursor-pointer transition-all duration-200", isSelected ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}>
                                                     <div className="flex items-center gap-4">
@@ -506,14 +568,14 @@ const ExamMain = () => {
                 <div className="lg:col-span-3 flex flex-col gap-6">
                     <Card className="overflow-hidden border-slate-200 shadow-sm">
                         <div className="bg-slate-800 aspect-video relative flex items-center justify-center">
-                            <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={() => {}} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" videoConstraints={{ width: 640, height: 480, facingMode: "user" }} />
+                            <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={handleUserMedia} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" videoConstraints={{ width: 640, height: 480, facingMode: "user" }} />
                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold tracking-wider animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> LIVE + AUDIO</div>
                         </div>
                         <div className="p-3 bg-white border-t border-slate-100 flex flex-col items-center gap-0.5">
                             <span className="text-sm font-bold text-slate-700 truncate w-full text-center">{user?.name || 'Peserta'}</span>
                             <div className="flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                                <span className="text-[10px] font-bold text-slate-400 uppercase">Peserta Aktif</span>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Peserta Aktif</span>
                             </div>
                         </div>
                     </Card>

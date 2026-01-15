@@ -4,13 +4,14 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/utils';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '../components/ui';
-import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Loader2, AlertCircle, Eye, EyeOff, CheckCircle2, Mail } from 'lucide-react';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
@@ -21,13 +22,22 @@ const Login = () => {
         const params = new URLSearchParams(location.search);
         const msg = params.get('message');
         if (msg) {
-            // Tentukan tipe toast berdasarkan isi pesan
+            // Tentukan tipe notifikasi berdasarkan isi pesan
             if (msg.toLowerCase().includes('habis') || msg.toLowerCase().includes('gagal') || msg.toLowerCase().includes('tidak valid')) {
-                toast.warning(msg, { position: "top-center", autoClose: 6000 });
+                toast.warning(msg, { 
+                    toastId: 'auth-warning', // Mencegah double toast
+                    position: "top-center", 
+                    autoClose: 6000 
+                });
             } else {
-                toast.success(msg, { position: "top-center", autoClose: 6000 });
+                // Untuk pesan sukses pendaftaran
+                setSuccessMessage(msg);
+                toast.success("Pendaftaran Berhasil!", { 
+                    toastId: 'auth-success', // Mencegah double toast
+                    position: "top-center" 
+                });
             }
-            // Clean up the URL to prevent showing the toast again on refresh
+            // Clean up the URL
             navigate(location.pathname, { replace: true });
         }
     }, [location, navigate]);
@@ -49,6 +59,12 @@ const Login = () => {
                 // Spesifik untuk masalah verifikasi email
                 setError(data.message);
                 toast.warning("Verifikasi email diperlukan.");
+            } else if (status === 404) {
+                // Email tidak ditemukan
+                setFieldErrors({ email: [data.message] });
+            } else if (status === 401) {
+                // Password salah
+                setFieldErrors({ password: [data.message] });
             } else if (data?.errors) {
                 setFieldErrors(data.errors);
             } else {
@@ -70,6 +86,22 @@ const Login = () => {
                     <p className="text-sm text-zinc-500">Masukan email dan password untuk masuk</p>
                 </CardHeader>
                 <CardContent>
+                    {successMessage && (
+                        <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
+                            <div className="flex gap-4">
+                                <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center shrink-0 shadow-lg shadow-blue-200">
+                                    <Mail size={16} />
+                                </div>
+                                <div className="space-y-1">
+                                    <h3 className="font-bold text-blue-900 leading-tight">Konfirmasi Email</h3>
+                                    <p className="text-xs text-blue-700/80 leading-relaxed">
+                                        {successMessage}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {error && (
                         <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-2 mb-4 border border-red-100">
                             <AlertCircle size={16} />

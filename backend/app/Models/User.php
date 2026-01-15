@@ -65,4 +65,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasOne(ExamAttempt::class)->where('status', 'in_progress')->latestOfMany();
     }
+
+    public function latestExamAttempt()
+    {
+        return $this->hasOne(ExamAttempt::class)->latestOfMany();
+    }
 }

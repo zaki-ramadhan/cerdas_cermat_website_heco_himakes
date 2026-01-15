@@ -29,7 +29,7 @@ class AuthController extends Controller
         $user->sendEmailVerificationNotification();
         
         return response()->json([
-            'message' => 'Registration successful. Please verify your email.',
+            'message' => 'Pendaftaran berhasil. Silakan verifikasi email Anda.',
             'user' => $user
         ], 201);
     }
@@ -68,51 +68,97 @@ class AuthController extends Controller
         ]);
     }
 
-    public function logout(Request $request)
-    {
-        $request->user()->currentAccessToken()->delete();
-        return response()->json(['message' => 'Logged out successfully']);
-    }
+        public function logout(Request $request)
 
-    public function redirectToGoogle()
-    {
-        return Socialite::driver('google')->stateless()->redirect();
-    }
+        {
 
-    public function handleGoogleCallback()
-    {
-        try {
-            $googleUser = Socialite::driver('google')->stateless()->user();
-            
-            $user = User::where('email', $googleUser->getEmail())->first();
+            $request->user()->currentAccessToken()->delete();
 
-            if (!$user) {
-                $user = User::create([
-                    'name' => $googleUser->getName(),
-                    'email' => $googleUser->getEmail(),
-                    'password' => Hash::make(Str::random(24)),
-                    'google_id' => $googleUser->getId(),
-                    'avatar' => $googleUser->getAvatar(),
-                    'email_verified_at' => now(), // Google emails are pre-verified
-                    'role' => 'user',
-                ]);
-            } else {
-                $user->update([
-                    'google_id' => $googleUser->getId(),
-                    'avatar' => $googleUser->getAvatar(),
-                ]);
+            return response()->json(['message' => 'Berhasil keluar akun.']);
+
+        }
+
+    
+
+        public function redirectToGoogle()
+
+        {
+
+            return Socialite::driver('google')->stateless()->redirect();
+
+        }
+
+    
+
+        public function handleGoogleCallback()
+
+        {
+
+            try {
+
+                $googleUser = Socialite::driver('google')->stateless()->user();
+
+                
+
+                $user = User::where('email', $googleUser->getEmail())->first();
+
+    
+
+                if (!$user) {
+
+                    $user = User::create([
+
+                        'name' => $googleUser->getName(),
+
+                        'email' => $googleUser->getEmail(),
+
+                        'password' => Hash::make(Str::random(24)),
+
+                        'google_id' => $googleUser->getId(),
+
+                        'avatar' => $googleUser->getAvatar(),
+
+                        'email_verified_at' => now(), // Google emails are pre-verified
+
+                        'role' => 'user',
+
+                    ]);
+
+                } else {
+
+                    $user->update([
+
+                        'google_id' => $googleUser->getId(),
+
+                        'avatar' => $googleUser->getAvatar(),
+
+                    ]);
+
+                }
+
+    
+
+                $token = $user->createToken('auth_token')->plainTextToken;
+
+    
+
+                // Redirect to frontend with token
+
+                $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
+
+                return redirect()->away($frontendUrl . "/auth/callback?token=" . $token);
+
+    
+
+            } catch (\Exception $e) {
+
+                return response()->json(['message' => 'Autentikasi Google gagal.', 'error' => $e->getMessage()], 500);
+
             }
 
-            $token = $user->createToken('auth_token')->plainTextToken;
-
-            // Redirect to frontend with token
-            $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
-            return redirect()->away($frontendUrl . "/auth/callback?token=" . $token);
-
-        } catch (\Exception $e) {
-            return response()->json(['message' => 'Google authentication failed', 'error' => $e->getMessage()], 500);
         }
-    }
+
+    
 
         public function me(Request $request)
 
@@ -134,7 +180,7 @@ class AuthController extends Controller
 
             if (!hash_equals((string) $request->hash, sha1($user->getEmailForVerification()))) {
 
-                return response()->json(['message' => 'Invalid verification link'], 403);
+                return response()->json(['message' => 'Link verifikasi tidak valid.'], 403);
 
             }
 
@@ -142,7 +188,7 @@ class AuthController extends Controller
 
             if ($user->hasVerifiedEmail()) {
 
-                return response()->json(['message' => 'Email already verified']);
+                return response()->json(['message' => 'Email sudah terverifikasi sebelumnya.']);
 
             }
 
@@ -156,7 +202,7 @@ class AuthController extends Controller
 
     
 
-            return response()->json(['message' => 'Email verified successfully']);
+            return response()->json(['message' => 'Email berhasil diverifikasi!']);
 
         }
 
@@ -168,7 +214,7 @@ class AuthController extends Controller
 
             if ($request->user()->hasVerifiedEmail()) {
 
-                return response()->json(['message' => 'Email already verified']);
+                return response()->json(['message' => 'Email sudah terverifikasi.']);
 
             }
 
@@ -178,10 +224,12 @@ class AuthController extends Controller
 
     
 
-            return response()->json(['message' => 'Verification link sent']);
+            return response()->json(['message' => 'Link verifikasi baru telah dikirim.']);
 
         }
 
     }
+
+    
 
     
