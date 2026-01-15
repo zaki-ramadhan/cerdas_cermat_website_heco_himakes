@@ -11,6 +11,7 @@ import ExamMain from './pages/ExamMain';
 import ExamFinished from './pages/ExamFinished';
 import AdminDashboard from './pages/AdminDashboard';
 import VerifyEmail from './pages/VerifyEmail';
+import NotFound from './pages/NotFound';
 
 function App() {
   const { user, loading } = useAuth();
@@ -45,6 +46,9 @@ function App() {
         path="/admin" 
         element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminDashboard /> : <Navigate to="/" />} 
       />
+
+      {/* 404 Catch All */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
     </>
   );

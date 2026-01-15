@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -35,17 +36,24 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/exam/log-event', [\App\Http\Controllers\ExamController::class, 'logProctoringEvent']);
 
     // Admin routes
-    Route::middleware('role:admin,super_admin')->prefix('admin')->group(function () {
-        Route::get('/stats', [\App\Http\Controllers\AdminController::class, 'getDashboardStats']);
-        Route::get('/participants', [\App\Http\Controllers\AdminController::class, 'getParticipants']);
+    Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,super_admin'])->group(function () {
+        Route::get('/stats', [AdminController::class, 'getDashboardStats']);
+        Route::get('/participants', [AdminController::class, 'getParticipants']);
+        Route::delete('/participants/reset/{id}', [AdminController::class, 'resetAttempt']);
         
-        Route::get('/categories', [\App\Http\Controllers\AdminController::class, 'getCategories']);
-        Route::post('/categories', [\App\Http\Controllers\AdminController::class, 'storeCategory']);
+        Route::get('/categories', [AdminController::class, 'getCategories']);
+        Route::post('/categories', [AdminController::class, 'storeCategory']);
+        Route::put('/categories/{id}', [AdminController::class, 'updateCategory']);
+        Route::delete('/categories/{id}', [AdminController::class, 'deleteCategory']);
         
-        Route::get('/questions', [\App\Http\Controllers\AdminController::class, 'getQuestions']);
-        Route::post('/questions', [\App\Http\Controllers\AdminController::class, 'storeQuestion']);
+        Route::get('/questions', [AdminController::class, 'getQuestions']);
+        Route::post('/questions', [AdminController::class, 'storeQuestion']);
+        Route::put('/questions/{id}', [AdminController::class, 'updateQuestion']);
+        Route::delete('/questions/{id}', [AdminController::class, 'deleteQuestion']);
         
-        Route::get('/access-codes', [\App\Http\Controllers\AdminController::class, 'getAccessCodes']);
-        Route::post('/access-codes', [\App\Http\Controllers\AdminController::class, 'storeAccessCode']);
+        Route::get('/access-codes', [AdminController::class, 'getAccessCodes']);
+        Route::post('/access-codes', [AdminController::class, 'storeAccessCode']);
+        Route::put('/access-codes/{id}', [AdminController::class, 'updateAccessCode']);
+        Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
     });
 });

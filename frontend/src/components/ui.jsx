@@ -81,16 +81,16 @@ export const Label = ({ children, className, ...props }) => (
 // --- Badge Component ---
 export const Badge = ({ children, variant = 'default', className }) => {
     const variants = {
-        default: "bg-zinc-950 text-white hover:bg-zinc-900",
-        secondary: "bg-zinc-100 text-zinc-950 hover:bg-zinc-200/80",
-        destructive: "bg-red-500 text-white hover:bg-red-600",
+        default: "bg-zinc-950 text-white",
+        secondary: "bg-zinc-100 text-zinc-950",
+        destructive: "bg-red-500 text-white",
         outline: "text-zinc-950 border border-zinc-200",
         success: "bg-green-100 text-green-700 border border-green-200",
         warning: "bg-amber-100 text-amber-700 border border-amber-200",
     };
 
     return (
-        <div className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2", variants[variant], className)}>
+        <div className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none", variants[variant], className)}>
             {children}
         </div>
     );
