@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import Webcam from 'react-webcam';
 import { toast } from 'react-toastify';
+import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 import { cn } from '../utils/utils';
 import { Button, Card } from '../components/ui';
@@ -14,7 +15,6 @@ const ImageWithSkeleton = ({ src, alt, className }) => {
     const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState(false);
 
-    // Reset state when src changes (essential for carousel/list usage)
     useEffect(() => {
         setLoaded(false);
         setError(false);
@@ -47,16 +47,20 @@ const ImageWithSkeleton = ({ src, alt, className }) => {
 
 const ExamMain = () => {
     // --- States ---
-    const [questions, setQuestions] = useState([]);
+    const [questions, setQuestions] = useState([]); // ID and Category list
+    const [questionsCache, setQuestionsCache] = useState({}); // Stores full details: { [id]: data }
     const [currentIdx, setCurrentIdx] = useState(0);
+    const [currentQuestion, setCurrentQuestion] = useState(null);
     const [answers, setAnswers] = useState({});
     const [flagged, setFlagged] = useState({});
     const [timeLeft, setTimeLeft] = useState(3600);
     const [loading, setLoading] = useState(true);
+    const [fetchingQuestion, setFetchingQuestion] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [isFullScreen, setIsFullScreen] = useState(true);
     const [violationCount, setViolationCount] = useState(0);
     const [isDisqualified, setIsDisqualified] = useState(false);
+    const [disqualifiedExitTimer, setDisqualifiedExitTimer] = useState(15);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [confirmMessage, setConfirmMessage] = useState("");
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
@@ -71,7 +75,8 @@ const ExamMain = () => {
     const snapshotIntervalRef = useRef(null);
     const absentTimerRef = useRef(null);
     const notifiedThresholds = useRef(new Set());
-    
+
+    const { user } = useAuth();
     const navigate = useNavigate();
 
     // --- Helpers ---
@@ -157,20 +162,93 @@ const ExamMain = () => {
         }
     }, [submitting]);
 
+    const handleToggleFlag = () => {
+        if (!currentQuestion) return;
+        if (!answers[currentQuestion.id]) {
+            toast.warn("Pilih salah satu jawaban terlebih dahulu sebelum menandai ragu-ragu!", {
+                position: "top-center",
+                autoClose: 3000
+            });
+            return;
+        }
+        setFlagged(prev => ({ ...prev, [currentQuestion.id]: !prev[currentQuestion.id] }));
+    };
+
+    const handleManualSubmit = () => {
+        const total = questions.length;
+        const answeredIds = Object.keys(answers).filter(id => answers[id] !== true); // Exclude placeholder values
+        const flaggedCount = Object.values(flagged).filter(Boolean).length;
+        const emptyCount = total - answeredIds.length;
+        const timeStr = formatTime(timeLeft);
+
+        if (flaggedCount > 0 || emptyCount > 0) {
+            const listItems = [];
+            if (emptyCount > 0) listItems.push(`${emptyCount} soal belum dijawab`);
+            if (flaggedCount > 0) listItems.push(`${flaggedCount} soal masih ditandai ragu-ragu`);
+
+            setConfirmMessage({
+                top: `Waktu Anda masih tersisa ${timeStr}. Mohon tinjau kembali pekerjaan Anda:`,
+                list: listItems,
+                bottom: "Apakah Anda yakin ingin menyelesaikan ujian sekarang? Tindakan ini tidak dapat dibatalkan."
+            });
+        } else {
+            setConfirmMessage({
+                top: `Waktu Anda masih tersisa ${timeStr}.`,
+                list: ["Semua soal telah terjawab dengan baik."],
+                bottom: "Yakin ingin menyelesaikan ujian sekarang?"
+            });
+        }
+        setIsConfirmOpen(true);
+    };
+
+    // Disqualification Auto-Exit Timer
+    useEffect(() => {
+        let interval;
+        if (isDisqualified && disqualifiedExitTimer > 0) {
+            interval = setInterval(() => {
+                setDisqualifiedExitTimer(prev => {
+                    if (prev <= 1) {
+                        clearInterval(interval);
+                        navigate('/exam/finished');
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [isDisqualified, disqualifiedExitTimer, navigate]);
+
     // --- Effects ---
     useEffect(() => {
         const initExam = async () => {
             try {
                 const response = await api.get('/exam/questions');
-                setQuestions(response.data);
-                const attempt = JSON.parse(localStorage.getItem('exam_attempt'));
-                if (attempt) {
-                    const endsAt = new Date(attempt.ends_at).getTime();
-                    const now = new Date().getTime();
-                    const diff = Math.floor((endsAt - now) / 1000);
-                    setTimeLeft(diff > 0 ? diff : 0);
-                }
+                setQuestions(response.data.questions);
+
+                const backendAnswered = {};
+                response.data.answered_ids.forEach(id => {
+                    backendAnswered[id] = true;
+                });
+                setAnswers(backendAnswered);
+
+                const endsAt = new Date(response.data.ends_at).getTime();
+                const now = new Date().getTime();
+                const diff = Math.floor((endsAt - now) / 1000);
+                setTimeLeft(diff > 0 ? diff : 0);
+
                 snapshotIntervalRef.current = setInterval(() => captureSnapshot(), 120000);
+
+                const pingInterval = setInterval(async () => {
+                    try {
+                        const res = await api.post('/exam/ping');
+                        if (res.data.status === 'expired') handleAutoSubmit();
+                    } catch (e) {
+                        if (e.response?.status === 403) handleAutoSubmit();
+                    }
+                }, 30000);
+
+                return () => clearInterval(pingInterval);
             } catch (error) {
                 if (error.response?.status === 403) {
                      toast.error(error.response.data.message || "Akses ditolak");
@@ -184,7 +262,44 @@ const ExamMain = () => {
         };
         initExam();
         return () => { if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current); };
-    }, [navigate, captureSnapshot]);
+    }, [navigate, captureSnapshot, handleAutoSubmit]);
+
+    const fetchQuestionDetail = useCallback(async (index, silent = false) => {
+        if (!questions[index]) return null;
+        const qId = questions[index].id;
+
+        // Return from cache if exists
+        if (questionsCache[qId]) {
+            if (!silent) setCurrentQuestion(questionsCache[qId]);
+            return questionsCache[qId];
+        }
+
+        if (!silent) setFetchingQuestion(true);
+        try {
+            const res = await api.get(`/exam/questions/${qId}`);
+            const data = res.data;
+
+            setQuestionsCache(prev => ({ ...prev, [qId]: data }));
+            if (!silent) setCurrentQuestion(data);
+            return data;
+        } catch (e) {
+            if (!silent) toast.error("Gagal memuat detail soal.");
+            return null;
+        } finally {
+            if (!silent) setFetchingQuestion(false);
+        }
+    }, [questions, questionsCache]);
+
+    // Main fetch when index changes
+    useEffect(() => {
+        if (questions.length > 0) {
+            fetchQuestionDetail(currentIdx);
+
+            // Silent pre-fetch next 2 questions
+            fetchQuestionDetail(currentIdx + 1, true);
+            fetchQuestionDetail(currentIdx + 2, true);
+        }
+    }, [currentIdx, questions.length]); // questions.length to trigger after init
 
     useEffect(() => {
         if (timeLeft > 0 && !loading && !submitting && !isDisqualified) {
@@ -204,11 +319,10 @@ const ExamMain = () => {
             }, 1000);
             return () => clearInterval(interval);
         }
-    }, [loading, submitting, isDisqualified, timeLeft, handleAutoSubmit]);
+    }, [loading, submitting, isDisqualified, handleAutoSubmit]);
 
     useEffect(() => {
         const isAbsent = !isFullScreen || !isWindowFocused;
-        
         if (isAbsent && !isDisqualified && !loading && !submitting) {
             absentTimerRef.current = setInterval(() => {
                 setAbsentSeconds(prev => {
@@ -228,13 +342,9 @@ const ExamMain = () => {
             setAbsentSeconds(0);
             toast.dismiss('absence-warning');
         }
-        return () => {
-            clearInterval(absentTimerRef.current);
-            toast.dismiss('absence-warning');
-        };
+        return () => { clearInterval(absentTimerRef.current); toast.dismiss('absence-warning'); };
     }, [isFullScreen, isWindowFocused, isDisqualified, loading, submitting]);
 
-    // Separate useEffect for the toast warning to avoid render phase updates
     useEffect(() => {
         const isAbsent = !isFullScreen || !isWindowFocused;
         if (isAbsent && absentSeconds === 0 && !isDisqualified && !loading && !submitting) {
@@ -293,45 +403,6 @@ const ExamMain = () => {
         setIsDownloadModalOpen(false); navigate('/exam/finished');
     };
 
-    const handleToggleFlag = () => {
-        if (!currentQ) return;
-        
-        // Cek apakah soal ini sudah dijawab
-        if (!answers[currentQ.id]) {
-            toast.warn("Pilih salah satu jawaban terlebih dahulu sebelum menandai ragu-ragu!", {
-                position: "top-center",
-                autoClose: 3000
-            });
-            return;
-        }
-
-        setFlagged(prev => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }));
-    };
-
-    const handleManualSubmit = () => {
-        const total = questions.length;
-        const answeredIds = Object.keys(answers);
-        const flaggedCount = Object.values(flagged).filter(Boolean).length;
-        const emptyCount = total - answeredIds.length;
-        const timeStr = formatTime(timeLeft);
-
-        if (flaggedCount > 0 || emptyCount > 0) {
-            const listItems = [];
-            if (emptyCount > 0) listItems.push(`${emptyCount} soal belum dijawab`);
-            if (flaggedCount > 0) listItems.push(`${flaggedCount} soal masih ditandai ragu-ragu`);
-
-            setConfirmMessage({
-                top: `Waktu Anda masih tersisa ${timeStr}. Mohon tinjau kembali pekerjaan Anda:`,
-                list: listItems,
-                bottom: "Apakah Anda yakin ingin menyelesaikan ujian sekarang? Tindakan ini tidak dapat dibatalkan."
-            });
-        } else {
-            setConfirmMessage(`Waktu Anda masih tersisa ${timeStr}. Anda telah menjawab semua soal. Yakin ingin menyelesaikan ujian sekarang?`);
-        }
-        
-        setIsConfirmOpen(true);
-    };
-
     const formatTime = (seconds) => {
         const h = Math.floor(seconds / 3600);
         const m = Math.floor((seconds % 3600) / 60);
@@ -342,29 +413,29 @@ const ExamMain = () => {
     if (loading) {
         return (
             <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-4">
-                <motion.div 
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-                >
+                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: "linear" }}>
                     <Loader2 className="w-10 h-10 text-blue-600" />
                 </motion.div>
-                <motion.p 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5 }}
-                    className="text-slate-500 font-medium animate-pulse"
-                >
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="text-slate-500 font-medium animate-pulse">
                     Menyiapkan lembar ujian...
                 </motion.p>
             </div>
         );
     }
 
-    const currentQ = questions[currentIdx];
-
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
-            <ConfirmModal isOpen={isDisqualified} onClose={null} onConfirm={() => navigate('/exam/finished')} title="Peringatan Kecurangan!" message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." confirmText="Keluar Halaman" cancelText={null} type="danger" />
+            <ConfirmModal 
+                isOpen={isDisqualified} 
+                onClose={null} 
+                onConfirm={() => navigate('/exam/finished')} 
+                title="Peringatan Kecurangan!" 
+                message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." 
+                confirmText="Keluar Halaman" 
+                cancelText={null} 
+                type="danger" 
+                footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`}
+            />
             <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleAutoSubmit} title="Selesaikan Ujian?" message={confirmMessage} confirmText="Ya, Selesai" cancelText="Cek Lagi" type="warning" />
             <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
 
@@ -383,21 +454,29 @@ const ExamMain = () => {
                 <div className="lg:col-span-9 flex flex-col h-full">
                     <Card className="flex-1 flex flex-col min-h-[500px] border-slate-200 shadow-sm">
                         <div className="border-b border-slate-100 px-8 py-6 flex justify-between items-center bg-slate-50/50 rounded-t-xl">
-                            <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">{currentQ?.category?.name || 'UMUM'}</span>
+                            <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">{currentQuestion?.category?.name || 'UMUM'}</span>
                             <span className="text-sm font-medium text-slate-400">Soal {currentIdx + 1} / {questions.length}</span>
                         </div>
-                        <div className="p-8 flex-1 overflow-y-auto bg-white">
-                            {currentQ ? (
+                        <div className="p-8 flex-1 overflow-y-auto bg-white relative">
+                            {fetchingQuestion && (
+                                <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex items-center justify-center">
+                                    <div className="flex flex-col items-center gap-3">
+                                        <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+                                        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Memuat Soal...</span>
+                                    </div>
+                                </div>
+                            )}
+                            {currentQuestion ? (
                                 <>
                                     <div className="prose max-w-none mb-8">
-                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">{currentQ.question_text}</h3>
-                                        {currentQ.image_url && <ImageWithSkeleton src={currentQ.image_url} alt="Soal" className="mt-4 border border-slate-200 h-[300px]" />}
+                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">{currentQuestion.question_text}</h3>
+                                        {currentQuestion.image_url && <ImageWithSkeleton src={currentQuestion.image_url} alt="Soal" className="mt-4 border border-slate-200 h-[300px]" />}
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
-                                        {currentQ.options.map((opt, idx) => {
-                                            const isSelected = answers[currentQ.id] === opt.id;
+                                        {currentQuestion.options.map((opt, idx) => {
+                                            const isSelected = answers[currentQuestion.id] === opt.id || (answers[currentQuestion.id] === true && false);
                                             return (
-                                                <div key={opt.id} onClick={() => handleOptionSelect(currentQ.id, opt.id)} className={cn("group relative flex flex-col gap-3 p-4 rounded-xl border cursor-pointer transition-all duration-200", isSelected ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}>
+                                                <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group relative flex flex-col gap-3 p-4 rounded-xl border cursor-pointer transition-all duration-200", isSelected ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}>
                                                     <div className="flex items-center gap-4">
                                                         <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors text-sm font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-slate-400 group-hover:border-slate-400")}>{String.fromCharCode(65 + idx)}</div>
                                                         <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-slate-700")}>{opt.option_text}</span>
@@ -411,13 +490,13 @@ const ExamMain = () => {
                             ) : <div className="text-center text-slate-400 mt-20">Tidak ada soal.</div>}
                         </div>
                         <div className="p-6 border-t border-slate-100 bg-slate-50 rounded-b-xl grid grid-cols-3 items-center">
-                            <div className="flex justify-start"><Button className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 min-w-[120px]" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button></div>
+                            <div className="flex justify-start"><Button className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 min-w-[120px]" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0 || fetchingQuestion}>Sebelumnya</Button></div>
                             <div className="flex justify-center">
-                                <Button onClick={handleToggleFlag} className={cn("font-bold transition-all border min-w-[140px] rounded-lg shadow-sm flex items-center justify-center gap-2", flagged[currentQ?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50")}>
-                                    <Flag className={cn("w-4 h-4", flagged[currentQ?.id] ? "fill-current" : "")} />{flagged[currentQ?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
+                                <Button onClick={handleToggleFlag} disabled={fetchingQuestion} className={cn("font-bold transition-all border min-w-[140px] rounded-lg shadow-sm flex items-center justify-center gap-2", flagged[currentQuestion?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50")}>
+                                    <Flag className={cn("w-4 h-4", flagged[currentQuestion?.id] ? "fill-current" : "")} />{flagged[currentQuestion?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
                                 </Button>
                             </div>
-                            <div className="flex justify-end">{currentIdx === questions.length - 1 ? <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 font-bold shadow-lg shadow-blue-600/20 min-w-[120px]" onClick={handleManualSubmit}>Selesai Ujian</Button> : <Button className="bg-slate-800 hover:bg-slate-900 text-white min-w-[120px]" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>}</div>
+                            <div className="flex justify-end">{currentIdx === questions.length - 1 ? <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 font-bold shadow-lg shadow-blue-600/20 min-w-[120px]" onClick={handleManualSubmit} disabled={fetchingQuestion}>Selesai Ujian</Button> : <Button className="bg-slate-800 hover:bg-slate-900 text-white min-w-[120px]" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))} disabled={fetchingQuestion}>Selanjutnya</Button>}</div>
                         </div>
                     </Card>
                 </div>
@@ -427,7 +506,13 @@ const ExamMain = () => {
                             <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={() => {}} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" videoConstraints={{ width: 640, height: 480, facingMode: "user" }} />
                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold tracking-wider animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> LIVE + AUDIO</div>
                         </div>
-                        <div className="p-3 bg-white text-xs text-center text-slate-500 font-medium border-t border-slate-100">Kamera Pengawas</div>
+                        <div className="p-3 bg-white border-t border-slate-100 flex flex-col items-center gap-0.5">
+                            <span className="text-sm font-bold text-slate-700 truncate w-full text-center">{user?.name || 'Peserta'}</span>
+                            <div className="flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase">Peserta Aktif</span>
+                            </div>
+                        </div>
                     </Card>
                     <Card className="flex-1 flex flex-col border-slate-200 shadow-sm">
                         <div className="p-4 border-b border-slate-100 font-bold text-slate-700">Navigasi Soal</div>

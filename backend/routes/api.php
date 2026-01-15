@@ -24,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/exam/validate-code', [\App\Http\Controllers\ExamController::class, 'validateAccessCode']);
     Route::post('/exam/start', [\App\Http\Controllers\ExamController::class, 'startExam']);
     Route::get('/exam/questions', [\App\Http\Controllers\ExamController::class, 'getQuestions']);
+    Route::get('/exam/questions/{id}', [\App\Http\Controllers\ExamController::class, 'getQuestionDetail']);
+    Route::post('/exam/ping', [\App\Http\Controllers\ExamController::class, 'ping']);
     Route::post('/exam/submit-answer', [\App\Http\Controllers\ExamController::class, 'submitAnswer']);
     Route::post('/exam/finish', [\App\Http\Controllers\ExamController::class, 'finishExam']);
     Route::post('/exam/log-event', [\App\Http\Controllers\ExamController::class, 'logProctoringEvent']);

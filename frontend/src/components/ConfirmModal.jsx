@@ -3,7 +3,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
 import { Button } from './ui';
 
-const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText = "Ya, Lanjutkan", cancelText = "Batal", type = "warning" }) => {
+const ConfirmModal = ({ 
+    isOpen, 
+    onClose, 
+    onConfirm, 
+    title, 
+    message, 
+    confirmText = "Ya, Lanjutkan", 
+    cancelText = "Batal", 
+    type = "warning",
+    footerNote = null
+}) => {
     if (!isOpen) return null;
 
     return (
@@ -63,23 +73,30 @@ const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText 
                             </div>
 
                             {/* Footer */}
-                            <div className="p-6 pt-0 flex gap-3 justify-end">
-                                {cancelText && (
-                                    <Button 
-                                        onClick={onClose}
-                                        className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
-                                    >
-                                        {cancelText}
-                                    </Button>
+                            <div className="p-6 pt-0 flex flex-col sm:flex-row items-center gap-3 justify-end">
+                                {footerNote && (
+                                    <div className="mr-auto text-xs text-slate-400 font-medium italic">
+                                        {footerNote}
+                                    </div>
                                 )}
-                                {confirmText && (
-                                    <Button 
-                                        onClick={() => { onConfirm(); if(onClose) onClose(); }}
-                                        className={`${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : type === 'info' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-semibold`}
-                                    >
-                                        {confirmText}
-                                    </Button>
-                                )}
+                                <div className="flex gap-3 w-full sm:w-auto">
+                                    {cancelText && (
+                                        <Button 
+                                            onClick={onClose}
+                                            className="flex-1 sm:flex-none bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+                                        >
+                                            {cancelText}
+                                        </Button>
+                                    )}
+                                    {confirmText && (
+                                        <Button 
+                                            onClick={() => { onConfirm(); if(onClose) onClose(); }}
+                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : type === 'info' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-semibold`}
+                                        >
+                                            {confirmText}
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         </motion.div>
                     </motion.div>

@@ -1,11 +1,11 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router';
-import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen } from 'lucide-react';
-import { Card } from '../components/ui';
+import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen, LogOut } from 'lucide-react';
+import { Card, Button } from '../components/ui';
 
 const Home = () => {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative">
@@ -55,6 +55,14 @@ const Home = () => {
                                         Masuk Ruang Ujian
                                         <ArrowRight className="w-4 h-4" />
                                     </Link>
+
+                                    <button 
+                                        onClick={logout}
+                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 py-3 rounded-lg font-medium transition-all text-sm mt-4"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        Keluar Akun
+                                    </button>
                                 </div>
                             </div>
                         ) : (

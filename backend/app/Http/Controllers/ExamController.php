@@ -173,15 +173,60 @@ class ExamController extends Controller
             return response()->json(['message' => 'Exam time has expired'], 403);
         }
 
-        // Return questions with category and options in random order
-        $questions = Question::with([
-            'category', 
-            'options' => function ($query) {
-                $query->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder();
-            }
-        ])->inRandomOrder()->get();
+        // Return only IDs and Categories for the navigation panel
+        // We order by ID (or randomized based on attempt if you want consistent random per user)
+        $questions = Question::with('category')
+            ->select('id', 'category_id')
+            ->get()
+            ->shuffle(); // Simple shuffle for now
 
-        return response()->json($questions);
+        // Get already answered question IDs for the navigation
+        $answeredIds = ExamAnswer::where('exam_attempt_id', $attempt->id)
+            ->whereNotNull('option_id')
+            ->pluck('question_id');
+
+        return response()->json([
+            'questions' => $questions,
+            'answered_ids' => $answeredIds,
+            'ends_at' => $attempt->ends_at
+        ]);
+    }
+
+    public function getQuestionDetail(Request $request, $id)
+    {
+        $attempt = $request->user()->currentExamAttempt;
+
+        if (!$attempt || $attempt->status !== 'in_progress') {
+            return response()->json(['message' => 'No active exam'], 403);
+        }
+
+        if (now()->gt($attempt->ends_at)) {
+            $this->forceSubmit($attempt);
+            return response()->json(['message' => 'Time expired'], 403);
+        }
+
+        $question = Question::with(['category', 'options' => function($q) {
+            $q->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder();
+        }])->findOrFail($id);
+
+        // Update heartbeat
+        $attempt->update(['last_heartbeat_at' => now()]);
+
+        return response()->json($question);
+    }
+
+    public function ping(Request $request)
+    {
+        $attempt = $request->user()->currentExamAttempt;
+        if ($attempt && $attempt->status === 'in_progress') {
+            if (now()->gt($attempt->ends_at)) {
+                $this->forceSubmit($attempt);
+                return response()->json(['status' => 'expired'], 403);
+            }
+            $attempt->update(['last_heartbeat_at' => now()]);
+            return response()->json(['status' => 'alive', 'ends_at' => $attempt->ends_at]);
+        }
+        return response()->json(['status' => 'no_session'], 404);
     }
 
     public function submitAnswer(Request $request)
