@@ -242,43 +242,21 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     };
 
-    const fetchQuestionDetail = useCallback(async (index, silent = false) => {
-        if (!questions[index] || submitting) return null;
-        const qId = questions[index].id;
-
-        if (questionsCache[qId]) {
-            if (!silent) setCurrentQuestion(questionsCache[qId]);
-            return questionsCache[qId];
-        }
-
-        if (!silent) setFetchingQuestion(true);
-        try {
-            const res = await api.get(`/exam/questions/${qId}`);
-            const data = res.data;
-            
-            setQuestionsCache(prev => ({ ...prev, [qId]: data }));
-            if (!silent) setCurrentQuestion(data);
-            return data;
-        } catch (e) {
-            if (!silent) toast.error("Gagal memuat detail soal.");
-            return null;
-        } finally {
-            if (!silent) setFetchingQuestion(false);
-        }
-    }, [questions, questionsCache]);
-
     // --- Effects ---
     useEffect(() => {
         const initExam = async () => {
             try {
                 const response = await api.get('/exam/questions');
-                setQuestions(response.data.questions);
+                const loadedQuestions = response.data.questions;
+                setQuestions(loadedQuestions);
                 
-                const backendAnswered = {};
-                response.data.answered_ids.forEach(id => {
-                    backendAnswered[id] = true; 
-                });
-                setAnswers(backendAnswered);
+                // Set initial current question
+                if (loadedQuestions.length > 0) {
+                    setCurrentQuestion(loadedQuestions[0]);
+                }
+                
+                // Sync jawaban yang sudah ada dari backend
+                setAnswers(response.data.answered_data || {});
 
                 const endsAt = new Date(response.data.ends_at).getTime();
                 const now = new Date().getTime();
@@ -319,13 +297,12 @@ const ExamMain = () => {
         };
     }, [navigate, captureSnapshot]); // HAPUS handleAutoSubmit dari sini
 
+    // Navigasi Instan Lokal
     useEffect(() => {
         if (questions.length > 0) {
-            fetchQuestionDetail(currentIdx);
-            fetchQuestionDetail(currentIdx + 1, true);
-            fetchQuestionDetail(currentIdx + 2, true);
+            setCurrentQuestion(questions[currentIdx]);
         }
-    }, [currentIdx, questions.length, fetchQuestionDetail]);
+    }, [currentIdx, questions]);
 
     useEffect(() => {
         if (timeLeft > 0 && !loading && !submitting && !isDisqualified) {

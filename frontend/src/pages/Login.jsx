@@ -87,25 +87,16 @@ const Login = () => {
                 </CardHeader>
                 <CardContent>
                     {successMessage && (
-                        <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
-                            <div className="flex gap-4">
-                                <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center shrink-0 shadow-lg shadow-blue-200">
-                                    <Mail size={16} />
-                                </div>
-                                <div className="space-y-1">
-                                    <h3 className="font-bold text-blue-900 leading-tight">Konfirmasi Email</h3>
-                                    <p className="text-xs text-blue-700/80 leading-relaxed">
-                                        {successMessage}
-                                    </p>
-                                </div>
-                            </div>
+                        <div className="bg-blue-50 text-blue-600 text-sm p-3 rounded-md flex items-center gap-3 mb-6 border border-blue-100 animate-in fade-in slide-in-from-top-2 duration-500">
+                            <Mail size={20} className="shrink-0" />
+                            <span className="font-medium">{successMessage}</span>
                         </div>
                     )}
 
                     {error && (
-                        <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-2 mb-4 border border-red-100">
-                            <AlertCircle size={16} />
-                            {error}
+                        <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-3 mb-4 border border-red-100">
+                            <AlertCircle size={20} className="shrink-0" />
+                            <span className="font-medium">{error}</span>
                         </div>
                     )}
                     <form onSubmit={handleSubmit} className="space-y-4">

@@ -173,21 +173,22 @@ class ExamController extends Controller
             return response()->json(['message' => 'Exam time has expired'], 403);
         }
 
-        // Return only IDs and Categories for the navigation panel
-        // We order by ID (or randomized based on attempt if you want consistent random per user)
-        $questions = Question::with('category')
-            ->select('id', 'category_id')
+        // Ambil semua soal beserta kategori dan opsi (tanpa is_correct)
+        $questions = Question::with(['category', 'options' => function($q) {
+                // Pastikan is_correct TIDAK diambil untuk keamanan
+                $q->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder();
+            }])
             ->get()
-            ->shuffle(); // Simple shuffle for now
+            ->shuffle(); 
 
-        // Get already answered question IDs for the navigation
+        // Get already answered question IDs
         $answeredIds = ExamAnswer::where('exam_attempt_id', $attempt->id)
             ->whereNotNull('option_id')
-            ->pluck('question_id');
+            ->pluck('option_id', 'question_id'); // Ambil option_id nya juga agar frontend bisa sync
 
         return response()->json([
             'questions' => $questions,
-            'answered_ids' => $answeredIds,
+            'answered_data' => $answeredIds,
             'ends_at' => $attempt->ends_at
         ]);
     }

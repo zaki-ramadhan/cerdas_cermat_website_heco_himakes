@@ -49,9 +49,9 @@ const Register = () => {
                 </CardHeader>
                 <CardContent>
                     {error && Object.keys(fieldErrors).length === 0 && (
-                        <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-2 mb-4 border border-red-100">
-                            <AlertCircle size={16} />
-                            {error}
+                        <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md flex items-center gap-3 mb-4 border border-red-100">
+                            <AlertCircle size={20} className="shrink-0" />
+                            <span className="font-medium">{error}</span>
                         </div>
                     )}
                     <form onSubmit={handleSubmit} className="space-y-4">

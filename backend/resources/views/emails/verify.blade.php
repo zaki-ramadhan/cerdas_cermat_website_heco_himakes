@@ -1,75 +1,180 @@
 <!DOCTYPE html>
-<html lang="id">
+<html>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verifikasi Email - Heco by Himakes</title>
+    <title>Verifikasi Email - Cerdas Cermat</title>
     <style>
-        body { 
-            margin: 0; padding: 0; background-color: #f8fafc; 
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            color: #334155;
         }
-        .wrapper { padding: 40px 20px; background-color: #f8fafc; }
-        .container { 
-            max-width: 500px; margin: 0 auto; background-color: #ffffff; 
-            border-radius: 12px; border: 1px solid #e2e8f0; 
-            overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
         }
-        .header { 
-            padding: 30px; text-align: center; background-color: #ffffff;
-            border-bottom: 1px solid #f1f5f9;
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
         }
-        .app-name { 
-            font-size: 22px; font-weight: 800; color: #1e293b; letter-spacing: -0.02em; 
+        .logo {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 10px;
         }
-        .app-name span { color: #2563eb; }
-        .content { padding: 40px; color: #334155; line-height: 1.6; }
-        h1 { margin: 0 0 16px 0; font-size: 24px; color: #0f172a; font-weight: 700; }
-        p { margin: 0 0 20px 0; font-size: 15px; }
-        .button-container { text-align: center; padding: 10px 0 20px 0; }
-        .button { 
-            display: inline-block; padding: 12px 30px; background-color: #2563eb; 
-            color: #ffffff !important; text-decoration: none; border-radius: 8px; 
-            font-weight: 600; font-size: 15px; 
+        .brand-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: #18181b;
+            letter-spacing: -0.025em;
         }
-        .footer { 
-            padding: 24px; background-color: #f1f5f9; text-align: center; 
-            color: #64748b; font-size: 12px; 
+        .brand-accent {
+            color: #2563eb;
         }
-        .expiry { color: #dc2626; font-weight: 700; font-size: 13px; margin-top: 20px; }
-        .link-alt { 
-            font-size: 12px; color: #94a3b8; margin-top: 30px; 
-            padding-top: 20px; border-top: 1px solid #f1f5f9; word-break: break-all;
+        
+        /* Main Card */
+        .main-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        .welcome-badge {
+            display: inline-block;
+            background: #eff6ff;
+            color: #2563eb;
+            padding: 6px 16px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #18181b;
+            margin: 0 0 16px 0;
+            letter-spacing: -0.01em;
+        }
+        .greeting {
+            font-size: 18px;
+            font-weight: 400; /* Normal font, bukan grotesk/bold berlebih */
+            color: #18181b;
+            margin-bottom: 10px;
+            display: block;
+        }
+        p {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+        
+        /* Button */
+        .btn {
+            display: inline-block;
+            background-color: #18181b;
+            color: #ffffff !important;
+            padding: 14px 32px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px; /* Diperkecil sedikit */
+            transition: background 0.2s;
+        }
+        
+        /* Grid Cards */
+        .grid {
+            display: table;
+            width: 100%;
+            border-spacing: 12px 0;
+            margin-top: 24px;
+        }
+        .grid-col {
+            display: table-cell;
+            width: 50%;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            vertical-align: top;
+        }
+        .grid-title {
+            font-size: 14px; /* Diperbesar agar seimbang */
+            font-weight: 700;
+            color: #18181b;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .grid-text {
+            font-size: 14px; /* Disamakan dengan deskripsi utama */
+            color: #64748b;
+            line-height: 1.5;
+            margin: 0;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .footer-text {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .link-alt {
+            word-break: break-all;
+            font-size: 11px;
+            color: #3b82f6;
+            margin-top: 20px;
+            display: block;
+            text-decoration: none;
         }
     </style>
 </head>
 <body>
-    <div class="wrapper">
-        <div class="container">
-            <div class="header">
-                <div class="app-name">Heco <span>by Himakes</span></div>
-            </div>
+    <div class="container">
+        <div class="header">
+            <img src="{{ $message->embed(public_path('LOGO HIMAKES.PNG')) }}" alt="Logo" class="logo">
+            <div class="brand-name">Heco <span class="brand-accent">by Himakes</span></div>
+        </div>
+
+        <div class="main-card">
+            <div class="welcome-badge">Verifikasi Akun</div>
+            <h1>Aktivasi Akun Anda</h1>
+            <span class="greeting">Halo, {{ $name }}!</span>
+            <p>Terima kasih telah bergabung. Satu langkah lagi sebelum Anda dapat mengikuti ujian, silakan konfirmasi email Anda dengan menekan tombol di bawah ini.</p>
             
-            <div class="content">
-                <h1>Verifikasi Email</h1>
-                <p>Halo, <strong>{{ $name }}</strong>!</p>
-                <p>Terima kasih telah mendaftar di <strong>Heco by Himakes</strong>. Silakan klik tombol di bawah ini untuk mengaktifkan akun Anda dan memulai ujian:</p>
-                
-                <div class="button-container">
-                    <a href="{{ $url }}" class="button">Verifikasi Akun Sekarang</a>
-                </div>
+            <a href="{{ $url }}" class="btn">Konfirmasi Email Saya</a>
 
-                <p class="expiry">PENTING: Link ini hanya berlaku selama 15 menit.</p>
-                
-                <div class="link-alt">
-                    <p style="margin-bottom: 8px;">Atau salin dan tempel link berikut ke browser Anda:</p>
-                    <a href="{{ $url }}" style="color: #2563eb; text-decoration: none;">{{ $url }}</a>
+            <div class="grid">
+                <div class="grid-col">
+                    <span class="grid-title">Akses Ujian</span>
+                    <p class="grid-text">Setelah verifikasi, Anda dapat langsung memasukkan kode akses ujian.</p>
+                </div>
+                <div class="grid-col">
+                    <span class="grid-title">Keamanan</span>
+                    <p class="grid-text">Link ini hanya berlaku selama 60 menit demi keamanan akun Anda.</p>
                 </div>
             </div>
+        </div>
 
-            <div class="footer">
-                &copy; 2026 <strong>Heco by Himakes</strong>. All rights reserved.
-            </div>
+        <div class="footer">
+            <p class="footer-text">
+                Jika tombol di atas tidak berfungsi, salin dan tempel link berikut ke browser Anda:
+            </p>
+            <a href="{{ $url }}" class="link-alt">{{ $url }}</a>
+            <p class="footer-text" style="margin-top: 30px;">
+                &copy; {{ date('Y') }} Cerdas Cermat - Himakes. All rights reserved.
+            </p>
         </div>
     </div>
 </body>
