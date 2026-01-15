@@ -18,4 +18,18 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// Add a response interceptor to handle auth errors
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            localStorage.removeItem('exam_attempt');
+            window.location.href = '/login?message=Sesi+habis,+silakan+login+kembali';
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default api;

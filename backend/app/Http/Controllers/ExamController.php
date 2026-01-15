@@ -31,13 +31,18 @@ class ExamController extends Controller
             ->latest() // Get the most recent attempt
             ->first();
 
+        $questionsCount = Question::count();
+        $duration = $accessCode->duration ?? 60;
+
         if ($existingAttempt) {
             if ($existingAttempt->status === 'in_progress') {
                 return response()->json([
                     'message' => 'Resuming exam', 
                     'code_id' => $accessCode->id, 
                     'is_resume' => true,
-                    'attempt' => $existingAttempt
+                    'attempt' => $existingAttempt,
+                    'duration' => $duration,
+                    'questions_count' => $questionsCount
                 ]);
             } else {
                 // BYPASS: Allow test user to retake exam
@@ -62,7 +67,15 @@ class ExamController extends Controller
             return response()->json(['message' => 'Exam quota is full'], 422);
         }
 
-        return response()->json(['message' => 'Code valid', 'code_id' => $accessCode->id]);
+        $questionsCount = Question::count();
+        $duration = $accessCode->duration ?? 60;
+
+        return response()->json([
+            'message' => 'Code valid', 
+            'code_id' => $accessCode->id,
+            'duration' => $duration,
+            'questions_count' => $questionsCount
+        ]);
     }
 
     public function startExam(Request $request)
@@ -162,7 +175,7 @@ class ExamController extends Controller
 
         // Return questions with options (hide is_correct)
         $questions = Question::with(['options' => function ($query) {
-            $query->select('id', 'question_id', 'option_text');
+            $query->select('id', 'question_id', 'option_text', 'image_url');
         }])->get();
 
         return response()->json($questions);
@@ -223,7 +236,9 @@ class ExamController extends Controller
         $request->validate([
             'event_type' => 'required|string',
             'severity' => 'required|string',
-            'details' => 'nullable|array',
+            'details' => 'nullable|string',
+            'media' => 'nullable|file|mimes:jpeg,jpg,png,webm,mp4|max:10240', // Max 10MB
+            'media_type' => 'nullable|string',
         ]);
 
         $attempt = $request->user()->currentExamAttempt;
@@ -232,11 +247,19 @@ class ExamController extends Controller
             return response()->json(['message' => 'No active exam attempt'], 403);
         }
 
+        $mediaPath = null;
+        if ($request->hasFile('media')) {
+            $folder = $request->media_type === 'video' ? 'proctoring/videos' : 'proctoring/snapshots';
+            $mediaPath = $request->file('media')->store($folder, 'public');
+        }
+
         ProctoringLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => $request->event_type,
             'severity' => $request->severity,
-            'details' => $request->details,
+            'details' => json_decode($request->details, true) ?? $request->details,
+            'media_path' => $mediaPath,
+            'media_type' => $request->media_type,
             'timestamp' => now(),
         ]);
 

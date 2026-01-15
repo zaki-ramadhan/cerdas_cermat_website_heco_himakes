@@ -1,42 +1,160 @@
+/* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import Webcam from 'react-webcam';
-import { toast } from 'react-toastify'; 
+import { toast } from 'react-toastify';
 import api from '../api/axios';
 import { cn } from '../utils/utils';
 import { Button, Card } from '../components/ui';
-import ConfirmModal from '../components/ConfirmModal'; 
-import { Clock, AlertTriangle, Maximize } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
+import { Clock, AlertTriangle, Maximize, Flag, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const ImageWithSkeleton = ({ src, alt, className }) => {
+    const [loaded, setLoaded] = useState(false);
+    const [error, setError] = useState(false);
+    return (
+        <div className={cn("relative overflow-hidden bg-slate-100 rounded-lg flex items-center justify-center", className)}>
+            {!loaded && !error && <div className="absolute inset-0 animate-pulse bg-slate-200 z-10" />}
+            {error ? (
+                <div className="flex flex-col items-center justify-center p-4 text-slate-400 text-center">
+                    <AlertTriangle className="w-8 h-8 mb-2 opacity-20" />
+                    <span className="text-xs font-medium italic">Gambar tidak dapat dimuat:</span>
+                    <span className="text-xs font-bold uppercase">{alt || 'Konten Soal'}</span>
+                </div>
+            ) : (
+                <img
+                    src={src}
+                    alt={alt || "Gambar Ujian"}
+                    onLoad={() => setLoaded(true)}
+                    onError={() => setError(true)}
+                    className={cn(
+                        "w-full h-full object-contain transition-opacity duration-300",
+                        loaded ? "opacity-100" : "opacity-0"
+                    )}
+                />
+            )}
+        </div>
+    );
+};
+
 const ExamMain = () => {
+    // --- States ---
     const [questions, setQuestions] = useState([]);
     const [currentIdx, setCurrentIdx] = useState(0);
     const [answers, setAnswers] = useState({});
+    const [flagged, setFlagged] = useState({});
     const [timeLeft, setTimeLeft] = useState(3600);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [isFullScreen, setIsFullScreen] = useState(true);
-    const [violation, setViolation] = useState(null); 
+    const [violationCount, setViolationCount] = useState(0);
+    const [isDisqualified, setIsDisqualified] = useState(false);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [downloadUrl, setDownloadUrl] = useState(null);
+    const [absentSeconds, setAbsentSeconds] = useState(0);
+    const [isWindowFocused, setIsWindowFocused] = useState(true);
 
-    // --- Recording Refs ---
+    // --- Refs ---
     const webcamRef = useRef(null);
     const mediaRecorderRef = useRef(null);
-    const chunksRef = useRef([]);
-
-    const navigate = useNavigate();
     const timerRef = useRef(null);
+    const snapshotIntervalRef = useRef(null);
+    const absentTimerRef = useRef(null);
+    const notifiedThresholds = useRef(new Set());
+    
+    const navigate = useNavigate();
 
-    // --- Data Fetching ---
+    // --- Helpers ---
+    const requestFullscreen = useCallback(() => {
+        document.documentElement.requestFullscreen()
+            .then(() => setIsFullScreen(true))
+            .catch(e => console.error(e));
+    }, []);
+
+    const logEventWithMedia = async (type, severity, details, file = null, mediaType = null) => {
+        try {
+            const formData = new FormData();
+            formData.append('event_type', type);
+            formData.append('severity', severity);
+            formData.append('details', JSON.stringify(details));
+            if (file) {
+                formData.append('media', file);
+                formData.append('media_type', mediaType);
+            }
+            await api.post('/exam/log-event', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+        } catch (e) { /* silent fail */ }
+    };
+
+    const recordViolationClip = (eventType, msg) => {
+        if (webcamRef.current && webcamRef.current.video && webcamRef.current.video.srcObject) {
+            const stream = webcamRef.current.video.srcObject;
+            const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+            recorder.onstop = async () => {
+                const blob = new Blob(chunks, { type: "video/webm" });
+                const file = new File([blob], "violation.webm", { type: "video/webm" });
+                logEventWithMedia(eventType, 'high', { message: msg }, file, 'video');
+            };
+            recorder.start();
+            setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 5000);
+        }
+    };
+
+    const triggerViolation = useCallback(async (msg, type = 'danger', eventType) => {
+        if (isDisqualified) return;
+        if (type === 'danger') toast.error(msg, { position: "top-center", autoClose: 4000 });
+        else toast.warn(msg, { position: "top-center", autoClose: 4000 });
+
+        setViolationCount(prev => {
+            const newCount = prev + 1;
+            if (newCount >= 5) {
+                setIsDisqualified(true);
+                api.post('/exam/finish').catch(() => {});
+            }
+            return newCount;
+        });
+        recordViolationClip(eventType, msg);
+    }, [isDisqualified]);
+
+    const captureSnapshot = useCallback(async () => {
+        if (webcamRef.current) {
+            const imageSrc = webcamRef.current.getScreenshot();
+            if (imageSrc) {
+                const fetchRes = await fetch(imageSrc);
+                const blob = await fetchRes.blob();
+                const file = new File([blob], "snapshot.jpg", { type: "image/jpeg" });
+                logEventWithMedia('periodic_snapshot', 'low', { message: 'Auto snapshot' }, file, 'image');
+            }
+        }
+    }, []);
+
+    const stopRecordingAndPrepareDownload = () => {
+        setIsDownloadModalOpen(true);
+    };
+
+    const handleAutoSubmit = useCallback(async () => {
+        if(submitting) return;
+        setSubmitting(true);
+        stopRecordingAndPrepareDownload();
+        try {
+            await api.post('/exam/finish');
+        } catch (e) {
+            toast.error("Gagal mengakhiri ujian.");
+            setSubmitting(false);
+        }
+    }, [submitting]);
+
+    // --- Effects ---
     useEffect(() => {
         const initExam = async () => {
             try {
                 const response = await api.get('/exam/questions');
                 setQuestions(response.data);
-                
                 const attempt = JSON.parse(localStorage.getItem('exam_attempt'));
                 if (attempt) {
                     const endsAt = new Date(attempt.ends_at).getTime();
@@ -44,8 +162,8 @@ const ExamMain = () => {
                     const diff = Math.floor((endsAt - now) / 1000);
                     setTimeLeft(diff > 0 ? diff : 0);
                 }
+                snapshotIntervalRef.current = setInterval(() => captureSnapshot(), 120000);
             } catch (error) {
-                console.error("Failed init", error);
                 if (error.response?.status === 403) {
                      toast.error(error.response.data.message || "Akses ditolak");
                      navigate('/');
@@ -57,158 +175,125 @@ const ExamMain = () => {
             }
         };
         initExam();
-    }, []);
+        return () => { if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current); };
+    }, [navigate, captureSnapshot]);
 
-    // --- Timer Logic ---
     useEffect(() => {
-        timerRef.current = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    clearInterval(timerRef.current);
-                    handleAutoSubmit();
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-        return () => clearInterval(timerRef.current);
-    }, []);
-
-    // --- Recording Logic ---
-    const handleUserMedia = useCallback(() => {
-        if (webcamRef.current && webcamRef.current.video && webcamRef.current.video.srcObject) {
-            const stream = webcamRef.current.video.srcObject;
-            try {
-                mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: "video/webm" });
-                mediaRecorderRef.current.addEventListener("dataavailable", (event) => {
-                    if (event.data.size > 0) {
-                        chunksRef.current.push(event.data);
-                    }
+        if (timeLeft > 0 && !loading && !submitting && !isDisqualified) {
+            const interval = setInterval(() => {
+                setTimeLeft(prev => {
+                    const nextTime = prev - 1;
+                    const thresholds = [{ time: 900, label: '15 Menit' }, { time: 300, label: '5 Menit' }, { time: 60, label: '1 Menit' }];
+                    thresholds.forEach(t => {
+                        if (nextTime === t.time && !notifiedThresholds.current.has(t.time)) {
+                            toast.warn(`Peringatan: Waktu ujian tersisa ${t.label}!`, { position: "top-center", autoClose: 5000 });
+                            notifiedThresholds.current.add(t.time);
+                        }
+                    });
+                    if (nextTime <= 0) { clearInterval(interval); handleAutoSubmit(); return 0; }
+                    return nextTime;
                 });
-                mediaRecorderRef.current.start();
-                // console.log("Recording started...");
-            } catch (e) {
-                console.error("Recording failed to start", e);
-            }
+            }, 1000);
+            return () => clearInterval(interval);
         }
-    }, []);
+    }, [loading, submitting, isDisqualified, timeLeft, handleAutoSubmit]);
 
-    const stopRecordingAndPrepareDownload = () => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-            mediaRecorderRef.current.stop();
-            mediaRecorderRef.current.onstop = () => {
-                const blob = new Blob(chunksRef.current, { type: "video/webm" });
-                const url = URL.createObjectURL(blob);
-                setDownloadUrl(url);
-                setIsDownloadModalOpen(true); // Open the download confirmation modal
-            };
+    useEffect(() => {
+        const isAbsent = !isFullScreen || !isWindowFocused;
+        
+        if (isAbsent && !isDisqualified && !loading && !submitting) {
+            absentTimerRef.current = setInterval(() => {
+                setAbsentSeconds(prev => {
+                    const next = prev + 1;
+                    if (next >= 15) {
+                        clearInterval(absentTimerRef.current);
+                        setIsDisqualified(true);
+                        toast.dismiss('absence-warning');
+                        api.post('/exam/finish').catch(() => {});
+                        return 15;
+                    }
+                    return next;
+                });
+            }, 1000);
+        } else {
+            clearInterval(absentTimerRef.current);
+            setAbsentSeconds(0);
+            toast.dismiss('absence-warning');
         }
-    };
+        return () => {
+            clearInterval(absentTimerRef.current);
+            toast.dismiss('absence-warning');
+        };
+    }, [isFullScreen, isWindowFocused, isDisqualified, loading, submitting]);
 
-    const handleActualDownload = () => {
-        if (downloadUrl) {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            a.style = "display: none";
-            a.href = downloadUrl;
-            const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-            a.download = `exam-recording-${timestamp}.webm`;
-            a.click();
-            URL.revokeObjectURL(downloadUrl);
-            setDownloadUrl(null);
-            toast.success("Rekaman berhasil disimpan.");
-            navigate('/exam/finished');
+    // Separate useEffect for the toast warning to avoid render phase updates
+    useEffect(() => {
+        const isAbsent = !isFullScreen || !isWindowFocused;
+        if (isAbsent && absentSeconds === 0 && !isDisqualified && !loading && !submitting) {
+            toast.error("PERINGATAN! Kembali ke mode ujian (Fullscreen) dalam 15 detik atau Anda akan didiskualifikasi!", {
+                toastId: 'absence-warning',
+                position: "top-center",
+                autoClose: 15000,
+            });
         }
-    };
-
-    const handleSkipDownload = () => {
-        if (downloadUrl) {
-            URL.revokeObjectURL(downloadUrl);
-            setDownloadUrl(null);
-        }
-        navigate('/exam/finished');
-    };
-
-    // --- Proctoring Logic ---
-    const triggerViolation = (msg, type = 'danger', eventType) => {
-        setViolation({ message: msg, level: type });
-        logEvent(eventType, type === 'danger' ? 'high' : 'medium', { message: msg });
-        setTimeout(() => setViolation(null), 5000);
-    };
-
-    const logEvent = async (type, severity, details) => {
-        try {
-            await api.post('/exam/log-event', { event_type: type, severity, details });
-        } catch (e) { /* silent fail */ }
-    };
+    }, [isFullScreen, isWindowFocused, absentSeconds, isDisqualified, loading, submitting]);
 
     useEffect(() => {
         const handleVisibility = () => {
-            if (document.hidden) triggerViolation('Dilarang berpindah tab!', 'danger', 'tab_switch');
+            if (document.hidden) { triggerViolation('Dilarang berpindah tab!', 'danger', 'tab_switch'); setIsWindowFocused(false); }
+            else setIsWindowFocused(true);
         };
-        const handleBlur = () => {
-            triggerViolation('Fokus window hilang!', 'warning', 'window_blur');
-        };
+        const handleBlur = () => { triggerViolation('Fokus window hilang!', 'warning', 'window_blur'); setIsWindowFocused(false); };
+        const handleFocus = () => setIsWindowFocused(true);
         const handleFullscreen = () => {
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
             if (!isFull) triggerViolation('Mode Fullscreen wajib aktif!', 'danger', 'fullscreen_exit');
         };
-
-        const preventCopyPaste = (e) => { e.preventDefault(); };
-
+        const preventCopyPaste = (e) => e.preventDefault();
         document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('blur', handleBlur);
+        window.addEventListener('focus', handleFocus);
         document.addEventListener('fullscreenchange', handleFullscreen);
-        
         document.addEventListener('contextmenu', preventCopyPaste);
         document.addEventListener('copy', preventCopyPaste);
         document.addEventListener('cut', preventCopyPaste);
         document.addEventListener('paste', preventCopyPaste);
         document.addEventListener('selectstart', preventCopyPaste);
-
         return () => {
             document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('blur', handleBlur);
+            window.removeEventListener('focus', handleFocus);
             document.removeEventListener('fullscreenchange', handleFullscreen);
             document.removeEventListener('contextmenu', preventCopyPaste);
             document.removeEventListener('copy', preventCopyPaste);
             document.removeEventListener('cut', preventCopyPaste);
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
-            
-            // Safety stop if unmounted
-            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-                mediaRecorderRef.current.stop();
-            }
         };
-    }, []);
+    }, [triggerViolation]);
 
     // --- Handlers ---
     const handleOptionSelect = async (qId, optId) => {
         setAnswers(prev => ({ ...prev, [qId]: optId }));
-        try {
-            await api.post('/exam/submit-answer', { question_id: qId, option_id: optId });
-        } catch (e) { console.error("Save failed", e); }
+        try { await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); } catch (e) { console.error("Save failed", e); }
     };
 
-    const handleAutoSubmit = async () => {
-        if(submitting) return;
-        setSubmitting(true);
-        
-        // Stop and prepare (will open modal on stop)
-        stopRecordingAndPrepareDownload();
-
-        try { 
-            await api.post('/exam/finish'); 
-            // Don't navigate here! Wait for download modal choice
-        } catch (e) { 
-            toast.error("Gagal mengakhiri ujian."); 
-            setSubmitting(false); 
-        }
+    const handleSkipDownload = () => { setIsDownloadModalOpen(false); navigate('/exam/finished'); };
+    const handleActualDownload = () => {
+        if (downloadUrl) { const a = document.createElement('a'); a.href = downloadUrl; a.download = 'exam-recording.webm'; a.click(); }
+        setIsDownloadModalOpen(false); navigate('/exam/finished');
     };
 
     const handleManualSubmit = () => {
+        const total = questions.length;
+        const answered = Object.keys(answers).length;
+        const flaggedCount = Object.values(flagged).filter(Boolean).length;
+        const empty = total - answered;
+        let msg = "Pastikan Anda telah memeriksa semua jawaban.";
+        if (flaggedCount > 0 || empty > 0) {
+            msg = `Anda memiliki ${flaggedCount > 0 ? `${flaggedCount} soal ragu-ragu` : ''} ${flaggedCount > 0 && empty > 0 ? 'dan' : ''} ${empty > 0 ? `${empty} soal belum dijawab` : ''}. Yakin ingin mengumpulkan?`;
+        }
         setIsConfirmOpen(true);
     };
 
@@ -219,217 +304,116 @@ const ExamMain = () => {
         return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     };
 
-    const requestFullscreen = () => {
-        document.documentElement.requestFullscreen().catch(e => console.error(e));
-    };
-
-    if (loading) return <div className="h-screen flex items-center justify-center bg-zinc-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-900"></div></div>;
+    if (loading) {
+        return (
+            <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-4">
+                <motion.div 
+                    animate={{ rotate: 360 }}
+                    transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+                >
+                    <Loader2 className="w-10 h-10 text-blue-600" />
+                </motion.div>
+                <motion.p 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.5 }}
+                    className="text-slate-500 font-medium animate-pulse"
+                >
+                    Menyiapkan lembar ujian...
+                </motion.p>
+            </div>
+        );
+    }
 
     const currentQ = questions[currentIdx];
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900 relative overflow-hidden select-none">
-            {/* --- Custom Modal --- */}
-            <ConfirmModal 
-                isOpen={isConfirmOpen}
-                onClose={() => setIsConfirmOpen(false)}
-                onConfirm={handleAutoSubmit}
-                title="Selesaikan Ujian?"
-                message="Pastikan Anda telah memeriksa semua jawaban. Setelah dikumpulkan, Anda tidak dapat mengubah jawaban kembali."
-                confirmText="Ya, Selesai"
-                cancelText="Cek Lagi"
-                type="warning"
-            />
+        <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
+            <ConfirmModal isOpen={isDisqualified} onClose={null} onConfirm={() => navigate('/exam/finished')} title="Peringatan Kecurangan!" message="Sistem mendeteksi aktivitas mencurang mencurigakan yang melampaui batas toleransi. Sesi ujian Anda telah dihentikan otomatis." confirmText="Keluar Halaman" cancelText={null} type="danger" />
+            <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleAutoSubmit} title="Selesaikan Ujian?" message="Pastikan Anda telah memeriksa semua jawaban." confirmText="Ya, Selesai" cancelText="Cek Lagi" type="warning" />
+            <ConfirmModal isOpen={isDownloadModalOpen} onClose={handleSkipDownload} onConfirm={handleActualDownload} title="Simpan Rekaman Ujian?" message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti?" confirmText="Unduh Rekaman" cancelText="Lewati & Selesai" type="info" />
 
-            <ConfirmModal 
-                isOpen={isDownloadModalOpen}
-                onClose={handleSkipDownload}
-                onConfirm={handleActualDownload}
-                title="Simpan Rekaman Ujian?"
-                message="Ujian Anda telah terkirim. Apakah Anda ingin mengunduh rekaman video pengawasan sebagai bukti? (Ukuran file mungkin cukup besar)."
-                confirmText="Unduh Rekaman"
-                cancelText="Lewati & Selesai"
-                type="info"
-            />
-
-            {/* --- Violation Toast --- */}
-            <AnimatePresence>
-                {violation && (
-                    <motion.div 
-                        initial={{ y: -100, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: -100, opacity: 0 }}
-                        className={cn(
-                            "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full shadow-lg font-medium flex items-center gap-2",
-                            violation.level === 'danger' ? "bg-red-600 text-white" : "bg-amber-500 text-white"
-                        )}
-                    >
-                        <AlertTriangle size={18} />
-                        {violation.message}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* --- Header --- */}
             <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
                     <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" />
                     <div className="font-bold text-lg tracking-tight text-slate-800">Cerdas Cermat <span className="text-blue-600">HeCo</span></div>
-                    {!isFullScreen && (
-                        <button onClick={requestFullscreen} className="bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-bold animate-pulse flex items-center gap-1 border border-red-100">
-                            <Maximize size={12} /> MODE LAYAR PENUH MATI
-                        </button>
-                    )}
                 </div>
                 <div className="flex items-center gap-4">
-                    <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border bg-white", 
-                        timeLeft < 300 ? "text-red-600 border-red-200 bg-red-50" : "text-slate-700 border-slate-200"
-                    )}>
-                        <Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />
-                        {formatTime(timeLeft)}
-                    </div>
-                    <Button 
-                        onClick={handleManualSubmit}
-                        className="bg-slate-900 hover:bg-slate-800 text-white font-semibold"
-                    >
-                        Selesai Ujian
-                    </Button>
+                    {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-200 hover:bg-red-100 hidden md:flex items-center gap-2 animate-pulse"><Maximize size={14} /> Masuk Fullscreen</Button>}
+                    <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border bg-white", timeLeft < 300 ? "text-red-600 border-red-200 bg-red-50" : "text-slate-700 border-slate-200")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>
                 </div>
             </header>
 
-            {/* --- Main Layout --- */}
-            <div className="flex-1 max-w-[1600px] mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                
-                {/* Left: Question Area */}
+            <div className="flex-1 max-w-[1600px] mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 relative">
                 <div className="lg:col-span-9 flex flex-col h-full">
                     <Card className="flex-1 flex flex-col min-h-[500px] border-slate-200 shadow-sm">
                         <div className="border-b border-slate-100 px-8 py-6 flex justify-between items-center bg-slate-50/50 rounded-t-xl">
-                            <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">
-                                {currentQ?.category?.name || 'UMUM'}
-                            </span>
-                            <span className="text-sm font-medium text-slate-400">
-                                Soal {currentIdx + 1} / {questions.length}
-                            </span>
+                            <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">{currentQ?.category?.name || 'UMUM'}</span>
+                            <span className="text-sm font-medium text-slate-400">Soal {currentIdx + 1} / {questions.length}</span>
                         </div>
-                        
                         <div className="p-8 flex-1 overflow-y-auto bg-white">
                             {currentQ ? (
                                 <>
                                     <div className="prose max-w-none mb-8">
-                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">
-                                            {currentQ.question_text}
-                                        </h3>
-                                        {currentQ.image_url && (
-                                            <img src={currentQ.image_url} alt="Soal" className="mt-4 rounded-lg border border-slate-200 max-h-[300px] object-contain" />
-                                        )}
+                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">{currentQ.question_text}</h3>
+                                        {currentQ.image_url && <ImageWithSkeleton src={currentQ.image_url} alt="Soal" className="mt-4 border border-slate-200 h-[300px]" />}
                                     </div>
-
-                                    <div className="space-y-3 max-w-3xl">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
                                         {currentQ.options.map((opt, idx) => {
                                             const isSelected = answers[currentQ.id] === opt.id;
                                             return (
-                                                <div 
-                                                    key={opt.id}
-                                                    onClick={() => handleOptionSelect(currentQ.id, opt.id)}
-                                                    className={cn(
-                                                        "group relative flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200",
-                                                        isSelected 
-                                                            ? "border-blue-600 bg-blue-50" 
-                                                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                                                    )}
-                                                >
-                                                    <div className={cn(
-                                                        "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors text-sm font-bold",
-                                                        isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-slate-400 group-hover:border-slate-400"
-                                                    )}>
-                                                        {String.fromCharCode(65 + idx)}
+                                                <div key={opt.id} onClick={() => handleOptionSelect(currentQ.id, opt.id)} className={cn("group relative flex flex-col gap-3 p-4 rounded-xl border cursor-pointer transition-all duration-200", isSelected ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}>
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors text-sm font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-slate-400 group-hover:border-slate-400")}>{String.fromCharCode(65 + idx)}</div>
+                                                        <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-slate-700")}>{opt.option_text}</span>
                                                     </div>
-                                                    <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-slate-700")}>
-                                                        {opt.option_text}
-                                                    </span>
+                                                    {opt.image_url && <ImageWithSkeleton src={opt.image_url} alt={`Opsi ${String.fromCharCode(65 + idx)}`} className="w-full h-40 p-2" />}
                                                 </div>
                                             )
                                         })}
                                     </div>
                                 </>
-                            ) : (
-                                <div className="text-center text-slate-400 mt-20">Tidak ada soal.</div>
-                            )}
+                            ) : <div className="text-center text-slate-400 mt-20">Tidak ada soal.</div>}
                         </div>
-
-                        <div className="p-6 border-t border-slate-100 bg-slate-50 rounded-b-xl flex justify-between">
-                            <Button 
-                                className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
-                                onClick={() => setCurrentIdx(p => Math.max(0, p - 1))}
-                                disabled={currentIdx === 0}
-                            >
-                                Sebelumnya
-                            </Button>
-                            <Button 
-                                className="bg-blue-600 hover:bg-blue-700 text-white"
-                                onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}
-                                disabled={currentIdx === questions.length - 1}
-                            >
-                                Selanjutnya
-                            </Button>
+                        <div className="p-6 border-t border-slate-100 bg-slate-50 rounded-b-xl grid grid-cols-3 items-center">
+                            <div className="flex justify-start"><Button className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 min-w-[120px]" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button></div>
+                            <div className="flex justify-center">
+                                <Button onClick={() => currentQ && setFlagged(prev => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }))} className={cn("font-bold transition-all border min-w-[140px] rounded-lg shadow-sm flex items-center justify-center gap-2", flagged[currentQ?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50")}>
+                                    <Flag className={cn("w-4 h-4", flagged[currentQ?.id] ? "fill-current" : "")} />{flagged[currentQ?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
+                                </Button>
+                            </div>
+                            <div className="flex justify-end">{currentIdx === questions.length - 1 ? <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 font-bold shadow-lg shadow-blue-600/20 min-w-[120px]" onClick={handleManualSubmit}>Selesai Ujian</Button> : <Button className="bg-slate-800 hover:bg-slate-900 text-white min-w-[120px]" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>}</div>
                         </div>
                     </Card>
                 </div>
-
-                {/* Right: Sidebar & Camera */}
                 <div className="lg:col-span-3 flex flex-col gap-6">
-                    {/* Camera Feed */}
                     <Card className="overflow-hidden border-slate-200 shadow-sm">
-                        <div className="bg-slate-900 aspect-video relative flex items-center justify-center">
-                            <Webcam 
-                                audio={false} 
-                                ref={webcamRef}
-                                onUserMedia={handleUserMedia}
-                                className="w-full h-full object-cover opacity-90"
-                                screenshotFormat="image/jpeg"
-                            />
-                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold tracking-wider animate-pulse">
-                                <div className="w-1.5 h-1.5 bg-white rounded-full" /> LIVE
-                            </div>
+                        <div className="bg-slate-800 aspect-video relative flex items-center justify-center">
+                            <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={() => {}} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" videoConstraints={{ width: 640, height: 480, facingMode: "user" }} />
+                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold tracking-wider animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> LIVE + AUDIO</div>
                         </div>
-                        <div className="p-3 bg-white text-xs text-center text-slate-500 font-medium border-t border-slate-100">
-                            Kamera Pengawas
-                        </div>
+                        <div className="p-3 bg-white text-xs text-center text-slate-500 font-medium border-t border-slate-100">Kamera Pengawas</div>
                     </Card>
-
-                    {/* Navigation Grid */}
                     <Card className="flex-1 flex flex-col border-slate-200 shadow-sm">
                         <div className="p-4 border-b border-slate-100 font-bold text-slate-700">Navigasi Soal</div>
-                        <div className="p-4 grid grid-cols-5 gap-2 content-start overflow-y-auto max-h-[400px] bg-white">
+                        <div className="p-4 grid grid-cols-5 gap-3 content-start overflow-y-auto max-h-[400px] bg-white">
                             {questions.map((q, idx) => {
                                 const isAnswered = answers[q.id] !== undefined;
+                                const isFlagged = flagged[q.id];
                                 const isCurrent = currentIdx === idx;
                                 return (
-                                    <button
-                                        key={q.id}
-                                        onClick={() => setCurrentIdx(idx)}
-                                        className={cn(
-                                            "aspect-square rounded-lg text-sm font-medium transition-all border",
-                                            isCurrent 
-                                                ? "bg-slate-800 text-white border-slate-800" 
-                                                : isAnswered 
-                                                    ? "bg-blue-100 text-blue-700 border-blue-200" 
-                                                    : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
-                                        )}
-                                    >
-                                        {idx + 1}
-                                    </button>
+                                    <button key={q.id} onClick={() => setCurrentIdx(idx)} className={cn("aspect-square rounded-lg text-base font-bold transition-all border relative flex items-center justify-center", isCurrent && "z-10 ring-2 ring-offset-2", isFlagged ? cn("bg-amber-400 text-white border-amber-400 shadow-sm", isCurrent && "ring-amber-400") : isAnswered ? cn("bg-blue-600 text-white border-blue-600 shadow-sm", isCurrent && "ring-blue-600") : isCurrent ? "bg-slate-700 text-white border-slate-700 shadow-sm ring-slate-700" : "bg-white text-slate-400 border-slate-200 hover:bg-slate-50 hover:border-slate-300")}>{idx + 1}</button>
                                 )
                             })}
                         </div>
                         <div className="mt-auto p-4 border-t border-slate-100 bg-slate-50 text-xs text-slate-500 space-y-2">
-                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-slate-800 rounded-sm"></div> Posisi Sekarang</div>
-                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-100 border border-blue-200 rounded-sm"></div> Sudah Dijawab</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-slate-700 rounded-sm"></div> Posisi Sekarang</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-600 rounded-sm"></div> Sudah Dijawab</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-amber-400 rounded-sm"></div> Ragu-Ragu</div>
                             <div className="flex items-center gap-2"><div className="w-3 h-3 bg-white border border-slate-200 rounded-sm"></div> Belum Dijawab</div>
                         </div>
                     </Card>
                 </div>
-
             </div>
         </div>
     );

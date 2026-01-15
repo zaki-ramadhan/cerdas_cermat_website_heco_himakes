@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '../components/ui';
 import { Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
@@ -12,6 +12,15 @@ const Login = () => {
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const msg = params.get('message');
+        if (msg) {
+            setError(msg);
+        }
+    }, [location]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -34,7 +43,7 @@ const Login = () => {
                     <div className="flex justify-center mb-4">
                         <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-16 h-16 object-contain" />
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Selamat Datang</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-zinc-800">Selamat Datang</h1>
                     <p className="text-sm text-zinc-500">Masukan email dan password untuk masuk</p>
                 </CardHeader>
                 <CardContent>
@@ -69,14 +78,14 @@ const Login = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-900 rounded-md p-0.5"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-800 rounded-md p-0.5"
                                     aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
                         </div>
-                        <Button className="w-full" disabled={isLoading}>
+                        <Button className="w-full bg-zinc-700 hover:bg-zinc-800 text-white" disabled={isLoading}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}
                         </Button>
                     </form>
@@ -95,7 +104,7 @@ const Login = () => {
                 </CardContent>
                 <CardFooter className="justify-center">
                     <p className="text-sm text-zinc-600">
-                        Belum punya akun? <Link to="/register" className="text-zinc-900 font-semibold hover:underline">Daftar sekarang</Link>
+                        Belum punya akun? <Link to="/register" className="text-zinc-800 font-semibold hover:underline">Daftar sekarang</Link>
                     </p>
                 </CardFooter>
             </Card>

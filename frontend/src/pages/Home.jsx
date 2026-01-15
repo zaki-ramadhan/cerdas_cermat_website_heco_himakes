@@ -22,7 +22,7 @@ const Home = () => {
                         <span>Sistem Ujian Terintegrasi</span>
                     </div>
                     
-                    <h1 className="text-4xl md:text-6xl font-bold text-slate-900 tracking-tight leading-[1.1]">
+                    <h1 className="text-4xl md:text-6xl font-bold text-slate-800 tracking-tight leading-[1.1]">
                         Cerdas Cermat <span className="text-blue-700">HeCo</span>
                     </h1>
                     
@@ -39,12 +39,12 @@ const Home = () => {
                             <div className="space-y-6">
                                 <div className="space-y-1">
                                     <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
-                                    <h3 className="text-xl font-bold text-slate-800 truncate">{user.name}</h3>
+                                    <h3 className="text-xl font-bold text-slate-700 truncate">{user.name}</h3>
                                 </div>
                                 
                                 <div className="space-y-3 pt-2">
                                     {user.role === 'admin' || user.role === 'super_admin' ? (
-                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-800 hover:bg-slate-900 text-white py-3 rounded-lg font-medium transition-colors text-sm">
+                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-colors text-sm">
                                             <LayoutDashboard className="w-4 h-4" />
                                             Admin Dashboard
                                         </Link>
