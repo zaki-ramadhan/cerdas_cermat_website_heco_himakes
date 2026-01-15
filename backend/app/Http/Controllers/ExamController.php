@@ -18,20 +18,42 @@ class ExamController extends Controller
             'code' => 'required|string',
         ]);
 
-        $accessCode = AccessCode::where('code', $request->code)
-            ->where('is_used', false)
-            ->where(function ($query) {
-                $query->whereNull('expires_at')
-                      ->orWhere('expires_at', '>', now());
-            })
-            ->first();
+        $inputCode = strtoupper($request->code);
+        $accessCode = AccessCode::where('code', $inputCode)->first();
 
         if (!$accessCode) {
-            return response()->json(['message' => 'Invalid or expired access code'], 422);
+            return response()->json(['message' => 'Invalid access code'], 422);
         }
 
-        if ($accessCode->user_id && $accessCode->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'This code is locked to another user'], 403);
+        // 1. Check if user already has an attempt with this code (Resume Scenario)
+        $existingAttempt = ExamAttempt::where('user_id', $request->user()->id)
+            ->where('access_code_id', $accessCode->id)
+            ->first();
+
+        if ($existingAttempt) {
+            if ($existingAttempt->status === 'in_progress') {
+                return response()->json([
+                    'message' => 'Resuming exam', 
+                    'code_id' => $accessCode->id, 
+                    'is_resume' => true,
+                    'attempt' => $existingAttempt // Send the attempt data back
+                ]);
+            } else {
+                return response()->json(['message' => 'You have already finished this exam'], 403);
+            }
+        }
+
+        // 2. New Entry Checks
+        if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
+            return response()->json(['message' => 'Exam has not started yet'], 422);
+        }
+
+        if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
+            return response()->json(['message' => 'Exam entry period has ended'], 422);
+        }
+
+        if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
+            return response()->json(['message' => 'Exam quota is full'], 422);
         }
 
         return response()->json(['message' => 'Code valid', 'code_id' => $accessCode->id]);
@@ -45,18 +67,51 @@ class ExamController extends Controller
         ]);
 
         $user = $request->user();
+        $inputCode = strtoupper($request->code);
+        $accessCode = AccessCode::where('code', $inputCode)->first();
 
-        // Check if user already has an attempt
-        if ($user->examAttempt) {
-            return response()->json(['message' => 'You have already started or finished your exam'], 403);
+        if (!$accessCode) {
+            return response()->json(['message' => 'Invalid access code'], 404);
         }
 
-        $accessCode = AccessCode::where('code', $request->code)
-            ->where('is_used', false)
-            ->firstOrFail();
+        // 1. Check for existing attempt (Resume Logic)
+        $existingAttempt = ExamAttempt::where('user_id', $user->id)
+            ->where('access_code_id', $accessCode->id)
+            ->first();
 
-        // Duration should probably be configurable, let's say 60 minutes for now
-        $durationMinutes = 60;
+        if ($existingAttempt) {
+            if ($existingAttempt->status === 'in_progress') {
+                // Check if time expired while they were gone
+                if (now()->gt($existingAttempt->ends_at)) {
+                    $this->forceSubmit($existingAttempt);
+                    return response()->json(['message' => 'Exam time has expired'], 403);
+                }
+                
+                return response()->json([
+                    'message' => 'Exam resumed',
+                    'attempt' => $existingAttempt,
+                    'ends_at' => $existingAttempt->ends_at
+                ]);
+            } else {
+                return response()->json(['message' => 'You have already finished this exam'], 403);
+            }
+        }
+
+        // 2. New Attempt Validation
+        if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
+            return response()->json(['message' => 'Exam has not started yet'], 422);
+        }
+
+        if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
+            return response()->json(['message' => 'Exam entry period has ended'], 422);
+        }
+
+        if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
+            return response()->json(['message' => 'Exam quota is full'], 422);
+        }
+
+        // 3. Create New Attempt
+        $durationMinutes = $accessCode->duration ?? 60;
         $now = now();
         $endsAt = $now->copy()->addMinutes($durationMinutes);
 
@@ -69,11 +124,8 @@ class ExamController extends Controller
             'device_type' => $request->device_type,
         ]);
 
-        // Mark access code as used and lock to user
-        $accessCode->update([
-            'is_used' => true,
-            'user_id' => $user->id
-        ]);
+        // Increment usage count
+        $accessCode->increment('usage_count');
 
         return response()->json([
             'message' => 'Exam started',
@@ -84,9 +136,9 @@ class ExamController extends Controller
 
     public function getQuestions(Request $request)
     {
-        $attempt = $request->user()->examAttempt;
+        $attempt = $request->user()->currentExamAttempt;
 
-        if (!$attempt || $attempt->status !== 'in_progress') {
+        if (!$attempt) {
             return response()->json(['message' => 'No active exam attempt found'], 403);
         }
 
@@ -110,9 +162,9 @@ class ExamController extends Controller
             'option_id' => 'nullable|exists:options,id',
         ]);
 
-        $attempt = $request->user()->examAttempt;
+        $attempt = $request->user()->currentExamAttempt;
 
-        if (!$attempt || $attempt->status !== 'in_progress') {
+        if (!$attempt) {
             return response()->json(['message' => 'No active exam attempt'], 403);
         }
 
@@ -136,9 +188,9 @@ class ExamController extends Controller
 
     public function finishExam(Request $request)
     {
-        $attempt = $request->user()->examAttempt;
+        $attempt = $request->user()->currentExamAttempt;
 
-        if (!$attempt || $attempt->status !== 'in_progress') {
+        if (!$attempt) {
             return response()->json(['message' => 'No active exam attempt'], 403);
         }
 
@@ -161,9 +213,9 @@ class ExamController extends Controller
             'details' => 'nullable|array',
         ]);
 
-        $attempt = $request->user()->examAttempt;
+        $attempt = $request->user()->currentExamAttempt;
 
-        if (!$attempt || $attempt->status !== 'in_progress') {
+        if (!$attempt) {
             return response()->json(['message' => 'No active exam attempt'], 403);
         }
 

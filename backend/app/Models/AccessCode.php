@@ -9,10 +9,17 @@ class AccessCode extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['code', 'user_id', 'is_used', 'expires_at'];
+    protected $fillable = [
+        'code', 
+        'usage_limit', 
+        'usage_count', 
+        'duration', 
+        'start_at', 
+        'expires_at'
+    ];
 
-    public function user()
-    {
-        return $this->belongsTo(User::class);
-    }
+    protected $casts = [
+        'start_at' => 'datetime',
+        'expires_at' => 'datetime',
+    ];
 }

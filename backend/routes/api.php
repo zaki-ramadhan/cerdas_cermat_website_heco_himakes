@@ -40,6 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/questions', [\App\Http\Controllers\AdminController::class, 'storeQuestion']);
         
         Route::get('/access-codes', [\App\Http\Controllers\AdminController::class, 'getAccessCodes']);
-        Route::post('/access-codes/generate', [\App\Http\Controllers\AdminController::class, 'generateAccessCodes']);
+        Route::post('/access-codes', [\App\Http\Controllers\AdminController::class, 'storeAccessCode']);
     });
 });

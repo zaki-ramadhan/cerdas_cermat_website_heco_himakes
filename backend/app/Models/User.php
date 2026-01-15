@@ -56,8 +56,13 @@ class User extends Authenticatable
         return $this->hasMany(AccessCode::class);
     }
 
-    public function examAttempt()
+    public function examAttempts()
     {
-        return $this->hasOne(ExamAttempt::class);
+        return $this->hasMany(ExamAttempt::class);
+    }
+
+    public function currentExamAttempt()
+    {
+        return $this->hasOne(ExamAttempt::class)->where('status', 'in_progress')->latestOfMany();
     }
 }

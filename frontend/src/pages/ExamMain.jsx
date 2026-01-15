@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import Webcam from 'react-webcam';
+import { toast } from 'sonner';
 import api from '../api/axios';
 import { cn } from '../utils/utils';
 import { Button, Card } from '../components/ui';
@@ -37,7 +38,13 @@ const ExamMain = () => {
                 }
             } catch (error) {
                 console.error("Failed init", error);
-                navigate('/');
+                if (error.response?.status === 403) {
+                     toast.error(error.response.data.message || "Akses ditolak");
+                     navigate('/');
+                } else {
+                     // Network error or other issue
+                     toast.error("Gagal memuat soal. Silakan refresh halaman.");
+                }
             } finally {
                 setLoading(false);
             }
@@ -113,7 +120,17 @@ const ExamMain = () => {
     const handleAutoSubmit = async () => {
         if(submitting) return;
         setSubmitting(true);
-        try { await api.post('/exam/finish'); navigate('/exam/finished'); } catch (e) {}
+        try { await api.post('/exam/finish'); navigate('/exam/finished'); } catch (e) { toast.error("Gagal mengakhiri ujian."); setSubmitting(false); }
+    };
+
+    const handleManualSubmit = () => {
+        toast.warning("Yakin ingin mengumpulkan jawaban?", {
+            description: "Ujian akan berakhir.",
+            action: {
+                label: "Ya, Selesai",
+                onClick: () => handleAutoSubmit()
+            }
+        });
     };
 
     const formatTime = (seconds) => {
@@ -170,9 +187,7 @@ const ExamMain = () => {
                     </div>
                     <Button 
                         variant="primary" 
-                        onClick={() => {
-                            if(window.confirm("Yakin ingin mengumpulkan jawaban? Ujian akan berakhir.")) handleAutoSubmit();
-                        }}
+                        onClick={handleManualSubmit}
                         className="bg-zinc-900 hover:bg-zinc-800"
                     >
                         Selesai Ujian

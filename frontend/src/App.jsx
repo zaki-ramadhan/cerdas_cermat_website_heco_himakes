@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router';
+import { Toaster } from 'sonner';
 import { useAuth } from './context/AuthContext';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -21,8 +22,10 @@ function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
+    <>
+      <Toaster position="top-center" richColors />
+      <Routes>
+        <Route path="/" element={<Home />} />
       <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
       <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
       
@@ -40,6 +43,7 @@ function App() {
         element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminDashboard /> : <Navigate to="/" />} 
       />
     </Routes>
+    </>
   );
 }
 

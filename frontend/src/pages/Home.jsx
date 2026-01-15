@@ -1,36 +1,90 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router';
+import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen } from 'lucide-react';
+import { Card } from '../components/ui';
 
 const Home = () => {
     const { user } = useAuth();
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gray-50">
-            <h1 className="text-4xl font-bold text-blue-600 mb-4">Cerdas Cermat HeCo</h1>
-            <p className="text-xl text-gray-600 mb-8 text-center max-w-2xl">
-                Selamat datang di sistem ujian online nasional HeCo Himakes.
-            </p>
+        <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative">
             
-            {user ? (
-                <div className="bg-white p-6 rounded-xl shadow-md w-full max-w-md">
-                    <p className="mb-4">Halo, <strong>{user.name}</strong>!</p>
-                    {user.role === 'user' ? (
-                        <Link to="/exam/prep" className="block w-full text-center bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
-                            Masuk ke Ruang Ujian
-                        </Link>
-                    ) : (
-                        <Link to="/admin" className="block w-full text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
-                            Admin Dashboard
-                        </Link>
-                    )}
+            {/* Subtle Grid Background */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
+
+            <div className="max-w-4xl w-full text-center space-y-10 z-10">
+                
+                {/* Header Section */}
+                <div className="space-y-6">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm">
+                        <Layers className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Sistem Ujian Terintegrasi</span>
+                    </div>
+                    
+                    <h1 className="text-4xl md:text-6xl font-bold text-slate-900 tracking-tight leading-[1.1]">
+                        Cerdas Cermat <span className="text-blue-700">HeCo</span>
+                    </h1>
+                    
+                    <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+                        Platform ujian berbasis standar kompetensi nasional. <br className="hidden md:block"/>
+                        Fokus, jujur, dan raih prestasi terbaikmu.
+                    </p>
                 </div>
-            ) : (
-                <div className="flex gap-4">
-                    <Link to="/login" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Login</Link>
-                    <Link to="/register" className="px-6 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50">Register</Link>
-                </div>
-            )}
+
+                {/* Main Card */}
+                <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
+                    <div className="p-8">
+                        {user ? (
+                            <div className="space-y-6">
+                                <div className="space-y-1">
+                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
+                                    <h3 className="text-xl font-bold text-slate-800 truncate">{user.name}</h3>
+                                </div>
+                                
+                                <div className="space-y-3 pt-2">
+                                    {user.role === 'admin' || user.role === 'super_admin' ? (
+                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-800 hover:bg-slate-900 text-white py-3 rounded-lg font-medium transition-colors text-sm">
+                                            <LayoutDashboard className="w-4 h-4" />
+                                            Admin Dashboard
+                                        </Link>
+                                    ) : null}
+
+                                    <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-colors text-sm shadow-sm shadow-blue-600/10">
+                                        <BookOpen className="w-4 h-4" />
+                                        Masuk Ruang Ujian
+                                        <ArrowRight className="w-4 h-4" />
+                                    </Link>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-lg mx-auto flex items-center justify-center mb-4 text-blue-600">
+                                        <LogIn className="w-6 h-6" />
+                                    </div>
+                                    <h3 className="text-lg font-bold text-slate-900">Login Peserta</h3>
+                                    <p className="text-slate-500 text-sm">Silakan masuk untuk akses ujian.</p>
+                                </div>
+
+                                <Link to="/login" className="block w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition text-sm">
+                                    Masuk Sekarang
+                                </Link>
+
+                                <div className="pt-4 border-t border-slate-100">
+                                    <p className="text-xs text-slate-500">
+                                        Belum punya akun? <Link to="/register" className="text-blue-600 hover:text-blue-700 font-medium hover:underline">Daftar disini</Link>
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </Card>
+                
+                <footer className="text-xs text-slate-400 font-medium">
+                    &copy; 2026 HeCo Himakes System.
+                </footer>
+            </div>
         </div>
     );
 };

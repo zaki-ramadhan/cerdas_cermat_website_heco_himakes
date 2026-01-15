@@ -69,26 +69,25 @@ class AdminController extends Controller
         return response()->json($question->load('options'), 201);
     }
 
-    public function generateAccessCodes(Request $request)
+    public function storeAccessCode(Request $request)
     {
         $request->validate([
-            'count' => 'required|integer|min:1|max:100',
-            'expires_at' => 'nullable|date',
+            'code' => 'required|string|unique:access_codes,code',
+            'usage_limit' => 'required|integer|min:0', // 0 = unlimited
+            'duration' => 'required|integer|min:1',
+            'start_at' => 'nullable|date',
+            'expires_at' => 'nullable|date|after_or_equal:start_at',
         ]);
 
-        $codes = [];
-        for ($i = 0; $i < $request->count; $i++) {
-            $codes[] = AccessCode::create([
-                'code' => strtoupper(Str::random(8)),
-                'expires_at' => $request->expires_at,
-            ]);
-        }
+        $code = AccessCode::create($request->only([
+            'code', 'usage_limit', 'duration', 'start_at', 'expires_at'
+        ]));
 
-        return response()->json($codes, 201);
+        return response()->json($code, 201);
     }
 
     public function getAccessCodes()
     {
-        return response()->json(AccessCode::with('user')->get());
+        return response()->json(AccessCode::orderBy('created_at', 'desc')->get());
     }
 }
