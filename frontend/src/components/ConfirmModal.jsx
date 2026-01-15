@@ -1,0 +1,74 @@
+import React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { AlertTriangle, X } from 'lucide-react';
+import { Button } from './ui';
+
+const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmText = "Ya, Lanjutkan", cancelText = "Batal", type = "warning" }) => {
+    if (!isOpen) return null;
+
+    return (
+        <AnimatePresence>
+            {isOpen && (
+                <>
+                    {/* Backdrop */}
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={onClose}
+                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                    >
+                        {/* Modal Content */}
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.95, opacity: 0, y: 10 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
+                        >
+                            {/* Header */}
+                            <div className="flex justify-between items-start p-6 border-b border-slate-100">
+                                <div className="flex items-center gap-4">
+                                    <div className={`p-3 rounded-full ${type === 'danger' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'}`}>
+                                        <AlertTriangle className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+                                    </div>
+                                </div>
+                                <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            {/* Body */}
+                            <div className="p-6">
+                                <p className="text-slate-600 leading-relaxed">
+                                    {message}
+                                </p>
+                            </div>
+
+                            {/* Footer */}
+                            <div className="p-6 pt-0 flex gap-3 justify-end">
+                                <Button 
+                                    onClick={onClose}
+                                    className="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+                                >
+                                    {cancelText}
+                                </Button>
+                                <Button 
+                                    onClick={() => { onConfirm(); onClose(); }}
+                                    className={`${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-semibold`}
+                                >
+                                    {confirmText}
+                                </Button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                </>
+            )}
+        </AnimatePresence>
+    );
+};
+
+export default ConfirmModal;

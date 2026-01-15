@@ -17,8 +17,8 @@ const Home = () => {
                 
                 {/* Header Section */}
                 <div className="space-y-6">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm">
-                        <Layers className="w-3.5 h-3.5 text-blue-600" />
+                    <div className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm hover:shadow-md transition-all">
+                        <img src="/LOGO HIMAKES.PNG" alt="Logo Himakes" className="w-6 h-6 object-contain" />
                         <span>Sistem Ujian Terintegrasi</span>
                     </div>
                     

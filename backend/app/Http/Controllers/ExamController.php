@@ -28,6 +28,7 @@ class ExamController extends Controller
         // 1. Check if user already has an attempt with this code (Resume Scenario)
         $existingAttempt = ExamAttempt::where('user_id', $request->user()->id)
             ->where('access_code_id', $accessCode->id)
+            ->latest() // Get the most recent attempt
             ->first();
 
         if ($existingAttempt) {
@@ -36,10 +37,15 @@ class ExamController extends Controller
                     'message' => 'Resuming exam', 
                     'code_id' => $accessCode->id, 
                     'is_resume' => true,
-                    'attempt' => $existingAttempt // Send the attempt data back
+                    'attempt' => $existingAttempt
                 ]);
             } else {
-                return response()->json(['message' => 'You have already finished this exam'], 403);
+                // BYPASS: Allow test user to retake exam
+                if ($request->user()->email === 'user@heco.com') {
+                     // Do nothing, let it fall through to "Code valid" so they can start new
+                } else {
+                    return response()->json(['message' => 'You have already finished this exam'], 403);
+                }
             }
         }
 
@@ -77,6 +83,7 @@ class ExamController extends Controller
         // 1. Check for existing attempt (Resume Logic)
         $existingAttempt = ExamAttempt::where('user_id', $user->id)
             ->where('access_code_id', $accessCode->id)
+            ->latest() // Get the most recent attempt
             ->first();
 
         if ($existingAttempt) {
@@ -84,16 +91,22 @@ class ExamController extends Controller
                 // Check if time expired while they were gone
                 if (now()->gt($existingAttempt->ends_at)) {
                     $this->forceSubmit($existingAttempt);
-                    return response()->json(['message' => 'Exam time has expired'], 403);
+                    // BYPASS: Allow test user to retake even if expired
+                    if ($user->email !== 'user@heco.com') {
+                        return response()->json(['message' => 'Exam time has expired'], 403);
+                    }
+                } else {
+                    return response()->json([
+                        'message' => 'Exam resumed',
+                        'attempt' => $existingAttempt,
+                        'ends_at' => $existingAttempt->ends_at
+                    ]);
                 }
-                
-                return response()->json([
-                    'message' => 'Exam resumed',
-                    'attempt' => $existingAttempt,
-                    'ends_at' => $existingAttempt->ends_at
-                ]);
             } else {
-                return response()->json(['message' => 'You have already finished this exam'], 403);
+                // BYPASS: Allow test user to retake
+                if ($user->email !== 'user@heco.com') {
+                    return response()->json(['message' => 'You have already finished this exam'], 403);
+                }
             }
         }
 

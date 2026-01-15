@@ -25,7 +25,7 @@ const ExamPreparation = () => {
         setLoading(true);
         try {
             const response = await api.post('/exam/validate-code', { code });
-            
+
             if (response.data.is_resume) {
                 if (response.data.attempt) {
                     localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
@@ -115,12 +115,12 @@ const ExamPreparation = () => {
                                         <span className="leading-tight">{error}</span>
                                     </div>
                                 )}
-                                
-                                <form onSubmit={handleValidateCode} className="space-y-6">
-                                    <div className="space-y-2">
-                                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Kode Akses</label>
-                                        <Input 
-                                            className="font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-lg bg-white placeholder:text-slate-300"
+
+                                <form onSubmit={handleValidateCode} className="space-y-3">
+                                    <div>
+                                        <label className="mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Kode Akses</label>
+                                        <Input
+                                            className="mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-lg bg-white placeholder:text-slate-300"
                                             placeholder="XXXX-XXXX"
                                             value={code}
                                             onChange={(e) => setCode(e.target.value)}
@@ -129,8 +129,8 @@ const ExamPreparation = () => {
                                         />
                                     </div>
 
-                                    <Button 
-                                        className="w-full h-12 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm" 
+                                    <Button
+                                        className="w-full h-12 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
                                         disabled={loading || !code}
                                     >
                                         {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : 'Validasi Kode'}
@@ -166,7 +166,7 @@ const ExamPreparation = () => {
                                     {cameraReady ? 'Siap' : 'Menunggu Kamera'}
                                 </Badge>
                             </div>
-                            
+
                             <CardContent className="grid lg:grid-cols-5 gap-8 p-6">
                                 <div className="lg:col-span-3 space-y-3">
                                     <div className="bg-slate-900 rounded-lg overflow-hidden aspect-video relative flex items-center justify-center border border-slate-800 shadow-inner">
@@ -189,7 +189,7 @@ const ExamPreparation = () => {
                                         Pastikan wajah Anda terlihat jelas dalam kotak di atas.
                                     </p>
                                 </div>
-                                
+
                                 <div className="lg:col-span-2 flex flex-col justify-between py-2">
                                     <div className="space-y-4">
                                         <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">Status Sistem</h3>
@@ -199,8 +199,8 @@ const ExamPreparation = () => {
                                             <CheckItem label="Akses Kamera" status={cameraReady} />
                                         </div>
                                     </div>
-                                    <Button 
-                                        className="w-full mt-6 bg-slate-900 hover:bg-black text-white rounded-lg h-11 text-sm font-medium transition-all" 
+                                    <Button
+                                        className="w-full mt-6 bg-slate-900 hover:bg-black text-white rounded-lg h-11 text-sm font-medium transition-all"
                                         disabled={!cameraReady}
                                         onClick={() => setStep(3)}
                                     >
@@ -225,7 +225,7 @@ const ExamPreparation = () => {
                                 <AlertCircle className="w-5 h-5 text-red-600" />
                                 <h2 className="text-sm font-bold text-red-700">Aturan & Tata Tertib Ujian</h2>
                             </div>
-                            
+
                             <CardContent className="p-6 space-y-6">
                                 <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                                     <p>Demi menjaga integritas ujian, sistem akan menerapkan aturan berikut:</p>
@@ -243,7 +243,7 @@ const ExamPreparation = () => {
                                 </div>
 
                                 <div className="pt-2">
-                                    <Button 
+                                    <Button
                                         className="w-full h-12 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-sm shadow-red-600/10 transition-colors"
                                         onClick={handleStartExam}
                                         disabled={loading}
@@ -263,8 +263,8 @@ const ExamPreparation = () => {
 const CheckItem = ({ label, status }) => (
     <div className="flex items-center justify-between text-sm py-2 border-b border-slate-50 last:border-0">
         <span className="text-slate-600">{label}</span>
-        {status ? 
-            <CheckCircle2 className="w-4 h-4 text-green-600" /> : 
+        {status ?
+            <CheckCircle2 className="w-4 h-4 text-green-600" /> :
             <XCircle className="w-4 h-4 text-red-500" />
         }
     </div>
