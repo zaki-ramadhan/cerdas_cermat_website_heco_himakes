@@ -55,5 +55,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/access-codes', [AdminController::class, 'storeAccessCode']);
         Route::put('/access-codes/{id}', [AdminController::class, 'updateAccessCode']);
         Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
+
+        // Super Admin Only
+        Route::get('/admins', [AdminController::class, 'getAdmins']);
+        Route::post('/admins', [AdminController::class, 'storeAdmin']);
+        Route::delete('/admins/{id}', [AdminController::class, 'deleteAdmin']);
     });
 });

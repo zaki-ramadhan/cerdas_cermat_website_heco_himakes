@@ -19,7 +19,7 @@ class AdminController extends Controller
             'active_exams' => ExamAttempt::where('status', 'in_progress')->count(),
             'completed_exams' => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
             'total_questions' => Question::count(),
-            'violation_count' => ExamAttempt::whereHas('proctoringLogs')->count(),
+            'violation_count' => ExamAttempt::whereHas('proctoringLogs')->distinct('user_id')->count('user_id'),
             'average_score' => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
         ]);
     }
@@ -28,7 +28,9 @@ class AdminController extends Controller
     {
         $participants = User::where('role', 'user')
             ->with(['latestExamAttempt' => function($q) {
-                $q->withCount('proctoringLogs')
+                $q->with('accessCode') // Include Access Code Relation
+                  ->withCount('proctoringLogs')
+                  ->with('proctoringLogs') // Include detailed logs
                   ->withCount(['answers as correct_answers_count' => function($query) {
                       $q = $query->where('is_correct', true);
                   }])
@@ -41,7 +43,7 @@ class AdminController extends Controller
 
     public function getCategories()
     {
-        return response()->json(Category::all());
+        return response()->json(Category::withCount('questions')->get());
     }
 
     public function storeCategory(Request $request)
@@ -120,7 +122,7 @@ class AdminController extends Controller
         ]);
 
         $question = Question::findOrFail($id);
-        $question->update($request->only('category_id', 'question_text', 'points'));
+        $question->update($request->only('category_id', 'question_text', 'points', 'image_url'));
         
         return response()->json($question);
     }
@@ -162,5 +164,58 @@ class AdminController extends Controller
         }
         $category->delete();
         return response()->json(['message' => 'Category deleted successfully']);
+    }
+
+    // --- SUPER ADMIN FEATURES ---
+
+    public function getAdmins(Request $request)
+    {
+        // Security check: Only super_admin can access
+        if ($request->user()->role !== 'super_admin') {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        // Get all users with role 'admin'
+        $admins = User::where('role', 'admin')->orderBy('created_at', 'desc')->get();
+        return response()->json($admins);
+    }
+
+    public function storeAdmin(Request $request)
+    {
+        if ($request->user()->role !== 'super_admin') {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8',
+        ]);
+
+        $admin = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => bcrypt($request->password),
+            'role' => 'admin', // Explicitly set role
+            'email_verified_at' => now(), // Auto verify admin
+        ]);
+
+        return response()->json($admin, 201);
+    }
+
+    public function deleteAdmin(Request $request, $id)
+    {
+        if ($request->user()->role !== 'super_admin') {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $admin = User::findOrFail($id);
+
+        if ($admin->role !== 'admin') {
+            return response()->json(['message' => 'Cannot delete non-admin users via this endpoint'], 422);
+        }
+
+        $admin->delete();
+        return response()->json(['message' => 'Admin deleted successfully']);
     }
 }

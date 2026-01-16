@@ -3,26 +3,26 @@ import { cn } from '../utils/utils';
 import { motion } from 'framer-motion';
 
 // --- Card Component ---
-export const Card = ({ children, className }) => (
-    <div className={cn("bg-white rounded-xl border border-zinc-200 shadow-sm", className)}>
+export const Card = ({ children, className, ...props }) => (
+    <div className={cn("bg-white rounded-xl border border-zinc-200 shadow-sm", className)} {...props}>
         {children}
     </div>
 );
 
-export const CardHeader = ({ children, className }) => (
-    <div className={cn("px-6 py-4 border-b border-zinc-100", className)}>
+export const CardHeader = ({ children, className, ...props }) => (
+    <div className={cn("px-6 py-4 border-b border-zinc-100", className)} {...props}>
         {children}
     </div>
 );
 
-export const CardContent = ({ children, className }) => (
-    <div className={cn("p-6", className)}>
+export const CardContent = ({ children, className, ...props }) => (
+    <div className={cn("p-6", className)} {...props}>
         {children}
     </div>
 );
 
-export const CardFooter = ({ children, className }) => (
-    <div className={cn("px-6 py-4 bg-zinc-50 rounded-b-xl border-t border-zinc-100 flex items-center", className)}>
+export const CardFooter = ({ children, className, ...props }) => (
+    <div className={cn("px-6 py-4 bg-zinc-50 rounded-b-xl border-t border-zinc-100 flex items-center", className)} {...props}>
         {children}
     </div>
 );

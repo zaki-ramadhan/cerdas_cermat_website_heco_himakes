@@ -185,8 +185,8 @@ const ExamPreparation = () => {
                                         <KeyRound className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <h2 className="text-lg font-bold text-slate-800">Verifikasi Token</h2>
-                                        <p className="text-slate-500 text-xs">Masukkan kode akses ujian.</p>
+                                        <h2 className="text-lg font-bold text-slate-800">Verifikasi Kode Akses</h2>
+                                        <p className="text-slate-500 text-xs">Masukkan kode akses untuk memulai ujian.</p>
                                     </div>
                                 </div>
                             </div>
