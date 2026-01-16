@@ -379,7 +379,9 @@ const AdminDashboard = () => {
                                     )}
                                 </div>
                             ) : null}
-                            <Button onClick={() => setIsDetailModalOpen(false)} className="w-full bg-[#18181b] text-white rounded-lg h-12 font-bold shadow-sm transition-all hover:bg-black">TUTUP INSPEKSI</Button>
+                                            <div className="flex items-center gap-4 mt-8">
+                                <Button onClick={() => setIsDetailModalOpen(false)} className="w-full bg-[#18181b] text-white rounded-lg h-12 font-bold shadow-sm transition-all hover:bg-zinc-900">TUTUP INSPEKSI</Button>
+                            </div>
                         </div>
                     </Card>
                 </div>
@@ -416,7 +418,7 @@ const AdminDashboard = () => {
                                     )}
                                 </div>
                             )}
-                            <Button type="submit" className="w-full bg-[#18181b] text-white rounded-lg h-12 font-bold shadow-md hover:bg-black transition-all active:scale-[0.98]">{editMode ? 'UPDATE DATA' : 'SIMPAN DATA'}</Button>
+                            <Button type="submit" className="w-full bg-[#18181b] text-white rounded-lg h-12 font-bold shadow-md hover:bg-zinc-900 transition-all active:scale-[0.98]">{editMode ? 'UPDATE DATA' : 'SIMPAN DATA'}</Button>
                         </form>
                     </Card>
                 </div>

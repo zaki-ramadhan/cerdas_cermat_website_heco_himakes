@@ -1,60 +1,71 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../components/ui';
-import { FileQuestion, ArrowLeft, Home as HomeIcon } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowLeft, Home, HelpCircle } from 'lucide-react';
 
 const NotFound = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-[#F4F7FE] flex flex-col items-center justify-center p-6 text-[#2B3674] font-sans">
-            <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="max-w-md w-full text-center space-y-8"
-            >
-                <div className="relative inline-block">
-                    <div className="w-32 h-32 bg-white rounded-[40px] shadow-xl flex items-center justify-center mx-auto border border-gray-50">
-                        <FileQuestion size={64} className="text-[#4318FF] opacity-20 absolute" />
-                        <span className="text-6xl font-black relative z-10">404</span>
-                    </div>
-                    <motion.div 
-                        animate={{ rotate: [0, 10, -10, 0] }}
-                        transition={{ repeat: Infinity, duration: 4 }}
-                        className="absolute -top-2 -right-2 w-10 h-10 bg-[#01B574] rounded-full border-4 border-[#F4F7FE] flex items-center justify-center text-white"
-                    >
-                        <FileQuestion size={18} />
-                    </motion.div>
-                </div>
+        <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans selection:bg-zinc-200">
+            {/* Background Pattern Halus */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
 
-                <div className="space-y-3">
-                    <h1 className="text-3xl font-black tracking-tight">Halaman Tidak Ditemukan</h1>
-                    <p className="text-[#A3AED0] font-medium leading-relaxed">
-                        Sepertinya halaman yang Anda cari tidak tersedia atau telah dipindahkan ke direktori lain.
+            {/* GIANT 404 BACKGROUND WATERMARK */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden">
+                <span 
+                    className="text-[35vh] md:text-[50vw] font-black text-zinc-900 opacity-[0.03] leading-none tracking-tighter"
+                    style={{
+                        maskImage: 'linear-gradient(to bottom, black 20%, transparent 90%)',
+                        WebkitMaskImage: 'linear-gradient(to bottom, black 20%, transparent 90%)'
+                    }}
+                >
+                    404
+                </span>
+            </div>
+
+            {/* Main Content (Foreground) */}
+            <div className="relative z-10 max-w-lg w-full text-center space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
+                
+                {/* Typography */}
+                <div className="space-y-4">
+                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-zinc-800">
+                        Halaman tidak ditemukan
+                    </h1>
+                    <p className="text-zinc-500 font-medium text-sm md:text-base leading-relaxed px-4">
+                        Maaf, kami tidak dapat menemukan halaman yang Anda cari. Silakan kembali ke halaman sebelumnya atau dashboard utama.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                {/* Actions */}
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full pt-2 px-8 sm:px-0">
                     <Button 
                         onClick={() => navigate(-1)}
                         variant="secondary"
-                        className="h-14 rounded-2xl font-bold gap-2 bg-white border-gray-100 shadow-sm"
+                        className="w-full sm:w-auto bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 shadow-sm h-11 px-6 text-sm font-medium rounded-lg"
                     >
-                        <ArrowLeft size={18} /> Kembali
+                        <ArrowLeft className="mr-2 w-4 h-4" />
+                        Kembali
                     </Button>
                     <Button 
                         onClick={() => navigate('/')}
-                        className="h-14 rounded-2xl font-bold gap-2 bg-[#4318FF] text-white shadow-lg shadow-[#4318FF]/20"
+                        className="w-full sm:w-auto bg-zinc-800 hover:bg-zinc-700 text-white shadow-md h-11 px-6 text-sm font-medium rounded-lg"
                     >
-                        <HomeIcon size={18} /> Dashboard
+                        <Home className="mr-2 w-4 h-4" />
+                        Dashboard
                     </Button>
                 </div>
+            </div>
 
-                <p className="text-[11px] font-bold text-[#A3AED0] uppercase tracking-[0.2em] pt-8">
-                    Heco System Assessment • v1.0.4
-                </p>
-            </motion.div>
+            {/* Footer Brand */}
+            <div className="absolute bottom-8 text-center opacity-40 hover:opacity-100 transition-opacity duration-300 z-10">
+                <div className="flex items-center justify-center gap-2">
+                    <HelpCircle className="w-3 h-3 text-zinc-400" />
+                    <span className="text-[10px] font-mono font-medium text-zinc-400 uppercase tracking-[0.2em]">
+                        Error 404 • Page Not Found
+                    </span>
+                </div>
+            </div>
         </div>
     );
 };

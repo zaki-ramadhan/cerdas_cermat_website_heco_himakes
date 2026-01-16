@@ -70,6 +70,7 @@ const ExamMain = () => {
 
     // --- Refs ---
     const webcamRef = useRef(null);
+    const saveAnswerDebounceRef = useRef({});
     const mediaRecorderRef = useRef(null);
     const mainRecorderRef = useRef(null); // Ref for full session recording
     const mainChunksRef = useRef([]);     // Chunks for full session
@@ -250,9 +251,14 @@ const ExamMain = () => {
                 const loadedQuestions = response.data.questions;
                 setQuestions(loadedQuestions);
                 
-                // Set initial current question
+                // Set initial current question (Restore position logic)
                 if (loadedQuestions.length > 0) {
-                    setCurrentQuestion(loadedQuestions[0]);
+                    const savedIdx = parseInt(localStorage.getItem('last_question_idx') || '0', 10);
+                    // Validasi agar index tidak out of bound (misal soal berkurang)
+                    const validIdx = (savedIdx >= 0 && savedIdx < loadedQuestions.length) ? savedIdx : 0;
+                    
+                    setCurrentIdx(validIdx);
+                    setCurrentQuestion(loadedQuestions[validIdx]);
                 }
                 
                 // Sync jawaban yang sudah ada dari backend
@@ -301,6 +307,7 @@ const ExamMain = () => {
     useEffect(() => {
         if (questions.length > 0) {
             setCurrentQuestion(questions[currentIdx]);
+            localStorage.setItem('last_question_idx', currentIdx);
         }
     }, [currentIdx, questions]);
 
@@ -412,9 +419,26 @@ const ExamMain = () => {
     }, [isDisqualified, disqualifiedExitTimer, navigate]);
 
     // --- Handlers ---
-    const handleOptionSelect = async (qId, optId) => {
+    const handleOptionSelect = (qId, optId) => {
+        // 1. Update UI Instant (agar user merasa responsif)
         setAnswers(prev => ({ ...prev, [qId]: optId }));
-        try { await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); } catch (e) { console.error("Gagal menyimpan jawaban", e); }
+
+        // 2. Clear pending timeout untuk soal ini jika ada
+        if (saveAnswerDebounceRef.current[qId]) {
+            clearTimeout(saveAnswerDebounceRef.current[qId]);
+        }
+
+        // 3. Set timeout baru (Debounce 500ms)
+        saveAnswerDebounceRef.current[qId] = setTimeout(async () => {
+            try {
+                await api.post('/exam/submit-answer', { question_id: qId, option_id: optId });
+            } catch (e) {
+                console.error("Gagal menyimpan jawaban (Background)", e);
+                // Silent fail agar tidak mengganggu fokus user, karena akan tersimpan di attempt berikutnya atau retry manual jika kita buat
+            } finally {
+                delete saveAnswerDebounceRef.current[qId];
+            }
+        }, 500); 
     };
 
     const handleSkipDownload = () => { setIsDownloadModalOpen(false); navigate('/exam/finished'); };

@@ -21,8 +21,15 @@ const Register = () => {
         setError('');
         setFieldErrors({});
         setIsLoading(true);
+
+        const cleanedData = {
+            ...formData,
+            name: formData.name.trim(),
+            email: formData.email.trim()
+        };
+
         try {
-            await register(formData);
+            await register(cleanedData);
             navigate('/login?message=Pendaftaran berhasil! Silakan cek email Anda untuk memverifikasi akun sebelum masuk.');
         } catch (err) {
             console.error("Registration error detail:", err.response?.data);

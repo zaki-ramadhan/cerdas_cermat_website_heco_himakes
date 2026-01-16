@@ -75,8 +75,9 @@ const ExamPreparation = () => {
         e.preventDefault();
         setError('');
         setLoading(true);
+        const trimmedCode = code.trim();
         try {
-            const response = await api.post('/exam/validate-code', { code });
+            const response = await api.post('/exam/validate-code', { code: trimmedCode });
 
             if (response.data.is_resume) {
                 toast.info('Sesi sebelumnya ditemukan. Melanjutkan ujian...');
@@ -152,7 +153,7 @@ const ExamPreparation = () => {
         setLoading(true);
         try {
             const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-            const response = await api.post('/exam/start', { code, device_type: deviceType });
+            const response = await api.post('/exam/start', { code: code.trim(), device_type: deviceType });
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
             navigate('/exam/main');
         } catch (err) {

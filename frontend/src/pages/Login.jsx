@@ -48,7 +48,7 @@ const Login = () => {
         setFieldErrors({});
         setIsLoading(true);
         try {
-            await login(email, password);
+            await login(email.trim(), password);
             toast.success('Berhasil masuk! Selamat mengerjakan.');
             navigate('/');
         } catch (err) {
