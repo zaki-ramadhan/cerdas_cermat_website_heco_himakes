@@ -32,6 +32,7 @@ const AdminDashboard = () => {
     });
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [isError, setIsError] = useState(false);
     
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
@@ -84,6 +85,7 @@ const AdminDashboard = () => {
     // --- DATA FETCHING ---
     const fetchData = async () => {
         setLoading(true);
+        setIsError(false);
         try {
             if (activeTab === 'dashboard') {
                 const res = await api.get('/admin/stats');
@@ -95,11 +97,15 @@ const AdminDashboard = () => {
                                activeTab === 'questions' ? '/admin/questions' : 
                                activeTab === 'categories' ? '/admin/categories' :
                                activeTab === 'admins' ? '/admin/admins' :
+                               activeTab === 'violations' ? '/admin/proctoring-logs' :
                                '/admin/access-codes';
                 const res = await api.get(endpoint);
                 setData(res.data);
             }
-        } catch (err) { toast.error('Gagal memuat data'); }
+        } catch (err) { 
+            setIsError(true);
+            toast.error('Gagal memuat data'); 
+        }
         finally { setLoading(false); }
     };
 
@@ -162,6 +168,12 @@ const AdminDashboard = () => {
         setIsDetailModalOpen(true);
     };
 
+    const handleCardClick = (tab, filter = 'all') => {
+        setActiveTab(tab);
+        setFilterStatus(filter);
+        setCurrentPage(1);
+    };
+
     // --- SORT & FILTER LOGIC ---
     const filteredData = useMemo(() => {
         if (!Array.isArray(data)) return [];
@@ -192,6 +204,7 @@ const AdminDashboard = () => {
                     return filterStatus === 'full' ? isFull : !isFull;
                 }
                 if (activeTab === 'questions') return item.category_id.toString() === filterStatus;
+                if (activeTab === 'violations') return item.event_type === filterStatus;
                 return true;
             });
         }
@@ -239,6 +252,15 @@ const AdminDashboard = () => {
         if (activeTab === 'questions') {
             return [{ value: 'all', label: 'Semua Kategori' }, ...categories.map(c => ({ value: c.id.toString(), label: c.name }))];
         }
+        if (activeTab === 'violations') {
+            return [
+                { value: 'all', label: 'Semua Kejadian' },
+                { value: 'tab_switch', label: 'Pindah Tab' },
+                { value: 'fullscreen_exit', label: 'Keluar Fullscreen' },
+                { value: 'window_blur', label: 'Fokus Hilang' },
+                { value: 'periodic_snapshot', label: 'Auto Snapshot' }
+            ];
+        }
         return [{ value: 'all', label: 'Semua Data' }];
     }, [activeTab, categories]);
 
@@ -271,7 +293,7 @@ const AdminDashboard = () => {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                             <div>
                                 <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">
-                                    {activeTab === 'dashboard' ? 'Panel Pemantauan' : activeTab === 'participants' ? 'Daftar Peserta' : activeTab === 'questions' ? 'Bank Soal' : activeTab === 'categories' ? 'Kategori Soal' : activeTab === 'access-codes' ? 'Manajemen Kode Akses' : activeTab === 'admins' ? 'Manajemen Administrator' : 'Dasbor Admin'}
+                                    {activeTab === 'dashboard' ? 'Panel Pemantauan' : activeTab === 'participants' ? 'Daftar Peserta' : activeTab === 'questions' ? 'Bank Soal' : activeTab === 'categories' ? 'Kategori Soal' : activeTab === 'access-codes' ? 'Manajemen Kode Akses' : activeTab === 'admins' ? 'Manajemen Administrator' : activeTab === 'violations' ? 'Log Pelanggaran' : 'Dasbor Admin'}
                                 </h1>
                                 <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO 2026</p>
                             </div>
@@ -279,7 +301,7 @@ const AdminDashboard = () => {
                                 <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm">
                                     <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                                 </Button>
-                                {activeTab !== 'dashboard' && activeTab !== 'participants' && (
+                                {activeTab !== 'dashboard' && activeTab !== 'participants' && activeTab !== 'violations' && (
                                     <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm">
                                         <Plus size={18} className="mr-2" /> Tambah Data
                                     </Button>
@@ -289,12 +311,12 @@ const AdminDashboard = () => {
 
                         {activeTab === 'dashboard' && (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                                <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" />
-                                <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" />
-                                <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" />
-                                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" />
+                                <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => handleCardClick('participants')} />
+                                <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => handleCardClick('participants', 'in_progress')} />
+                                <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => handleCardClick('participants', 'submitted')} />
+                                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => handleCardClick('violations')} />
                                 <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="%" color="indigo" />
-                                <StatCard label="Total Soal" value={stats.total_questions} icon={BookOpen} color="zinc" />
+                                <StatCard label="Total Soal" value={stats.total_questions} icon={BookOpen} color="zinc" onClick={() => handleCardClick('questions')} />
                             </div>
                         )}
 
@@ -329,6 +351,7 @@ const AdminDashboard = () => {
                             <AdminTable 
                                 activeTab={activeTab} 
                                 loading={loading} 
+                                error={isError}
                                 data={paginatedData} 
                                 currentPage={currentPage} 
                                 itemsPerPage={itemsPerPage} 

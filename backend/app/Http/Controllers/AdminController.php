@@ -218,4 +218,29 @@ class AdminController extends Controller
         $admin->delete();
         return response()->json(['message' => 'Admin deleted successfully']);
     }
+
+    public function getProctoringLogs()
+    {
+        $logs = \App\Models\ProctoringLog::with(['attempt.user', 'media'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function($log) {
+                // Ambil bukti pertama jika ada
+                $media = $log->media->first();
+                
+                return [
+                    'id' => $log->id,
+                    'name' => $log->attempt->user->name ?? 'Unknown',
+                    'email' => $log->attempt->user->email ?? '-',
+                    'event_type' => $log->event_type,
+                    'severity' => $log->severity,
+                    'details' => $log->details,
+                    'media_url' => $media ? asset('storage/' . $media->file_path) : null,
+                    'media_type' => $media ? $media->media_type : null,
+                    'created_at' => $log->created_at,
+                ];
+            });
+
+        return response()->json($logs);
+    }
 }

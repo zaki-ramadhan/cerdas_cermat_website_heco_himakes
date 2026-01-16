@@ -3,12 +3,6 @@ import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router';
 import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen, LogOut } from 'lucide-react';
 import { Card, Button } from '../components/ui';
-
-import React from 'react';
-import { useAuth } from '../context/AuthContext';
-import { Link } from 'react-router';
-import { ArrowRight, LogIn, LayoutDashboard, BookOpen, LogOut } from 'lucide-react';
-import { Card, Button } from '../components/ui';
 import PublicLayout from '../components/PublicLayout';
 
 const Home = () => {

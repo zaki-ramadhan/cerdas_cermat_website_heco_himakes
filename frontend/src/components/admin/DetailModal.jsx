@@ -69,10 +69,40 @@ const DetailModal = ({ isOpen, onClose, activeTab, selectedItem }) => {
                                                 status={selectedItem.latest_exam_attempt?.status} 
                                             />
                                         )}
+                                        {activeTab === 'violations' && (
+                                            <Badge variant="destructive" className="capitalize">
+                                                {selectedItem.event_type?.replace(/_/g, ' ')}
+                                            </Badge>
+                                        )}
                                     </div>
                                 </div>
                             </div>
                             
+                            {activeTab === 'violations' && (
+                                <div className="space-y-4">
+                                    <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-100">
+                                        <p className="text-xs font-bold text-zinc-400 uppercase mb-2">Waktu & Detail</p>
+                                        <p className="text-sm font-semibold text-zinc-700">
+                                            {new Date(selectedItem.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}
+                                        </p>
+                                        <p className="text-xs text-zinc-500 mt-1">{selectedItem.details?.message || 'Pelanggaran terdeteksi oleh sistem otomatis.'}</p>
+                                    </div>
+                                    
+                                    {selectedItem.media_url && (
+                                        <div className="space-y-2">
+                                            <p className="text-xs font-bold text-zinc-400 uppercase">Bukti Digital</p>
+                                            <div className="rounded-xl overflow-hidden border border-zinc-200 bg-zinc-900 aspect-video flex items-center justify-center">
+                                                {selectedItem.media_type === 'image' ? (
+                                                    <img src={selectedItem.media_url} className="w-full h-full object-contain" alt="Bukti Pelanggaran" />
+                                                ) : (
+                                                    <video src={selectedItem.media_url} controls className="w-full h-full" />
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {activeTab === 'participants' && (
                                 <div className="space-y-6 font-medium">
                                     <div className="grid grid-cols-2 gap-4">

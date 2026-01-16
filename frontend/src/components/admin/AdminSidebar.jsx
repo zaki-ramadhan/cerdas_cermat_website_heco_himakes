@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
     LayoutDashboard, Users, BookOpen, Key, 
-    Layers, UserCheck, LogOut, ChevronLeft, ChevronRight 
+    Layers, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert 
 } from 'lucide-react';
 import { cn } from '../../utils/utils';
 
@@ -54,6 +54,7 @@ const AdminSidebar = ({
                 {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
                 <SidebarLink collapsed={isCollapsed} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => setActiveTab('dashboard')} />
                 <SidebarLink collapsed={isCollapsed} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => setActiveTab('participants')} />
+                <SidebarLink collapsed={isCollapsed} active={activeTab === 'violations'} label="Pelanggaran" icon={ShieldAlert} onClick={() => setActiveTab('violations')} />
                 <SidebarLink collapsed={isCollapsed} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => setActiveTab('questions')} />
                 <SidebarLink collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Layers} onClick={() => setActiveTab('categories')} />
                 <SidebarLink collapsed={isCollapsed} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => setActiveTab('access-codes')} />
@@ -68,27 +69,53 @@ const AdminSidebar = ({
                 )}
             </div>
 
-            <div className="p-3 border-t border-zinc-100 bg-zinc-50/30">
-                <div className={cn("flex items-center gap-3 rounded-xl bg-white border border-zinc-200 overflow-hidden transition-all", isCollapsed ? "justify-center p-2" : "p-3")}>
-                    <div className="w-8 h-8 rounded-full bg-zinc-100 overflow-hidden border border-zinc-100 shrink-0">
-                        <img src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.name}&background=random`} className="w-full h-full object-cover" alt="User" />
+            <div className="p-3 border-t border-zinc-100 bg-zinc-50/50">
+                <div className={cn(
+                    "flex items-center transition-all", 
+                    isCollapsed ? "justify-center" : "bg-white border border-zinc-200 rounded-xl p-2 shadow-sm gap-3"
+                )}>
+                    <div className="w-8 h-8 rounded-lg bg-zinc-100 overflow-hidden border border-zinc-200 shrink-0 shadow-sm">
+                        <img 
+                            src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.name}&background=random`} 
+                            className="w-full h-full object-cover" 
+                            alt="User" 
+                        />
                     </div>
-                    <div className={cn("flex-1 min-w-0 transition-opacity duration-300", isCollapsed ? "hidden" : "block")}>
-                        <p className="text-sm font-bold text-zinc-900 truncate">{user?.name}</p>
-                        <p className="text-xs font-medium text-zinc-500 truncate">{user?.email}</p>
-                    </div>
+                    
                     {!isCollapsed && (
-                        <button onClick={onLogout} className="text-zinc-400 hover:text-red-600 transition-colors p-2" title="Keluar">
-                            <LogOut size={16} />
+                        <div className="flex-1 min-w-0">
+                            <p className="text-[12px] font-bold text-zinc-900 truncate leading-none">
+                                {user?.name}
+                            </p>
+                            <p className="text-[10px] font-medium text-zinc-400 truncate mt-1 uppercase tracking-tight">
+                                {user?.role?.replace('_', ' ')}
+                            </p>
+                        </div>
+                    )}
+
+                    {!isCollapsed && (
+                        <button 
+                            onClick={onLogout} 
+                            className="text-zinc-400 hover:text-red-600 transition-colors p-1 hover:bg-red-50 rounded-md"
+                            title="Keluar"
+                        >
+                            <LogOut size={18} />
                         </button>
                     )}
                 </div>
+
                 {isCollapsed && (
-                    <button onClick={onLogout} className="w-full mt-2 p-2 flex justify-center text-zinc-400 hover:text-red-600 transition-colors">
+                    <button 
+                        onClick={onLogout} 
+                        className="w-8 h-8 mt-3 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-colors hover:bg-red-50 rounded-lg border border-transparent hover:border-red-100 mx-auto"
+                        title="Keluar"
+                    >
                         <LogOut size={18} />
                     </button>
                 )}
             </div>
+
+
         </aside>
     );
 };

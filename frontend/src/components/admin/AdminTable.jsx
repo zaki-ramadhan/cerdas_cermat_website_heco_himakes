@@ -1,23 +1,24 @@
-import React from 'react';
-import { 
-    Eye, Trash2, Edit2, Hash, Copy, HelpCircle, Inbox, Loader2 
+import {
+    Eye, Trash2, Edit2, Hash, Copy, HelpCircle, Inbox, Loader2, AlertCircle
 } from 'lucide-react';
 import { Badge } from '../ui';
-import { cn } from '../../utils/utils';
 
 import { StatusBadge } from '../StatusBadge';
 
-const AdminTable = ({ 
-    activeTab, 
-    loading, 
-    data, 
-    currentPage, 
-    itemsPerPage, 
-    onCopy, 
-    onDetail, 
-    onEdit, 
-    onDelete 
+const AdminTable = ({
+    activeTab,
+    loading,
+    error,
+    data = [],
+    currentPage,
+    itemsPerPage,
+    onCopy,
+    onDetail,
+    onEdit,
+    onDelete
 }) => {
+    const safeData = Array.isArray(data) ? data : [];
+
     const renderHeaders = () => {
         const noHeader = <th className="px-6 py-4 w-16 text-center text-zinc-400 font-bold">No</th>;
         if (activeTab === 'participants' || activeTab === 'dashboard') {
@@ -65,6 +66,18 @@ const AdminTable = ({
                 </tr>
             );
         }
+        if (activeTab === 'violations') {
+            return (
+                <tr className="text-xs">
+                    {noHeader}
+                    <th className="px-6 py-4 font-bold text-zinc-500 text-left">Peserta</th>
+                    <th className="px-6 py-4 font-bold text-zinc-500 text-left">Jenis Pelanggaran</th>
+                    <th className="px-6 py-4 font-bold text-zinc-500 text-left">Waktu Kejadian</th>
+                    <th className="px-6 py-4 font-bold text-center text-zinc-500">Bukti</th>
+                    <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+                </tr>
+            );
+        }
         return (
             <tr className="text-xs">
                 {noHeader}
@@ -107,9 +120,9 @@ const AdminTable = ({
                         ) : <span className="text-zinc-400 text-sm font-medium">-</span>}
                     </td>
                     <td className="px-6 py-4">
-                        <StatusBadge 
-                            type={activeTab} 
-                            status={item.latest_exam_attempt?.status} 
+                        <StatusBadge
+                            type={activeTab}
+                            status={item.latest_exam_attempt?.status}
                         />
                     </td>
                     <td className="px-6 py-4 text-zinc-900 font-bold text-sm text-center">{item.latest_exam_attempt?.score !== undefined ? `${item.latest_exam_attempt.score}%` : '0%'}</td>
@@ -147,6 +160,50 @@ const AdminTable = ({
             );
         }
 
+        if (activeTab === 'violations') {
+            return (
+                <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-700">
+                    {noCell}
+                    <td className="px-6 py-4">
+                        <div>
+                            <p className="font-bold text-zinc-900 leading-tight mb-0.5">{item.name}</p>
+                            <p className="text-xs text-zinc-400 font-medium">{item.email}</p>
+                        </div>
+                    </td>
+                    <td className="px-6 py-4">
+                        <StatusBadge 
+                            type="violations" 
+                            status={item.event_type} 
+                        />
+                    </td>
+                    <td className="px-6 py-4 text-sm font-medium text-zinc-600">
+                        {new Date(item.created_at).toLocaleString('id-ID', { 
+                            hour: '2-digit', minute: '2-digit', second: '2-digit',
+                            day: '2-digit', month: 'short'
+                        })}
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                        {item.media_url ? (
+                            <button 
+                                onClick={() => onDetail(item)}
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors"
+                            >
+                                <ImageIcon size={14} /> Lihat Bukti
+                            </button>
+                        ) : (
+                            <span className="text-zinc-300 text-xs font-medium">Tanpa Media</span>
+                        )}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                        <div className="flex justify-end gap-2">
+                            <button onClick={() => onDetail(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:bg-zinc-50 hover:text-zinc-900 shadow-sm transition-all"><Eye size={16} /></button>
+                            <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 shadow-sm transition-all"><Trash2 size={16} /></button>
+                        </div>
+                    </td>
+                </tr>
+            );
+        }
+
         return (
             <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-700">
                 {noCell}
@@ -167,8 +224,8 @@ const AdminTable = ({
                 </td>
                 {activeTab !== 'categories' && (
                     <td className="px-6 py-4">
-                        <StatusBadge 
-                            type={activeTab} 
+                        <StatusBadge
+                            type={activeTab}
                             category={item.category?.name}
                             usage={item.usage_count}
                             limit={item.usage_limit}
@@ -199,16 +256,28 @@ const AdminTable = ({
                     <tbody className="text-sm divide-y divide-zinc-100">
                     {loading ? (
                         <tr>
-                            <td colSpan="7" className="p-20 text-center">
+                            <td colSpan="10" className="p-20 text-center">
                                 <div className="flex flex-col items-center justify-center gap-3 text-blue-600">
                                     <Loader2 size={32} className="animate-spin" />
                                     <p className="font-medium text-sm text-zinc-500">Memuat data...</p>
                                 </div>
                             </td>
                         </tr>
-                    ) : data.length === 0 ? (
+                    ) : error ? (
                         <tr>
-                            <td colSpan="7" className="p-20 text-center">
+                            <td colSpan="10" className="p-20 text-center">
+                                <div className="flex flex-col items-center justify-center gap-3">
+                                    <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center border border-red-100">
+                                        <AlertCircle size={32} className="text-red-500" />
+                                    </div>
+                                    <p className="text-zinc-900 font-semibold">Gagal Memuat Data</p>
+                                    <p className="text-zinc-400 text-sm max-w-xs font-medium">Terjadi kesalahan sistem saat mengambil data. Silakan coba segarkan halaman.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    ) : safeData.length === 0 ? (
+                        <tr>
+                            <td colSpan="10" className="p-20 text-center">
                                 <div className="flex flex-col items-center justify-center gap-3">
                                     <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center border border-zinc-100">
                                         <Inbox size={32} className="text-zinc-300" />
@@ -218,7 +287,7 @@ const AdminTable = ({
                                 </div>
                             </td>
                         </tr>
-                    ) : data.map((item, idx) => renderRow(item, idx))}
+                    ) : safeData.map((item, idx) => item ? renderRow(item, idx) : null)}
                 </tbody>
             </table>
         </div>

@@ -27,6 +27,24 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
     } else if (type === 'questions') {
         text = category || "-";
         colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
+    } else if (type === 'violations') {
+        switch (status) {
+            case 'tab_switch':
+                text = "Pindah Tab"; colorClass = "bg-red-50 text-red-700 border-red-200";
+                break;
+            case 'fullscreen_exit':
+                text = "Keluar Fullscreen"; colorClass = "bg-orange-50 text-orange-700 border-orange-200";
+                break;
+            case 'window_blur':
+                text = "Fokus Hilang"; colorClass = "bg-amber-50 text-amber-700 border-amber-200";
+                break;
+            case 'periodic_snapshot':
+                text = "Auto Snapshot"; colorClass = "bg-blue-50 text-blue-700 border-blue-200";
+                break;
+            default:
+                text = status?.replace(/_/g, ' ') || "Kejadian";
+                colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
+        }
     }
 
     return (
