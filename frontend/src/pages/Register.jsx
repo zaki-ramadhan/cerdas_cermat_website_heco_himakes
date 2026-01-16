@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui';
 import { FormField } from '../components/FormField';
@@ -28,6 +29,7 @@ const Register = () => {
 
         try {
             await register(cleanedData);
+            toast.success('Pendaftaran berhasil! Silakan cek email Anda.');
             navigate('/login?message=Pendaftaran berhasil! Silakan cek email Anda untuk memverifikasi akun sebelum masuk.');
         } catch (err) {
             console.error("Registration error detail:", err.response?.data);

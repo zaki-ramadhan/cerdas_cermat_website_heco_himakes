@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Card, Button } from '../components/ui';
 import { CheckCircle2, Home } from 'lucide-react';
@@ -7,6 +7,13 @@ import { useRedirectTimer } from '../hooks/useRedirectTimer';
 
 const ExamFinished = () => {
     const seconds = useRedirectTimer(15, '/');
+
+    useEffect(() => {
+        // Exit fullscreen only once when the component mounts
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }, []);
 
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4">
@@ -37,7 +44,7 @@ const ExamFinished = () => {
                                 Kembali ke Beranda
                             </Button>
                         </Link>
-                        <p className="text-xs text-zinc-400 italic">
+                        <p className="text-xs text-zinc-400 italic mt-6">
                             Otomatis kembali ke beranda dalam {seconds} detik...
                         </p>
                     </div>

@@ -9,7 +9,7 @@ export const useProctoring = (isExamActive, onDisqualified) => {
     const [absentSeconds, setAbsentSeconds] = useState(0);
     const absentTimerRef = useRef(null);
 
-    const logEventWithMedia = async (type, severity, details, file = null, mediaType = null) => {
+    const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null) => {
         try {
             const formData = new FormData();
             formData.append('event_type', type);
@@ -23,7 +23,7 @@ export const useProctoring = (isExamActive, onDisqualified) => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
         } catch (e) { /* silent fail */ }
-    };
+    }, []);
 
     const triggerViolation = useCallback((msg, type = 'danger', eventType) => {
         if (!isExamActive) return;

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axios';
+import { toast } from 'react-toastify';
 
 const AuthContext = createContext();
 
@@ -22,6 +23,7 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         try {
             await api.post('/logout');
+            toast.info('Anda telah keluar dari sistem.');
         } catch (error) {
             console.error('Logout failed', error);
         } finally {

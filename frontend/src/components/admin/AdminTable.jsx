@@ -5,79 +5,181 @@ import { Badge } from '../ui';
 
 import { StatusBadge } from '../StatusBadge';
 
-const AdminTable = ({
-    activeTab,
-    loading,
+const AdminTable = ({ 
+
+    activeTab, 
+
+    loading, 
+
     error,
-    data = [],
-    currentPage,
-    itemsPerPage,
-    onCopy,
-    onDetail,
-    onEdit,
-    onDelete
+
+    violationViewMode = 'logs',
+
+    data = [], 
+
+    currentPage, 
+
+    itemsPerPage, 
+
+    onCopy, 
+
+    onDetail, 
+
+    onEdit, 
+
+    onDelete 
+
 }) => {
+
     const safeData = Array.isArray(data) ? data : [];
 
+
+
     const renderHeaders = () => {
+
         const noHeader = <th className="px-6 py-4 w-16 text-center text-zinc-400 font-bold">No</th>;
+
         if (activeTab === 'participants' || activeTab === 'dashboard') {
+
             return (
+
                 <tr className="text-xs">
+
                     {noHeader}
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Peserta</th>
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Email</th>
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Kode Akses</th>
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Status Ujian</th>
+
                     <th className="px-6 py-4 font-bold text-center text-zinc-500">Skor</th>
+
                     <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+
                 </tr>
+
             );
+
         }
+
         if (activeTab === 'admins') {
+
             return (
+
                 <tr className="text-xs">
+
                     {noHeader}
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Administrator</th>
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Email</th>
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Peran</th>
+
                     <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+
                 </tr>
+
             );
+
         }
+
         if (activeTab === 'questions') {
+
             return (
+
                 <tr className="text-xs">
+
                     {noHeader}
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Pertanyaan</th>
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Kategori</th>
+
                     <th className="px-6 py-4 font-bold text-center text-zinc-500">Poin</th>
+
                     <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+
                 </tr>
+
             );
+
         }
+
         if (activeTab === 'categories') {
+
             return (
+
                 <tr className="text-xs">
+
                     {noHeader}
+
                     <th className="px-6 py-4 font-bold text-zinc-500 text-left">Nama Kategori</th>
+
                     <th className="px-6 py-4 font-bold text-center text-zinc-500">Total Soal</th>
+
                     <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+
                 </tr>
+
             );
+
         }
-        if (activeTab === 'violations') {
-            return (
-                <tr className="text-xs">
-                    {noHeader}
-                    <th className="px-6 py-4 font-bold text-zinc-500 text-left">Peserta</th>
-                    <th className="px-6 py-4 font-bold text-zinc-500 text-left">Jenis Pelanggaran</th>
-                    <th className="px-6 py-4 font-bold text-zinc-500 text-left">Waktu Kejadian</th>
-                    <th className="px-6 py-4 font-bold text-center text-zinc-500">Bukti</th>
-                    <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
-                </tr>
-            );
-        }
+
+                if (activeTab === 'violations') {
+
+                    if (violationViewMode === 'summary') {
+
+                        return (
+
+                            <tr className="text-xs">
+
+                                {noHeader}
+
+                                <th className="px-6 py-4 font-bold text-zinc-500 text-left">Nama Peserta</th>
+
+                                <th className="px-6 py-4 font-bold text-zinc-500 text-left">Email</th>
+
+                                <th className="px-6 py-4 font-bold text-zinc-500 text-center">Total Melanggar</th>
+
+                                <th className="px-6 py-4 font-bold text-zinc-500 text-left">Insiden Terakhir</th>
+
+                                <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+
+                            </tr>
+
+                        );
+
+                    }
+
+                    return (
+
+                        <tr className="text-xs">
+
+                            {noHeader}
+
+                            <th className="px-6 py-4 font-bold text-zinc-500 text-left">Peserta</th>
+
+                            <th className="px-6 py-4 font-bold text-zinc-500 text-left">Jenis Pelanggaran</th>
+
+                            <th className="px-6 py-4 font-bold text-zinc-500 text-left">Waktu Kejadian</th>
+
+                            <th className="px-6 py-4 font-bold text-center text-zinc-500">Bukti</th>
+
+                            <th className="px-6 py-4 text-right font-bold text-zinc-500">Aksi</th>
+
+                        </tr>
+
+                    );
+
+                }
+
+        
+
+
         return (
             <tr className="text-xs">
                 {noHeader}
@@ -161,6 +263,36 @@ const AdminTable = ({
         }
 
         if (activeTab === 'violations') {
+            if (violationViewMode === 'summary') {
+                return (
+                    <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-700">
+                        {noCell}
+                        <td className="px-6 py-4">
+                            <p className="font-bold text-zinc-900 text-sm">{item.name}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                            <p className="text-sm text-zinc-500 font-medium">{item.email}</p>
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                            <span className="text-sm font-medium text-zinc-600">
+                                {item.total_violations}
+                            </span>
+                        </td>
+                        <td className="px-6 py-4 text-sm font-medium text-zinc-600">
+                            {new Date(item.last_incident).toLocaleString('id-ID', { 
+                                dateStyle: 'medium', timeStyle: 'short'
+                            })}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                            <div className="flex justify-end gap-2">
+                                <button onClick={() => onDetail(item)} className="px-4 py-2 bg-zinc-900 text-white text-xs font-bold rounded-lg hover:bg-zinc-800 transition-all shadow-sm flex items-center gap-2">
+                                    <Eye size={14} /> Riwayat
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                );
+            }
             return (
                 <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-700">
                     {noCell}

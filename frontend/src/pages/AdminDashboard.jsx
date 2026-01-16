@@ -50,6 +50,11 @@ const AdminDashboard = () => {
     const [editMode, setEditMode] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     
+    // View Mode for Violations
+    const [violationViewMode, setViolationViewMode] = useState('logs'); 
+    const [isViewModeOpen, setIsViewModeOpen] = useState(false);
+    const viewModeRef = useRef(null);
+
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null);
     const [confirmConfig, setConfirmConfig] = useState({ title: '', message: '', type: 'danger' });
@@ -68,6 +73,7 @@ const AdminDashboard = () => {
         setSortConfig({ key: 'id', direction: 'desc' });
         setIsFilterOpen(false);
         setIsSortOpen(false);
+        setIsViewModeOpen(false);
         fetchData();
         fetchCategories();
         setCurrentPage(1);
@@ -77,6 +83,7 @@ const AdminDashboard = () => {
         const handleClickOutside = (event) => {
             if (filterRef.current && !filterRef.current.contains(event.target)) setIsFilterOpen(false);
             if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
+            if (viewModeRef.current && !viewModeRef.current.contains(event.target)) setIsViewModeOpen(false);
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -179,10 +186,37 @@ const AdminDashboard = () => {
         if (!Array.isArray(data)) return [];
         let processedData = [...data];
 
+        // --- SPECIAL AGGREGATION FOR VIOLATIONS SUMMARY MODE ---
+        if (activeTab === 'violations' && violationViewMode === 'summary') {
+            const grouped = data.reduce((acc, log) => {
+                const email = log.email;
+                if (!acc[email]) {
+                    acc[email] = {
+                        id: `summary-${log.email}`, // unique key
+                        name: log.name,
+                        email: log.email,
+                        total_violations: 0,
+                        last_incident: log.created_at,
+                        logs: []
+                    };
+                }
+                if (log.event_type !== 'periodic_snapshot') {
+                    acc[email].total_violations += 1;
+                }
+                if (new Date(log.created_at) > new Date(acc[email].last_incident)) {
+                    acc[email].last_incident = log.created_at;
+                }
+                acc[email].logs.push(log);
+                return acc;
+            }, {});
+
+            processedData = Object.values(grouped).sort((a, b) => b.total_violations - a.total_violations);
+        }
+
         if (searchTerm) {
             const s = searchTerm.toLowerCase();
             processedData = processedData.filter(item => {
-                if (activeTab === 'participants' || activeTab === 'dashboard' || activeTab === 'admins') return item.name?.toLowerCase().includes(s) || item.email?.toLowerCase().includes(s);
+                if (activeTab === 'participants' || activeTab === 'dashboard' || activeTab === 'admins' || activeTab === 'violations') return item.name?.toLowerCase().includes(s) || item.email?.toLowerCase().includes(s);
                 if (activeTab === 'questions') return item.question_text?.toLowerCase().includes(s);
                 if (activeTab === 'access-codes') return item.code?.toLowerCase().includes(s);
                 if (activeTab === 'categories') return item.name?.toLowerCase().includes(s);
@@ -204,7 +238,7 @@ const AdminDashboard = () => {
                     return filterStatus === 'full' ? isFull : !isFull;
                 }
                 if (activeTab === 'questions') return item.category_id.toString() === filterStatus;
-                if (activeTab === 'violations') return item.event_type === filterStatus;
+                if (activeTab === 'violations' && violationViewMode === 'logs') return item.event_type === filterStatus;
                 return true;
             });
         }
@@ -227,7 +261,7 @@ const AdminDashboard = () => {
             });
         }
         return processedData;
-    }, [data, searchTerm, activeTab, filterStatus, sortConfig]);
+    }, [data, searchTerm, activeTab, filterStatus, sortConfig, violationViewMode]);
 
     const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -322,6 +356,19 @@ const AdminDashboard = () => {
 
                         <div className="space-y-6 pt-2">
                             <div className="flex flex-col sm:flex-row justify-end items-center gap-3">
+                                {activeTab === 'violations' && (
+                                    <div ref={viewModeRef} className="relative w-full sm:w-auto">
+                                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-lg shadow-sm text-sm font-medium transition-colors w-full sm:w-auto justify-between", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                                            <div className="flex items-center gap-2">Tampilan: {violationViewMode === 'logs' ? 'Riwayat' : 'Pelanggar'}</div><ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isViewModeOpen && "rotate-180")} />
+                                        </button>
+                                        {isViewModeOpen && (
+                                            <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                                <button onClick={() => { setViolationViewMode('logs'); setIsViewModeOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 transition-colors flex items-center justify-between", violationViewMode === 'logs' ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>Riwayat {violationViewMode === 'logs' && <Check size={14} />}</button>
+                                                <button onClick={() => { setViolationViewMode('summary'); setIsViewModeOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 transition-colors flex items-center justify-between", violationViewMode === 'summary' ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>Pelanggar {violationViewMode === 'summary' && <Check size={14} />}</button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                                 {/* SORT */}
                                 <div ref={sortRef} className="relative w-full sm:w-auto">
                                     <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-lg shadow-sm text-sm font-medium transition-colors w-full sm:w-auto justify-between", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
@@ -352,6 +399,7 @@ const AdminDashboard = () => {
                                 activeTab={activeTab} 
                                 loading={loading} 
                                 error={isError}
+                                violationViewMode={violationViewMode}
                                 data={paginatedData} 
                                 currentPage={currentPage} 
                                 itemsPerPage={itemsPerPage} 

@@ -12,15 +12,18 @@ export const useRedirectTimer = (initialSeconds, targetPath, condition = true) =
                 setSeconds(prev => {
                     if (prev <= 1) {
                         clearInterval(timer);
-                        navigate(targetPath);
+                        // Gunakan setTimeout untuk memastikan navigasi tidak bertabrakan dengan render cycle
+                        setTimeout(() => navigate(targetPath), 0);
                         return 0;
                     }
                     return prev - 1;
                 });
             }, 1000);
         }
-        return () => clearInterval(timer);
-    }, [condition, seconds, navigate, targetPath]);
+        return () => {
+            if (timer) clearInterval(timer);
+        };
+    }, [condition, navigate, targetPath]); // Kurangi depedensi seconds untuk mencegah reset tak terduga
 
     return seconds;
 };

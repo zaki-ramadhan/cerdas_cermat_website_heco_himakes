@@ -56,8 +56,11 @@ const ExamMain = () => {
         if(submitting) return;
         setSubmitting(true);
         
+        // Hentikan semua aktivitas latar belakang segera
         if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
         if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
+        snapshotIntervalRef.current = null;
+        heartbeatIntervalRef.current = null;
 
         if (mainRecorderRef.current && mainRecorderRef.current.state !== "inactive") {
             mainRecorderRef.current.stop();
@@ -67,15 +70,16 @@ const ExamMain = () => {
             document.exitFullscreen().catch(() => {});
         }
 
-        setIsDownloadModalOpen(true);
         try {
             await api.post('/exam/finish');
+            setIsDownloadModalOpen(true);
         } catch (e) {
             if (e.response?.status !== 403) toast.error("Gagal mengakhiri ujian.");
+            navigate('/exam/finished'); // Tetap pindah jika gagal agar tidak stuck
         } finally {
             setSubmitting(false);
         }
-    }, [submitting]);
+    }, [submitting, navigate]);
 
     // --- Hooks Usage ---
     const { isFullScreen, requestFullscreen, logEventWithMedia } = useProctoring(
@@ -144,7 +148,7 @@ const ExamMain = () => {
             if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current); 
             if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
         };
-    }, [navigate, logEventWithMedia, handleAutoSubmit]);
+    }, []); // Run only once on mount
 
     useEffect(() => {
         if (questions.length > 0) {
@@ -218,9 +222,15 @@ const ExamMain = () => {
 
     const handleActualDownload = () => {
         if (downloadUrl) {
+            const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
+            const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
+            const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
+            
             const a = document.createElement('a');
             a.href = downloadUrl;
-            a.download = `Rekaman_Ujian_${user?.name || 'Peserta'}.webm`;
+            a.download = fileName;
             a.click();
         }
         navigate('/exam/finished');
@@ -242,6 +252,7 @@ const ExamMain = () => {
                 title="Peringatan Kecurangan!" 
                 message="Sesi ujian Anda telah dihentikan otomatis karena pelanggaran." 
                 confirmText="Keluar Halaman" 
+                cancelText={null}
                 type="danger" 
                 footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`}
             />
@@ -266,45 +277,45 @@ const ExamMain = () => {
                 type="info" 
             />
 
-            <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
+            <header className="h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
                     <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" />
                     <div className="font-bold text-lg tracking-tight">Heco <span className="text-blue-600">by Himakes</span></div>
                 </div>
                 <div className="flex items-center gap-4">
-                    {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-200 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
-                    <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", timeLeft < 300 ? "text-red-600 border-red-200 bg-red-50" : "text-slate-700 border-slate-200 bg-white")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>
+                    {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-100 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
+                    <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", timeLeft < 300 ? "text-red-600 border-red-50 bg-red-50" : "text-zinc-700 border-zinc-100 bg-white")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>
                 </div>
             </header>
 
             <div className="flex-1 max-w-[1600px] mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 relative">
                 <div className="lg:col-span-9 flex flex-col h-full">
-                    <Card className="flex-1 flex flex-col min-h-[500px] border-slate-200">
-                        <div className="border-b px-8 py-6 flex justify-between items-center bg-slate-50/50 rounded-t-xl">
-                            <span className="text-sm font-semibold text-slate-500 uppercase">{currentQuestion?.category?.name || 'UMUM'}</span>
-                            <span className="text-sm font-medium text-slate-400">Soal {currentIdx + 1} / {questions.length}</span>
+                    <Card className="flex-1 flex flex-col min-h-[500px] border-zinc-100 shadow-sm">
+                        <div className="border-b border-zinc-50 px-8 py-6 flex justify-between items-center bg-zinc-50/30 rounded-t-xl">
+                            <span className="text-sm font-semibold text-zinc-500 uppercase">{currentQuestion?.category?.name || 'UMUM'}</span>
+                            <span className="text-sm font-medium text-zinc-400">Soal {currentIdx + 1} / {questions.length}</span>
                         </div>
                         <div className="p-8 flex-1 overflow-y-auto bg-white relative">
                             {fetchingQuestion && (
                                 <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center gap-3">
                                     <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Sinkronisasi...</span>
+                                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Sinkronisasi...</span>
                                 </div>
                             )}
                             {currentQuestion ? (
                                 <>
                                     <div className="prose max-w-none mb-8">
-                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-slate-800">{currentQuestion.question_text}</h3>
-                                        {currentQuestion.image_url && <ImageWithSkeleton src={currentQuestion.image_url} alt="Soal" className="mt-4 border border-slate-200 h-[300px]" />}
+                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-zinc-800">{currentQuestion.question_text}</h3>
+                                        {currentQuestion.image_url && <ImageWithSkeleton src={currentQuestion.image_url} alt="Soal" className="mt-4 border border-zinc-100 h-[300px]" />}
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
                                         {currentQuestion.options.map((opt, idx) => {
                                             const isSelected = answers[currentQuestion.id] === opt.id;
                                             return (
-                                                <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group p-4 rounded-xl border cursor-pointer transition-all", isSelected ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}>
+                                                <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group p-4 rounded-xl border cursor-pointer transition-all", isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50")}>
                                                     <div className="flex items-center gap-4">
-                                                        <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-slate-400")}>{String.fromCharCode(65 + idx)}</div>
-                                                        <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-slate-700")}>{opt.option_text}</span>
+                                                        <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400")}>{String.fromCharCode(65 + idx)}</div>
+                                                        <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-zinc-700")}>{opt.option_text}</span>
                                                     </div>
                                                     {opt.image_url && <ImageWithSkeleton src={opt.image_url} alt={`Opsi ${String.fromCharCode(65 + idx)}`} className="w-full h-40 mt-2" />}
                                                 </div>
@@ -312,42 +323,49 @@ const ExamMain = () => {
                                         })}
                                     </div>
                                 </>
-                            ) : <div className="text-center text-slate-400 mt-20">Tidak ada soal.</div>}
+                            ) : <div className="text-center text-zinc-400 mt-20">Tidak ada soal.</div>}
                         </div>
-                        <div className="p-6 border-t bg-slate-50 rounded-b-xl grid grid-cols-3 items-center">
-                            <Button variant="secondary" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button>
+                        <div className="p-6 border-t border-zinc-100 bg-zinc-50/30 rounded-b-xl grid grid-cols-3 items-center">
+                            <div className="flex justify-start">
+                                <Button variant="secondary" className="min-w-[120px] border-zinc-200" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button>
+                            </div>
                             <div className="flex justify-center">
-                                <Button onClick={handleToggleFlag} className={cn("font-bold gap-2", flagged[currentQuestion?.id] ? "bg-amber-400 hover:bg-amber-500 text-white" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-50")}>
+                                <Button onClick={handleToggleFlag} className={cn("font-bold gap-2 min-w-[140px] shadow-sm", flagged[currentQuestion?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
                                     <Flag className={cn("w-4 h-4", flagged[currentQuestion?.id] ? "fill-current" : "")} />{flagged[currentQuestion?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
                                 </Button>
                             </div>
-                            <div className="flex justify-end">{currentIdx === questions.length - 1 ? <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8" onClick={handleManualSubmit}>Selesai Ujian</Button> : <Button className="bg-slate-800 text-white" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>}</div>
+                            <div className="flex justify-end">
+                                {currentIdx === questions.length - 1 ? 
+                                    <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 min-w-[120px] shadow-lg shadow-blue-600/20" onClick={handleManualSubmit}>Selesai Ujian</Button> : 
+                                    <Button className="bg-zinc-800 text-white min-w-[120px] shadow-md" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>
+                                }
+                            </div>
                         </div>
                     </Card>
                 </div>
                 <div className="lg:col-span-3 flex flex-col gap-6">
-                    <Card className="overflow-hidden border-slate-200">
-                        <div className="bg-slate-800 aspect-video relative flex items-center justify-center">
+                    <Card className="overflow-hidden border-zinc-100 shadow-sm">
+                        <div className="bg-zinc-800 aspect-video relative flex items-center justify-center">
                             <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={handleUserMedia} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" />
                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> LIVE + AUDIO</div>
                         </div>
-                        <div className="p-3 bg-white flex flex-col items-center gap-0.5">
-                            <span className="text-sm font-bold text-slate-700 truncate w-full text-center">{user?.name}</span>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5"><div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Peserta Aktif</span>
+                        <div className="p-3 bg-white flex flex-col items-center gap-0.5 border-t border-zinc-50">
+                            <span className="text-sm font-bold text-zinc-700 truncate w-full text-center">{user?.name}</span>
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5"><div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Peserta Aktif</span>
                         </div>
                     </Card>
-                    <Card className="flex-1 flex flex-col border-slate-200">
-                        <div className="p-4 border-b font-bold text-slate-700">Navigasi Soal</div>
+                    <Card className="flex-1 flex flex-col border-zinc-100 shadow-sm">
+                        <div className="p-4 border-b border-zinc-50 font-bold text-zinc-700">Navigasi Soal</div>
                         <div className="p-4 grid grid-cols-5 gap-3 overflow-y-auto max-h-[400px]">
                             {questions.map((q, idx) => (
-                                <button key={q.id} onClick={() => setCurrentIdx(idx)} className={cn("aspect-square rounded-lg text-base font-bold transition-all border", currentIdx === idx ? "ring-2 ring-offset-2 ring-blue-600 bg-blue-600 text-white" : flagged[q.id] ? "bg-amber-400 text-white border-amber-400" : answers[q.id] ? "bg-blue-100 text-blue-600 border-blue-200" : "bg-white text-slate-400 border-slate-200 hover:bg-slate-50")}>{idx + 1}</button>
+                                <button key={q.id} onClick={() => setCurrentIdx(idx)} className={cn("aspect-square rounded-lg text-base font-bold transition-all border", currentIdx === idx ? "ring-2 ring-offset-2 ring-blue-600 bg-blue-600 text-white border-blue-600" : flagged[q.id] ? "bg-amber-400 text-white border-amber-400" : answers[q.id] ? "bg-blue-100 text-blue-600 border-blue-100" : "bg-white text-zinc-400 border-zinc-100 hover:bg-zinc-50")}>{idx + 1}</button>
                             ))}
                         </div>
-                        <div className="mt-auto p-4 border-t bg-slate-50 text-[10px] text-slate-500 grid grid-cols-2 gap-2">
-                            <div className="flex items-center gap-2"><div className="w-2 h-2 bg-blue-600 rounded-sm"></div> Sekarang</div>
-                            <div className="flex items-center gap-2"><div className="w-2 h-2 bg-blue-100 border border-blue-200 rounded-sm"></div> Dijawab</div>
-                            <div className="flex items-center gap-2"><div className="w-2 h-2 bg-amber-400 rounded-sm"></div> Ragu-Ragu</div>
-                            <div className="flex items-center gap-2"><div className="w-2 h-2 bg-white border border-slate-200 rounded-sm"></div> Belum</div>
+                        <div className="mt-auto p-4 border-t border-zinc-50 bg-zinc-50/50 text-[10px] text-zinc-500 grid grid-cols-2 gap-2">
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-600 rounded-sm"></div> Sekarang</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-100 border border-blue-200 rounded-sm"></div> Dijawab</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-amber-400 rounded-sm"></div> Ragu-Ragu</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-white border border-zinc-200 rounded-sm"></div> Belum</div>
                         </div>
                     </Card>
                 </div>
