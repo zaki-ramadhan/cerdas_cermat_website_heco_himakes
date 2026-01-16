@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
 
         Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
+        Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
 
         // Super Admin Only
         Route::get('/admins', [AdminController::class, 'getAdmins']);

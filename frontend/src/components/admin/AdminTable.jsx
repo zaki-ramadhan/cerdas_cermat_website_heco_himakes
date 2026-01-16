@@ -195,40 +195,75 @@ const AdminTable = ({
         const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
         const noCell = <td className="px-6 py-4 text-center text-sm text-zinc-400 font-medium w-16">{rowNumber}</td>;
 
-        if (activeTab === 'participants' || activeTab === 'dashboard') {
-            return (
-                <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-700">
-                    {noCell}
-                    <td className="px-6 py-4">
-                        <div className="flex items-center gap-4">
-                            <div className="relative w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden text-zinc-400 shadow-sm">
-                                {item.avatar ? <img src={item.avatar} className="w-full h-full object-cover" alt="avatar" /> : <span className="font-bold text-sm">{(item.name || 'U').charAt(0).toUpperCase()}</span>}
-                                {item.latest_exam_attempt?.proctoring_logs_count > 0 && <div className="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full animate-pulse" />}
-                            </div>
-                            <div>
-                                <p className="font-bold text-zinc-900 leading-tight mb-0.5 truncate max-w-[180px] text-sm">{item.name || "-"}</p>
-                                {item.latest_exam_attempt?.proctoring_logs_count > 0 && <Badge className="bg-red-50 text-red-600 border-red-100 text-[10px] px-1.5 py-0 h-4 shadow-none font-bold">PELANGGARAN</Badge>}
-                            </div>
-                        </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-zinc-600 font-medium truncate max-w-[180px]">{item.email || "-"}</td>
-                    <td className="px-6 py-4">
-                        {item.latest_exam_attempt?.access_code ? (
-                            <button onClick={() => onCopy(item.latest_exam_attempt.access_code.code, 'Kode Akses')} className="group/code flex items-center gap-2 font-mono text-sm font-bold text-zinc-600 hover:text-zinc-900 transition-colors bg-zinc-100/50 hover:bg-zinc-100 border border-zinc-200 px-2 py-1 rounded cursor-pointer">
-                                <Hash size={12} className="text-zinc-400 group-hover/code:text-zinc-600" />
-                                {item.latest_exam_attempt.access_code.code}
-                                <Copy size={10} className="opacity-0 group-hover/code:opacity-100 transition-opacity" />
-                            </button>
-                        ) : <span className="text-zinc-400 text-sm font-medium">-</span>}
-                    </td>
-                    <td className="px-6 py-4">
-                        <StatusBadge
-                            type={activeTab}
-                            status={item.latest_exam_attempt?.status}
-                        />
-                    </td>
-                    <td className="px-6 py-4 text-zinc-900 font-bold text-sm text-center">{item.latest_exam_attempt?.score !== undefined ? `${item.latest_exam_attempt.score}%` : '0%'}</td>
-                    <td className="px-6 py-4 text-right">
+                if (activeTab === 'participants' || activeTab === 'dashboard') {
+
+                    return (
+
+                        <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors group text-zinc-700">
+
+                            {noCell}
+
+                            <td className="px-6 py-4">
+
+                                <div className="flex items-center gap-4">
+
+                                    <div className="relative w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden text-zinc-400 shadow-sm">
+
+                                        {item.avatar ? <img src={item.avatar} className="w-full h-full object-cover" alt="avatar" /> : <span className="font-bold text-sm">{(item.name || 'U').charAt(0).toUpperCase()}</span>}
+
+                                        {item.latest_exam_attempt?.proctoring_logs_count > 0 && <div className="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full animate-pulse" />}
+
+                                    </div>
+
+                                    <div>
+
+                                        <p className="font-bold text-zinc-900 leading-tight mb-0.5 truncate max-w-[180px] text-sm">{item.name || "-"}</p>
+
+                                        {item.latest_exam_attempt?.proctoring_logs_count > 0 && <Badge className="bg-red-50 text-red-600 border-red-100 text-[10px] px-1.5 py-0 h-4 shadow-none font-bold">PELANGGARAN</Badge>}
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td className="px-6 py-4 text-sm text-zinc-500 font-normal truncate max-w-[180px]">{item.email || "-"}</td>
+
+                            <td className="px-6 py-4">
+
+                                {item.latest_exam_attempt?.access_code ? (
+
+                                    <button onClick={() => onCopy(item.latest_exam_attempt.access_code.code, 'Kode Akses')} className="group/code flex items-center gap-2 font-mono text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-colors bg-zinc-100/50 hover:bg-zinc-100 border border-zinc-200 px-2 py-1 rounded cursor-pointer">
+
+                                        <Hash size={12} className="text-zinc-400 group-hover/code:text-zinc-600" />
+
+                                        {item.latest_exam_attempt.access_code.code}
+
+                                        <Copy size={10} className="opacity-0 group-hover/code:opacity-100 transition-opacity" />
+
+                                    </button>
+
+                                ) : <span className="text-zinc-400 text-sm font-medium">-</span>}
+
+                            </td>
+
+                            <td className="px-6 py-4">
+
+                                <StatusBadge 
+
+                                    type={activeTab} 
+
+                                    status={item.latest_exam_attempt?.status} 
+
+                                />
+
+                            </td>
+
+                            <td className="px-6 py-4 text-zinc-900 font-bold text-sm text-center">{item.latest_exam_attempt?.score !== undefined ? `${item.latest_exam_attempt.score}%` : '0%'}</td>
+
+                            <td className="px-6 py-4 text-right">
+
+        
                         <div className="flex justify-end gap-2">
                             <button onClick={() => onDetail(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:bg-zinc-50 hover:text-zinc-900 shadow-sm transition-all"><Eye size={16} /></button>
                             <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 shadow-sm transition-all"><Trash2 size={16} /></button>
@@ -271,14 +306,14 @@ const AdminTable = ({
                             <p className="font-bold text-zinc-900 text-sm">{item.name}</p>
                         </td>
                         <td className="px-6 py-4">
-                            <p className="text-sm text-zinc-500 font-medium">{item.email}</p>
+                            <p className="text-sm text-zinc-400 font-normal">{item.email}</p>
                         </td>
                         <td className="px-6 py-4 text-center">
-                            <span className="text-sm font-medium text-zinc-600">
+                            <span className="text-sm font-normal text-zinc-500">
                                 {item.total_violations}
                             </span>
                         </td>
-                        <td className="px-6 py-4 text-sm font-medium text-zinc-600">
+                        <td className="px-6 py-4 text-sm font-normal text-zinc-500">
                             {new Date(item.last_incident).toLocaleString('id-ID', { 
                                 dateStyle: 'medium', timeStyle: 'short'
                             })}

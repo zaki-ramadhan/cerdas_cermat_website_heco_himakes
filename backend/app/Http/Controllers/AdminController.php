@@ -7,6 +7,7 @@ use App\Models\ExamAttempt;
 use App\Models\Question;
 use App\Models\Category;
 use App\Models\AccessCode;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -242,5 +243,116 @@ class AdminController extends Controller
             });
 
         return response()->json($logs);
+    }
+
+    public function sendBatchResults()
+    {
+        // 1. Ambil data dengan hitungan benar/salah
+        $attemptsBase = ExamAttempt::with(['user', 'answers'])
+            ->whereIn('status', ['submitted', 'forced_submitted'])
+            ->get();
+
+        if ($attemptsBase->isEmpty()) {
+            return response()->json(['message' => 'Belum ada data peserta yang selesai.'], 404);
+        }
+
+        // 2. Map data untuk kemudahan pengolahan
+        $processedData = $attemptsBase->map(function($attempt) {
+            $emailParts = explode('@', $attempt->user->email);
+            $maskedEmail = substr($emailParts[0], 0, 2) . '***@' . $emailParts[1];
+            
+            // Kalkulasi Benar/Salah
+            $correct = $attempt->answers->where('is_correct', true)->count();
+            $totalAnswered = $attempt->answers->count();
+            $wrong = $totalAnswered - $correct;
+
+            // Kalkulasi Durasi (Dibulatkan 1 desimal)
+            $duration = $attempt->started_at && $attempt->submitted_at 
+                ? round($attempt->started_at->diffInSeconds($attempt->submitted_at) / 60, 1)
+                : 0;
+
+            $violationCount = \App\Models\ProctoringLog::where('exam_attempt_id', $attempt->id)
+                ->where('event_type', '!=', 'periodic_snapshot')
+                ->count();
+
+            return [
+                'name' => $attempt->user->name,
+                'email' => $attempt->user->email,
+                'email_masked' => $maskedEmail,
+                'score' => $attempt->score,
+                'correct' => $correct,
+                'wrong' => $wrong,
+                'start' => $attempt->started_at->format('H:i:s'),
+                'end' => $attempt->submitted_at->format('H:i:s'),
+                'duration' => $duration,
+                'violations' => $violationCount,
+                'user_id' => $attempt->user->id,
+                'date_cert' => $attempt->submitted_at->format('d F Y')
+            ];
+        });
+
+        // 3. Sorting untuk dua tabel berbeda
+        $allSortedAbjad = $processedData->sortBy('name')->values()->toArray();
+        
+        // Filter Top 10: Hanya yang lolos verifikasi (0 pelanggaran)
+        $top10SortedScore = $processedData
+            ->where('violations', 0)
+            ->sortByDesc('score')
+            ->take(10)
+            ->values()
+            ->toArray();
+
+        // 4. Generate PDF Transparansi (Landscape)
+        try {
+            $transReportPdf = Pdf::loadView('reports.transparency_report', [
+                'top_attempts' => $top10SortedScore,
+                'all_attempts' => $allSortedAbjad
+            ]);
+            $transReportContent = $transReportPdf->output();
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Gagal membuat laporan: ' . $e->getMessage()], 500);
+        }
+
+        // 5. Kirim Email
+        $sentCount = 0;
+        foreach ($processedData as $item) {
+            try {
+                // Generate Sertifikat Pribadi (DINONAKTIFKAN SEMENTARA)
+                /*
+                $certPdf = Pdf::loadView('reports.exam_result', [
+                    'name' => $item['name'],
+                    'score' => $item['score'],
+                    'user_id' => $item['user_id'],
+                    'date' => $item['date_cert']
+                ]);
+                $certContent = $certPdf->output();
+                */
+                $certContent = null; // Sertifikat dimatikan dulu
+
+                \Illuminate\Support\Facades\Mail::to($item['email'])
+                    ->send(new \App\Mail\ExamResultMail($item, $certContent, $transReportContent));
+                
+                $sentCount++;
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error("Gagal mengirim ke {$item['email']}: " . $e->getMessage());
+            }
+        }
+
+        return response()->json([
+            'message' => "Seluruh hasil ujian dan laporan transparansi telah berhasil dikirim ke peserta."
+        ]);
+    }
+
+    private function generateCsvString($headers, $rows)
+    {
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, $headers);
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+        return $content;
     }
 }

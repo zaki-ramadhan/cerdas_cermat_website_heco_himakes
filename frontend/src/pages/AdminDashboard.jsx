@@ -4,7 +4,7 @@ import api from '../api/axios';
 import { cn } from '../utils/utils';
 import { 
     Plus, RefreshCw, Menu, X, Search, ChevronDown, ChevronLeft, ChevronRight,
-    Filter, Check, Loader2, SortAsc, Users, Activity, CheckCircle2, ShieldAlert, Target, BookOpen
+    Filter, Check, Loader2, SortAsc, Users, Activity, CheckCircle2, ShieldAlert, Target, BookOpen, Mail
 } from 'lucide-react';
 import { Button } from '../components/ui';
 import { toast } from 'react-toastify';
@@ -181,6 +181,33 @@ const AdminDashboard = () => {
         setCurrentPage(1);
     };
 
+    const handleSendResults = async () => {
+        askConfirmation(async () => {
+            const loadToast = toast.loading("Sedang mengirimkan hasil ujian...");
+            try {
+                const res = await api.post('/admin/participants/send-results');
+                toast.update(loadToast, { 
+                    render: "Hasil ujian berhasil dikirim ke seluruh peserta.", 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 5000 
+                });
+            } catch (err) {
+                toast.update(loadToast, { 
+                    render: err.response?.data?.message || "Gagal mengirimkan hasil.", 
+                    type: "error", 
+                    isLoading: false, 
+                    autoClose: 5000 
+                });
+            }
+        }, {
+            title: 'Kirim Hasil Ujian?',
+            message: 'Sistem akan mengirimkan hasil nilai dan laporan transparansi ke seluruh peserta yang telah menyelesaikan ujian.',
+            type: 'info',
+            confirmText: 'Ya, Kirim Sekarang'
+        });
+    };
+
     // --- SORT & FILTER LOGIC ---
     const filteredData = useMemo(() => {
         if (!Array.isArray(data)) return [];
@@ -335,6 +362,11 @@ const AdminDashboard = () => {
                                 <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm">
                                     <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                                 </Button>
+                                {activeTab === 'participants' && data.length > 0 && (
+                                    <Button onClick={handleSendResults} size="sm" className="h-10 px-5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 shadow-sm transition-all">
+                                        <Mail size={18} className="mr-2" /> Kirim Hasil Masal
+                                    </Button>
+                                )}
                                 {activeTab !== 'dashboard' && activeTab !== 'participants' && activeTab !== 'violations' && (
                                     <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm">
                                         <Plus size={18} className="mr-2" /> Tambah Data
