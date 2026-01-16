@@ -1,27 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import React from 'react';
+import { Link } from 'react-router';
 import { Card, Button } from '../components/ui';
 import { CheckCircle2, Home } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useRedirectTimer } from '../hooks/useRedirectTimer';
 
 const ExamFinished = () => {
-    const [seconds, setSeconds] = useState(15);
-    const navigate = useNavigate();
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setSeconds((prev) => {
-                if (prev <= 1) {
-                    clearInterval(timer);
-                    navigate('/');
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, [navigate]);
+    const seconds = useRedirectTimer(15, '/');
 
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4">

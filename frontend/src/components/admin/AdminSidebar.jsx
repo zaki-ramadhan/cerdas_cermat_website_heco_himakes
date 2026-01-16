@@ -1,0 +1,96 @@
+import React from 'react';
+import { 
+    LayoutDashboard, Users, BookOpen, Key, 
+    Layers, UserCheck, LogOut, ChevronLeft, ChevronRight 
+} from 'lucide-react';
+import { cn } from '../../utils/utils';
+
+const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed }) => (
+    <button 
+        onClick={onClick} 
+        className={cn(
+            "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all", 
+            active ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900", 
+            collapsed && "justify-center px-0 py-3"
+        )} 
+        title={collapsed ? label : undefined}
+    >
+        <Icon size={18} className={cn(active ? "text-zinc-300" : "text-zinc-400", collapsed && active && "text-white")} />
+        {!collapsed && <span>{label}</span>}
+    </button>
+);
+
+const AdminSidebar = ({ 
+    activeTab, 
+    setActiveTab, 
+    isCollapsed, 
+    setIsCollapsed, 
+    user, 
+    onLogout 
+}) => {
+    return (
+        <aside className={cn(
+            "hidden md:flex flex-col bg-white border-r border-zinc-200 shrink-0 z-50 transition-all duration-300 ease-in-out relative", 
+            isCollapsed ? "w-20" : "w-72"
+        )}>
+            <button 
+                onClick={() => setIsCollapsed(!isCollapsed)} 
+                className="absolute -right-4 top-10 bg-white border border-zinc-200 rounded-full w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-zinc-900 hover:border-zinc-300 transition-all z-50 shadow-md active:scale-90"
+            >
+                {isCollapsed ? <ChevronRight size={18} strokeWidth={2.5} /> : <ChevronLeft size={18} strokeWidth={2.5} />}
+            </button>
+
+            <div className={cn("h-20 flex items-center border-b border-zinc-100 overflow-hidden whitespace-nowrap", isCollapsed ? "justify-center px-0" : "px-6")}>
+                <div className="flex items-center gap-3">
+                    <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain shrink-0" />
+                    <div className={cn("transition-opacity duration-300", isCollapsed ? "opacity-0 w-0" : "opacity-100")}>
+                        <h1 className="text-lg font-extrabold text-zinc-900 leading-none">Heco</h1>
+                        <span className="text-xs font-semibold text-blue-600">Admin Portal</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
+                {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
+                <SidebarLink collapsed={isCollapsed} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => setActiveTab('dashboard')} />
+                <SidebarLink collapsed={isCollapsed} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => setActiveTab('participants')} />
+                <SidebarLink collapsed={isCollapsed} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => setActiveTab('questions')} />
+                <SidebarLink collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Layers} onClick={() => setActiveTab('categories')} />
+                <SidebarLink collapsed={isCollapsed} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => setActiveTab('access-codes')} />
+                
+                {user?.role === 'super_admin' && (
+                    <>
+                        {!isCollapsed && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
+                        <div className={cn(isCollapsed && "mt-4 pt-4 border-t border-zinc-100")}>
+                            <SidebarLink collapsed={isCollapsed} active={activeTab === 'admins'} label="Kelola Admin" icon={UserCheck} onClick={() => setActiveTab('admins')} />
+                        </div>
+                    </>
+                )}
+            </div>
+
+            <div className="p-3 border-t border-zinc-100 bg-zinc-50/30">
+                <div className={cn("flex items-center gap-3 rounded-xl bg-white border border-zinc-200 overflow-hidden transition-all", isCollapsed ? "justify-center p-2" : "p-3")}>
+                    <div className="w-8 h-8 rounded-full bg-zinc-100 overflow-hidden border border-zinc-100 shrink-0">
+                        <img src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.name}&background=random`} className="w-full h-full object-cover" alt="User" />
+                    </div>
+                    <div className={cn("flex-1 min-w-0 transition-opacity duration-300", isCollapsed ? "hidden" : "block")}>
+                        <p className="text-sm font-bold text-zinc-900 truncate">{user?.name}</p>
+                        <p className="text-xs font-medium text-zinc-500 truncate">{user?.email}</p>
+                    </div>
+                    {!isCollapsed && (
+                        <button onClick={onLogout} className="text-zinc-400 hover:text-red-600 transition-colors p-2" title="Keluar">
+                            <LogOut size={16} />
+                        </button>
+                    )}
+                </div>
+                {isCollapsed && (
+                    <button onClick={onLogout} className="w-full mt-2 p-2 flex justify-center text-zinc-400 hover:text-red-600 transition-colors">
+                        <LogOut size={18} />
+                    </button>
+                )}
+            </div>
+        </aside>
+    );
+};
+
+export default AdminSidebar;

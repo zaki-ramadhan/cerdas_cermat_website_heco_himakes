@@ -4,18 +4,19 @@ import { Link } from 'react-router';
 import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen, LogOut } from 'lucide-react';
 import { Card, Button } from '../components/ui';
 
+import React from 'react';
+import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router';
+import { ArrowRight, LogIn, LayoutDashboard, BookOpen, LogOut } from 'lucide-react';
+import { Card, Button } from '../components/ui';
+import PublicLayout from '../components/PublicLayout';
+
 const Home = () => {
     const { user, logout } = useAuth();
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative">
-
-            {/* Subtle Grid Background */}
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
-
-            <div className="max-w-4xl w-full text-center space-y-10 z-10">
-
-                {/* Header Section */}
+        <PublicLayout>
+            <div className="max-w-4xl w-full text-center space-y-10">
                 <div className="space-y-6">
                     <div className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm hover:shadow-md transition-all">
                         <img src="/LOGO HIMAKES.PNG" alt="Logo Himakes" className="w-6 h-6 object-contain" />
@@ -32,7 +33,6 @@ const Home = () => {
                     </p>
                 </div>
 
-                {/* Main Card */}
                 <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
                     <div className="p-8">
                         {user ? (
@@ -93,7 +93,7 @@ const Home = () => {
                     &copy; 2026 Heco by Himakes.
                 </footer>
             </div>
-        </div>
+        </PublicLayout>
     );
 };
 

@@ -1,0 +1,40 @@
+import React from 'react';
+import { cn } from '../utils/utils';
+
+export const StatusBadge = ({ type, status, category, usage, limit }) => {
+    let text = "Tersedia";
+    let colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
+
+    if (type === 'participants' || type === 'dashboard') {
+        if (status === 'submitted') {
+            text = "Selesai"; colorClass = "bg-green-50 text-green-700 border-green-100";
+        } else if (status === 'in_progress') {
+            text = "Mengerjakan"; colorClass = "bg-blue-50 text-blue-700 border-blue-100";
+        } else if (status === 'forced_submitted') {
+            text = "Selesai Otomatis"; colorClass = "bg-amber-50 text-amber-700 border-amber-100";
+        } else {
+            text = "Belum Ujian"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
+        }
+    } else if (type === 'access-codes') {
+        const isFull = limit > 0 && usage >= limit;
+        if (isFull) {
+            text = "Kuota Penuh"; colorClass = "bg-red-50 text-red-700 border-red-100";
+        } else {
+            text = "Aktif"; colorClass = "bg-green-50 text-green-700 border-green-100";
+        }
+    } else if (type === 'admins') {
+        text = "Administrator"; colorClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
+    } else if (type === 'questions') {
+        text = category || "-";
+        colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
+    }
+
+    return (
+        <span className={cn(
+            "inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap", 
+            colorClass
+        )}>
+            {text}
+        </span>
+    );
+};
