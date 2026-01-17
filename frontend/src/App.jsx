@@ -2,16 +2,27 @@ import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router';
 import { ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { useAuth } from './context/AuthContext';
-import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ExamPreparation from './pages/ExamPreparation';
-import ExamMain from './pages/ExamMain';
-import ExamFinished from './pages/ExamFinished';
-import AdminDashboard from './pages/AdminDashboard';
-import VerifyEmail from './pages/VerifyEmail';
-import NotFound from './pages/NotFound';
+
+import { useAuth } from '@/context/AuthContext';
+import Home from '@/pages/Home';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ExamPreparation from '@/pages/ExamPreparation';
+import ExamMain from '@/pages/ExamMain';
+import ExamFinished from '@/pages/ExamFinished';
+import VerifyEmail from '@/pages/VerifyEmail';
+import NotFound from '@/pages/NotFound';
+
+// Admin Pages
+import AdminLayout from '@/components/admin/AdminLayout';
+import AdminDashboardSummary from '@/pages/admin/Dashboard';
+import AdminParticipants from '@/pages/admin/Participants';
+import AdminResults from '@/pages/admin/Results';
+import AdminQuestions from '@/pages/admin/Questions';
+import AdminCategories from '@/pages/admin/Categories';
+import AdminAccessCodes from '@/pages/admin/AccessCodes';
+import AdminViolations from '@/pages/admin/Violations';
+import AdminAdmins from '@/pages/admin/Admins';
 
 function App() {
   const { user, loading } = useAuth();
@@ -56,8 +67,17 @@ function App() {
       {/* Admin routes */}
       <Route 
         path="/admin" 
-        element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminDashboard /> : <Navigate to="/" />} 
-      />
+        element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminLayout /> : <Navigate to="/" />}
+      >
+        <Route index element={<AdminDashboardSummary />} />
+        <Route path="participants" element={<AdminParticipants />} />
+        <Route path="results" element={<AdminResults />} />
+        <Route path="questions" element={<AdminQuestions />} />
+        <Route path="categories" element={<AdminCategories />} />
+        <Route path="access-codes" element={<AdminAccessCodes />} />
+        <Route path="violations" element={<AdminViolations />} />
+        <Route path="admins" element={user?.role === 'super_admin' ? <AdminAdmins /> : <Navigate to="/admin" />} />
+      </Route>
 
       {/* 404 Catch All */}
       <Route path="*" element={<NotFound />} />

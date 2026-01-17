@@ -1,7 +1,8 @@
 import React from 'react';
 import { X } from 'lucide-react';
-import { Card, Button } from '../ui';
-import { AdminForm, CategoryForm, QuestionForm, AccessCodeForm } from './AdminForms';
+
+import { Card, Button } from '@/components/ui';
+import { AdminForm, CategoryForm, QuestionForm, AccessCodeForm } from '@/components/admin/AdminForms';
 
 const FormModal = ({ 
     isOpen, 

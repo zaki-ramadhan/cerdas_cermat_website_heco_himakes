@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import api from '../api/axios';
 import { toast } from 'react-toastify';
+
+import api from '@/api/axios';
 
 export const useAdminActions = (fetchData) => {
     const [loading, setLoading] = useState(false);

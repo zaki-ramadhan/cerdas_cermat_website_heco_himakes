@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,super_admin'])->group(function () {
         Route::get('/stats', [AdminController::class, 'getDashboardStats']);
         Route::get('/participants', [AdminController::class, 'getParticipants']);
+        Route::get('/exam-results', [AdminController::class, 'getExamResults']);
         Route::delete('/participants/reset/{id}', [AdminController::class, 'resetAttempt']);
         
         Route::get('/categories', [AdminController::class, 'getCategories']);
@@ -55,11 +56,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/access-codes', [AdminController::class, 'storeAccessCode']);
         Route::put('/access-codes/{id}', [AdminController::class, 'updateAccessCode']);
         Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
+        Route::post('/access-codes/send', [AdminController::class, 'sendAccessCode']);
+        Route::patch('/access-codes/toggle/{id}', [AdminController::class, 'toggleAccessCode']);
 
         Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
         Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
         Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
         Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
+        Route::post('/bulk-action', [AdminController::class, 'bulkAction']);
 
         // Super Admin Only
         Route::get('/admins', [AdminController::class, 'getAdmins']);

@@ -1,14 +1,21 @@
 /* eslint-disable no-unused-vars */
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
-import Webcam from 'react-webcam';
+import { 
+    Play, ShieldCheck, Clock, FileText, AlertCircle, 
+    CheckCircle2, Key, Info, HelpCircle, Loader2,
+    KeyRound, ArrowRight, XCircle, Video, Monitor
+} from 'lucide-react';
 import { toast } from 'react-toastify';
-import api from '../api/axios';
-import { cn } from '../utils/utils';
-import { Card, CardContent, Button, Input, Badge } from '../components/ui';
-import { Loader2, CheckCircle2, XCircle, AlertCircle, Monitor, Video, KeyRound, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import PublicLayout from '../components/PublicLayout';
+import Webcam from 'react-webcam';
+
+import api from '@/api/axios';
+import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/utils/utils';
+import { Card, CardContent, Button, Badge, Tooltip, Input } from '@/components/ui';
+import PublicLayout from '@/components/PublicLayout';
+import { FormField } from '@/components/FormField';
 
 const ExamPreparation = () => {
     const [step, setStep] = useState(1);

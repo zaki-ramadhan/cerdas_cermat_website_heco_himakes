@@ -2,10 +2,10 @@ import React from 'react';
 import { 
     X, CheckCircle2, AlertTriangle, Smartphone, Monitor, Target, ShieldAlert, Inbox 
 } from 'lucide-react';
-import { Card, Button, Badge } from '../ui';
-import { cn } from '../../utils/utils';
 
-import { StatusBadge } from '../StatusBadge';
+import { Card, Button, Badge } from '@/components/ui';
+import { cn } from '@/utils/utils';
+import { StatusBadge } from '@/components/StatusBadge';
 
 const DetailModal = ({ isOpen, onClose, activeTab, selectedItem }) => {
     if (!isOpen || !selectedItem) return null;

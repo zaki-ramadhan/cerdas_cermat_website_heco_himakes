@@ -194,11 +194,39 @@ class AuthController extends Controller
 
     
 
-            if ($user->markEmailAsVerified()) {
+                        if ($user->markEmailAsVerified()) {
 
-                event(new \Illuminate\Auth\Events\Verified($user));
+    
 
-            }
+                            event(new \Illuminate\Auth\Events\Verified($user));
+
+    
+
+                            
+
+    
+
+                            // --- AUTO SEND ACCESS CODE ---
+
+    
+
+                            $activeCode = \App\Models\AccessCode::where('is_active', true)->first();
+
+    
+
+                            if ($activeCode) {
+
+    
+
+                                \App\Jobs\SendAccessCodeJob::dispatch($activeCode, [$user->id]);
+
+    
+
+                            }
+
+    
+
+                        }
 
     
 

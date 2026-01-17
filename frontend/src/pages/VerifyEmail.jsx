@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router';
-import api from '../api/axios';
-import { Card, CardContent, Button } from '../components/ui';
-import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import PublicLayout from '../components/PublicLayout';
-import { useRedirectTimer } from '../hooks/useRedirectTimer';
+import { useLocation, useNavigate } from 'react-router';
+import { CheckCircle2, XCircle, Loader2, Mail } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+import api from '@/api/axios';
+import { useAuth } from '@/context/AuthContext';
+import { Button, Card } from '@/components/ui';
+import PublicLayout from '@/components/PublicLayout';
 
 const VerifyEmail = () => {
     const [status, setStatus] = useState('verifying'); // verifying, success, error

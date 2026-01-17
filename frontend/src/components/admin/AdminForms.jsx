@@ -1,6 +1,7 @@
 import React from 'react';
-import { FormField } from '../FormField';
-import { cn } from '../../utils/utils';
+
+import { FormField } from '@/components/FormField';
+import { cn } from '@/utils/utils';
 
 export const AdminForm = ({ formData, setFormData, editMode }) => (
     <div className="space-y-4">

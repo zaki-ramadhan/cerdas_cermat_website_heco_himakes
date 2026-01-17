@@ -1,7 +1,8 @@
 import React from 'react';
-import { Card, Tooltip } from '../ui';
-import { cn } from '../../utils/utils';
 import { ArrowUpRight, HelpCircle } from 'lucide-react';
+
+import { Card, Tooltip } from '@/components/ui';
+import { cn } from '@/utils/utils';
 
 const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info }) => {
     const colorMap = { 
@@ -22,26 +23,38 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
             )}
         >
             <div className={cn(
-                "absolute -right-4 -bottom-4 opacity-[0.06] transition-transform duration-300", 
+                "absolute -right-4 -bottom-4 opacity-[0.08] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6", 
                 colorMap[color].split(' ')[0]
-            )}>
+            )}
+            style={{
+                maskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)'
+            }}>
                 <Icon size={110} strokeWidth={1.5} />
             </div>
 
             {(onClick || info) && (
-                <div className="absolute top-4 right-4 z-20 transition-all duration-150">
-                    {info ? (
+                <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+                    {info && (
                         <Tooltip content={info} side="top">
                             <button 
-                                onClick={(e) => e.stopPropagation()}
-                                className="cursor-help text-zinc-300 hover:text-blue-600 p-1.5 rounded-full hover:bg-blue-50 transition-all"
+                                onClick={(e) => {
+                                    e.stopPropagation(); // Sangat penting: jangan picu onClick card utama
+                                }}
+                                className="cursor-help text-zinc-300 hover:text-zinc-600 p-1.5 rounded-full hover:bg-zinc-100 transition-all relative z-40"
                             >
                                 <HelpCircle size={18} />
                             </button>
                         </Tooltip>
-                    ) : (
+                    )}
+                    {onClick && !info && (
                         <div className="text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all">
                             <ArrowUpRight size={18} />
+                        </div>
+                    )}
+                    {onClick && info && (
+                        <div className="text-zinc-300 group-hover:text-zinc-900 transition-all ml-1">
+                            <ArrowUpRight size={14} />
                         </div>
                     )}
                 </div>

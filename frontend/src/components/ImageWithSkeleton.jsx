@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { cn } from '../utils/utils';
+
+import { cn } from '@/utils/utils';
 
 const ImageWithSkeleton = ({ src, alt, className }) => {
     const [loaded, setLoaded] = useState(false);

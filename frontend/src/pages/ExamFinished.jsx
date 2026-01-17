@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
-import { Link } from 'react-router';
-import { Card, Button } from '../components/ui';
-import { CheckCircle2, Home } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useRedirectTimer } from '../hooks/useRedirectTimer';
+import React from 'react';
+import { useNavigate } from 'react-router';
+import { CheckCircle2, Home, Trophy, Target, Clock, ArrowRight, Share2 } from 'lucide-react';
+
+import { useAuth } from '@/context/AuthContext';
+import { Card, Button } from '@/components/ui';
+import PublicLayout from '@/components/PublicLayout';
+import { useRedirectTimer } from '@/hooks/useRedirectTimer';
 
 const ExamFinished = () => {
     const seconds = useRedirectTimer(15, '/');

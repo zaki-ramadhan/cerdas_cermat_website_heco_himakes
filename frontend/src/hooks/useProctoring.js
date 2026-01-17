@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
-import api from '../api/axios';
+
+import api from '@/api/axios';
 
 export const useProctoring = (isExamActive, onDisqualified) => {
     const [isFullScreen, setIsFullScreen] = useState(true);

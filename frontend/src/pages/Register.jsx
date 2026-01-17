@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { toast } from 'react-toastify';
-import { useAuth } from '../context/AuthContext';
-import { Button } from '../components/ui';
-import { FormField } from '../components/FormField';
-import AuthLayout from '../components/AuthLayout';
 import { Loader2, AlertCircle } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui';
+import { FormField } from '@/components/FormField';
+import AuthLayout from '@/components/AuthLayout';
 
 const Register = () => {
     const [formData, setFormData] = useState({ name: '', email: '', password: '', password_confirmation: '' });

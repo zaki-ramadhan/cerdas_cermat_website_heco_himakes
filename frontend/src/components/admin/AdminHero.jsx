@@ -1,6 +1,6 @@
 import React from 'react';
-import { Mail, ShieldCheck, Calendar, Clock } from 'lucide-react';
-import { Badge } from '../ui';
+
+import { Badge } from '@/components/ui';
 
 const AdminHero = ({ user }) => {
     // Simulasi data tambahan (bisa diganti dengan data asli dari backend nanti)

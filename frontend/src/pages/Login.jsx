@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { toast } from 'react-toastify';
-import { useAuth } from '../context/AuthContext';
-import { Button } from '../components/ui';
-import { FormField } from '../components/FormField';
-import AuthLayout from '../components/AuthLayout';
 import { Loader2, AlertCircle, Mail } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui';
+import { FormField } from '@/components/FormField';
+import AuthLayout from '@/components/AuthLayout';
 
 const Login = () => {
     const [email, setEmail] = useState('');

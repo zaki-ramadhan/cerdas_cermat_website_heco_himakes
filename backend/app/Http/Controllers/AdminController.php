@@ -24,7 +24,9 @@ class AdminController extends Controller
             'active_exams' => ExamAttempt::where('status', 'in_progress')->count(),
             'completed_exams' => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
             'total_questions' => Question::count(),
-            'violation_count' => ExamAttempt::whereHas('proctoringLogs')->distinct('user_id')->count('user_id'),
+            'violation_count' => ExamAttempt::whereHas('proctoringLogs', function($q) {
+                $q->where('event_type', '!=', 'periodic_snapshot');
+            })->distinct('user_id')->count('user_id'),
             'average_score' => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
         ]);
     }
@@ -52,7 +54,9 @@ class AdminController extends Controller
             } elseif ($status === 'submitted') {
                 $query->whereHas('latestExamAttempt', fn($q) => $q->whereIn('status', ['submitted', 'forced_submitted']));
             } elseif ($status === 'violation') {
-                $query->whereHas('latestExamAttempt', fn($q) => $q->whereHas('proctoringLogs'));
+                $query->whereHas('latestExamAttempt', fn($q) => $q->whereHas('proctoringLogs', function($q2) {
+                    $q2->where('event_type', '!=', 'periodic_snapshot');
+                }));
             } elseif ($status === 'idle') {
                 $query->whereDoesntHave('latestExamAttempt');
             }
@@ -70,7 +74,9 @@ class AdminController extends Controller
 
         $participants = $query->select('users.*')->with(['latestExamAttempt' => function($q) {
                 $q->with('accessCode')
-                  ->withCount('proctoringLogs')
+                  ->withCount(['proctoringLogs as violations_count' => function($q2) {
+                      $q2->where('event_type', '!=', 'periodic_snapshot');
+                  }])
                   ->with('proctoringLogs')
                   ->withCount(['answers as correct_answers_count' => function($query) {
                       $query->where('is_correct', true);
@@ -258,8 +264,33 @@ class AdminController extends Controller
     public function deleteAccessCode($id)
     {
         $code = AccessCode::findOrFail($id);
+        
+        if ($code->is_active) {
+            return response()->json([
+                'message' => 'Tidak dapat menghapus kode yang sedang aktif. Nonaktifkan atau aktifkan kode lain terlebih dahulu.'
+            ], 422);
+        }
+
         $code->delete();
         return response()->json(['message' => 'Kode akses berhasil dihapus.']);
+    }
+
+    public function toggleAccessCode($id)
+    {
+        $code = AccessCode::findOrFail($id);
+        
+        // Jika ingin mengaktifkan, nonaktifkan yang lain dulu
+        if (!$code->is_active) {
+            AccessCode::where('id', '!=', $id)->update(['is_active' => false]);
+            $code->is_active = true;
+            $code->save();
+            return response()->json(['message' => "Kode '{$code->code}' sekarang aktif sebagai kode utama."]);
+        } else {
+            // Jika ingin menonaktifkan
+            $code->is_active = false;
+            $code->save();
+            return response()->json(['message' => "Kode '{$code->code}' telah dinonaktifkan."]);
+        }
     }
 
     public function updateAccessCode(Request $request, $id)
@@ -292,6 +323,80 @@ class AdminController extends Controller
         }
         $category->delete();
         return response()->json(['message' => 'Kategori berhasil dihapus.']);
+    }
+
+    public function bulkAction(Request $request)
+    {
+        $request->validate([
+            'type' => 'required|string|in:delete,reset',
+            'target' => 'required|string',
+            'ids' => 'required|array',
+            'ids.*' => 'required'
+        ]);
+
+        $type = $request->type;
+        $target = $request->target;
+        $ids = $request->ids;
+
+        try {
+            switch ($target) {
+                case 'categories':
+                    if ($type === 'delete') {
+                        $hasQuestions = Question::whereIn('category_id', $ids)->exists();
+                        if ($hasQuestions) {
+                            return response()->json(['message' => 'Beberapa kategori masih memiliki soal dan tidak dapat dihapus.'], 422);
+                        }
+                        Category::whereIn('id', $ids)->delete();
+                    }
+                    break;
+
+                case 'questions':
+                    if ($type === 'delete') {
+                        Question::whereIn('id', $ids)->delete();
+                    }
+                    break;
+
+                case 'access-codes':
+                    if ($type === 'delete') {
+                        AccessCode::whereIn('id', $ids)->delete();
+                    }
+                    break;
+
+                case 'admins':
+                    if ($request->user()->role !== 'super_admin') {
+                        return response()->json(['message' => 'Hanya Super Admin yang dapat melakukan aksi ini.'], 403);
+                    }
+                    if ($type === 'delete') {
+                        // Prevent self-deletion if current user ID is in the list
+                        $ids = array_filter($ids, fn($id) => $id != $request->user()->id);
+                        User::whereIn('id', $ids)->where('role', 'admin')->delete();
+                    }
+                    break;
+
+                case 'participants':
+                case 'dashboard':
+                    if ($type === 'delete') {
+                        User::whereIn('id', $ids)->where('role', 'user')->delete();
+                    } elseif ($type === 'reset') {
+                        // Reset means deleting exam attempts for these users
+                        ExamAttempt::whereIn('user_id', $ids)->delete();
+                    }
+                    break;
+
+                case 'violations':
+                    if ($type === 'delete') {
+                        \App\Models\ProctoringLog::whereIn('id', $ids)->delete();
+                    }
+                    break;
+
+                default:
+                    return response()->json(['message' => 'Target tidak valid.'], 400);
+            }
+
+            return response()->json(['message' => 'Aksi masal berhasil dijalankan.']);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Terjadi kesalahan: ' . $e->getMessage()], 500);
+        }
     }
 
     // --- SUPER ADMIN FEATURES ---
@@ -389,6 +494,33 @@ class AdminController extends Controller
         ]);
     }
 
+    public function sendAccessCode(Request $request)
+    {
+        $request->validate([
+            'access_code_id' => 'required|exists:access_codes,id',
+            'user_ids' => 'nullable|array'
+        ]);
+
+        $accessCode = AccessCode::findOrFail($request->access_code_id);
+        
+        // Hitung target (hanya user role 'user' yang terverifikasi)
+        $query = User::where('role', 'user')->whereNotNull('email_verified_at');
+        if (!empty($request->user_ids)) {
+            $query->whereIn('id', $request->user_ids);
+        }
+        $count = $query->count();
+
+        if ($count === 0) {
+            return response()->json(['message' => 'Tidak ada peserta terverifikasi yang ditemukan.'], 404);
+        }
+
+        \App\Jobs\SendAccessCodeJob::dispatch($accessCode, $request->user_ids ?? []);
+
+        return response()->json([
+            'message' => "Pengiriman kode akses '{$accessCode->code}' ke $count peserta telah didaftarkan ke antrean server."
+        ]);
+    }
+
     private function generateTransparencyExcel($allData, $topData)
     {
         $spreadsheet = new Spreadsheet();
@@ -458,6 +590,75 @@ class AdminController extends Controller
         ob_start();
         $writer->save('php://output');
         return ob_get_clean();
+    }
+
+    public function getExamResults(Request $request)
+    {
+        $perPage = $request->query('per_page', 5);
+        $search = $request->query('search');
+        $status = $request->query('status', 'all');
+        $sortKey = $request->query('sort_key', 'score'); // default score
+        $sortDir = $request->query('sort_dir', 'desc');
+        
+        // Pastikan hanya role 'user' yang masuk ke daftar nilai
+        $query = ExamAttempt::whereHas('user', function($q) {
+                $q->where('role', 'user');
+            })
+            ->with(['user', 'answers'])
+            ->withCount(['proctoringLogs as violations_count' => function($q) {
+                $q->where('event_type', '!=', 'periodic_snapshot');
+            }])
+            ->whereIn('status', ['submitted', 'forced_submitted']);
+
+        if ($search) {
+            $query->whereHas('user', function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        // Handle Status Filter
+        if ($status === 'clean') {
+            // Tanpa pelanggaran (kecuali snapshot rutin)
+            $query->whereDoesntHave('proctoringLogs', function($q) {
+                $q->where('event_type', '!=', 'periodic_snapshot');
+            });
+        } elseif ($status === 'violation') {
+            // Pernah melanggar (selain snapshot rutin)
+            $query->whereHas('proctoringLogs', function($q) {
+                $q->where('event_type', '!=', 'periodic_snapshot');
+            });
+        } elseif ($status === 'fast') {
+            // Selesai di bawah 10 menit (600 detik)
+            $query->whereRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) < 600');
+        }
+
+        // Handle Sorting Logic
+        if ($sortKey === 'name') {
+            $query->join('users', 'exam_attempts.user_id', '=', 'users.id')
+                  ->select('exam_attempts.*')
+                  ->orderBy('users.name', $sortDir);
+        } elseif ($sortKey === 'duration') {
+            // Sort by duration (submitted_at - started_at)
+            $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $sortDir);
+        } else {
+            // score or submitted_at
+            $query->orderBy($sortKey, $sortDir);
+        }
+
+        $results = $query->paginate($perPage);
+        
+        $results->getCollection()->transform(function ($item, $key) use ($results) {
+            $item->rank = ($results->currentPage() - 1) * $results->perPage() + $key + 1;
+            $item->correct_count = $item->answers->where('is_correct', true)->count();
+            $item->total_questions = $item->answers->count();
+            $item->duration_minutes = $item->started_at && $item->submitted_at 
+                ? round($item->started_at->diffInSeconds($item->submitted_at) / 60, 1)
+                : 0;
+            return $item;
+        });
+
+        return response()->json($results);
     }
 
     public function getQueueStatus()

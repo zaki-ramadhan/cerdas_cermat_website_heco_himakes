@@ -1,14 +1,15 @@
 import React from 'react';
 import { 
     LayoutDashboard, Users, BookOpen, Key, 
-    Layers, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert 
+    Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy
 } from 'lucide-react';
-import { cn } from '../../utils/utils';
-import { Tooltip } from '../ui';
+
+import { cn } from '@/utils/utils';
+import { Tooltip } from '@/components/ui';
 
 const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveTask }) => {
-    // Hanya tampilkan loading jika ini adalah menu 'Peserta'
-    const isProcessingTarget = label === 'Peserta' && hasActiveTask;
+    // Hanya tampilkan loading jika ini adalah menu 'Peserta' atau 'Kode Akses'
+    const isProcessingTarget = (label === 'Peserta' || label === 'Kode Akses') && hasActiveTask;
 
     const button = (
         <button 
@@ -84,9 +85,10 @@ const AdminSidebar = ({
                 {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => setActiveTab('dashboard')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => setActiveTab('participants')} />
+                <SidebarLink hasActiveTask={false} collapsed={isCollapsed} active={activeTab === 'results'} label="Hasil Ujian" icon={Trophy} onClick={() => setActiveTab('results')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'violations'} label="Pelanggaran" icon={ShieldAlert} onClick={() => setActiveTab('violations')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => setActiveTab('questions')} />
-                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Layers} onClick={() => setActiveTab('categories')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Shapes} onClick={() => setActiveTab('categories')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => setActiveTab('access-codes')} />
                 
                 {user?.role === 'super_admin' && (
@@ -114,10 +116,10 @@ const AdminSidebar = ({
                     
                     {!isCollapsed && (
                         <div className="flex-1 min-w-0">
-                            <p className="text-[12px] font-bold text-zinc-900 truncate leading-none">
+                            <p className="text-xs font-bold text-zinc-900 truncate leading-none">
                                 {user?.name}
                             </p>
-                            <p className="text-[10px] font-medium text-zinc-400 truncate mt-1 uppercase tracking-tight">
+                            <p className="text-xs font-medium text-zinc-400 truncate mt-1 uppercase tracking-tight">
                                 {user?.role?.replace('_', ' ')}
                             </p>
                         </div>

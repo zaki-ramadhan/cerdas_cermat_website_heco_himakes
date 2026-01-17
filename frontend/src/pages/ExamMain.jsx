@@ -1,26 +1,28 @@
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
-import Webcam from 'react-webcam';
+import { 
+    ChevronLeft, ChevronRight, Clock, Send, ShieldAlert, AlertCircle, 
+    CheckCircle2, Menu, X, Monitor, Smartphone, LayoutGrid, List,
+    Maximize, Flag
+} from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useAuth } from '../context/AuthContext';
-import api from '../api/axios';
-import { cn } from '../utils/utils';
-import { Button, Card } from '../components/ui';
-import ConfirmModal from '../components/ConfirmModal';
-import ImageWithSkeleton from '../components/ImageWithSkeleton';
-import { Clock, Maximize, Flag, Loader2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import Webcam from 'react-webcam';
 
-// Hooks
-import { useProctoring } from '../hooks/useProctoring';
-import { useExamTimer } from '../hooks/useExamTimer';
+import api from '@/api/axios';
+import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/utils/utils';
+import { Card, Button, Badge } from '@/components/ui';
+import { useExamTimer } from '@/hooks/useExamTimer';
+import { useProctoring } from '@/hooks/useProctoring';
+import ImageWithSkeleton from '@/components/ImageWithSkeleton';
+import ConfirmModal from '@/components/ConfirmModal';
 
 const ExamMain = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    // --- States ---
+    // States
     const [questions, setQuestions] = useState([]); 
     const [currentIdx, setCurrentIdx] = useState(0);
     const [currentQuestion, setCurrentQuestion] = useState(null); 
@@ -37,7 +39,7 @@ const ExamMain = () => {
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [downloadUrl, setDownloadUrl] = useState(null);
 
-    // --- Refs ---
+    // Refs
     const webcamRef = useRef(null);
     const saveAnswerDebounceRef = useRef({});
     const mainRecorderRef = useRef(null);
@@ -45,7 +47,7 @@ const ExamMain = () => {
     const snapshotIntervalRef = useRef(null);
     const heartbeatIntervalRef = useRef(null);
 
-    // --- Handlers ---
+    // Handlers
     const handleDisqualified = useCallback(async () => {
         if (isDisqualified || submitting) return;
         setIsDisqualified(true);
@@ -81,7 +83,7 @@ const ExamMain = () => {
         }
     }, [submitting, navigate]);
 
-    // --- Hooks Usage ---
+    // Hooks Usage
     const { isFullScreen, requestFullscreen, logEventWithMedia } = useProctoring(
         !loading && !submitting && !isDisqualified,
         handleDisqualified
@@ -93,7 +95,7 @@ const ExamMain = () => {
         handleAutoSubmit
     );
 
-    // --- Data Initialization ---
+    // Data Initialization
     useEffect(() => {
         const initExam = async () => {
             try {
@@ -181,7 +183,7 @@ const ExamMain = () => {
         return () => clearInterval(interval);
     }, [isDisqualified, disqualifiedExitTimer, navigate]);
 
-    // --- Local Handlers ---
+    // Local Handlers
     const handleOptionSelect = (qId, optId) => {
         setAnswers(prev => ({ ...prev, [qId]: optId }));
         if (saveAnswerDebounceRef.current[qId]) clearTimeout(saveAnswerDebounceRef.current[qId]);

@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../utils/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// --- Card Component ---
+import { cn } from '@/utils/utils';
+
+// Card Component
 export const Card = ({ children, className, ...props }) => (
     <div className={cn("bg-white rounded-xl border border-zinc-200 shadow-sm", className)} {...props}>
         {children}
@@ -28,7 +29,7 @@ export const CardFooter = ({ children, className, ...props }) => (
     </div>
 );
 
-// --- Button Component ---
+// Button Component
 export const Button = ({ children, className, variant = 'primary', size = 'default', disabled, ...props }) => {
     const variants = {
         primary: "bg-zinc-950 text-white hover:bg-zinc-900 shadow-sm",
@@ -61,7 +62,7 @@ export const Button = ({ children, className, variant = 'primary', size = 'defau
     );
 };
 
-// --- Input Component ---
+// Input Component
 export const Input = ({ className, ...props }) => (
     <input
         className={cn(
@@ -72,14 +73,14 @@ export const Input = ({ className, ...props }) => (
     />
 );
 
-// --- Label Component ---
+// Label Component
 export const Label = ({ children, className, ...props }) => (
     <label className={cn("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 mb-2 block text-zinc-700", className)} {...props}>
         {children}
     </label>
 );
 
-// --- Badge Component ---
+// Badge Component
 export const Badge = ({ children, variant = 'default', className }) => {
     const variants = {
         default: "bg-zinc-950 text-white",
@@ -97,7 +98,7 @@ export const Badge = ({ children, variant = 'default', className }) => {
     );
 };
 
-// --- Tooltip Component ---
+// Tooltip Component
 export const Tooltip = ({ content, children, className, triggerClassName, side = 'top' }) => {
     const [isVisible, setIsVisible] = useState(false);
     const [coords, setCoords] = useState({ top: 0, left: 0 });
@@ -205,8 +206,8 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                             }}
                             className={cn(
                                 "px-3 py-1.5 pointer-events-none",
-                                "bg-zinc-900 text-white text-[11px] font-medium leading-relaxed rounded-lg shadow-xl",
-                                "whitespace-nowrap",
+                                "bg-zinc-900 text-white text-xs font-medium leading-relaxed rounded-lg shadow-xl",
+                                "max-w-48 whitespace-normal text-center",
                                 className
                             )}
                         >

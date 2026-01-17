@@ -1,7 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '../components/ui';
-import { ArrowLeft, Home, HelpCircle } from 'lucide-react';
+import { ArrowLeft, Home, HelpCircle, AlertCircle } from 'lucide-react';
+
+import { Button } from '@/components/ui';
 
 const NotFound = () => {
     const navigate = useNavigate();

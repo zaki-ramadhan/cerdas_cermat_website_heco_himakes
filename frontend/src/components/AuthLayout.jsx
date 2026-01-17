@@ -1,6 +1,7 @@
 import React from 'react';
-import { Card, CardHeader, CardContent, CardFooter } from './ui';
 import { Link } from 'react-router';
+
+import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui';
 
 const AuthLayout = ({ 
     children, 

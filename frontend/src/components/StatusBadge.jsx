@@ -1,5 +1,6 @@
 import React from 'react';
-import { cn } from '../utils/utils';
+
+import { cn } from '@/utils/utils';
 
 export const StatusBadge = ({ type, status, category, usage, limit }) => {
     let text = "Tersedia";

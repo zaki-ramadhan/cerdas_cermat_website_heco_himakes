@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Label, Input } from './ui';
 import { Eye, EyeOff, X } from 'lucide-react';
-import { cn } from '../utils/utils';
+
+import { cn } from '@/utils/utils';
+import { Label, Input } from '@/components/ui';
 
 export const FormField = ({ 
     label, 
@@ -45,7 +46,7 @@ export const FormField = ({
                 />
                 
                 {/* Tombol Clear (X) - Muncul jika ada isi dan bukan password */}
-                {!isPassword && value && (
+                {!isPassword && !!value && (
                     <button
                         type="button"
                         onClick={handleClear}

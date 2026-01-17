@@ -1,0 +1,128 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useOutletContext, useNavigate } from 'react-router';
+import { 
+    Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes,
+    RefreshCw, Video, Radio, FileDown
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+
+import api from '@/api/axios';
+import { cn } from '@/utils/utils';
+import { useAutoRefresh } from '@/hooks/useAutoRefresh';
+import { Button, Tooltip } from '@/components/ui';
+import StatCard from '@/components/admin/StatCard';
+import AdminTable from '@/components/admin/AdminTable';
+
+const Dashboard = () => {
+    const { askConfirmation } = useOutletContext();
+    const navigate = useNavigate();
+    
+    const [stats, setStats] = useState({ 
+        total_participants: 0, active_exams: 0, completed_exams: 0, 
+        total_questions: 0, violation_count: 0, average_score: 0
+    });
+    const [data, setData] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [isError, setIsError] = useState(false);
+
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        setIsError(false);
+        try {
+            const res = await api.get('/admin/stats');
+            setStats(res.data);
+            const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=created_at&sort_dir=desc`);
+            setData(studentsRes.data.data);
+        } catch (err) { 
+            setIsError(true);
+            toast.error('Gagal memuat data ringkasan'); 
+        } finally { setLoading(false); }
+    }, []);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+
+    const handleExportCSV = async () => {
+        try {
+            const response = await api.get('/admin/participants/export', { responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Data_Peserta_HECO_${new Date().toISOString().split('T')[0]}.xlsx`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            toast.success("Data berhasil diekspor ke Excel");
+        } catch (err) {
+            toast.error("Gagal mengekspor data");
+        }
+    };
+
+    return (
+        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
+                <div>
+                    <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Panel Pemantauan</h1>
+                    <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO 2026</p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
+                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                            {isAutoRefresh ? (
+                                <>
+                                    <Radio size={16} className="animate-pulse" />
+                                    <span>LIVE NOW ({countdown}s)</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Video size={16} />
+                                    <span>WATCH LIVE</span>
+                                </>
+                            )}
+                        </button>
+                    </Tooltip>
+                    <Tooltip content="Ekspor Data ke Excel" side="bottom">
+                        <button onClick={handleExportCSV} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700">
+                            <FileDown size={18} />
+                        </button>
+                    </Tooltip>
+                    <Tooltip content="Refresh Data" side="bottom">
+                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+                        </Button>
+                    </Tooltip>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => navigate('/admin/participants')} info="Total peserta yang terdaftar." />
+                <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => navigate('/admin/participants?status=in_progress')} info="Peserta sedang ujian saat ini." />
+                <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => navigate('/admin/participants?status=submitted')} info="Peserta yang sudah kirim jawaban." />
+                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/participants?status=violation')} info="Peserta yang terdeteksi curang." />
+                <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
+                <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
+            </div>
+
+            <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-zinc-900">Peserta Terbaru</h2>
+                    <Button variant="ghost" size="sm" onClick={() => navigate('/admin/participants')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
+                </div>
+                <AdminTable 
+                    activeTab="dashboard" 
+                    loading={loading} 
+                    error={isError} 
+                    data={data} 
+                    currentPage={1} 
+                    itemsPerPage={5} 
+                    onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
+                />
+            </div>
+        </div>
+    );
+};
+
+export default Dashboard;
