@@ -14,14 +14,16 @@ class ExamResultMail extends Mailable
     use Queueable, SerializesModels;
 
     public $data;
-    public $pdfContent;
-    public $csvContent;
+    public $certContent;
+    public $pdfReportContent;
+    public $excelReportContent;
 
-    public function __construct($data, $pdfContent, $csvContent = null)
+    public function __construct($data, $certContent, $pdfReportContent, $excelReportContent = null)
     {
         $this->data = $data;
-        $this->pdfContent = $pdfContent;
-        $this->csvContent = $csvContent;
+        $this->certContent = $certContent;
+        $this->pdfReportContent = $pdfReportContent;
+        $this->excelReportContent = $excelReportContent;
     }
 
     public function envelope(): Envelope
@@ -42,14 +44,22 @@ class ExamResultMail extends Mailable
     {
         $attachments = [];
 
-        if ($this->pdfContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->pdfContent, 'Sertifikat_HECO_' . str_replace(' ', '_', $this->data['name']) . '.pdf')
+        // 1. Sertifikat Pribadi
+        if ($this->certContent) {
+            $attachments[] = Attachment::fromData(fn () => $this->certContent, 'Sertifikat_HECO_' . str_replace(' ', '_', $this->data['name']) . '.pdf')
                 ->withMime('application/pdf');
         }
 
-        if ($this->csvContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->csvContent, 'Laporan_Transparansi_HECO_2026.pdf')
+        // 2. Laporan Transparansi PDF
+        if ($this->pdfReportContent) {
+            $attachments[] = Attachment::fromData(fn () => $this->pdfReportContent, 'Laporan_Transparansi_HECO_2026.pdf')
                 ->withMime('application/pdf');
+        }
+
+        // 3. Laporan Transparansi Excel (Format Baru)
+        if ($this->excelReportContent) {
+            $attachments[] = Attachment::fromData(fn () => $this->excelReportContent, 'Laporan_Transparansi_HECO_2026.xlsx')
+                ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         }
 
         return $attachments;

@@ -6,18 +6,34 @@ import {
 import { cn } from '../../utils/utils';
 import { Tooltip } from '../ui';
 
-const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed }) => {
+const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveTask }) => {
+    // Hanya tampilkan loading jika ini adalah menu 'Peserta'
+    const isProcessingTarget = label === 'Peserta' && hasActiveTask;
+
     const button = (
         <button 
             onClick={onClick} 
             className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all", 
+                "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all relative overflow-hidden group", 
                 active ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900", 
                 collapsed && "justify-center px-0 py-3"
             )} 
         >
-            <Icon size={18} className={cn(active ? "text-zinc-300" : "text-zinc-400", collapsed && active && "text-white")} />
-            {!collapsed && <span>{label}</span>}
+            <div className="relative flex items-center justify-center shrink-0">
+                <Icon size={18} className={cn(active ? "text-zinc-300" : "text-zinc-400", collapsed && active && "text-white")} />
+                {isProcessingTarget && collapsed && (
+                    <div className="absolute -top-1.5 -right-1.5">
+                        <div className="w-2.5 h-2.5 border-2 rounded-full animate-spin border-zinc-300 border-t-blue-500" />
+                    </div>
+                )}
+            </div>
+            {!collapsed && <span className="flex-1 text-left">{label}</span>}
+            {!collapsed && isProcessingTarget && (
+                <div className={cn(
+                    "w-3.5 h-3.5 border-2 rounded-full animate-spin shrink-0",
+                    active ? "border-white/20 border-t-white" : "border-zinc-200 border-t-blue-500"
+                )} />
+            )}
         </button>
     );
 
@@ -39,12 +55,13 @@ const AdminSidebar = ({
     setIsCollapsed, 
     user, 
     loggingOut = false,
-    onLogout 
+    onLogout,
+    hasActiveTask = false 
 }) => {
     return (
         <aside className={cn(
             "hidden md:flex flex-col bg-white border-r border-zinc-200 shrink-0 z-50 transition-all duration-300 ease-in-out relative", 
-            isCollapsed ? "w-20" : "w-72"
+            isCollapsed ? "w-20" : "w-64"
         )}>
             <button 
                 onClick={() => setIsCollapsed(!isCollapsed)} 
@@ -65,18 +82,18 @@ const AdminSidebar = ({
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
                 {!isCollapsed && <div className="mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
-                <SidebarLink collapsed={isCollapsed} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => setActiveTab('dashboard')} />
-                <SidebarLink collapsed={isCollapsed} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => setActiveTab('participants')} />
-                <SidebarLink collapsed={isCollapsed} active={activeTab === 'violations'} label="Pelanggaran" icon={ShieldAlert} onClick={() => setActiveTab('violations')} />
-                <SidebarLink collapsed={isCollapsed} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => setActiveTab('questions')} />
-                <SidebarLink collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Layers} onClick={() => setActiveTab('categories')} />
-                <SidebarLink collapsed={isCollapsed} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => setActiveTab('access-codes')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => setActiveTab('dashboard')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => setActiveTab('participants')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'violations'} label="Pelanggaran" icon={ShieldAlert} onClick={() => setActiveTab('violations')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => setActiveTab('questions')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Layers} onClick={() => setActiveTab('categories')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => setActiveTab('access-codes')} />
                 
                 {user?.role === 'super_admin' && (
                     <>
                         {!isCollapsed && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
                         <div className={cn(isCollapsed && "mt-4 pt-4 border-t border-zinc-100")}>
-                            <SidebarLink collapsed={isCollapsed} active={activeTab === 'admins'} label="Kelola Admin" icon={UserCheck} onClick={() => setActiveTab('admins')} />
+                            <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'admins'} label="Kelola Admin" icon={UserCheck} onClick={() => setActiveTab('admins')} />
                         </div>
                     </>
                 )}

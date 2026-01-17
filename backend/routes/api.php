@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
 
         Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
+        Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
         Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
         Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
 

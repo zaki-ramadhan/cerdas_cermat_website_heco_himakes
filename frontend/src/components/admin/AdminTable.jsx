@@ -30,9 +30,7 @@ const AdminTable = ({
         if (activeTab === 'participants' || activeTab === 'dashboard') {
             return (
                 <tr className="text-xs">
-                    {checkHeader}
-                    {noHeader}
-                    <th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Peserta</th>
+                    {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Peserta</th>
                     <th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 min-w-[120px] font-bold text-zinc-500 text-left">Kode</th>
                     <th className="px-6 py-4 min-w-[150px] font-bold text-zinc-500 text-left">Status</th>
@@ -44,8 +42,7 @@ const AdminTable = ({
         if (activeTab === 'admins') {
             return (
                 <tr className="text-xs">
-                    {noHeader}
-                    <th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Administrator</th>
+                    {noHeader}<th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Administrator</th>
                     <th className="px-6 py-4 min-w-[250px] font-bold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 w-[150px] font-bold text-zinc-500 text-left">Peran</th>
                     <th className="px-6 py-4 w-[140px] text-right font-bold text-zinc-500">Aksi</th>
@@ -55,8 +52,7 @@ const AdminTable = ({
         if (activeTab === 'questions') {
             return (
                 <tr className="text-xs">
-                    {noHeader}
-                    <th className="px-4 py-4 min-w-[300px] font-bold text-zinc-500 text-left">Pertanyaan</th>
+                    {noHeader}<th className="px-4 py-4 min-w-[300px] font-bold text-zinc-500 text-left">Pertanyaan</th>
                     <th className="px-4 py-4 w-[180px] font-bold text-zinc-500 text-left">Kategori</th>
                     <th className="px-4 py-4 w-[120px] font-bold text-center text-zinc-500 whitespace-nowrap">Poin</th>
                     <th className="px-4 py-4 w-[140px] text-right font-bold text-zinc-500">Aksi</th>
@@ -66,8 +62,7 @@ const AdminTable = ({
         if (activeTab === 'categories') {
             return (
                 <tr className="text-xs">
-                    {noHeader}
-                    <th className="px-6 py-4 min-w-[250px] font-bold text-zinc-500 text-left">Nama Kategori</th>
+                    {noHeader}<th className="px-6 py-4 min-w-[250px] font-bold text-zinc-500 text-left">Nama Kategori</th>
                     <th className="px-6 py-4 w-[150px] font-bold text-center text-zinc-500">Total Soal</th>
                     <th className="px-6 py-4 w-[150px] font-bold text-center text-zinc-500">Rerata</th>
                     <th className="px-6 py-4 w-[150px] text-right font-bold text-zinc-500">Aksi</th>
@@ -77,8 +72,7 @@ const AdminTable = ({
         if (activeTab === 'violations') {
             return (
                 <tr className="text-xs">
-                    {noHeader}
-                    <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left whitespace-nowrap">Nama Peserta</th>
+                    {noHeader}<th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left whitespace-nowrap">Nama Peserta</th>
                     <th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 w-[180px] font-bold text-zinc-500 text-left">Jenis</th>
                     <th className="px-6 py-4 w-[120px] font-bold text-zinc-500 text-left">Waktu</th>
@@ -89,8 +83,7 @@ const AdminTable = ({
         }
         return (
             <tr className="text-xs">
-                {noHeader}
-                <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Kode Akses</th>
+                {noHeader}<th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Kode Akses</th>
                 <th className="px-6 py-4 w-[120px] font-bold text-zinc-500 text-left">Durasi</th>
                 <th className="px-6 py-4 w-[150px] font-bold text-zinc-500 text-left">Status</th>
                 <th className="px-6 py-4 w-[120px] font-bold text-center text-zinc-500">Penggunaan</th>
@@ -121,8 +114,7 @@ const AdminTable = ({
         if (activeTab === 'participants' || activeTab === 'dashboard') {
             return (
                 <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>
-                    {checkCell}{noCell}
-                    <td className="px-6 py-4">
+                    {checkCell}{noCell}<td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                             <div className="relative w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden text-zinc-400">
                                 {item.avatar ? <img src={item.avatar} className="w-full h-full object-cover" alt="avatar" /> : <span className="font-bold text-xs">{(item.name || 'U').charAt(0)}</span>}

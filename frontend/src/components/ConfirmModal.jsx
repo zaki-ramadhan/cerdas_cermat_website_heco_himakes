@@ -37,13 +37,13 @@ const ConfirmModal = ({
                             className="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
                         >
                             {/* Header */}
-                            <div className="flex justify-between items-start p-6 border-b border-slate-100">
+                            <div className="flex justify-between items-start p-6 pb-4">
                                 <div className="flex items-center gap-4">
-                                    <div className={`p-3 rounded-full ${type === 'danger' ? 'bg-red-50 text-red-600' : type === 'info' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'}`}>
-                                        <AlertTriangle className="w-6 h-6" />
+                                    <div className={`p-2.5 rounded-full ${type === 'danger' ? 'bg-red-50 text-red-600' : type === 'info' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'}`}>
+                                        <AlertTriangle className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+                                        <h3 className="text-lg font-bold text-slate-900 leading-tight">{title}</h3>
                                     </div>
                                 </div>
                                 {onClose && cancelText && (
@@ -54,7 +54,7 @@ const ConfirmModal = ({
                             </div>
 
                             {/* Body */}
-                            <div className="p-6">
+                            <div className="px-6 py-2 mb-4">
                                 {typeof message === 'object' ? (
                                     <div className="text-slate-600 leading-relaxed space-y-2">
                                         <p>{message.top}</p>
@@ -88,15 +88,14 @@ const ConfirmModal = ({
                                             {cancelText}
                                         </Button>
                                     )}
-                                                                    {confirmText && (
-                                                                        <Button 
-                                                                            onClick={() => { onConfirm(); }}
-                                                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : type === 'info' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-semibold`}
-                                                                        >
-                                                                            {confirmText}
-                                                                        </Button>
-                                                                    )}
-                                    
+                                    {confirmText && (
+                                        <Button 
+                                            onClick={() => { onConfirm(); }}
+                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold`}
+                                        >
+                                            {confirmText}
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
                         </motion.div>

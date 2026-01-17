@@ -10,6 +10,10 @@ use App\Models\AccessCode;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class AdminController extends Controller
 {
@@ -98,39 +102,67 @@ class AdminController extends Controller
             }])
             ->get();
 
-        $headers = [
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=Data_Peserta_HECO_" . date('Y-m-d') . ".csv",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        ];
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
 
+        // HEADER
         $columns = ['Nama', 'Email', 'Status', 'Skor (Poin)', 'Pelanggaran', 'Waktu Mulai', 'Waktu Selesai'];
+        $columnLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-        $callback = function() use($participants, $columns) {
-            $file = fopen('php://output', 'w');
-            // Tambahkan BOM untuk Excel agar tidak rusak (UTF-8)
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+        foreach ($columns as $idx => $header) {
+            $cell = $columnLetters[$idx] . '1';
+            $sheet->setCellValue($cell, $header);
             
-            fputcsv($file, $columns);
+            // Styling Header: Bold, Center, Gray Background
+            $sheet->getStyle($cell)->applyFromArray([
+                'font' => ['bold' => true],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'E0E0E0']
+                ]
+            ]);
+        }
 
-            foreach ($participants as $p) {
-                $attempt = $p->latestExamAttempt;
-                fputcsv($file, [
-                    $p->name,
-                    $p->email,
-                    $attempt->status ?? 'Belum Mulai',
-                    $attempt->score ?? 0,
-                    $attempt->proctoring_logs_count ?? 0,
-                    $attempt->started_at ?? '-',
-                    $attempt->submitted_at ?? '-',
-                ]);
-            }
-            fclose($file);
-        };
+        // DATA
+        $row = 2;
+        foreach ($participants as $p) {
+            $attempt = $p->latestExamAttempt;
+            
+            $sheet->setCellValue('A' . $row, $p->name);
+            $sheet->setCellValue('B' . $row, $p->email);
+            $sheet->setCellValue('C' . $row, $attempt->status ?? 'Belum Mulai');
+            $sheet->setCellValue('D' . $row, $attempt->score ?? 0);
+            $sheet->setCellValue('E' . $row, $attempt->proctoring_logs_count ?? 0);
+            $sheet->setCellValue('F' . $row, $attempt->started_at ?? '-');
+            $sheet->setCellValue('G' . $row, $attempt->submitted_at ?? '-');
+            
+            $row++;
+        }
 
-        return response()->stream($callback, 200, $headers);
+        // AUTO SIZE COLUMNS
+        foreach ($columnLetters as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // BORDER FOR ALL DATA
+        $styleArray = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['argb' => '000000'],
+                ],
+            ],
+        ];
+        $sheet->getStyle('A1:G' . ($row - 1))->applyFromArray($styleArray);
+
+        $writer = new Xlsx($spreadsheet);
+        
+        $fileName = "Data_Peserta_HECO_" . date('Y-m-d') . ".xlsx";
+        
+        return response()->streamDownload(function() use ($writer) {
+            $writer->save('php://output');
+        }, $fileName);
     }
 
     public function storeCategory(Request $request)
@@ -342,100 +374,96 @@ class AdminController extends Controller
 
     public function sendBatchResults()
     {
-        // 1. Ambil data dengan hitungan benar/salah
-        $attemptsBase = ExamAttempt::with(['user', 'answers'])
-            ->whereIn('status', ['submitted', 'forced_submitted'])
-            ->get();
+        // Cek apakah ada data yang siap dikirim
+        $count = ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count();
 
-        if ($attemptsBase->isEmpty()) {
+        if ($count === 0) {
             return response()->json(['message' => 'Belum ada data peserta yang selesai.'], 404);
         }
 
-        // 2. Map data untuk kemudahan pengolahan
-        $processedData = $attemptsBase->map(function($attempt) {
-            $emailParts = explode('@', $attempt->user->email);
-            $maskedEmail = substr($emailParts[0], 0, 2) . '***@' . $emailParts[1];
-            
-            // Kalkulasi Benar/Salah
-            $correct = $attempt->answers->where('is_correct', true)->count();
-            $totalAnswered = $attempt->answers->count();
-            $wrong = $totalAnswered - $correct;
-
-            // Kalkulasi Durasi (Dibulatkan 1 desimal)
-            $duration = $attempt->started_at && $attempt->submitted_at 
-                ? round($attempt->started_at->diffInSeconds($attempt->submitted_at) / 60, 1)
-                : 0;
-
-            $violationCount = \App\Models\ProctoringLog::where('exam_attempt_id', $attempt->id)
-                ->where('event_type', '!=', 'periodic_snapshot')
-                ->count();
-
-            return [
-                'name' => $attempt->user->name,
-                'email' => $attempt->user->email,
-                'email_masked' => $maskedEmail,
-                'score' => $attempt->score,
-                'correct' => $correct,
-                'wrong' => $wrong,
-                'start' => $attempt->started_at->format('H:i:s'),
-                'end' => $attempt->submitted_at->format('H:i:s'),
-                'duration' => $duration,
-                'violations' => $violationCount,
-                'user_id' => $attempt->user->id,
-                'date_cert' => $attempt->submitted_at->format('d F Y')
-            ];
-        });
-
-        // 3. Sorting untuk dua tabel berbeda
-        $allSortedAbjad = $processedData->sortBy('name')->values()->toArray();
-        
-        // Filter Top 10: Hanya yang lolos verifikasi (0 pelanggaran)
-        $top10SortedScore = $processedData
-            ->where('violations', 0)
-            ->sortByDesc('score')
-            ->take(10)
-            ->values()
-            ->toArray();
-
-        // 4. Generate PDF Transparansi (Landscape)
-        try {
-            $transReportPdf = Pdf::loadView('reports.transparency_report', [
-                'top_attempts' => $top10SortedScore,
-                'all_attempts' => $allSortedAbjad
-            ]);
-            $transReportContent = $transReportPdf->output();
-        } catch (\Exception $e) {
-            return response()->json(['message' => 'Gagal membuat laporan: ' . $e->getMessage()], 500);
-        }
-
-        // 5. Kirim Email
-        $sentCount = 0;
-        foreach ($processedData as $item) {
-            try {
-                // Generate Sertifikat Pribadi (DINONAKTIFKAN SEMENTARA)
-                /*
-                $certPdf = Pdf::loadView('reports.exam_result', [
-                    'name' => $item['name'],
-                    'score' => $item['score'],
-                    'user_id' => $item['user_id'],
-                    'date' => $item['date_cert']
-                ]);
-                $certContent = $certPdf->output();
-                */
-                $certContent = null; // Sertifikat dimatikan dulu
-
-                \Illuminate\Support\Facades\Mail::to($item['email'])
-                    ->send(new \App\Mail\ExamResultMail($item, $certContent, $transReportContent));
-                
-                $sentCount++;
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error("Gagal mengirim ke {$item['email']}: " . $e->getMessage());
-            }
-        }
+        // Jalankan Job di latar belakang
+        \App\Jobs\SendExamResultsJob::dispatch();
 
         return response()->json([
-            'message' => "Seluruh hasil ujian dan laporan transparansi telah berhasil dikirim ke peserta."
+            'message' => "Proses pengiriman $count laporan telah dimulai di latar belakang. Anda dapat menutup halaman ini atau melanjutkan pekerjaan lain."
         ]);
+    }
+
+    private function generateTransparencyExcel($allData, $topData)
+    {
+        $spreadsheet = new Spreadsheet();
+        
+        // --- SHEET 1: REKAPITULASI ---
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Rekapitulasi Nilai');
+
+        $headers = ['Nama Peserta', 'Email (Masked)', 'Skor', 'Benar', 'Salah', 'Durasi (Min)', 'Pelanggaran'];
+        $columnLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+        // Header Style
+        $headerStyle = [
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '1F2937'] // Gray-800
+            ]
+        ];
+
+        foreach ($headers as $idx => $h) {
+            $cell = $columnLetters[$idx] . '1';
+            $sheet->setCellValue($cell, $h);
+            $sheet->getStyle($cell)->applyFromArray($headerStyle);
+        }
+
+        $row = 2;
+        foreach ($allData as $item) {
+            $sheet->setCellValue('A' . $row, $item['name']);
+            $sheet->setCellValue('B' . $row, $item['email_masked']);
+            $sheet->setCellValue('C' . $row, $item['score']);
+            $sheet->setCellValue('D' . $row, $item['correct']);
+            $sheet->setCellValue('E' . $row, $item['wrong']);
+            $sheet->setCellValue('F' . $row, $item['duration']);
+            $sheet->setCellValue('G' . $row, $item['violations']);
+            $row++;
+        }
+
+        foreach ($columnLetters as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
+
+        // --- SHEET 2: TOP 10 ---
+        $topSheet = $spreadsheet->createSheet();
+        $topSheet->setTitle('Top 10 Peserta');
+        
+        foreach ($headers as $idx => $h) {
+            $cell = $columnLetters[$idx] . '1';
+            $topSheet->setCellValue($cell, $h);
+            $topSheet->getStyle($cell)->applyFromArray($headerStyle);
+        }
+
+        $row = 2;
+        foreach ($topData as $item) {
+            $topSheet->setCellValue('A' . $row, $item['name']);
+            $topSheet->setCellValue('B' . $row, $item['email_masked']);
+            $topSheet->setCellValue('C' . $row, $item['score']);
+            $topSheet->setCellValue('D' . $row, $item['correct']);
+            $topSheet->setCellValue('E' . $row, $item['wrong']);
+            $topSheet->setCellValue('F' . $row, $item['duration']);
+            $topSheet->setCellValue('G' . $row, $item['violations']);
+            $row++;
+        }
+
+        foreach ($columnLetters as $col) { $topSheet->getColumnDimension($col)->setAutoSize(true); }
+
+        $writer = new Xlsx($spreadsheet);
+        ob_start();
+        $writer->save('php://output');
+        return ob_get_clean();
+    }
+
+    public function getQueueStatus()
+    {
+        $count = \DB::table('jobs')->count();
+        return response()->json(['active_jobs' => $count]);
     }
 
     private function generateCsvString($headers, $rows)
