@@ -38,8 +38,15 @@ const Login = () => {
         setFieldErrors({});
         setIsLoading(true);
         try {
-            await login(email.trim(), password);
-            toast.success('Berhasil masuk! Selamat mengerjakan.');
+            const data = await login(email.trim(), password);
+            const userRole = data.user?.role;
+            
+            if (userRole === 'admin' || userRole === 'super_admin') {
+                toast.success('Berhasil masuk ke Dashboard Admin.');
+            } else {
+                toast.success('Berhasil masuk! Selamat mengerjakan.');
+            }
+            
             navigate('/');
         } catch (err) {
             const data = err.response?.data;
@@ -107,8 +114,13 @@ const Login = () => {
                     autoComplete="current-password"
                 />
 
-                <Button className="w-full bg-zinc-700 hover:bg-zinc-800 text-white" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Login'}
+                <Button className="w-full bg-zinc-700 hover:bg-zinc-800 text-white cursor-pointer active:scale-[0.98]" disabled={isLoading}>
+                    {isLoading ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <span>Masuk...</span>
+                        </>
+                    ) : 'Login'}
                 </Button>
             </form>
 

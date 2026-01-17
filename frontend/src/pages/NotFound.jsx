@@ -16,8 +16,8 @@ const NotFound = () => {
                 <span 
                     className="text-[35vh] md:text-[50vw] font-black text-zinc-900 opacity-[0.03] leading-none tracking-tighter"
                     style={{
-                        maskImage: 'linear-gradient(to bottom, black 20%, transparent 90%)',
-                        WebkitMaskImage: 'linear-gradient(to bottom, black 20%, transparent 90%)'
+                        maskImage: 'linear-gradient(to bottom, #18181b 20%, transparent 90%)',
+                        WebkitMaskImage: 'linear-gradient(to bottom, #18181b 20%, transparent 90%)'
                     }}
                 >
                     404

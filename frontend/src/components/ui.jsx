@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '../utils/utils';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // --- Card Component ---
 export const Card = ({ children, className, ...props }) => (
@@ -48,7 +49,7 @@ export const Button = ({ children, className, variant = 'primary', size = 'defau
         <button 
             disabled={disabled}
             className={cn(
-                "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:pointer-events-none disabled:opacity-50",
+                "inline-flex items-center justify-center rounded-md font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]",
                 variants[variant],
                 sizes[size],
                 className
@@ -93,5 +94,135 @@ export const Badge = ({ children, variant = 'default', className }) => {
         <div className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none", variants[variant], className)}>
             {children}
         </div>
+    );
+};
+
+// --- Tooltip Component ---
+export const Tooltip = ({ content, children, className, triggerClassName, side = 'top' }) => {
+    const [isVisible, setIsVisible] = useState(false);
+    const [coords, setCoords] = useState({ top: 0, left: 0 });
+    const triggerRef = useRef(null);
+
+    const updatePosition = () => {
+        if (triggerRef.current) {
+            const rect = triggerRef.current.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            let top = 0;
+            let left = 0;
+            const offset = 10; // Base offset
+
+            if (side === 'top') {
+                 top = rect.top + window.scrollY - offset;
+                 left = centerX + window.scrollX;
+            } else if (side === 'bottom') {
+                 top = rect.bottom + window.scrollY + offset;
+                 left = centerX + window.scrollX;
+            } else if (side === 'left') {
+                top = centerY + window.scrollY;
+                left = rect.left + window.scrollX - offset;
+            } else if (side === 'right') {
+                top = centerY + window.scrollY;
+                left = rect.right + window.scrollX + offset;
+            }
+
+            setCoords({ top, left });
+        }
+    };
+
+    const handleMouseEnter = () => {
+        updatePosition();
+        setIsVisible(true);
+    };
+
+    useEffect(() => {
+        const handleScroll = () => {
+            if (isVisible) setIsVisible(false);
+        };
+
+        if (isVisible) {
+            window.addEventListener('scroll', handleScroll, { capture: true });
+        }
+        return () => window.removeEventListener('scroll', handleScroll, { capture: true });
+    }, [isVisible]);
+
+    // Fully define transforms in variants to avoid conflicts
+    const getInitial = () => {
+        switch(side) {
+            case 'top': return { opacity: 0, x: '-50%', y: '-90%', scale: 0.95 }; // y: -90% (lower than -100%)
+            case 'bottom': return { opacity: 0, x: '-50%', y: '10%', scale: 0.95 };
+            case 'left': return { opacity: 0, x: '-90%', y: '-50%', scale: 0.95 };
+            case 'right': return { opacity: 0, x: '10%', y: '-50%', scale: 0.95 };
+            default: return {};
+        }
+    };
+
+    const getAnimate = () => {
+        switch(side) {
+            case 'top': return { opacity: 1, x: '-50%', y: '-100%', scale: 1 }; // Final: shifted up by 100% height
+            case 'bottom': return { opacity: 1, x: '-50%', y: '0%', scale: 1 };
+            case 'left': return { opacity: 1, x: '-100%', y: '-50%', scale: 1 };
+            case 'right': return { opacity: 1, x: '0%', y: '-50%', scale: 1 };
+            default: return {};
+        }
+    };
+
+    const getExit = () => {
+         switch(side) {
+            case 'top': return { opacity: 0, x: '-50%', y: '-90%', scale: 0.95 };
+            case 'bottom': return { opacity: 0, x: '-50%', y: '10%', scale: 0.95 };
+            case 'left': return { opacity: 0, x: '-90%', y: '-50%', scale: 0.95 };
+            case 'right': return { opacity: 0, x: '10%', y: '-50%', scale: 0.95 };
+            default: return {};
+        }
+    };
+
+    return (
+        <>
+            <div 
+                ref={triggerRef}
+                className={cn("relative inline-flex items-center", triggerClassName)}
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={() => setIsVisible(false)}
+            >
+                {children}
+            </div>
+            {createPortal(
+                <AnimatePresence>
+                    {isVisible && (
+                        <motion.div
+                            initial={getInitial()}
+                            animate={getAnimate()}
+                            exit={getExit()}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            style={{ 
+                                top: coords.top, 
+                                left: coords.left,
+                                position: 'absolute',
+                                // REMOVED transform from style to let Framer handle it
+                                zIndex: 9999
+                            }}
+                            className={cn(
+                                "px-3 py-1.5 pointer-events-none",
+                                "bg-zinc-900 text-white text-[11px] font-medium leading-relaxed rounded-lg shadow-xl",
+                                "whitespace-nowrap",
+                                className
+                            )}
+                        >
+                            {content}
+                            <div className={cn(
+                                "absolute border-4 border-transparent",
+                                side === 'top' && "top-full left-1/2 -translate-x-1/2 border-t-zinc-900 -mt-px",
+                                side === 'bottom' && "bottom-full left-1/2 -translate-x-1/2 border-b-zinc-900 -mb-px",
+                                side === 'left' && "left-full top-1/2 -translate-y-1/2 border-l-zinc-900 -ml-px",
+                                side === 'right' && "right-full top-1/2 -translate-y-1/2 border-r-zinc-900 -mr-px"
+                            )} />
+                        </motion.div>
+                    )}
+                </AnimatePresence>,
+                document.body
+            )}
+        </>
     );
 };

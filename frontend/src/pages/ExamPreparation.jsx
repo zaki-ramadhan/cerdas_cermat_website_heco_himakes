@@ -111,6 +111,10 @@ const ExamPreparation = () => {
             setLoading(true);
             const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
             const response = await api.post('/exam/start', { code: code.trim(), device_type: deviceType });
+            
+            // Clear previous session data
+            localStorage.removeItem('last_question_idx');
+            
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
             navigate('/exam/main');
         } catch (err) {
@@ -148,8 +152,13 @@ const ExamPreparation = () => {
                                         />
                                         {error && <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
                                     </div>
-                                    <Button className="w-full h-12 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm" disabled={loading || !code}>
-                                        {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : 'Validasi Kode'}
+                                    <Button className="w-full h-12 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 transition-all shadow-sm cursor-pointer active:scale-[0.98]" disabled={loading || !code}>
+                                        {loading ? (
+                                            <>
+                                                <Loader2 className="animate-spin w-4 h-4 mr-2" />
+                                                <span>Memvalidasi...</span>
+                                            </>
+                                        ) : 'Validasi Kode'}
                                     </Button>
                                 </form>
                             </CardContent>
@@ -223,8 +232,13 @@ const ExamPreparation = () => {
                                     <label htmlFor="agree" className="text-xs text-amber-800 font-medium leading-tight cursor-pointer">Saya mengerti bahwa ujian ini diawasi secara elektronik dan saya setuju untuk mematuhi semua tata tertib yang berlaku. Saya siap didiskualifikasi jika terbukti melanggar.</label>
                                 </div>
                                 <div className="pt-2">
-                                    <Button className="w-full h-12 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-lg shadow-sm transition-all disabled:opacity-50 disabled:bg-slate-300" onClick={handleStartExam} disabled={loading || !agreed || readTimer > 0}>
-                                        {loading ? <Loader2 className="animate-spin mr-2 w-4 h-4" /> : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : 'Mulai Ujian Sekarang'}
+                                    <Button className="w-full h-12 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-lg shadow-sm transition-all disabled:opacity-50 disabled:bg-slate-300 cursor-pointer active:scale-[0.98]" onClick={handleStartExam} disabled={loading || !agreed || readTimer > 0}>
+                                        {loading ? (
+                                            <>
+                                                <Loader2 className="animate-spin mr-2 w-4 h-4" />
+                                                <span>Menyiapkan...</span>
+                                            </>
+                                        ) : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : 'Mulai Ujian Sekarang'}
                                     </Button>
                                 </div>
                             </CardContent>

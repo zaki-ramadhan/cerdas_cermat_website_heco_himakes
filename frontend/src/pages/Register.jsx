@@ -103,8 +103,13 @@ const Register = () => {
                     />
                 </div>
 
-                <Button className="w-full mt-2" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Daftar Akun'}
+                <Button className="w-full mt-2 cursor-pointer active:scale-[0.98]" disabled={isLoading}>
+                    {isLoading ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <span>Mendaftar...</span>
+                        </>
+                    ) : 'Daftar Akun'}
                 </Button>
             </form>
         </AuthLayout>

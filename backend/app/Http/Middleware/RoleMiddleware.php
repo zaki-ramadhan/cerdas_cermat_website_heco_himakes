@@ -16,11 +16,11 @@ class RoleMiddleware
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
         if (!$request->user()) {
-            return response()->json(['message' => 'Unauthenticated'], 401);
+            return response()->json(['message' => 'Sesi berakhir, silakan masuk kembali.'], 401);
         }
 
         if (!in_array($request->user()->role, $roles)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            return response()->json(['message' => 'Anda tidak memiliki akses ke halaman ini.'], 403);
         }
 
         return $next($request);

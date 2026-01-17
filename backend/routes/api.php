@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])
     ->name('verification.verify');
@@ -26,7 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/email/resend', [AuthController::class, 'resendVerificationEmail']);
 
     // Exam routes
-    Route::post('/exam/validate-code', [\App\Http\Controllers\ExamController::class, 'validateAccessCode']);
+    Route::post('/exam/validate-code', [\App\Http\Controllers\ExamController::class, 'validateAccessCode'])->middleware('throttle:15,1');
     Route::post('/exam/start', [\App\Http\Controllers\ExamController::class, 'startExam']);
     Route::get('/exam/questions', [\App\Http\Controllers\ExamController::class, 'getQuestions']);
     Route::get('/exam/questions/{id}', [\App\Http\Controllers\ExamController::class, 'getQuestionDetail']);
@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
 
         Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
+        Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
         Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
 
         // Super Admin Only

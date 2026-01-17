@@ -31,7 +31,7 @@ const VerifyEmail = () => {
                 setMessage('Email Anda berhasil diverifikasi! Sekarang Anda dapat masuk ke akun Anda.');
             } catch (err) {
                 setStatus('error');
-                setMessage(err.response?.data?.message || 'Gagal memverify email.');
+                setMessage(err.response?.data?.message || 'Gagal memverifikasi email.');
             }
         };
         verify();

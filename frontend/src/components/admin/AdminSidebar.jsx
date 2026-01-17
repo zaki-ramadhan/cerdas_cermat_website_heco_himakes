@@ -4,21 +4,33 @@ import {
     Layers, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert 
 } from 'lucide-react';
 import { cn } from '../../utils/utils';
+import { Tooltip } from '../ui';
 
-const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed }) => (
-    <button 
-        onClick={onClick} 
-        className={cn(
-            "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all", 
-            active ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900", 
-            collapsed && "justify-center px-0 py-3"
-        )} 
-        title={collapsed ? label : undefined}
-    >
-        <Icon size={18} className={cn(active ? "text-zinc-300" : "text-zinc-400", collapsed && active && "text-white")} />
-        {!collapsed && <span>{label}</span>}
-    </button>
-);
+const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed }) => {
+    const button = (
+        <button 
+            onClick={onClick} 
+            className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all", 
+                active ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900", 
+                collapsed && "justify-center px-0 py-3"
+            )} 
+        >
+            <Icon size={18} className={cn(active ? "text-zinc-300" : "text-zinc-400", collapsed && active && "text-white")} />
+            {!collapsed && <span>{label}</span>}
+        </button>
+    );
+
+    if (collapsed) {
+        return (
+            <Tooltip content={label} side="right" triggerClassName="w-full" className="z-[100] ml-2">
+                {button}
+            </Tooltip>
+        );
+    }
+
+    return button;
+};
 
 const AdminSidebar = ({ 
     activeTab, 
@@ -26,6 +38,7 @@ const AdminSidebar = ({
     isCollapsed, 
     setIsCollapsed, 
     user, 
+    loggingOut = false,
     onLogout 
 }) => {
     return (
@@ -96,22 +109,33 @@ const AdminSidebar = ({
                     {!isCollapsed && (
                         <button 
                             onClick={onLogout} 
-                            className="text-zinc-400 hover:text-red-600 transition-colors p-1 hover:bg-red-50 rounded-md"
+                            disabled={loggingOut}
+                            className="text-zinc-400 hover:text-red-600 transition-colors p-1 hover:bg-red-50 rounded-md disabled:opacity-50 cursor-pointer active:scale-95"
                             title="Keluar"
                         >
-                            <LogOut size={18} />
+                            {loggingOut ? (
+                                <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-zinc-600 rounded-full animate-spin" />
+                            ) : (
+                                <LogOut size={18} />
+                            )}
                         </button>
                     )}
                 </div>
 
                 {isCollapsed && (
-                    <button 
-                        onClick={onLogout} 
-                        className="w-8 h-8 mt-3 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-colors hover:bg-red-50 rounded-lg border border-transparent hover:border-red-100 mx-auto"
-                        title="Keluar"
-                    >
-                        <LogOut size={18} />
-                    </button>
+                    <Tooltip content="Keluar" side="right" triggerClassName="w-full" className="z-[100] ml-2">
+                        <button 
+                            onClick={onLogout} 
+                            disabled={loggingOut}
+                            className="w-8 h-8 mt-3 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-colors hover:bg-red-50 rounded-lg border border-transparent hover:border-red-100 mx-auto disabled:opacity-50 cursor-pointer active:scale-95"
+                        >
+                            {loggingOut ? (
+                                <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-zinc-600 rounded-full animate-spin" />
+                            ) : (
+                                <LogOut size={18} />
+                            )}
+                        </button>
+                    </Tooltip>
                 )}
             </div>
 

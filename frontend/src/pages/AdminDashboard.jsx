@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 import { cn } from '../utils/utils';
 import { 
     Plus, RefreshCw, Menu, X, Search, ChevronDown, ChevronLeft, ChevronRight,
-    Filter, Check, Loader2, SortAsc, Users, Activity, CheckCircle2, ShieldAlert, Target, BookOpen, Mail
+    Filter, Check, Loader2, SortAsc, Users, Activity, CheckCircle2, ShieldAlert, Target, BookOpen, Mail, Layers,
+    Trash2, RotateCcw, CheckSquare
 } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Button, Tooltip } from '../components/ui';
 import { toast } from 'react-toastify';
+import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmModal from '../components/ConfirmModal';
 
 // Components
@@ -31,6 +33,7 @@ const AdminDashboard = () => {
         total_questions: 0, violation_count: 0, average_score: 0
     });
     const [data, setData] = useState([]);
+    const [totalServerItems, setTotalServerItems] = useState(0);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
     
@@ -44,13 +47,12 @@ const AdminDashboard = () => {
     const sortRef = useRef(null);
 
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 7;
+    const [itemsPerPage, setItemsPerPage] = useState(5);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     
-    // View Mode for Violations
     const [violationViewMode, setViolationViewMode] = useState('logs'); 
     const [isViewModeOpen, setIsViewModeOpen] = useState(false);
     const viewModeRef = useRef(null);
@@ -62,22 +64,99 @@ const AdminDashboard = () => {
     const [selectedItem, setSelectedItem] = useState(null);
     const [formData, setFormData] = useState({});
     const [categories, setCategories] = useState([]);
-
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [isAutoRefresh, setIsAutoRefresh] = useState(false);
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [isBulkMode, setIsBulkMode] = useState(false);
+    
+    const skipFilterResetRef = useRef(false);
     const { user, logout } = useAuth();
-    const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData());
+
+    // --- HELPERS ---
+    const effectiveItemsPerPage = activeTab === 'dashboard' ? 5 : itemsPerPage;
+
+    const fetchCategories = useCallback(async () => {
+        try {
+            const res = await api.get('/admin/categories');
+            setCategories(res.data);
+        } catch (err) { console.error(err); }
+    }, []);
+
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        setIsError(false);
+        setData([]); 
+        
+        try {
+            const serverSortKey = sortConfig.key === 'az' ? 'name' : 
+                                 sortConfig.key === 'score' ? 'score' : 
+                                 sortConfig.key === 'newest' ? 'created_at' : 'name';
+            const serverSortDir = sortConfig.key === 'za' ? 'desc' : 
+                                 sortConfig.key === 'oldest' ? 'asc' : 
+                                 sortConfig.direction;
+
+            if (activeTab === 'dashboard') {
+                const res = await api.get('/admin/stats');
+                setStats(res.data);
+                const studentsRes = await api.get(`/admin/participants?page=${currentPage}&per_page=${effectiveItemsPerPage}&search=${searchTerm}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
+                setData(studentsRes.data.data);
+                setTotalServerItems(studentsRes.data.total);
+            } else {
+                const endpoint = activeTab === 'participants' ? `/admin/participants?page=${currentPage}&per_page=${effectiveItemsPerPage}&search=${searchTerm}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}` : 
+                               activeTab === 'questions' ? '/admin/questions' : 
+                               activeTab === 'categories' ? '/admin/categories' :
+                               activeTab === 'admins' ? '/admin/admins' :
+                               activeTab === 'violations' ? '/admin/proctoring-logs' :
+                               '/admin/access-codes';
+                const res = await api.get(endpoint);
+                
+                if (activeTab === 'participants') {
+                    setData(res.data.data);
+                    setTotalServerItems(res.data.total);
+                } else {
+                    setData(res.data);
+                    setTotalServerItems(res.data.length);
+                }
+            }
+        } catch (err) { 
+            setIsError(true);
+            toast.error('Gagal memuat data'); 
+        }
+        finally { setLoading(false); }
+    }, [activeTab, currentPage, effectiveItemsPerPage, searchTerm, filterStatus, sortConfig]);
+
+    const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
 
     // --- EFFECTS ---
     useEffect(() => {
+        fetchCategories();
+    }, [fetchCategories]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
+    useEffect(() => {
         setSearchTerm('');
-        setFilterStatus('all');
-        setSortConfig({ key: 'id', direction: 'desc' });
+        if (!skipFilterResetRef.current) setFilterStatus('all');
+        skipFilterResetRef.current = false;
+        setSortConfig({ key: activeTab === 'participants' ? 'az' : 'newest', direction: 'asc' });
         setIsFilterOpen(false);
         setIsSortOpen(false);
         setIsViewModeOpen(false);
-        fetchData();
-        fetchCategories();
         setCurrentPage(1);
+        // Reset Bulk Mode
+        setIsBulkMode(false);
+        setSelectedIds([]);
     }, [activeTab]);
+
+    useEffect(() => {
+        let interval;
+        if (isAutoRefresh && !loading) {
+            interval = setInterval(() => fetchData(), 30000);
+        }
+        return () => clearInterval(interval);
+    }, [isAutoRefresh, loading, fetchData]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -89,59 +168,27 @@ const AdminDashboard = () => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // --- DATA FETCHING ---
-    const fetchData = async () => {
-        setLoading(true);
-        setIsError(false);
-        try {
-            if (activeTab === 'dashboard') {
-                const res = await api.get('/admin/stats');
-                setStats(res.data);
-                const studentsRes = await api.get('/admin/participants');
-                setData(studentsRes.data);
-            } else {
-                const endpoint = activeTab === 'participants' ? '/admin/participants' : 
-                               activeTab === 'questions' ? '/admin/questions' : 
-                               activeTab === 'categories' ? '/admin/categories' :
-                               activeTab === 'admins' ? '/admin/admins' :
-                               activeTab === 'violations' ? '/admin/proctoring-logs' :
-                               '/admin/access-codes';
-                const res = await api.get(endpoint);
-                setData(res.data);
-            }
-        } catch (err) { 
-            setIsError(true);
-            toast.error('Gagal memuat data'); 
-        }
-        finally { setLoading(false); }
-    };
-
-    const fetchCategories = async () => {
-        try {
-            const res = await api.get('/admin/categories');
-            setCategories(res.data);
-        } catch (err) { console.error(err); }
-    };
-
-    // --- LOGIC HELPERS ---
+    // --- HANDLERS ---
     const handleCopy = (text, label = "Teks") => {
         if (!text) return;
         navigator.clipboard.writeText(text);
         toast.success(`${label} disalin`, { autoClose: 1500, hideProgressBar: true });
     };
 
+    const handleDelete = (id) => {
+        askConfirmation(async () => {
+            await deleteItem(activeTab, id);
+        }, {
+            title: 'Konfirmasi Hapus',
+            message: 'Apakah Anda yakin ingin menghapus data ini? Tindakan ini tidak dapat dibatalkan.',
+            type: 'danger'
+        });
+    };
+
     const askConfirmation = (action, config) => {
         setConfirmAction(() => action);
         setConfirmConfig(config);
         setIsConfirmOpen(true);
-    };
-
-    const handleDelete = (id) => {
-        askConfirmation(() => deleteItem(activeTab, id), {
-            title: 'Hapus Data?',
-            message: 'Tindakan ini tidak dapat dibatalkan. Data akan dihapus permanen dari sistem.',
-            type: 'danger'
-        });
     };
 
     const handleFormSubmit = async (e) => {
@@ -154,18 +201,14 @@ const AdminDashboard = () => {
         setSelectedItem(item);
         setEditMode(true);
         if (activeTab === 'questions') {
-            setFormData({ 
-                category_id: item.category_id, 
-                question_text: item.question_text, 
-                points: item.points,
-                image_url: item.image_url || '' 
-            });
+            setFormData({ category_id: item.category_id, question_text: item.question_text, points: item.points, image_url: item.image_url || '', options: item.options || [] });
         } else if (activeTab === 'categories') {
             setFormData({ name: item.name });
         } else if (activeTab === 'admins') {
             setFormData({ name: item.name, email: item.email, password: '' });
         } else {
-            setFormData({ code: item.code, duration: item.duration, usage_limit: item.usage_limit });
+            const formatForInput = (isoString) => isoString ? new Date(isoString).toISOString().slice(0, 16) : '';
+            setFormData({ code: item.code, duration: item.duration, usage_limit: item.usage_limit, start_at: formatForInput(item.start_at), expires_at: formatForInput(item.expires_at) });
         }
         setIsModalOpen(true);
     };
@@ -176,222 +219,205 @@ const AdminDashboard = () => {
     };
 
     const handleCardClick = (tab, filter = 'all') => {
+        if (filter !== 'all') skipFilterResetRef.current = true;
         setActiveTab(tab);
         setFilterStatus(filter);
         setCurrentPage(1);
+    };
+
+    // Reset bulk mode when changing page
+    useEffect(() => {
+        setIsBulkMode(false);
+        setSelectedIds([]);
+    }, [currentPage]);
+
+    const toggleSelect = (id) => {
+        setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+    };
+
+    const handleBulkAction = async (type) => {
+        const actionText = type === 'delete' ? 'menghapus' : 'mereset';
+        askConfirmation(async () => {
+            const loadToast = toast.loading(`Sedang ${actionText} data...`);
+            try {
+                for (const id of selectedIds) {
+                    await api.delete(`/admin/participants/reset/${id}`);
+                }
+                toast.update(loadToast, { render: `Berhasil ${actionText} ${selectedIds.length} data`, type: "success", isLoading: false, autoClose: 3000 });
+                setSelectedIds([]);
+                fetchData();
+            } catch (err) {
+                toast.update(loadToast, { render: `Gagal ${actionText} data`, type: "error", isLoading: false, autoClose: 3000 });
+            }
+        }, {
+            title: `Aksi Masal: ${type === 'delete' ? 'Hapus' : 'Reset'}?`,
+            message: `Anda akan ${actionText} ${selectedIds.length} data peserta sekaligus. Tindakan ini permanen.`,
+            type: 'danger',
+            confirmText: 'Ya, Lanjutkan'
+        });
+    };
+
+    const handleExportCSV = async () => {
+        try {
+            const response = await api.get('/admin/participants/export', { responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Data_Peserta_HECO_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            toast.success("Data berhasil diekspor");
+        } catch (err) {
+            toast.error("Gagal mengekspor data");
+        }
     };
 
     const handleSendResults = async () => {
         askConfirmation(async () => {
             const loadToast = toast.loading("Sedang mengirimkan hasil ujian...");
             try {
-                const res = await api.post('/admin/participants/send-results');
-                toast.update(loadToast, { 
-                    render: "Hasil ujian berhasil dikirim ke seluruh peserta.", 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 5000 
-                });
+                await api.post('/admin/participants/send-results');
+                toast.update(loadToast, { render: "Hasil ujian berhasil dikirim ke seluruh peserta.", type: "success", isLoading: false, autoClose: 5000 });
             } catch (err) {
-                toast.update(loadToast, { 
-                    render: err.response?.data?.message || "Gagal mengirimkan hasil.", 
-                    type: "error", 
-                    isLoading: false, 
-                    autoClose: 5000 
-                });
+                toast.update(loadToast, { render: err.response?.data?.message || "Gagal mengirimkan hasil.", type: "error", isLoading: false, autoClose: 5000 });
             }
         }, {
             title: 'Kirim Hasil Ujian?',
-            message: 'Sistem akan mengirimkan hasil nilai dan laporan transparansi ke seluruh peserta yang telah menyelesaikan ujian.',
+            message: 'Sistem akan mengirimkan hasil nilai dan laporan transparansi ke seluruh peserta.',
             type: 'info',
             confirmText: 'Ya, Kirim Sekarang'
         });
     };
 
-    // --- SORT & FILTER LOGIC ---
-    const filteredData = useMemo(() => {
-        if (!Array.isArray(data)) return [];
-        let processedData = [...data];
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        await logout();
+        setLoggingOut(false);
+    };
 
-        // --- SPECIAL AGGREGATION FOR VIOLATIONS SUMMARY MODE ---
+    // --- MEMOS ---
+    const processedFilteredData = useMemo(() => {
+        if (!Array.isArray(data)) return [];
+        if (activeTab === 'dashboard' || activeTab === 'participants') return data;
+        let result = [...data];
         if (activeTab === 'violations' && violationViewMode === 'summary') {
             const grouped = data.reduce((acc, log) => {
                 const email = log.email;
-                if (!acc[email]) {
-                    acc[email] = {
-                        id: `summary-${log.email}`, // unique key
-                        name: log.name,
-                        email: log.email,
-                        total_violations: 0,
-                        last_incident: log.created_at,
-                        logs: []
-                    };
-                }
-                if (log.event_type !== 'periodic_snapshot') {
-                    acc[email].total_violations += 1;
-                }
-                if (new Date(log.created_at) > new Date(acc[email].last_incident)) {
-                    acc[email].last_incident = log.created_at;
-                }
+                if (!acc[email]) acc[email] = { id: `summary-${log.email}`, name: log.name, email: log.email, total_violations: 0, last_incident: log.created_at, logs: [] };
+                if (log.event_type !== 'periodic_snapshot') acc[email].total_violations += 1;
+                if (new Date(log.created_at) > new Date(acc[email].last_incident)) acc[email].last_incident = log.created_at;
                 acc[email].logs.push(log);
                 return acc;
             }, {});
-
-            processedData = Object.values(grouped).sort((a, b) => b.total_violations - a.total_violations);
+            result = Object.values(grouped);
         }
-
         if (searchTerm) {
             const s = searchTerm.toLowerCase();
-            processedData = processedData.filter(item => {
-                if (activeTab === 'participants' || activeTab === 'dashboard' || activeTab === 'admins' || activeTab === 'violations') return item.name?.toLowerCase().includes(s) || item.email?.toLowerCase().includes(s);
+            result = result.filter(item => {
+                if (activeTab === 'admins' || activeTab === 'violations') return item.name?.toLowerCase().includes(s) || item.email?.toLowerCase().includes(s);
                 if (activeTab === 'questions') return item.question_text?.toLowerCase().includes(s);
                 if (activeTab === 'access-codes') return item.code?.toLowerCase().includes(s);
                 if (activeTab === 'categories') return item.name?.toLowerCase().includes(s);
                 return true;
             });
         }
-
         if (filterStatus !== 'all') {
-            processedData = processedData.filter(item => {
-                if (activeTab === 'participants' || activeTab === 'dashboard') {
-                    const status = item.latest_exam_attempt?.status;
-                    if (filterStatus === 'in_progress') return status === 'in_progress';
-                    if (filterStatus === 'submitted') return status === 'submitted' || status === 'forced_submitted';
-                    if (filterStatus === 'violation') return item.latest_exam_attempt?.proctoring_logs_count > 0;
-                    if (filterStatus === 'idle') return !status; 
-                }
-                if (activeTab === 'access-codes') {
-                    const isFull = item.usage_limit > 0 && item.usage_count >= item.usage_limit;
-                    return filterStatus === 'full' ? isFull : !isFull;
-                }
+            result = result.filter(item => {
+                if (activeTab === 'access-codes') return (item.usage_limit > 0 && item.usage_count >= item.usage_limit) ? filterStatus === 'full' : filterStatus !== 'full';
                 if (activeTab === 'questions') return item.category_id.toString() === filterStatus;
                 if (activeTab === 'violations' && violationViewMode === 'logs') return item.event_type === filterStatus;
                 return true;
             });
         }
-
         if (sortConfig.key) {
-            processedData.sort((a, b) => {
+            result.sort((a, b) => {
                 let aVal, bVal;
-                const key = sortConfig.key;
-                if (key === 'newest') { aVal = b.id || b.created_at; bVal = a.id || a.created_at; }
-                else if (key === 'oldest') { aVal = a.id || a.created_at; bVal = b.id || b.created_at; }
-                else if (key === 'az' || key === 'za') {
+                if (sortConfig.key === 'newest') { aVal = new Date(b.created_at || 0); bVal = new Date(a.created_at || 0); }
+                else if (sortConfig.key === 'oldest') { aVal = new Date(a.created_at || 0); bVal = new Date(b.created_at || 0); }
+                else if (sortConfig.key === 'az' || sortConfig.key === 'za') {
                     const mainKey = activeTab === 'questions' ? 'question_text' : (activeTab === 'access-codes' ? 'code' : 'name');
-                    aVal = (a[mainKey] || '').toLowerCase();
-                    bVal = (b[mainKey] || '').toLowerCase();
-                    if (key === 'za') [aVal, bVal] = [bVal, aVal];
+                    aVal = (a[mainKey] || '').toLowerCase(); bVal = (b[mainKey] || '').toLowerCase();
+                    if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
                 }
-                if (aVal < bVal) return -1;
-                if (aVal > bVal) return 1;
-                return 0;
+                return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
             });
         }
-        return processedData;
+        return result;
     }, [data, searchTerm, activeTab, filterStatus, sortConfig, violationViewMode]);
 
-    const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+    const isServerPaginated = activeTab === 'participants' || activeTab === 'dashboard';
+    const { paginatedData, totalPages, totalDisplayItems } = useMemo(() => {
+        const total = isServerPaginated ? totalServerItems : processedFilteredData.length;
+        const pages = Math.max(1, Math.ceil(total / effectiveItemsPerPage));
+        const pData = isServerPaginated ? processedFilteredData : processedFilteredData.slice((currentPage - 1) * effectiveItemsPerPage, currentPage * effectiveItemsPerPage);
+        return { paginatedData: pData, totalPages: pages, totalDisplayItems: total };
+    }, [isServerPaginated, totalServerItems, processedFilteredData, effectiveItemsPerPage, currentPage]);
 
     const currentFilterOptions = useMemo(() => {
-        if (activeTab === 'participants' || activeTab === 'dashboard') {
-            return [
-                { value: 'all', label: 'Semua Status' },
-                { value: 'in_progress', label: 'Sedang Mengerjakan' },
-                { value: 'submitted', label: 'Selesai Ujian' },
-                { value: 'violation', label: 'Terindikasi Curang' },
-                { value: 'idle', label: 'Belum Mulai' }
-            ];
-        }
-        if (activeTab === 'access-codes') {
-            return [
-                { value: 'all', label: 'Semua Kode' },
-                { value: 'available', label: 'Kuota Tersedia' },
-                { value: 'full', label: 'Kuota Penuh' }
-            ];
-        }
-        if (activeTab === 'questions') {
-            return [{ value: 'all', label: 'Semua Kategori' }, ...categories.map(c => ({ value: c.id.toString(), label: c.name }))];
-        }
-        if (activeTab === 'violations') {
-            return [
-                { value: 'all', label: 'Semua Kejadian' },
-                { value: 'tab_switch', label: 'Pindah Tab' },
-                { value: 'fullscreen_exit', label: 'Keluar Fullscreen' },
-                { value: 'window_blur', label: 'Fokus Hilang' },
-                { value: 'periodic_snapshot', label: 'Auto Snapshot' }
-            ];
-        }
+        if (activeTab === 'participants' || activeTab === 'dashboard') return [{ value: 'all', label: 'Semua Status' }, { value: 'in_progress', label: 'Sedang Mengerjakan' }, { value: 'submitted', label: 'Selesai Ujian' }, { value: 'violation', label: 'Terindikasi Curang' }, { value: 'idle', label: 'Belum Mulai' }];
+        if (activeTab === 'access-codes') return [{ value: 'all', label: 'Semua Kode' }, { value: 'available', label: 'Kuota Tersedia' }, { value: 'full', label: 'Kuota Penuh' }];
+        if (activeTab === 'questions') return [{ value: 'all', label: 'Semua Kategori' }, ...categories.map(c => ({ value: c.id.toString(), label: c.name }))];
+        if (activeTab === 'violations') return [{ value: 'all', label: 'Semua Kejadian' }, { value: 'tab_switch', label: 'Pindah Tab' }, { value: 'fullscreen_exit', label: 'Keluar Fullscreen' }, { value: 'window_blur', label: 'Fokus Hilang' }, { value: 'periodic_snapshot', label: 'Auto Snapshot' }];
         return [{ value: 'all', label: 'Semua Data' }];
     }, [activeTab, categories]);
 
-    const sortOptions = [
-        { value: 'newest', label: 'Data Terbaru' },
-        { value: 'oldest', label: 'Data Terlama' },
-        { value: 'az', label: 'Abjad A-Z' },
-        { value: 'za', label: 'Abjad Z-A' }
-    ];
+    const sortOptions = [{ value: 'newest', label: 'Data Terbaru' }, { value: 'oldest', label: 'Data Terlama' }, { value: 'az', label: 'Abjad A-Z' }, { value: 'za', label: 'Abjad Z-A' }];
 
     return (
         <div className="flex h-screen bg-white text-zinc-900 font-sans antialiased overflow-hidden">
             <AdminSidebar 
-                activeTab={activeTab} 
-                setActiveTab={setActiveTab} 
-                isCollapsed={isSidebarCollapsed} 
-                setIsCollapsed={setIsSidebarCollapsed} 
-                user={user} 
-                onLogout={() => askConfirmation(logout, { title: 'Keluar Akun?', message: 'Sesi Anda akan berakhir.', type: 'warning' })}
+                activeTab={activeTab} setActiveTab={setActiveTab} isCollapsed={isSidebarCollapsed} setIsCollapsed={setIsSidebarCollapsed} user={user} loggingOut={loggingOut}
+                onLogout={() => askConfirmation(handleLogout, { title: 'Konfirmasi Keluar', message: 'Apakah Anda yakin ingin mengakhiri sesi ini? Sesi administrasi Anda akan segera ditutup untuk menjaga keamanan data.', type: 'warning', confirmText: 'Ya, Keluar Sesi' })}
             />
-
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[#F4F4F5]">
                 <header className="md:hidden h-16 border-b border-zinc-200 px-4 flex items-center justify-between bg-white shrink-0 z-40">
                     <div className="flex items-center gap-3"><img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" /><span className="text-zinc-900 font-bold">Heco Admin</span></div>
                     <Button variant="outline" size="icon" onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}><Menu size={20} /></Button>
                 </header>
-
                 <main className="flex-1 overflow-y-auto p-6 md:p-10 scroll-smooth">
                     <div className="max-w-7xl mx-auto space-y-8">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                             <div>
-                                <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">
-                                    {activeTab === 'dashboard' ? 'Panel Pemantauan' : activeTab === 'participants' ? 'Daftar Peserta' : activeTab === 'questions' ? 'Bank Soal' : activeTab === 'categories' ? 'Kategori Soal' : activeTab === 'access-codes' ? 'Manajemen Kode Akses' : activeTab === 'admins' ? 'Manajemen Administrator' : activeTab === 'violations' ? 'Log Pelanggaran' : 'Dasbor Admin'}
-                                </h1>
+                                <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">{activeTab === 'dashboard' ? 'Panel Pemantauan' : activeTab === 'participants' ? 'Daftar Peserta' : activeTab === 'questions' ? 'Bank Soal' : activeTab === 'categories' ? 'Kategori Soal' : activeTab === 'access-codes' ? 'Manajemen Kode Akses' : activeTab === 'admins' ? 'Manajemen Administrator' : activeTab === 'violations' ? 'Log Pelanggaran' : 'Dasbor Admin'}</h1>
                                 <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO 2026</p>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm">
-                                    <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
-                                </Button>
-                                {activeTab === 'participants' && data.length > 0 && (
-                                    <Button onClick={handleSendResults} size="sm" className="h-10 px-5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 shadow-sm transition-all">
-                                        <Mail size={18} className="mr-2" /> Kirim Hasil Masal
-                                    </Button>
-                                )}
-                                {activeTab !== 'dashboard' && activeTab !== 'participants' && activeTab !== 'violations' && (
-                                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm">
-                                        <Plus size={18} className="mr-2" /> Tambah Data
-                                    </Button>
-                                )}
+                                <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
+                                    <button onClick={() => setIsAutoRefresh(!isAutoRefresh)} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-50 text-red-600 border-red-100 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                                        <div className={cn("w-2 h-2 rounded-full", isAutoRefresh ? "bg-red-600" : "bg-zinc-300")} />{isAutoRefresh ? 'LIVE MONITORING' : 'LIVE OFF'}
+                                    </button>
+                                </Tooltip>
+                                <Tooltip content="Ekspor Data ke CSV" side="bottom">
+                                    <Button variant="secondary" onClick={handleExportCSV} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95"><Layers size={18} /></Button>
+                                </Tooltip>
+                                <Tooltip content="Refresh Data" side="bottom">
+                                    <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                                </Tooltip>
+                                {activeTab === 'participants' && data.length > 0 && <Button onClick={handleSendResults} size="sm" className="h-10 px-5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 shadow-sm cursor-pointer active:scale-95"><Mail size={18} className="mr-2" /> Kirim Hasil</Button>}
+                                {activeTab !== 'dashboard' && activeTab !== 'participants' && activeTab !== 'violations' && <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95"><Plus size={18} className="mr-2" /> Tambah</Button>}
                             </div>
                         </div>
-
                         {activeTab === 'dashboard' && (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                                 <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => handleCardClick('participants')} />
                                 <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => handleCardClick('participants', 'in_progress')} />
                                 <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => handleCardClick('participants', 'submitted')} />
-                                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => handleCardClick('violations')} />
-                                <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="%" color="indigo" />
+                                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => handleCardClick('participants', 'violation')} />
+                                <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Dihitung dari rata-rata poin seluruh peserta yang telah selesai." />
                                 <StatCard label="Total Soal" value={stats.total_questions} icon={BookOpen} color="zinc" onClick={() => handleCardClick('questions')} />
                             </div>
                         )}
-
                         <div className="space-y-6 pt-2">
                             <div className="flex flex-col sm:flex-row justify-end items-center gap-3">
+                                {(activeTab === 'participants' || activeTab === 'dashboard') && (
+                                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-[0.98]", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                                        <div className="flex items-center gap-2"><CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} /><span>Pilih Banyak</span></div>
+                                    </button>
+                                )}
                                 {activeTab === 'violations' && (
                                     <div ref={viewModeRef} className="relative w-full sm:w-auto">
-                                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-lg shadow-sm text-sm font-medium transition-colors w-full sm:w-auto justify-between", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                                            <div className="flex items-center gap-2">Tampilan: {violationViewMode === 'logs' ? 'Riwayat' : 'Pelanggar'}</div><ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isViewModeOpen && "rotate-180")} />
+                                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-[0.98]", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                                            <span>Tampilan: {violationViewMode === 'logs' ? 'Riwayat' : 'Pelanggar'}</span><ChevronDown size={14} className={cn("transition-transform", isViewModeOpen && "rotate-180")} />
                                         </button>
                                         {isViewModeOpen && (
                                             <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
@@ -401,75 +427,82 @@ const AdminDashboard = () => {
                                         )}
                                     </div>
                                 )}
-                                {/* SORT */}
                                 <div ref={sortRef} className="relative w-full sm:w-auto">
-                                    <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-lg shadow-sm text-sm font-medium transition-colors w-full sm:w-auto justify-between", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                                        <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isSortOpen && "rotate-180")} />
+                                    <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                                        <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                                     </button>
                                     {isSortOpen && (
                                         <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
-                                            {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 transition-colors flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                                            {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
                                         </div>
                                     )}
                                 </div>
-                                {/* FILTER */}
                                 <div ref={filterRef} className="relative w-full sm:w-auto">
-                                    <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-lg shadow-sm text-sm font-medium transition-colors w-full sm:w-auto justify-between", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                                        <div className="flex items-center gap-2"><Filter size={16} /> {currentFilterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</div><ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isFilterOpen && "rotate-180")} />
+                                    <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                                        <div className="flex items-center gap-2"><Filter size={16} /> {currentFilterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                                     </button>
                                     {isFilterOpen && (
                                         <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
-                                            {currentFilterOptions.map((opt) => (<button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 transition-colors flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>))}
+                                            {currentFilterOptions.map((opt) => (<button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>))}
                                         </div>
                                     )}
                                 </div>
-                                {/* SEARCH */}
-                                <div className="relative flex-1 sm:w-72"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} /><input type="text" placeholder="Cari data..." className="bg-white border border-zinc-200 rounded-lg py-2.5 pl-10 pr-10 text-sm w-full focus:ring-2 focus:ring-zinc-900/5 outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />{searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-500"><X size={12} /></button>}</div>
+                                <div className="relative flex-1 sm:w-72"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} /><input type="text" placeholder="Cari data..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />{searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-500 cursor-pointer active:scale-95"><X size={12} /></button>}</div>
                             </div>
 
-                            <AdminTable 
-                                activeTab={activeTab} 
-                                loading={loading} 
-                                error={isError}
-                                violationViewMode={violationViewMode}
-                                data={paginatedData} 
-                                currentPage={currentPage} 
-                                itemsPerPage={itemsPerPage} 
-                                onCopy={handleCopy} 
-                                onDetail={openDetail} 
-                                onEdit={openEditModal} 
-                                onDelete={handleDelete} 
-                            />
+                            {/* Floating Bulk Action Bar */}
+                            <AnimatePresence>
+                                {selectedIds.length > 0 && (
+                                    <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit">
+                                        <div className="bg-zinc-900/90 backdrop-blur-md text-white px-6 py-3 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-6">
+                                            <div className="flex flex-col"><span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 leading-none">Terpilih</span><span className="text-sm font-bold">{selectedIds.length} Peserta</span></div>
+                                            <div className="h-8 w-px bg-zinc-700" />
+                                            <div className="flex items-center gap-2">
+                                                <button onClick={() => handleBulkAction('reset')} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-amber-500 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90"><RotateCcw size={14} /> Reset Data</button>
+                                                <button onClick={() => handleBulkAction('delete')} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-red-600 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90"><Trash2 size={14} /> Hapus Akun</button>
+                                            </div>
+                                            <button onClick={() => setSelectedIds([])} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer" title="Batal"><X size={18} className="text-zinc-400" /></button>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
 
-                            <div className="flex items-center justify-between py-4 px-1">
-                                <p className="text-xs font-bold text-zinc-400 uppercase">Hal {currentPage} / {totalPages || 1}</p>
-                                <div className="flex items-center gap-1.5">
-                                    <Button disabled={currentPage <= 1} onClick={() => setCurrentPage(p => p - 1)} variant="secondary" size="sm" className="w-8 h-8 p-0"><ChevronLeft size={14} /></Button>
-                                    <div className="flex items-center gap-1 mx-2">
-                                        {[...Array(totalPages)].map((_, i) => (
-                                            <button key={i+1} onClick={() => setCurrentPage(i+1)} className={cn("w-8 h-8 rounded-lg text-xs font-bold transition-all border", currentPage === i+1 ? "bg-zinc-900 text-white border-zinc-900" : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50")}>{i+1}</button>
-                                        ))}
+                            <AdminTable activeTab={activeTab} loading={loading} error={isError} violationViewMode={violationViewMode} data={paginatedData} currentPage={currentPage} itemsPerPage={effectiveItemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={toggleSelect} onCopy={handleCopy} onDetail={openDetail} onEdit={openEditModal} onDelete={handleDelete} />
+                            <div className="flex flex-col lg:flex-row items-center justify-between py-6 px-4 gap-6 bg-zinc-50/50 border-t border-zinc-100 rounded-b-xl">
+                                <div className="text-sm text-zinc-500 font-medium order-2 lg:order-1">
+                                    Menampilkan <span className="text-zinc-900 font-bold">{(currentPage - 1) * effectiveItemsPerPage + 1}</span> - <span className="text-zinc-900 font-bold">{Math.min(currentPage * effectiveItemsPerPage, totalDisplayItems)}</span> dari <span className="text-zinc-900 font-bold">{totalDisplayItems}</span> data
+                                </div>
+                                {activeTab !== 'dashboard' && (
+                                    <div className="flex items-center gap-3 order-1 lg:order-2 bg-white px-4 py-2 rounded-xl border border-zinc-200 shadow-sm">
+                                        <p className="text-[11px] font-extrabold text-zinc-400 uppercase tracking-wider">Baris:</p>
+                                        <select value={itemsPerPage} onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }} className="bg-transparent text-zinc-900 text-sm font-bold outline-none cursor-pointer hover:text-blue-600 transition-colors">
+                                            {[5, 10, 20, 25].map(num => <option key={num} value={num}>{num}</option>)}
+                                        </select>
                                     </div>
-                                    <Button disabled={currentPage >= totalPages} onClick={() => setCurrentPage(p => p + 1)} variant="secondary" size="sm" className="w-8 h-8 p-0"><ChevronRight size={14} /></Button>
+                                )}
+                                <div className="flex items-center gap-2 order-3">
+                                    <Button disabled={currentPage <= 1} onClick={() => setCurrentPage(p => p - 1)} variant="secondary" size="sm" className="h-9 w-9 p-0 rounded-lg border-zinc-200 cursor-pointer active:scale-90"><ChevronLeft size={16} /></Button>
+                                    <div className="flex items-center gap-1.5 mx-1">
+                                        {[...Array(totalPages)].map((_, i) => {
+                                            if (totalPages > 5) {
+                                                if (i + 1 !== 1 && i + 1 !== totalPages && Math.abs(currentPage - (i + 1)) > 1) {
+                                                    if (Math.abs(currentPage - (i + 1)) === 2) return <span key={`ellipsis-${i}`} className="text-zinc-300">...</span>;
+                                                    return null;
+                                                }
+                                            }
+                                            return <button key={`page-${i}`} onClick={() => setCurrentPage(i+1)} className={cn("h-9 w-9 rounded-lg text-sm font-bold transition-all border shadow-sm cursor-pointer active:scale-90", currentPage === i+1 ? "bg-zinc-900 text-white border-zinc-900" : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400")}>{i+1}</button>
+                                        })}
+                                    </div>
+                                    <Button disabled={currentPage >= totalPages} onClick={() => setCurrentPage(p => p + 1)} variant="secondary" size="sm" className="h-9 w-9 p-0 rounded-lg border-zinc-200 cursor-pointer active:scale-90"><ChevronRight size={16} /></Button>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </main>
             </div>
-
             <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={() => { setIsConfirmOpen(false); confirmAction(); }} {...confirmConfig} />
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab={activeTab} selectedItem={selectedItem} />
-            <FormModal 
-                isOpen={isModalOpen} 
-                onClose={() => setIsModalOpen(false)} 
-                activeTab={activeTab} 
-                editMode={editMode} 
-                formData={formData} 
-                setFormData={setFormData} 
-                categories={categories} 
-                onSubmit={handleFormSubmit} 
-            />
+            <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab={activeTab} editMode={editMode} formData={formData} setFormData={setFormData} categories={categories} onSubmit={handleFormSubmit} />
         </div>
     );
 };

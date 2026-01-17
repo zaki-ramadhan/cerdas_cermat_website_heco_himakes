@@ -97,13 +97,24 @@ const ExamMain = () => {
     useEffect(() => {
         const initExam = async () => {
             try {
+                // Pastikan kita tahu apakah ini resume atau bukan dari context/state sebelumnya jika ada
+                // Namun untuk lebih aman, kita bisa cek response dari /exam/questions jika menyediakan info tersebut
                 const response = await api.get('/exam/questions');
                 const loadedQuestions = response.data.questions;
                 setQuestions(loadedQuestions);
                 
                 if (loadedQuestions.length > 0) {
-                    const savedIdx = parseInt(localStorage.getItem('last_question_idx') || '0', 10);
-                    const validIdx = (savedIdx >= 0 && savedIdx < loadedQuestions.length) ? savedIdx : 0;
+                    // Jika tidak ada data jawaban yang tersimpan (ujian baru), paksa ke index 0
+                    const hasAnswers = Object.keys(response.data.answered_data || {}).length > 0;
+                    
+                    let validIdx = 0;
+                    if (hasAnswers) {
+                        const savedIdx = parseInt(localStorage.getItem('last_question_idx') || '0', 10);
+                        validIdx = (savedIdx >= 0 && savedIdx < loadedQuestions.length) ? savedIdx : 0;
+                    } else {
+                        localStorage.removeItem('last_question_idx');
+                    }
+                    
                     setCurrentIdx(validIdx);
                     setCurrentQuestion(loadedQuestions[validIdx]);
                 }
@@ -327,17 +338,17 @@ const ExamMain = () => {
                         </div>
                         <div className="p-6 border-t border-zinc-100 bg-zinc-50/30 rounded-b-xl grid grid-cols-3 items-center">
                             <div className="flex justify-start">
-                                <Button variant="secondary" className="min-w-[120px] border-zinc-200" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button>
+                                <Button variant="secondary" className="min-w-[120px] border-zinc-200 cursor-pointer active:scale-95" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button>
                             </div>
                             <div className="flex justify-center">
-                                <Button onClick={handleToggleFlag} className={cn("font-bold gap-2 min-w-[140px] shadow-sm", flagged[currentQuestion?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
+                                <Button onClick={handleToggleFlag} className={cn("font-bold gap-2 min-w-[140px] shadow-sm cursor-pointer active:scale-95", flagged[currentQuestion?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
                                     <Flag className={cn("w-4 h-4", flagged[currentQuestion?.id] ? "fill-current" : "")} />{flagged[currentQuestion?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
                                 </Button>
                             </div>
                             <div className="flex justify-end">
                                 {currentIdx === questions.length - 1 ? 
-                                    <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 min-w-[120px] shadow-lg shadow-blue-600/20" onClick={handleManualSubmit}>Selesai Ujian</Button> : 
-                                    <Button className="bg-zinc-800 text-white min-w-[120px] shadow-md" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>
+                                    <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={handleManualSubmit}>Selesai Ujian</Button> : 
+                                    <Button className="bg-zinc-800 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>
                                 }
                             </div>
                         </div>
@@ -347,7 +358,7 @@ const ExamMain = () => {
                     <Card className="overflow-hidden border-zinc-100 shadow-sm">
                         <div className="bg-zinc-800 aspect-video relative flex items-center justify-center">
                             <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={handleUserMedia} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" />
-                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> LIVE + AUDIO</div>
+                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> AKTIF + AUDIO</div>
                         </div>
                         <div className="p-3 bg-white flex flex-col items-center gap-0.5 border-t border-zinc-50">
                             <span className="text-sm font-bold text-zinc-700 truncate w-full text-center">{user?.name}</span>
@@ -358,14 +369,14 @@ const ExamMain = () => {
                         <div className="p-4 border-b border-zinc-50 font-bold text-zinc-700">Navigasi Soal</div>
                         <div className="p-4 grid grid-cols-5 gap-3 overflow-y-auto max-h-[400px]">
                             {questions.map((q, idx) => (
-                                <button key={q.id} onClick={() => setCurrentIdx(idx)} className={cn("aspect-square rounded-lg text-base font-bold transition-all border", currentIdx === idx ? "ring-2 ring-offset-2 ring-blue-600 bg-blue-600 text-white border-blue-600" : flagged[q.id] ? "bg-amber-400 text-white border-amber-400" : answers[q.id] ? "bg-blue-100 text-blue-600 border-blue-100" : "bg-white text-zinc-400 border-zinc-100 hover:bg-zinc-50")}>{idx + 1}</button>
+                                <button key={q.id} onClick={() => setCurrentIdx(idx)} className={cn("aspect-square rounded-lg text-base font-bold transition-all border cursor-pointer active:scale-95", currentIdx === idx ? "ring-2 ring-offset-2 ring-blue-600 bg-blue-600 text-white border-blue-600" : flagged[q.id] ? "bg-amber-400 text-white border-amber-400" : answers[q.id] ? "bg-blue-100 text-blue-600 border-blue-100" : "bg-white text-zinc-400 border-zinc-100 hover:bg-zinc-50")}>{idx + 1}</button>
                             ))}
                         </div>
                         <div className="mt-auto p-4 border-t border-zinc-50 bg-zinc-50/50 text-[10px] text-zinc-500 grid grid-cols-2 gap-2">
                             <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-600 rounded-sm"></div> Sekarang</div>
-                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-100 border border-blue-200 rounded-sm"></div> Dijawab</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-100 border border-blue-200 rounded-sm"></div> Terjawab</div>
                             <div className="flex items-center gap-2"><div className="w-3 h-3 bg-amber-400 rounded-sm"></div> Ragu-Ragu</div>
-                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-white border border-zinc-200 rounded-sm"></div> Belum</div>
+                            <div className="flex items-center gap-2"><div className="w-3 h-3 bg-white border border-zinc-200 rounded-sm"></div> Kosong</div>
                         </div>
                     </Card>
                 </div>

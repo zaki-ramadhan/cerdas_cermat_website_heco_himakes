@@ -33,13 +33,13 @@ const AdminHero = ({ user }) => {
                             {user?.name}
                         </h2>
                         <Badge variant="success" className="w-fit mx-auto md:mx-0 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-                            {user?.role?.replace('_', ' ')} Active
+                            {user?.role?.replace('_', ' ')} Aktif
                         </Badge>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-12 mt-6 border-t border-zinc-100 pt-6">
                         <div className="space-y-1">
-                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Email Address</p>
+                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Alamat Email</p>
                             <div className="flex items-center justify-center md:justify-start gap-2 text-zinc-600 font-semibold text-sm">
                                 <Mail size={14} className="text-zinc-400" />
                                 {user?.email}
@@ -47,7 +47,7 @@ const AdminHero = ({ user }) => {
                         </div>
                         
                         <div className="space-y-1">
-                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">System Status</p>
+                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Status Sistem</p>
                             <div className="flex items-center justify-center md:justify-start gap-2 text-zinc-600 font-semibold text-sm">
                                 <ShieldCheck size={14} className="text-green-500" />
                                 Terverifikasi & Aman
@@ -55,7 +55,7 @@ const AdminHero = ({ user }) => {
                         </div>
 
                         <div className="space-y-1">
-                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Current Session</p>
+                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Sesi Saat Ini</p>
                             <div className="flex items-center justify-center md:justify-start gap-2 text-zinc-600 font-semibold text-sm">
                                 <Calendar size={14} className="text-zinc-400" />
                                 {today}

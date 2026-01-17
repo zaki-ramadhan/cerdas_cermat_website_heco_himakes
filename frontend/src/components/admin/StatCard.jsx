@@ -1,9 +1,9 @@
 import React from 'react';
-import { Card } from '../ui';
+import { Card, Tooltip } from '../ui';
 import { cn } from '../../utils/utils';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, HelpCircle } from 'lucide-react';
 
-const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick }) => {
+const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info }) => {
     const colorMap = { 
         blue: "text-blue-600 bg-blue-50 border-blue-100", 
         green: "text-green-600 bg-green-50 border-green-100", 
@@ -17,8 +17,8 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick }) => 
         <Card 
             onClick={onClick}
             className={cn(
-                "shadow-[0_8px_30px_rgba(0,0,0,0.03)] border-zinc-200 rounded-xl bg-white p-6 relative overflow-hidden group transition-all duration-200",
-                onClick ? "cursor-pointer active:scale-[0.98]" : ""
+                "shadow-sm border-zinc-200/80 rounded-xl bg-white p-6 relative overflow-hidden group transition-all duration-300",
+                onClick ? "cursor-pointer hover:shadow-md hover:border-zinc-300 active:scale-[0.98]" : ""
             )}
         >
             <div className={cn(
@@ -28,9 +28,22 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick }) => 
                 <Icon size={110} strokeWidth={1.5} />
             </div>
 
-            {onClick && (
-                <div className="absolute top-4 right-4 text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-150">
-                    <ArrowUpRight size={18} />
+            {(onClick || info) && (
+                <div className="absolute top-4 right-4 z-20 transition-all duration-150">
+                    {info ? (
+                        <Tooltip content={info} side="top">
+                            <button 
+                                onClick={(e) => e.stopPropagation()}
+                                className="cursor-help text-zinc-300 hover:text-blue-600 p-1.5 rounded-full hover:bg-blue-50 transition-all"
+                            >
+                                <HelpCircle size={18} />
+                            </button>
+                        </Tooltip>
+                    ) : (
+                        <div className="text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all">
+                            <ArrowUpRight size={18} />
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -40,7 +53,9 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick }) => 
                         <Icon size={20} />
                     </div>
                 </div>
-                <p className="text-xs font-bold text-zinc-400 uppercase mb-1">{label}</p>
+                <div className="flex items-center gap-1.5 mb-1">
+                    <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">{label}</p>
+                </div>
                 <div className="flex items-baseline gap-1">
                     <h3 className="text-2xl font-bold tracking-tight text-zinc-900">
                         {typeof value === 'number' ? value.toLocaleString() : (value || 0)}

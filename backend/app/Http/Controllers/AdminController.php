@@ -25,26 +25,112 @@ class AdminController extends Controller
         ]);
     }
 
-    public function getParticipants()
+    public function getParticipants(Request $request)
     {
-        $participants = User::where('role', 'user')
-            ->with(['latestExamAttempt' => function($q) {
-                $q->with('accessCode') // Include Access Code Relation
+        $perPage = $request->query('per_page', 10);
+        $search = $request->query('search');
+        $status = $request->query('status', 'all');
+        $sortKey = $request->query('sort_key', 'name');
+        $sortDir = $request->query('sort_dir', 'asc');
+        
+        $query = User::where('role', 'user');
+
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status !== 'all') {
+            if ($status === 'in_progress') {
+                $query->whereHas('latestExamAttempt', fn($q) => $q->where('status', 'in_progress'));
+            } elseif ($status === 'submitted') {
+                $query->whereHas('latestExamAttempt', fn($q) => $q->whereIn('status', ['submitted', 'forced_submitted']));
+            } elseif ($status === 'violation') {
+                $query->whereHas('latestExamAttempt', fn($q) => $q->whereHas('proctoringLogs'));
+            } elseif ($status === 'idle') {
+                $query->whereDoesntHave('latestExamAttempt');
+            }
+        }
+
+        // Handle Score Sorting specifically since it's in a relation
+        if ($sortKey === 'score') {
+            $query->leftJoin('exam_attempts', function($join) {
+                $join->on('users.id', '=', 'exam_attempts.user_id')
+                     ->whereRaw('exam_attempts.id = (SELECT id FROM exam_attempts WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)');
+            })->orderBy('exam_attempts.score', $sortDir);
+        } else {
+            $query->orderBy($sortKey, $sortDir);
+        }
+
+        $participants = $query->select('users.*')->with(['latestExamAttempt' => function($q) {
+                $q->with('accessCode')
                   ->withCount('proctoringLogs')
-                  ->with('proctoringLogs') // Include detailed logs
+                  ->with('proctoringLogs')
                   ->withCount(['answers as correct_answers_count' => function($query) {
-                      $q = $query->where('is_correct', true);
+                      $query->where('is_correct', true);
                   }])
                   ->withCount('answers as total_answered_count');
             }])
-            ->get();
+            ->paginate($perPage);
         
         return response()->json($participants);
     }
 
     public function getCategories()
     {
-        return response()->json(Category::withCount('questions')->get());
+        // Menghitung rata-rata skor per kategori berdasarkan jawaban benar peserta
+        return response()->json(Category::withCount('questions')
+            ->withAvg(['questions as avg_score' => function($query) {
+                $query->join('exam_answers', 'questions.id', '=', 'exam_answers.question_id')
+                      ->where('exam_answers.is_correct', true)
+                      ->select(\DB::raw('COALESCE(AVG(points), 0)'));
+            }], 'points')
+            ->get());
+    }
+
+    public function exportParticipants()
+    {
+        $participants = User::where('role', 'user')
+            ->with(['latestExamAttempt' => function($q) {
+                $q->withCount('proctoringLogs');
+            }])
+            ->get();
+
+        $headers = [
+            "Content-type"        => "text/csv",
+            "Content-Disposition" => "attachment; filename=Data_Peserta_HECO_" . date('Y-m-d') . ".csv",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $columns = ['Nama', 'Email', 'Status', 'Skor (Poin)', 'Pelanggaran', 'Waktu Mulai', 'Waktu Selesai'];
+
+        $callback = function() use($participants, $columns) {
+            $file = fopen('php://output', 'w');
+            // Tambahkan BOM untuk Excel agar tidak rusak (UTF-8)
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            
+            fputcsv($file, $columns);
+
+            foreach ($participants as $p) {
+                $attempt = $p->latestExamAttempt;
+                fputcsv($file, [
+                    $p->name,
+                    $p->email,
+                    $attempt->status ?? 'Belum Mulai',
+                    $attempt->score ?? 0,
+                    $attempt->proctoring_logs_count ?? 0,
+                    $attempt->started_at ?? '-',
+                    $attempt->submitted_at ?? '-',
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     public function storeCategory(Request $request)
@@ -73,7 +159,7 @@ class AdminController extends Controller
             'category_id' => 'required|exists:categories,id',
             'question_text' => 'required|string',
             'options' => 'required|array|min:2',
-            'options.*.option_text' => 'required|string',
+            'options.*.option_text' => 'nullable|string',
             'options.*.is_correct' => 'required|boolean',
         ]);
 
@@ -112,7 +198,7 @@ class AdminController extends Controller
     {
         $question = Question::findOrFail($id);
         $question->delete();
-        return response()->json(['message' => 'Question deleted successfully']);
+        return response()->json(['message' => 'Pertanyaan berhasil dihapus.']);
     }
 
     public function updateQuestion(Request $request, $id)
@@ -120,19 +206,28 @@ class AdminController extends Controller
         $request->validate([
             'category_id' => 'required|exists:categories,id',
             'question_text' => 'required|string',
+            'options' => 'required|array|min:2',
+            'options.*.option_text' => 'nullable|string',
+            'options.*.is_correct' => 'required|boolean',
         ]);
 
         $question = Question::findOrFail($id);
         $question->update($request->only('category_id', 'question_text', 'points', 'image_url'));
         
-        return response()->json($question);
+        // Sync Options: Delete old and create new (simplest approach for fixed ABCD)
+        $question->options()->delete();
+        foreach ($request->options as $optionData) {
+            $question->options()->create($optionData);
+        }
+
+        return response()->json($question->load('options'));
     }
 
     public function deleteAccessCode($id)
     {
         $code = AccessCode::findOrFail($id);
         $code->delete();
-        return response()->json(['message' => 'Access code deleted successfully']);
+        return response()->json(['message' => 'Kode akses berhasil dihapus.']);
     }
 
     public function updateAccessCode(Request $request, $id)
@@ -154,17 +249,17 @@ class AdminController extends Controller
         $attempt = ExamAttempt::findOrFail($id);
         // Soft delete or completely reset
         $attempt->delete(); 
-        return response()->json(['message' => 'Participant attempt has been reset']);
+        return response()->json(['message' => 'Sesi peserta berhasil direset.']);
     }
 
     public function deleteCategory($id)
     {
         $category = Category::findOrFail($id);
         if ($category->questions()->count() > 0) {
-            return response()->json(['message' => 'Cannot delete category that has questions'], 422);
+            return response()->json(['message' => 'Tidak dapat menghapus kategori yang masih memiliki soal.'], 422);
         }
         $category->delete();
-        return response()->json(['message' => 'Category deleted successfully']);
+        return response()->json(['message' => 'Kategori berhasil dihapus.']);
     }
 
     // --- SUPER ADMIN FEATURES ---
@@ -173,7 +268,7 @@ class AdminController extends Controller
     {
         // Security check: Only super_admin can access
         if ($request->user()->role !== 'super_admin') {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            return response()->json(['message' => 'Anda tidak memiliki akses.'], 403);
         }
 
         // Get all users with role 'admin'
@@ -184,7 +279,7 @@ class AdminController extends Controller
     public function storeAdmin(Request $request)
     {
         if ($request->user()->role !== 'super_admin') {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            return response()->json(['message' => 'Anda tidak memiliki akses.'], 403);
         }
 
         $request->validate([
@@ -207,17 +302,17 @@ class AdminController extends Controller
     public function deleteAdmin(Request $request, $id)
     {
         if ($request->user()->role !== 'super_admin') {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            return response()->json(['message' => 'Anda tidak memiliki akses.'], 403);
         }
 
         $admin = User::findOrFail($id);
 
         if ($admin->role !== 'admin') {
-            return response()->json(['message' => 'Cannot delete non-admin users via this endpoint'], 422);
+            return response()->json(['message' => 'Hanya dapat menghapus akun admin melalui jalur ini.'], 422);
         }
 
         $admin->delete();
-        return response()->json(['message' => 'Admin deleted successfully']);
+        return response()->json(['message' => 'Admin berhasil dihapus.']);
     }
 
     public function getProctoringLogs()

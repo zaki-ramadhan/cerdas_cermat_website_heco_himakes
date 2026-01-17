@@ -22,7 +22,7 @@ class ExamController extends Controller
         $accessCode = AccessCode::where('code', $inputCode)->first();
 
         if (!$accessCode) {
-            return response()->json(['message' => 'Invalid access code'], 422);
+            return response()->json(['message' => 'Kode akses tidak valid.'], 422);
         }
 
         // 1. Check if user already has an attempt with this code (Resume Scenario)
@@ -37,7 +37,7 @@ class ExamController extends Controller
         if ($existingAttempt) {
             if ($existingAttempt->status === 'in_progress') {
                 return response()->json([
-                    'message' => 'Resuming exam', 
+                    'message' => 'Melanjutkan sesi ujian...', 
                     'code_id' => $accessCode->id, 
                     'is_resume' => true,
                     'attempt' => $existingAttempt,
@@ -45,33 +45,28 @@ class ExamController extends Controller
                     'questions_count' => $questionsCount
                 ]);
             } else {
-                // BYPASS: Allow test user to retake exam
-                if ($request->user()->email === 'user@heco.com') {
-                     // Do nothing, let it fall through to "Code valid" so they can start new
-                } else {
-                    return response()->json(['message' => 'You have already finished this exam'], 403);
-                }
+                return response()->json(['message' => 'Anda sudah menyelesaikan ujian ini.'], 403);
             }
         }
 
         // 2. New Entry Checks
         if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
-            return response()->json(['message' => 'Exam has not started yet'], 422);
+            return response()->json(['message' => 'Ujian belum dimulai.'], 422);
         }
 
         if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
-            return response()->json(['message' => 'Exam entry period has ended'], 422);
+            return response()->json(['message' => 'Masa berlaku kode akses telah berakhir.'], 422);
         }
 
         if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
-            return response()->json(['message' => 'Exam quota is full'], 422);
+            return response()->json(['message' => 'Kuota peserta untuk kode ini sudah penuh.'], 422);
         }
 
         $questionsCount = Question::count();
         $duration = $accessCode->duration ?? 60;
 
         return response()->json([
-            'message' => 'Code valid', 
+            'message' => 'Kode valid', 
             'code_id' => $accessCode->id,
             'duration' => $duration,
             'questions_count' => $questionsCount
@@ -90,7 +85,7 @@ class ExamController extends Controller
         $accessCode = AccessCode::where('code', $inputCode)->first();
 
         if (!$accessCode) {
-            return response()->json(['message' => 'Invalid access code'], 404);
+            return response()->json(['message' => 'Kode akses tidak ditemukan.'], 404);
         }
 
         // 1. Check for existing attempt (Resume Logic)
@@ -104,36 +99,30 @@ class ExamController extends Controller
                 // Check if time expired while they were gone
                 if (now()->gt($existingAttempt->ends_at)) {
                     $this->forceSubmit($existingAttempt);
-                    // BYPASS: Allow test user to retake even if expired
-                    if ($user->email !== 'user@heco.com') {
-                        return response()->json(['message' => 'Exam time has expired'], 403);
-                    }
+                    return response()->json(['message' => 'Waktu ujian Anda telah habis.'], 403);
                 } else {
                     return response()->json([
-                        'message' => 'Exam resumed',
+                        'message' => 'Sesi ujian dilanjutkan.',
                         'attempt' => $existingAttempt,
                         'ends_at' => $existingAttempt->ends_at
                     ]);
                 }
             } else {
-                // BYPASS: Allow test user to retake
-                if ($user->email !== 'user@heco.com') {
-                    return response()->json(['message' => 'You have already finished this exam'], 403);
-                }
+                return response()->json(['message' => 'Anda sudah menyelesaikan ujian ini.'], 403);
             }
         }
 
         // 2. New Attempt Validation
         if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
-            return response()->json(['message' => 'Exam has not started yet'], 422);
+            return response()->json(['message' => 'Ujian belum dimulai.'], 422);
         }
 
         if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
-            return response()->json(['message' => 'Exam entry period has ended'], 422);
+            return response()->json(['message' => 'Masa pendaftaran ujian telah berakhir.'], 422);
         }
 
         if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
-            return response()->json(['message' => 'Exam quota is full'], 422);
+            return response()->json(['message' => 'Kuota ujian sudah penuh.'], 422);
         }
 
         // 3. Create New Attempt
@@ -154,7 +143,7 @@ class ExamController extends Controller
         $accessCode->increment('usage_count');
 
         return response()->json([
-            'message' => 'Exam started',
+            'message' => 'Ujian dimulai.',
             'attempt' => $attempt,
             'ends_at' => $endsAt
         ]);
@@ -165,21 +154,24 @@ class ExamController extends Controller
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt) {
-            return response()->json(['message' => 'No active exam attempt found'], 403);
+            return response()->json(['message' => 'Sesi ujian tidak ditemukan.'], 403);
         }
 
         if (now()->gt($attempt->ends_at)) {
             $this->forceSubmit($attempt);
-            return response()->json(['message' => 'Exam time has expired'], 403);
+            return response()->json(['message' => 'Waktu ujian telah habis.'], 403);
         }
 
+        // Gunakan ID attempt sebagai seed agar urutan acak tetap konsisten bagi user tersebut
+        $seed = $attempt->id;
+
         // Ambil semua soal beserta kategori dan opsi (tanpa is_correct)
-        $questions = Question::with(['category', 'options' => function($q) {
+        $questions = Question::with(['category', 'options' => function($q) use ($seed) {
                 // Pastikan is_correct TIDAK diambil untuk keamanan
-                $q->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder();
+                $q->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder($seed);
             }])
-            ->get()
-            ->shuffle(); 
+            ->inRandomOrder($seed)
+            ->get(); 
 
         // Get already answered question IDs
         $answeredIds = ExamAnswer::where('exam_attempt_id', $attempt->id)
@@ -198,12 +190,12 @@ class ExamController extends Controller
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt || $attempt->status !== 'in_progress') {
-            return response()->json(['message' => 'No active exam'], 403);
+            return response()->json(['message' => 'Tidak ada sesi ujian aktif.'], 403);
         }
 
         if (now()->gt($attempt->ends_at)) {
             $this->forceSubmit($attempt);
-            return response()->json(['message' => 'Time expired'], 403);
+            return response()->json(['message' => 'Waktu ujian habis.'], 403);
         }
 
         $question = Question::with(['category', 'options' => function($q) {
@@ -240,12 +232,12 @@ class ExamController extends Controller
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt) {
-            return response()->json(['message' => 'No active exam attempt'], 403);
+            return response()->json(['message' => 'Sesi ujian tidak aktif.'], 403);
         }
 
         if (now()->gt($attempt->ends_at)) {
             $this->forceSubmit($attempt);
-            return response()->json(['message' => 'Exam time has expired'], 403);
+            return response()->json(['message' => 'Waktu ujian telah habis.'], 403);
         }
 
         $answer = ExamAnswer::updateOrCreate(
@@ -258,7 +250,7 @@ class ExamController extends Controller
             ]
         );
 
-        return response()->json(['message' => 'Answer saved']);
+        return response()->json(['message' => 'Jawaban berhasil disimpan.']);
     }
 
     public function finishExam(Request $request)
@@ -266,7 +258,7 @@ class ExamController extends Controller
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt) {
-            return response()->json(['message' => 'No active exam attempt'], 403);
+            return response()->json(['message' => 'Sesi ujian tidak ditemukan.'], 403);
         }
 
         $attempt->update([
@@ -277,7 +269,7 @@ class ExamController extends Controller
         // Calculate score (optional here or on-demand)
         $this->calculateScore($attempt);
 
-        return response()->json(['message' => 'Exam finished successfully', 'score' => $attempt->score]);
+        return response()->json(['message' => 'Ujian berhasil diselesaikan.', 'score' => $attempt->score]);
     }
 
     public function logProctoringEvent(Request $request)
@@ -293,7 +285,7 @@ class ExamController extends Controller
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt) {
-            return response()->json(['message' => 'No active exam attempt'], 403);
+            return response()->json(['message' => 'Sesi ujian tidak aktif.'], 403);
         }
 
         $mediaPath = null;
@@ -312,7 +304,7 @@ class ExamController extends Controller
             'timestamp' => now(),
         ]);
 
-        return response()->json(['message' => 'Event logged']);
+        return response()->json(['message' => 'Aktivitas terekam.']);
     }
 
     private function forceSubmit($attempt)

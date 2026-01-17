@@ -7,6 +7,13 @@ import PublicLayout from '../components/PublicLayout';
 
 const Home = () => {
     const { user, logout } = useAuth();
+    const [loggingOut, setLoggingOut] = React.useState(false);
+
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        await logout();
+        setLoggingOut(false);
+    };
 
     return (
         <PublicLayout>
@@ -38,24 +45,29 @@ const Home = () => {
 
                                 <div className="space-y-3 pt-2">
                                     {user.role === 'admin' || user.role === 'super_admin' ? (
-                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-colors text-sm">
+                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
                                             <LayoutDashboard className="w-4 h-4" />
                                             Admin Dashboard
                                         </Link>
                                     ) : null}
 
-                                    <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-colors text-sm shadow-sm shadow-blue-600/10">
+                                    <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-all text-sm shadow-sm shadow-blue-600/10 cursor-pointer active:scale-[0.98]">
                                         <BookOpen className="w-4 h-4" />
                                         Masuk Ruang Ujian
                                         <ArrowRight className="w-4 h-4" />
                                     </Link>
 
                                     <button
-                                        onClick={logout}
-                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 py-3 rounded-lg font-medium transition-all text-sm mt-4"
+                                        onClick={handleLogout}
+                                        disabled={loggingOut}
+                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 py-3 rounded-lg font-medium transition-all text-sm mt-4 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                                     >
-                                        <LogOut className="w-4 h-4" />
-                                        Keluar Akun
+                                        {loggingOut ? (
+                                            <div className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
+                                        ) : (
+                                            <LogOut className="w-4 h-4" />
+                                        )}
+                                        {loggingOut ? 'Keluar...' : 'Keluar Akun'}
                                     </button>
                                 </div>
                             </div>
