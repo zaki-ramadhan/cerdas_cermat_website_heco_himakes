@@ -66,19 +66,25 @@ const ConfirmModal = ({
                                         <p>{message.bottom}</p>
                                     </div>
                                 ) : (
-                                    <p className="text-slate-600 leading-relaxed">
+                                    <p className="text-slate-600 leading-relaxed text-sm">
                                         {message}
                                     </p>
+                                )}
+
+                                {footerNote && (
+                                    <div className="mt-4 p-3 bg-amber-50 border border-amber-100 rounded-lg flex gap-3 items-start">
+                                        <div className="p-1 bg-amber-100 rounded-md shrink-0">
+                                            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                                        </div>
+                                        <p className="text-[11px] text-amber-700 font-medium leading-normal italic">
+                                            {footerNote}
+                                        </p>
+                                    </div>
                                 )}
                             </div>
 
                             {/* Footer */}
                             <div className="p-6 pt-0 flex flex-col sm:flex-row items-center gap-3 justify-end">
-                                {footerNote && (
-                                    <div className="mr-auto text-xs text-slate-400 font-medium italic">
-                                        {footerNote}
-                                    </div>
-                                )}
                                 <div className="flex gap-3 w-full sm:w-auto">
                                     {cancelText && (
                                         <Button 
