@@ -166,12 +166,12 @@ const Participants = () => {
     ];
 
     const sortOptions = [
-        { value: 'az', label: 'Abjad Nama A-Z' },
-        { value: 'za', label: 'Abjad Nama Z-A' },
-        { value: 'newest', label: 'Pendaftaran Terbaru' },
-        { value: 'oldest', label: 'Pendaftaran Terlama' },
-        { value: 'score_desc', label: 'Nilai Tertinggi' },
-        { value: 'score_asc', label: 'Nilai Terendah' },
+        { value: 'az', label: 'Nama A-Z' },
+        { value: 'za', label: 'Nama Z-A' },
+        { value: 'newest', label: 'Terbaru' },
+        { value: 'oldest', label: 'Terlama' },
+        { value: 'score_desc', label: 'Skor Tinggi' },
+        { value: 'score_asc', label: 'Skor Rendah' },
     ];
 
     const totalPages = Math.max(1, Math.ceil(totalServerItems / itemsPerPage));

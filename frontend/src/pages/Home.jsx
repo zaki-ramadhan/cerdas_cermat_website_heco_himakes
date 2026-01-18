@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen, LogOut } from 'lucide-react';
 
@@ -8,7 +8,7 @@ import PublicLayout from '@/components/PublicLayout';
 
 const Home = () => {
     const { user, logout } = useAuth();
-    const [loggingOut, setLoggingOut] = React.useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
 
     const handleLogout = async () => {
         setLoggingOut(true);

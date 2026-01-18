@@ -22,6 +22,9 @@ const Violations = () => {
     const [filterStatus, setFilterStatus] = useState('all');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const filterRef = useRef(null);
+    const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
+    const [isSortOpen, setIsSortOpen] = useState(false);
+    const sortRef = useRef(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [selectedItem, setSelectedItem] = useState(null);
@@ -39,7 +42,7 @@ const Violations = () => {
         finally { setLoading(false); }
     }, []);
 
-    const { deleteItem } = useAdminActions(fetchData);
+    const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
 
     useEffect(() => { fetchData(); }, [fetchData]);
@@ -47,6 +50,7 @@ const Violations = () => {
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (filterRef.current && !filterRef.current.contains(event.target)) setIsFilterOpen(false);
+            if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -80,8 +84,23 @@ const Violations = () => {
         if (filterStatus !== 'all') {
             result = result.filter(item => item.event_type === filterStatus);
         }
+        
+        // Sorting logic
+        if (sortConfig.key) {
+            result.sort((a, b) => {
+                let aVal, bVal;
+                if (sortConfig.key === 'newest') { aVal = new Date(b.created_at || 0); bVal = new Date(a.created_at || 0); }
+                else if (sortConfig.key === 'oldest') { aVal = new Date(a.created_at || 0); bVal = new Date(b.created_at || 0); }
+                else if (sortConfig.key === 'az' || sortConfig.key === 'za') {
+                    aVal = (a.name || '').toLowerCase(); bVal = (b.name || '').toLowerCase();
+                    if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
+                }
+                return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+            });
+        }
+        
         return result;
-    }, [data, searchTerm, filterStatus]);
+    }, [data, searchTerm, filterStatus, sortConfig]);
 
     const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
     const totalPages = Math.max(1, Math.ceil(processedData.length / itemsPerPage));
@@ -92,6 +111,13 @@ const Violations = () => {
         { value: 'fullscreen_exit', label: 'Keluar Fullscreen' },
         { value: 'window_blur', label: 'Fokus Hilang' },
         { value: 'periodic_snapshot', label: 'Auto Snapshot' }
+    ];
+
+    const sortOptions = [
+        { value: 'newest', label: 'Terbaru' },
+        { value: 'oldest', label: 'Terlama' },
+        { value: 'az', label: 'Nama A-Z' },
+        { value: 'za', label: 'Nama Z-A' },
     ];
 
     return (
@@ -128,6 +154,18 @@ const Violations = () => {
                     <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-[0.98]", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                         <div className="flex items-center gap-2"><CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} /><span>Pilih Banyak</span></div>
                     </button>
+                    
+                    <div ref={sortRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                        </button>
+                        {isSortOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                            </div>
+                        )}
+                    </div>
+
                     <div ref={filterRef} className="relative w-full sm:w-auto">
                         <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><Filter size={16} /> {filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />

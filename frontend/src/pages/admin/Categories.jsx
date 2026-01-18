@@ -10,6 +10,7 @@ import { useAdminActions } from '@/hooks/useAdminActions';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Button, Tooltip } from '@/components/ui';
 import AdminTable from '@/components/admin/AdminTable';
+import DetailModal from '@/components/admin/DetailModal';
 import FormModal from '@/components/admin/FormModal';
 import Pagination from '@/components/admin/Pagination';
 
@@ -22,11 +23,20 @@ const Categories = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
     const [formData, setFormData] = useState({});
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+
+    const [filterStatus, setFilterStatus] = useState('all');
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const filterRef = useRef(null);
+
+    const [sortConfig, setSortConfig] = useState({ key: 'az', direction: 'asc' });
+    const [isSortOpen, setIsSortOpen] = useState(false);
+    const sortRef = useRef(null);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -43,6 +53,15 @@ const Categories = () => {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
+            if (filterRef.current && !filterRef.current.contains(event.target)) setIsFilterOpen(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
     const handleFormSubmit = async (e) => {
         e.preventDefault();
         const success = await createOrUpdate('categories', editMode, selectedItem?.id, formData);
@@ -54,6 +73,11 @@ const Categories = () => {
         setEditMode(true);
         setFormData({ name: item.name });
         setIsModalOpen(true);
+    };
+
+    const openDetail = (item) => {
+        setSelectedItem(item);
+        setIsDetailModalOpen(true);
     };
 
     const handleDelete = (id) => {
@@ -80,8 +104,44 @@ const Categories = () => {
     const processedData = useMemo(() => {
         let result = [...data];
         if (searchTerm) result = result.filter(item => item.name?.toLowerCase().includes(searchTerm.toLowerCase()));
+        
+        if (filterStatus !== 'all') {
+            if (filterStatus === 'has_q') result = result.filter(item => (item.questions_count || 0) > 0);
+            else if (filterStatus === 'no_q') result = result.filter(item => (item.questions_count || 0) === 0);
+        }
+
+        if (sortConfig.key) {
+            result.sort((a, b) => {
+                let aVal, bVal;
+                if (sortConfig.key === 'az' || sortConfig.key === 'za') {
+                    aVal = (a.name || '').toLowerCase(); bVal = (b.name || '').toLowerCase();
+                    if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
+                } else if (sortConfig.key === 'q_desc' || sortConfig.key === 'q_asc') {
+                    aVal = a.questions_count || 0; bVal = b.questions_count || 0;
+                    if (sortConfig.key === 'q_desc') [aVal, bVal] = [bVal, aVal];
+                } else if (sortConfig.key === 'score') {
+                    aVal = Number(b.avg_score || 0); bVal = Number(a.avg_score || 0);
+                }
+                return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+            });
+        }
+        
         return result;
-    }, [data, searchTerm]);
+    }, [data, searchTerm, sortConfig, filterStatus]);
+
+    const sortOptions = [
+        { value: 'az', label: 'Nama A-Z' },
+        { value: 'za', label: 'Nama Z-A' },
+        { value: 'q_desc', label: 'Soal Terbanyak' },
+        { value: 'q_asc', label: 'Soal Tersedikit' },
+        { value: 'score', label: 'Skor Tertinggi' },
+    ];
+
+    const filterOptions = [
+        { value: 'all', label: 'Semua Kategori' },
+        { value: 'has_q', label: 'Ada Soal' },
+        { value: 'no_q', label: 'Belum Ada Soal' },
+    ];
 
     const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
     const totalPages = Math.max(1, Math.ceil(processedData.length / itemsPerPage));
@@ -121,6 +181,29 @@ const Categories = () => {
                     <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-[0.98]", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                         <div className="flex items-center gap-2"><CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} /><span>Pilih Banyak</span></div>
                     </button>
+                    
+                    <div ref={sortRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                        </button>
+                        {isSortOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div ref={filterRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><Filter size={16} /> {filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
+                        </button>
+                        {isFilterOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {filterOptions.map((opt) => (<button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>))}
+                            </div>
+                        )}
+                    </div>
+
                     <div className="relative flex-1 sm:w-72">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                         <input type="text" placeholder="Cari kategori..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
@@ -141,7 +224,7 @@ const Categories = () => {
                     )}
                 </AnimatePresence>
 
-                <AdminTable activeTab="categories" loading={loading} error={isError} data={paginatedData} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onEdit={openEditModal} onDelete={handleDelete} />
+                <AdminTable activeTab="categories" loading={loading} error={isError} data={paginatedData} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onDetail={openDetail} onEdit={openEditModal} onDelete={handleDelete} />
 
                 <Pagination 
                     currentPage={currentPage}
@@ -153,6 +236,7 @@ const Categories = () => {
                 />
             </div>
 
+            <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="categories" selectedItem={selectedItem} />
             <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="categories" editMode={editMode} formData={formData} setFormData={setFormData} onSubmit={handleFormSubmit} />
         </div>
     );

@@ -156,7 +156,7 @@ const AdminTable = ({
                     <td className="px-6 py-4 text-zinc-900 font-bold text-xs text-center">{item.latest_exam_attempt?.score || 0} Poin</td>
                     <td className="px-6 py-4 text-right" onClick={stopProp}>
                         <div className="flex justify-end gap-1.5">
-                            <button onClick={() => onDetail(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95"><Eye size={16} /></button>
+                            <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95"><Eye size={16} /></button>
                             <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button>
                         </div>
                     </td>
@@ -217,7 +217,7 @@ const AdminTable = ({
                         {new Date(item.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                     </td>
                     <td className="px-6 py-4 text-right">
-                        <button onClick={() => onDetail(item.user)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95">
+                        <button onClick={() => onDetail?.(item.user)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95">
                             <Eye size={16} />
                         </button>
                     </td>
@@ -227,7 +227,7 @@ const AdminTable = ({
 
         if (activeTab === 'violations') {
             return (
-                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-bold text-zinc-900 text-sm truncate max-w-[180px]">{item.name}</p></td><td className="px-6 py-4 text-sm text-zinc-500 truncate max-w-[200px]">{item.email}</td><td className="px-6 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-6 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td><td className="px-6 py-4 text-center">{item.media_url ? <button onClick={() => onDetail(item)} className="text-blue-600 hover:underline text-xs font-bold cursor-pointer">Lihat Bukti</button> : <span className="text-zinc-400 text-xs font-medium">-</span>}</td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-bold text-zinc-900 text-sm truncate max-w-[180px]">{item.name}</p></td><td className="px-6 py-4 text-sm text-zinc-500 truncate max-w-[200px]">{item.email}</td><td className="px-6 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-6 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td><td className="px-6 py-4 text-center">{item.media_url ? <button onClick={() => onDetail?.(item)} className="text-blue-600 hover:underline text-xs font-bold cursor-pointer">Lihat Bukti</button> : <span className="text-zinc-400 text-xs font-medium">-</span>}</td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
             );
         }
 
@@ -280,13 +280,13 @@ const AdminTable = ({
                                     </button>
                                 </Tooltip>
                                 <Tooltip content="Kirim Kode ke Peserta Manual" side="bottom">
-                                    <button onClick={() => onDetail(item)} className="p-2 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-lg cursor-pointer active:scale-95">
+                                    <button onClick={() => onDetail?.(item)} className="p-2 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-lg cursor-pointer active:scale-95">
                                         <Send size={16} />
                                     </button>
                                 </Tooltip>
                             </>
                         )}
-                        {activeTab !== 'access-codes' && <button onClick={() => onDetail(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button>}
+                        {activeTab !== 'access-codes' && <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button>}
                         <button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg cursor-pointer active:scale-95"><Edit2 size={16} /></button>
                         <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button>
                     </div>

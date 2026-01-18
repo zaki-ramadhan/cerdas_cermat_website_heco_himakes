@@ -13,6 +13,7 @@ import { useAdminActions } from '@/hooks/useAdminActions';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Button, Tooltip } from '@/components/ui';
 import AdminTable from '@/components/admin/AdminTable';
+import DetailModal from '@/components/admin/DetailModal';
 import FormModal from '@/components/admin/FormModal';
 import Pagination from '@/components/admin/Pagination';
 
@@ -37,6 +38,7 @@ const Questions = () => {
     const [itemsPerPage, setItemsPerPage] = useState(10);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
     const [formData, setFormData] = useState({});
@@ -99,6 +101,11 @@ const Questions = () => {
         setIsModalOpen(true);
     };
 
+    const openDetail = (item) => {
+        setSelectedItem(item);
+        setIsDetailModalOpen(true);
+    };
+
     const handleDelete = (id) => {
         askConfirmation(async () => {
             await deleteItem('questions', id);
@@ -151,6 +158,10 @@ const Questions = () => {
                     aVal = (a.question_text || '').toLowerCase(); bVal = (b.question_text || '').toLowerCase();
                     if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
                 }
+                else if (sortConfig.key === 'cat_az' || sortConfig.key === 'cat_za') {
+                    aVal = (a.category?.name || '').toLowerCase(); bVal = (b.category?.name || '').toLowerCase();
+                    if (sortConfig.key === 'cat_za') [aVal, bVal] = [bVal, aVal];
+                }
                 return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
             });
         }
@@ -167,10 +178,12 @@ const Questions = () => {
     ];
 
     const sortOptions = [
-        { value: 'newest', label: 'Data Terbaru' },
-        { value: 'oldest', label: 'Data Terlama' },
-        { value: 'az', label: 'Abjad A-Z' },
-        { value: 'za', label: 'Abjad Z-A' }
+        { value: 'newest', label: 'Terbaru' },
+        { value: 'oldest', label: 'Terlama' },
+        { value: 'az', label: 'Soal A-Z' },
+        { value: 'za', label: 'Soal Z-A' },
+        { value: 'cat_az', label: 'Kategori A-Z' },
+        { value: 'cat_za', label: 'Kategori Z-A' }
     ];
 
     const totalPages = Math.max(1, Math.ceil(processedData.length / itemsPerPage));
@@ -267,6 +280,7 @@ const Questions = () => {
                     isBulkMode={isBulkMode} 
                     selectedIds={selectedIds} 
                     onSelect={toggleSelect} 
+                    onDetail={openDetail}
                     onEdit={openEditModal} 
                     onDelete={handleDelete} 
                 />
@@ -281,6 +295,7 @@ const Questions = () => {
                 />
             </div>
 
+            <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="questions" selectedItem={selectedItem} />
             <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="questions" editMode={editMode} formData={formData} setFormData={setFormData} categories={categories} onSubmit={handleFormSubmit} />
         </div>
     );

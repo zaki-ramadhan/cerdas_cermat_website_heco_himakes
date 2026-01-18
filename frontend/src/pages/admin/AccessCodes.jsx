@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useOutletContext } from 'react-router';
-import { Plus, RefreshCw, Search, ChevronDown, ChevronLeft, ChevronRight, CheckSquare, X, Trash2, ShieldAlert, Zap, Radio, Video } from 'lucide-react';
+import { Plus, RefreshCw, Search, ChevronDown, ChevronLeft, ChevronRight, CheckSquare, X, Trash2, ShieldAlert, Zap, Radio, Video, SortAsc, Filter, Check } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -28,6 +28,14 @@ const AccessCodes = () => {
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
 
+    const [filterStatus, setFilterStatus] = useState('all');
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const filterRef = useRef(null);
+
+    const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
+    const [isSortOpen, setIsSortOpen] = useState(false);
+    const sortRef = useRef(null);
+
     const fetchData = useCallback(async () => {
         setLoading(true);
         setIsError(false);
@@ -42,6 +50,15 @@ const AccessCodes = () => {
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (filterRef.current && !filterRef.current.contains(event.target)) setIsFilterOpen(false);
+            if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
@@ -99,8 +116,59 @@ const AccessCodes = () => {
     const processedData = useMemo(() => {
         let result = [...data];
         if (searchTerm) result = result.filter(item => item.code?.toLowerCase().includes(searchTerm.toLowerCase()));
+        
+        // Filtering
+        if (filterStatus !== 'all') {
+            const now = new Date();
+            if (filterStatus === 'active') {
+                result = result.filter(item => item.is_active && (!item.expires_at || new Date(item.expires_at) > now) && (item.usage_limit === 0 || item.usage_count < item.usage_limit));
+            } else if (filterStatus === 'inactive') {
+                result = result.filter(item => !item.is_active);
+            } else if (filterStatus === 'expired') {
+                result = result.filter(item => item.expires_at && new Date(item.expires_at) <= now);
+            } else if (filterStatus === 'full') {
+                result = result.filter(item => item.usage_limit > 0 && item.usage_count >= item.usage_limit);
+            }
+        }
+
+        // Sorting
+        if (sortConfig.key) {
+            result.sort((a, b) => {
+                let aVal, bVal;
+                if (sortConfig.key === 'az' || sortConfig.key === 'za') {
+                    aVal = (a.code || '').toLowerCase(); bVal = (b.code || '').toLowerCase();
+                    if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
+                } else if (sortConfig.key === 'newest') {
+                    aVal = new Date(b.created_at || 0); bVal = new Date(a.created_at || 0);
+                } else if (sortConfig.key === 'oldest') {
+                    aVal = new Date(a.created_at || 0); bVal = new Date(b.created_at || 0);
+                } else if (sortConfig.key === 'usage') {
+                    aVal = b.usage_count || 0; bVal = a.usage_count || 0;
+                } else if (sortConfig.key === 'duration') {
+                    aVal = b.duration || 0; bVal = a.duration || 0;
+                }
+                return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+            });
+        }
         return result;
-    }, [data, searchTerm]);
+    }, [data, searchTerm, filterStatus, sortConfig]);
+
+    const sortOptions = [
+        { value: 'newest', label: 'Terbaru' },
+        { value: 'oldest', label: 'Terlama' },
+        { value: 'az', label: 'Kode A-Z' },
+        { value: 'za', label: 'Kode Z-A' },
+        { value: 'usage', label: 'Terpakai' },
+        { value: 'duration', label: 'Durasi' },
+    ];
+
+    const filterOptions = [
+        { value: 'all', label: 'Semua Status' },
+        { value: 'active', label: 'Aktif & Valid' },
+        { value: 'inactive', label: 'Nonaktif' },
+        { value: 'expired', label: 'Kadaluarsa' },
+        { value: 'full', label: 'Limit Habis' },
+    ];
 
     const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
     const totalPages = Math.max(1, Math.ceil(processedData.length / itemsPerPage));
@@ -169,6 +237,29 @@ const AccessCodes = () => {
                     <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-[0.98]", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                         <div className="flex items-center gap-2"><CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} /><span>Pilih Banyak</span></div>
                     </button>
+                    
+                    <div ref={sortRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                        </button>
+                        {isSortOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div ref={filterRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><Filter size={16} /> {filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
+                        </button>
+                        {isFilterOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {filterOptions.map((opt) => (<button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>))}
+                            </div>
+                        )}
+                    </div>
+
                     <div className="relative flex-1 sm:w-72">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                         <input type="text" placeholder="Cari kode akses..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />

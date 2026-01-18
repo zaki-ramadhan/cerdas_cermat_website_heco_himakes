@@ -1,4 +1,4 @@
-import React from 'react';
+import { useEffect } from 'react';
 
 import { FormField } from '@/components/FormField';
 import { cn } from '@/utils/utils';
@@ -43,7 +43,7 @@ export const CategoryForm = ({ formData, setFormData }) => (
 
 export const QuestionForm = ({ formData, setFormData, categories, editMode }) => {
     // Inisialisasi 4 opsi jika belum ada (Gunakan useEffect untuk menghindari loop)
-    React.useEffect(() => {
+    useEffect(() => {
         if (!formData.options || formData.options.length === 0) {
             const initialOptions = [
                 { option_text: '', is_correct: true, image_url: '' }, // Default A benar
