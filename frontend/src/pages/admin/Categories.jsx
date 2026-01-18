@@ -27,6 +27,7 @@ const Categories = () => {
     const [editMode, setEditMode] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
     const [formData, setFormData] = useState({});
+    const [formErrors, setFormErrors] = useState({});
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
 
@@ -64,14 +65,20 @@ const Categories = () => {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
-        const success = await createOrUpdate('categories', editMode, selectedItem?.id, formData);
-        if (success) setIsModalOpen(false);
+        setFormErrors({});
+        const result = await createOrUpdate('categories', editMode, selectedItem?.id, formData);
+        if (result.success) {
+            setIsModalOpen(false);
+        } else if (result.errors) {
+            setFormErrors(result.errors);
+        }
     };
 
     const openEditModal = (item) => {
         setSelectedItem(item);
         setEditMode(true);
         setFormData({ name: item.name });
+        setFormErrors({});
         setIsModalOpen(true);
     };
 
@@ -237,7 +244,7 @@ const Categories = () => {
             </div>
 
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="categories" selectedItem={selectedItem} />
-            <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="categories" editMode={editMode} formData={formData} setFormData={setFormData} onSubmit={handleFormSubmit} />
+            <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="categories" editMode={editMode} formData={formData} setFormData={setFormData} errors={formErrors} onSubmit={handleFormSubmit} />
         </div>
     );
 };

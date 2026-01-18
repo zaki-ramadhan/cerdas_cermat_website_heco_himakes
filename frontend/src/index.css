@@ -30,3 +30,31 @@
     @apply font-heading tracking-tight;
   }
 }
+
+/* 5. Custom React Toastify Style Overrides */
+:root {
+  /* Membuat toast lebih rounded (sesuai tema UI Anda) */
+  --toastify-toast-bd-radius: 12px;
+  /* Membuat font di dalam toast lebih konsisten */
+  --toastify-font-family: inherit;
+}
+
+.Toastify__toast {
+  @apply shadow-xl border border-zinc-100;
+  padding: 12px 16px;
+  min-height: 56px;
+}
+
+/* Memperkecil ukuran icon sedikit */
+.Toastify__toast-icon {
+  width: 18px;
+  margin-inline-end: 10px;
+}
+
+.Toastify__toast-body {
+  @apply font-sans font-semibold text-[13px] text-zinc-800 p-0;
+}
+
+.Toastify__close-button {
+  @apply opacity-50 hover:opacity-100 transition-opacity;
+}

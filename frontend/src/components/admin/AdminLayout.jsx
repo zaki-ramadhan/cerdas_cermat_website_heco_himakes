@@ -67,7 +67,7 @@ const AdminLayout = () => {
                 user={user} 
                 loggingOut={loggingOut} 
                 hasActiveTask={hasActiveTask}
-                onLogout={() => askConfirmation(handleLogout, { title: 'Konfirmasi Keluar', message: 'Apakah Anda yakin ingin mengakhiri sesi ini? Sesi administrasi Anda akan segera ditutup untuk menjaga keamanan data.', type: 'warning', confirmText: 'Ya, Keluar Sesi' })}
+                onLogout={() => askConfirmation(handleLogout, { title: 'Konfirmasi Keluar', message: 'Apakah Anda yakin ingin mengakhiri sesi ini? Sesi administrasi Anda akan segera ditutup untuk menjaga keamanan data.', type: 'danger', confirmText: 'Ya, Keluar Sesi' })}
             />
             
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[#F4F4F5]">

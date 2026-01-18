@@ -63,7 +63,7 @@ export const FormField = ({
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         tabIndex={0}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:text-zinc-900 outline-none p-1 rounded-md transition-all cursor-pointer hover:bg-zinc-100"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:text-zinc-900 outline-none p-1 rounded-md transition-all cursor-pointer hover:bg-zinc-100 focus:ring-1 focus:ring-zinc-300 focus:bg-zinc-100"
                     >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>

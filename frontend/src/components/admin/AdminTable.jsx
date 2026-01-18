@@ -102,7 +102,11 @@ const AdminTable = ({
             <tr className="text-xs">
                 {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Kode Akses</th>
                 <th className="px-6 py-4 w-[120px] font-bold text-zinc-500 text-left">Durasi</th>
-                <th className="px-6 py-4 w-[150px] font-bold text-zinc-500 text-left">Status</th>
+                <th className="px-6 py-4 w-[150px] font-bold text-zinc-500 text-left group cursor-help">
+                    <Tooltip content="Status berdasarkan masa berlaku & kuota penggunaan" side="top">
+                        <span className="border-b border-dashed border-zinc-400">Validitas</span>
+                    </Tooltip>
+                </th>
                 <th className="px-6 py-4 w-[120px] font-bold text-center text-zinc-500">Penggunaan</th>
                 <th className="px-6 py-4 w-[120px] text-right font-bold text-zinc-500">Aksi</th>
             </tr>
@@ -237,10 +241,17 @@ const AdminTable = ({
                 {noCell}
                 <td className="px-6 py-4 text-sm">
                     {activeTab === 'access-codes' ? (
-                        <button onClick={(e) => { e.stopPropagation(); onCopy(item.code, 'Kode Akses'); }} className="group flex items-center gap-2 font-mono text-sm font-bold text-zinc-700 hover:text-blue-600 cursor-pointer transition-colors text-left">
-                            {item.code}
-                            <Copy size={12} className="opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 hover:text-blue-600" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button onClick={(e) => { e.stopPropagation(); onCopy(item.code, 'Kode Akses'); }} className="group flex items-center gap-2 font-mono text-sm font-bold text-zinc-700 hover:text-blue-600 cursor-pointer transition-colors text-left">
+                                {item.code}
+                                <Copy size={12} className="opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 hover:text-blue-600" />
+                            </button>
+                            {item.is_active && (
+                                <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-[9px] px-1.5 py-0 h-4 font-extrabold tracking-wide flex items-center gap-1 shrink-0">
+                                    <Zap size={8} fill="currentColor" /> AUTO-SEND
+                                </Badge>
+                            )}
+                        </div>
                     ) : (
                         <div className="flex items-center gap-3">
                             {activeTab === 'questions' && item.image_url && <img src={item.image_url} className="w-8 h-8 rounded border object-cover" alt="Q" />}

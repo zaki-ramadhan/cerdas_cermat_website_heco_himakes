@@ -38,10 +38,11 @@ export const useAdminActions = (fetchData) => {
                 toast.update(loadToast, { render: "Data berhasil ditambahkan", type: "success", isLoading: false, autoClose: 3000 });
             }
             fetchData();
-            return true;
+            return { success: true };
         } catch (err) { 
-            toast.update(loadToast, { render: err.response?.data?.message || "Gagal memproses data", type: "error", isLoading: false, autoClose: 3000 });
-            return false;
+            const message = err.response?.data?.message || "Gagal memproses data";
+            toast.update(loadToast, { render: message, type: "error", isLoading: false, autoClose: 3000 });
+            return { success: false, errors: err.response?.data?.errors };
         }
     };
 

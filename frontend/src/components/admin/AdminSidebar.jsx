@@ -106,12 +106,18 @@ const AdminSidebar = ({
                     "flex items-center transition-all", 
                     isCollapsed ? "justify-center" : "bg-white border border-zinc-200 rounded-xl p-2 shadow-sm gap-3"
                 )}>
-                    <div className="w-8 h-8 rounded-lg bg-zinc-100 overflow-hidden border border-zinc-200 shrink-0 shadow-sm">
-                        <img 
-                            src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.name}&background=random`} 
-                            className="w-full h-full object-cover" 
-                            alt="User" 
-                        />
+                    <div className="w-8 h-8 rounded-lg bg-blue-600 overflow-hidden border border-blue-700 shrink-0 shadow-sm flex items-center justify-center">
+                        {user?.avatar ? (
+                            <img 
+                                src={user?.avatar} 
+                                className="w-full h-full object-cover" 
+                                alt="User" 
+                            />
+                        ) : (
+                            <span className="text-white text-xs font-black uppercase">
+                                {user?.name?.charAt(0)}
+                            </span>
+                        )}
                     </div>
                     
                     {!isCollapsed && (
@@ -133,7 +139,7 @@ const AdminSidebar = ({
                             title="Keluar"
                         >
                             {loggingOut ? (
-                                <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-zinc-600 rounded-full animate-spin" />
+                                <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-red-600 rounded-full animate-spin" />
                             ) : (
                                 <LogOut size={18} />
                             )}
@@ -149,7 +155,7 @@ const AdminSidebar = ({
                             className="w-8 h-8 mt-3 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-colors hover:bg-red-50 rounded-lg border border-transparent hover:border-red-100 mx-auto disabled:opacity-50 cursor-pointer active:scale-95"
                         >
                             {loggingOut ? (
-                                <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-zinc-600 rounded-full animate-spin" />
+                                <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-red-600 rounded-full animate-spin" />
                             ) : (
                                 <LogOut size={18} />
                             )}

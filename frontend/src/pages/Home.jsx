@@ -5,12 +5,15 @@ import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen, LogOut } from 'lu
 import { useAuth } from '@/context/AuthContext';
 import { Card, Button } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
+import ConfirmModal from '@/components/ConfirmModal';
 
 const Home = () => {
     const { user, logout } = useAuth();
     const [loggingOut, setLoggingOut] = useState(false);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
     const handleLogout = async () => {
+        setIsConfirmOpen(false);
         setLoggingOut(true);
         await logout();
         setLoggingOut(false);
@@ -59,12 +62,12 @@ const Home = () => {
                                     </Link>
 
                                     <button
-                                        onClick={handleLogout}
+                                        onClick={() => setIsConfirmOpen(true)}
                                         disabled={loggingOut}
-                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 py-3 rounded-lg font-medium transition-all text-sm mt-4 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:border-red-200 hover:bg-red-50 text-slate-600 hover:text-red-600 py-3 rounded-lg font-medium transition-all text-sm mt-4 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                                     >
                                         {loggingOut ? (
-                                            <div className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
+                                            <div className="w-4 h-4 border-2 border-slate-300 border-t-red-600 rounded-full animate-spin" />
                                         ) : (
                                             <LogOut className="w-4 h-4" />
                                         )}
@@ -100,6 +103,16 @@ const Home = () => {
                     &copy; 2026 Heco by Himakes.
                 </footer>
             </div>
+
+            <ConfirmModal 
+                isOpen={isConfirmOpen} 
+                onClose={() => setIsConfirmOpen(false)} 
+                onConfirm={handleLogout} 
+                title="Keluar Akun?" 
+                message="Apakah Anda yakin ingin keluar? Anda harus login kembali untuk mengakses ujian atau dashboard." 
+                type="danger" 
+                confirmText="Ya, Keluar" 
+            />
         </PublicLayout>
     );
 };

@@ -10,7 +10,8 @@ const FormModal = ({
     activeTab, 
     editMode, 
     formData, 
-    setFormData, 
+    setFormData,
+    errors, 
     categories, 
     onSubmit 
 }) => {
@@ -19,13 +20,13 @@ const FormModal = ({
     const renderForm = () => {
         switch (activeTab) {
             case 'admins':
-                return <AdminForm formData={formData} setFormData={setFormData} editMode={editMode} />;
+                return <AdminForm formData={formData} setFormData={setFormData} editMode={editMode} errors={errors} />;
             case 'categories':
-                return <CategoryForm formData={formData} setFormData={setFormData} />;
+                return <CategoryForm formData={formData} setFormData={setFormData} errors={errors} />;
             case 'questions':
-                return <QuestionForm formData={formData} setFormData={setFormData} categories={categories} editMode={editMode} />;
+                return <QuestionForm formData={formData} setFormData={setFormData} categories={categories} editMode={editMode} errors={errors} />;
             case 'access-codes':
-                return <AccessCodeForm formData={formData} setFormData={setFormData} />;
+                return <AccessCodeForm formData={formData} setFormData={setFormData} errors={errors} />;
             default:
                 return null;
         }

@@ -25,6 +25,7 @@ const AccessCodes = () => {
     const [editMode, setEditMode] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
     const [formData, setFormData] = useState({});
+    const [formErrors, setFormErrors] = useState({});
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
 
@@ -62,8 +63,13 @@ const AccessCodes = () => {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
-        const success = await createOrUpdate('access-codes', editMode, selectedItem?.id, formData);
-        if (success) setIsModalOpen(false);
+        setFormErrors({});
+        const result = await createOrUpdate('access-codes', editMode, selectedItem?.id, formData);
+        if (result.success) {
+            setIsModalOpen(false);
+        } else if (result.errors) {
+            setFormErrors(result.errors);
+        }
     };
 
     const openEditModal = (item) => {
@@ -71,6 +77,7 @@ const AccessCodes = () => {
         setEditMode(true);
         const formatForInput = (isoString) => isoString ? new Date(isoString).toISOString().slice(0, 16) : '';
         setFormData({ code: item.code, duration: item.duration, usage_limit: item.usage_limit, start_at: formatForInput(item.start_at), expires_at: formatForInput(item.expires_at) });
+        setFormErrors({});
         setIsModalOpen(true);
     };
 
@@ -178,7 +185,7 @@ const AccessCodes = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Kode Akses</h1>
-                    <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen token masuk ujian</p>
+                    <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen token & pengaturan kode otomatis</p>
                 </div>
                 <div className="flex items-center gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
@@ -216,7 +223,12 @@ const AccessCodes = () => {
                 </motion.div>
             )}
 
-            {data.length > 0 && !data.some(c => c.is_active) && !loading && (
+            {data.length > 0 && !data.some(c => {
+                const isActive = c.is_active;
+                const notExpired = !c.expires_at || new Date(c.expires_at) > new Date();
+                const notFull = c.usage_limit === 0 || c.usage_count < c.usage_limit;
+                return isActive && notExpired && notFull;
+            }) && !loading && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-amber-50 border border-amber-100 p-5 rounded-xl flex flex-col sm:flex-row sm:items-center gap-5">
                     <div className="flex items-center gap-4 flex-1">
                         <div className="bg-amber-100 p-2.5 rounded-lg text-amber-600 shrink-0"><Zap size={22} fill="currentColor" /></div>
@@ -292,7 +304,7 @@ const AccessCodes = () => {
                 />
             </div>
 
-            <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="access-codes" editMode={editMode} formData={formData} setFormData={setFormData} onSubmit={handleFormSubmit} />
+            <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="access-codes" editMode={editMode} formData={formData} setFormData={setFormData} errors={formErrors} onSubmit={handleFormSubmit} />
         </div>
     );
 };
