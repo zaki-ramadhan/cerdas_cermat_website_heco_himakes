@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
     LayoutDashboard, Users, BookOpen, Key, 
-    Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy
+    Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy, ClipboardList
 } from 'lucide-react';
 
 import { cn } from '@/utils/utils';
@@ -96,6 +96,7 @@ const AdminSidebar = ({
                         {!isCollapsed && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
                         <div className={cn(isCollapsed && "mt-4 pt-4 border-t border-zinc-100")}>
                             <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'admins'} label="Kelola Admin" icon={UserCheck} onClick={() => setActiveTab('admins')} />
+                            <SidebarLink hasActiveTask={false} collapsed={isCollapsed} active={activeTab === 'audit-logs'} label="Audit Log" icon={ClipboardList} onClick={() => setActiveTab('audit-logs')} />
                         </div>
                     </>
                 )}

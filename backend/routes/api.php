@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])
     ->name('verification.verify');
@@ -20,14 +20,14 @@ Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/email/resend', [AuthController::class, 'resendVerificationEmail']);
 
     // Exam routes
-    Route::post('/exam/validate-code', [\App\Http\Controllers\ExamController::class, 'validateAccessCode'])->middleware('throttle:15,1');
-    Route::post('/exam/start', [\App\Http\Controllers\ExamController::class, 'startExam']);
+    Route::post('/exam/validate-code', [\App\Http\Controllers\ExamController::class, 'validateAccessCode'])->middleware('throttle:5,1');
+    Route::post('/exam/start', [\App\Http\Controllers\ExamController::class, 'startExam'])->middleware('throttle:5,1');
     Route::get('/exam/questions', [\App\Http\Controllers\ExamController::class, 'getQuestions']);
     Route::get('/exam/questions/{id}', [\App\Http\Controllers\ExamController::class, 'getQuestionDetail']);
     Route::post('/exam/ping', [\App\Http\Controllers\ExamController::class, 'ping']);
@@ -69,5 +69,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admins', [AdminController::class, 'getAdmins']);
         Route::post('/admins', [AdminController::class, 'storeAdmin']);
         Route::delete('/admins/{id}', [AdminController::class, 'deleteAdmin']);
+        Route::get('/audit-logs', [AdminController::class, 'getAuditLogs']);
     });
 });

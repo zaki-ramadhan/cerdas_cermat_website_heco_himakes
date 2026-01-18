@@ -23,6 +23,7 @@ import AdminCategories from '@/pages/admin/Categories';
 import AdminAccessCodes from '@/pages/admin/AccessCodes';
 import AdminViolations from '@/pages/admin/Violations';
 import AdminAdmins from '@/pages/admin/Admins';
+import AdminAuditLogs from '@/pages/admin/AuditLogs';
 
 function App() {
   const { user, loading } = useAuth();
@@ -77,6 +78,7 @@ function App() {
         <Route path="access-codes" element={<AdminAccessCodes />} />
         <Route path="violations" element={<AdminViolations />} />
         <Route path="admins" element={user?.role === 'super_admin' ? <AdminAdmins /> : <Navigate to="/admin" />} />
+        <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />
       </Route>
 
       {/* 404 Catch All */}

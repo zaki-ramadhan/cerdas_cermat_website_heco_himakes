@@ -17,6 +17,7 @@ import { useExamTimer } from '@/hooks/useExamTimer';
 import { useProctoring } from '@/hooks/useProctoring';
 import ImageWithSkeleton from '@/components/ImageWithSkeleton';
 import ConfirmModal from '@/components/ConfirmModal';
+import ViolationModal from '@/components/ViolationModal';
 
 const ExamMain = () => {
     const { user } = useAuth();
@@ -40,6 +41,12 @@ const ExamMain = () => {
     const [confirmMessage, setConfirmMessage] = useState("");
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [downloadUrl, setDownloadUrl] = useState(null);
+    const [initialViolationCount, setInitialViolationCount] = useState(0);
+    
+    // Violation Modal States
+    const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
+    const [violationMessage, setViolationMessage] = useState("");
+    const [violationCountDisplay, setViolationCountDisplay] = useState(0);
 
     // Refs
     const webcamRef = useRef(null);
@@ -53,8 +60,16 @@ const ExamMain = () => {
     const handleDisqualified = useCallback(async () => {
         if (isDisqualified || submitting) return;
         setIsDisqualified(true);
+        setIsViolationModalOpen(false); // Close warning if DQ
         try { await api.post('/exam/finish'); } catch (e) { /* ignore */ }
     }, [isDisqualified, submitting]);
+
+    // Violation Handler passed to hook
+    const handleViolation = useCallback((msg, count) => {
+        setViolationMessage(msg);
+        setViolationCountDisplay(count);
+        setIsViolationModalOpen(true);
+    }, []);
 
     const handleAutoSubmit = useCallback(async () => {
         if(submitting) return;
@@ -88,7 +103,9 @@ const ExamMain = () => {
     // Hooks Usage
     const { isFullScreen, requestFullscreen, logEventWithMedia } = useProctoring(
         !loading && !submitting && !isDisqualified,
-        handleDisqualified
+        handleDisqualified,
+        handleViolation,
+        initialViolationCount
     );
 
     const { timeLeft, formatTime } = useExamTimer(
@@ -99,18 +116,18 @@ const ExamMain = () => {
 
     // Data Initialization
     useEffect(() => {
+        let isMounted = true;
+        
         const initExam = async () => {
             try {
-                // Pastikan kita tahu apakah ini resume atau bukan dari context/state sebelumnya jika ada
-                // Namun untuk lebih aman, kita bisa cek response dari /exam/questions jika menyediakan info tersebut
                 const response = await api.get('/exam/questions');
+                if (!isMounted) return;
+
                 const loadedQuestions = response.data.questions;
                 setQuestions(loadedQuestions);
                 
                 if (loadedQuestions.length > 0) {
-                    // Jika tidak ada data jawaban yang tersimpan (ujian baru), paksa ke index 0
                     const hasAnswers = Object.keys(response.data.answered_data || {}).length > 0;
-                    
                     let validIdx = 0;
                     if (hasAnswers) {
                         const savedIdx = parseInt(localStorage.getItem('last_question_idx') || '0', 10);
@@ -118,36 +135,40 @@ const ExamMain = () => {
                     } else {
                         localStorage.removeItem('last_question_idx');
                     }
-                    
                     setCurrentIdx(validIdx);
                     setCurrentQuestion(loadedQuestions[validIdx]);
                 }
                 
                 setAnswers(response.data.answered_data || {});
+                setInitialViolationCount(response.data.violation_count || 0);
                 const endsAt = new Date(response.data.ends_at).getTime();
                 const diff = Math.floor((endsAt - Date.now()) / 1000);
                 setInitialTime(diff > 0 ? diff : 0);
 
-                // Setup Background Tasks
-                snapshotIntervalRef.current = setInterval(async () => {
-                    if (webcamRef.current) {
-                        const imageSrc = webcamRef.current.getScreenshot();
-                        if (imageSrc) {
-                            const blob = await (await fetch(imageSrc)).blob();
-                            const file = new File([blob], "snapshot.jpg", { type: "image/jpeg" });
-                            logEventWithMedia('periodic_snapshot', 'low', { message: 'Auto snapshot' }, file, 'image');
-                        }
-                    }
-                }, 120000);
-                
+                // 1. SETUP HEARTBEAT (30s)
                 heartbeatIntervalRef.current = setInterval(async () => {
                     try { 
                         const res = await api.post('/exam/ping');
                         if (res.data.status === 'expired') handleAutoSubmit();
-                    } catch (e) { /* ignore */ }
+                    } catch (e) { console.error("Ping failed", e); }
                 }, 30000);
 
+                // 2. SETUP SNAPSHOT (2m)
+                snapshotIntervalRef.current = setInterval(async () => {
+                    if (webcamRef.current) {
+                        const imageSrc = webcamRef.current.getScreenshot();
+                        if (imageSrc) {
+                            try {
+                                const blob = await (await fetch(imageSrc)).blob();
+                                const file = new File([blob], "snapshot.jpg", { type: "image/jpeg" });
+                                logEventWithMedia('periodic_snapshot', 'low', { message: 'Auto snapshot' }, file, 'image');
+                            } catch (e) { console.error("Snapshot failed", e); }
+                        }
+                    }
+                }, 120000);
+
             } catch (error) {
+                if (!isMounted) return;
                 if (error.response?.status === 403) {
                      toast.error(error.response.data.message || "Akses ditolak.");
                      navigate('/');
@@ -155,15 +176,21 @@ const ExamMain = () => {
                      toast.error("Gagal memuat soal.");
                 }
             } finally {
-                setLoading(false);
+                if (isMounted) setLoading(false);
             }
         };
+
         initExam();
+
+        // CLEANUP: Sangat penting untuk mematikan interval saat komponen unmount
         return () => { 
-            if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current); 
-            if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
+            isMounted = false;
+            if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current); 
+            if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
+            heartbeatIntervalRef.current = null;
+            snapshotIntervalRef.current = null;
         };
-    }, []); // Run only once on mount
+    }, []); // Kosong agar hanya jalan sekali saat mount
 
     useEffect(() => {
         if (questions.length > 0) {
@@ -279,16 +306,17 @@ const ExamMain = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
-            <ConfirmModal 
-                isOpen={isDisqualified} 
-                onClose={null} 
-                onConfirm={() => navigate('/exam/finished')} 
-                title="Peringatan Kecurangan!" 
-                message="Sesi ujian Anda telah dihentikan otomatis karena pelanggaran." 
-                confirmText="Keluar Halaman" 
-                cancelText={null}
-                type="danger" 
-                footerNote={`Otomatis keluar dalam ${disqualifiedExitTimer} detik...`}
+            <ViolationModal 
+                isOpen={isViolationModalOpen || isDisqualified} 
+                violationCount={isDisqualified ? 5 : violationCountDisplay} 
+                message={isDisqualified ? "Sesi ujian Anda telah dihentikan otomatis karena pelanggaran serius terhadap tata tertib." : violationMessage} 
+                onAcknowledge={isDisqualified ? () => navigate('/exam/finished') : () => {
+                    setIsViolationModalOpen(false);
+                    // Picu kembali fullscreen saat menutup modal peringatan
+                    requestFullscreen();
+                }} 
+                isDisqualified={isDisqualified}
+                redirectTimer={disqualifiedExitTimer}
             />
             <ConfirmModal 
                 isOpen={isConfirmOpen} 
@@ -342,7 +370,7 @@ const ExamMain = () => {
                         </div>
                     )}
                     {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-100 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
-                    <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", timeLeft < 300 ? "text-red-600 border-red-50 bg-red-50" : "text-zinc-700 border-zinc-100 bg-white")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>
+                    {!loading && <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", timeLeft < 300 ? "text-red-600 border-red-50 bg-red-50" : "text-zinc-700 border-zinc-100 bg-white")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>}
                 </div>
             </header>
 

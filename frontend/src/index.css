@@ -33,26 +33,47 @@
 
 /* 5. Custom React Toastify Style Overrides */
 :root {
-  /* Membuat toast lebih rounded (sesuai tema UI Anda) */
-  --toastify-toast-bd-radius: 12px;
-  /* Membuat font di dalam toast lebih konsisten */
-  --toastify-font-family: inherit;
+  /* Override variabel internal Toastify */
+  --toastify-toast-bd-radius: 14px !important;
+  --toastify-font-family: var(--font-sans) !important;
 }
 
-.Toastify__toast {
-  @apply shadow-xl border border-zinc-100;
-  padding: 12px 16px;
-  min-height: 56px;
+/* Memaksa style pada container toast */
+.Toastify__toast, 
+.Toastify__toast-theme--light,
+.Toastify__toast-theme--colored {
+  border-radius: 14px !important;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1) !important; /* shadow-xl */
+  border: 1px solid #f4f4f5 !important; /* border-zinc-100 */
+  padding: 16px 32px 16px 16px !important;
+  min-height: 44px !important;
+  width: fit-content !important;
+  min-width: 220px !important;
+  max-width: 320px !important;
+  margin-left: auto !important;
+  overflow: hidden !important; /* Fix progress bar overflow */
+}
+
+/* Menyesuaikan tinggi dan kelengkungan progress bar */
+.Toastify__progress-bar {
+  height: 3px !important;
+  border-bottom-left-radius: 4px !important;
+  border-bottom-right-radius: 4px !important;
 }
 
 /* Memperkecil ukuran icon sedikit */
 .Toastify__toast-icon {
-  width: 18px;
-  margin-inline-end: 10px;
+  width: 18px !important;
+  margin-inline-end: 12px !important;
 }
 
 .Toastify__toast-body {
-  @apply font-sans font-semibold text-[13px] text-zinc-800 p-0;
+  font-family: var(--font-sans) !important;
+  font-weight: 500 !important;
+  font-size: 9px !important;
+  color: #27272a !important; /* zinc-800 */
+  padding: 0 !important;
+  line-height: 1.25 !important;
 }
 
 .Toastify__close-button {

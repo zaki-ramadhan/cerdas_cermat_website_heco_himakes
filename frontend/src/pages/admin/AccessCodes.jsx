@@ -14,7 +14,7 @@ import FormModal from '@/components/admin/FormModal';
 import Pagination from '@/components/admin/Pagination';
 
 const AccessCodes = () => {
-    const { askConfirmation } = useOutletContext();
+    const { askConfirmation, showProcessInfo } = useOutletContext();
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
@@ -37,18 +37,19 @@ const AccessCodes = () => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
             const res = await api.get('/admin/access-codes');
             setData(res.data);
+            if (isManual === true) toast.success('Kode akses diperbarui');
         } catch (err) { setIsError(true); toast.error('Gagal memuat kode akses'); }
         finally { setLoading(false); }
     }, []);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -91,10 +92,11 @@ const AccessCodes = () => {
 
     const handleSendAccessCode = (code) => {
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Mengirim kode ${code.code}...`);
+            const loadToast = toast.loading(`Menyiapkan...`);
             try {
                 const res = await api.post('/admin/access-codes/send', { access_code_id: code.id });
-                toast.update(loadToast, { render: res.data.message, type: "success", isLoading: false, autoClose: 5000 });
+                toast.dismiss(loadToast);
+                showProcessInfo(res.data.message);
             } catch (err) {
                 toast.update(loadToast, { render: "Gagal mengirim kode.", type: "error", isLoading: false, autoClose: 5000 });
             }
@@ -204,7 +206,7 @@ const AccessCodes = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                     <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95"><Plus size={18} className="mr-2" /> Tambah Kode</Button>
                 </div>

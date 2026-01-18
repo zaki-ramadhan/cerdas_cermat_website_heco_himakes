@@ -11,8 +11,16 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
         amber: "text-amber-600 bg-amber-50 border-amber-100", 
         red: "text-red-600 bg-red-50 border-red-100", 
         indigo: "text-indigo-600 bg-indigo-50 border-indigo-100", 
-        zinc: "text-zinc-600 bg-zinc-50 border-zinc-100" 
+        zinc: "text-zinc-600 bg-zinc-50 border-zinc-100",
+        cyan: "text-cyan-600 bg-cyan-50 border-cyan-100",
+        slate: "text-slate-600 bg-slate-50 border-slate-100",
+        purple: "text-purple-600 bg-purple-50 border-purple-100",
+        pink: "text-pink-600 bg-pink-50 border-pink-100",
+        orange: "text-orange-600 bg-orange-50 border-orange-100",
+        teal: "text-teal-600 bg-teal-50 border-teal-100"
     };
+
+    const activeColorClass = colorMap[color] || colorMap['blue'];
 
     return (
         <Card 
@@ -24,7 +32,7 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
         >
             <div className={cn(
                 "absolute -right-4 -bottom-4 opacity-[0.08] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6", 
-                colorMap[color].split(' ')[0]
+                activeColorClass?.split(' ')[0]
             )}
             style={{
                 maskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)',
@@ -62,7 +70,7 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
 
             <div className="relative z-10">
                 <div className="flex justify-between items-start mb-4">
-                    <div className={cn("p-2.5 border rounded-lg", colorMap[color])}>
+                    <div className={cn("p-2.5 border rounded-lg", activeColorClass)}>
                         <Icon size={20} />
                     </div>
                 </div>

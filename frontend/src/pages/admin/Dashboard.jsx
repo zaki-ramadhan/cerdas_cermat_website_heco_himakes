@@ -2,12 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useOutletContext, useNavigate } from 'react-router';
 import { 
     Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes,
-    RefreshCw, Video, Radio, FileDown
+    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
 import { cn } from '@/utils/utils';
+import { useAuth } from '@/context/AuthContext';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Button, Tooltip } from '@/components/ui';
 import StatCard from '@/components/admin/StatCard';
@@ -15,6 +16,7 @@ import AdminTable from '@/components/admin/AdminTable';
 
 const Dashboard = () => {
     const { askConfirmation } = useOutletContext();
+    const { user } = useAuth();
     const navigate = useNavigate();
     
     const [stats, setStats] = useState({ 
@@ -25,7 +27,7 @@ const Dashboard = () => {
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
@@ -33,6 +35,7 @@ const Dashboard = () => {
             setStats(res.data);
             const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=created_at&sort_dir=desc`);
             setData(studentsRes.data.data);
+            if (isManual === true) toast.success('Ringkasan data diperbarui');
         } catch (err) { 
             setIsError(true);
             toast.error('Gagal memuat data ringkasan'); 
@@ -43,7 +46,7 @@ const Dashboard = () => {
         fetchData();
     }, [fetchData]);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
 
     const handleExportCSV = async () => {
         try {
@@ -55,7 +58,7 @@ const Dashboard = () => {
             document.body.appendChild(link);
             link.click();
             link.remove();
-            toast.success("Data berhasil diekspor ke Excel");
+            toast.success("Data berhasil diekspor.");
         } catch (err) {
             toast.error("Gagal mengekspor data");
         }
@@ -90,7 +93,7 @@ const Dashboard = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
@@ -104,6 +107,13 @@ const Dashboard = () => {
                 <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/participants?status=violation')} info="Peserta yang terdeteksi curang." />
                 <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
                 <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
+                
+                {user?.role === 'super_admin' && (
+                    <>
+                        <StatCard label="Total Admin" value={stats.total_admins} icon={UserCheck} color="cyan" onClick={() => navigate('/admin/admins')} info="Jumlah admin sistem yang aktif." />
+                        <StatCard label="Total Log Aktivitas" value={stats.total_logs} icon={ClipboardList} color="slate" onClick={() => navigate('/admin/audit-logs')} info="Rekaman jejak aktivitas sistem." />
+                    </>
+                )}
             </div>
 
             <div className="space-y-4">

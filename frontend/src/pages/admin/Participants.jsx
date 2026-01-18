@@ -18,7 +18,7 @@ import DetailModal from '@/components/admin/DetailModal';
 import Pagination from '@/components/admin/Pagination';
 
 const Participants = () => {
-    const { askConfirmation, hasActiveTask } = useOutletContext();
+    const { askConfirmation, hasActiveTask, showProcessInfo } = useOutletContext();
     const location = useLocation();
     
     const [data, setData] = useState([]);
@@ -56,7 +56,7 @@ const Participants = () => {
         }
     }, [location]);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
@@ -67,6 +67,7 @@ const Participants = () => {
             const res = await api.get(`/admin/participants?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
             setData(res.data.data);
             setTotalServerItems(res.data.total);
+            if (isManual === true) toast.success('Data peserta diperbarui');
         } catch (err) { 
             setIsError(true);
             toast.error('Gagal memuat data peserta'); 
@@ -74,7 +75,7 @@ const Participants = () => {
     }, [currentPage, itemsPerPage, searchTerm, filterStatus, sortConfig]);
 
     const { deleteItem } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
 
     useEffect(() => {
         fetchData();
@@ -126,10 +127,11 @@ const Participants = () => {
 
     const handleSendResults = async () => {
         askConfirmation(async () => {
-            const loadToast = toast.loading("Mendaftarkan antrean pengiriman...");
+            const loadToast = toast.loading("Mendaftarkan antrean...");
             try {
                 const res = await api.post('/admin/participants/send-results');
-                toast.update(loadToast, { render: res.data.message, type: "success", isLoading: false, autoClose: 8000 });
+                toast.dismiss(loadToast);
+                showProcessInfo(res.data.message);
             } catch (err) {
                 toast.update(loadToast, { render: err.response?.data?.message || "Gagal memulai proses.", type: "error", isLoading: false, autoClose: 5000 });
             }
@@ -151,7 +153,7 @@ const Participants = () => {
             document.body.appendChild(link);
             link.click();
             link.remove();
-            toast.success("Data berhasil diekspor ke Excel");
+            toast.success("Data berhasil diekspor.");
         } catch (err) {
             toast.error("Gagal mengekspor data");
         }
@@ -205,7 +207,7 @@ const Participants = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>

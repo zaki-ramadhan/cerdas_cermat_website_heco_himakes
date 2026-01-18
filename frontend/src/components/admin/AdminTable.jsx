@@ -54,7 +54,7 @@ const AdminTable = ({
         if (activeTab === 'results') {
             return (
                 <tr className="text-xs">
-                    {noHeader}<th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">Rank</th>
+                    {noHeader}<th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">Peringkat</th>
                     <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Nama Peserta</th>
                     <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 w-[100px] font-bold text-center text-zinc-500">Skor</th>

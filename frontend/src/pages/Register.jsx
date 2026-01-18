@@ -20,6 +20,12 @@ const Register = () => {
         e.preventDefault();
         setError('');
         setFieldErrors({});
+
+        if (formData.password !== formData.password_confirmation) {
+            setFieldErrors({ password: ['Password konfirmasi tidak cocok.'] });
+            return;
+        }
+
         setIsLoading(true);
 
         const cleanedData = {

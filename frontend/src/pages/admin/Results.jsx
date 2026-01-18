@@ -37,7 +37,7 @@ const Results = () => {
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
@@ -50,6 +50,7 @@ const Results = () => {
             const res = await api.get(`/admin/exam-results?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
             setData(res.data.data);
             setTotalServerItems(res.data.total);
+            if (isManual === true) toast.success('Data berhasil diperbarui');
         } catch (err) { 
             setIsError(true);
             toast.error('Gagal memuat hasil ujian'); 
@@ -60,7 +61,7 @@ const Results = () => {
         fetchData();
     }, [fetchData]);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -104,18 +105,18 @@ const Results = () => {
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
+                                    <span>SEDANG LIVE ({countdown}s)</span>
                                 </>
                             ) : (
                                 <>
                                     <Video size={16} />
-                                    <span>WATCH LIVE</span>
+                                    <span>PANTAU LIVE</span>
                                 </>
                             )}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>

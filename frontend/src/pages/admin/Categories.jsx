@@ -39,18 +39,19 @@ const Categories = () => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
             const res = await api.get('/admin/categories');
             setData(res.data);
+            if (isManual === true) toast.success('Daftar kategori diperbarui');
         } catch (err) { setIsError(true); toast.error('Gagal memuat kategori'); }
         finally { setLoading(false); }
     }, []);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -177,7 +178,7 @@ const Categories = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                     <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
                 </div>

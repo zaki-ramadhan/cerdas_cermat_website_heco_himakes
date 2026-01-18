@@ -17,9 +17,11 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class AdminController extends Controller
 {
-    public function getDashboardStats()
+    use \App\Traits\LogsActivity;
+
+    public function getDashboardStats(Request $request)
     {
-        return response()->json([
+        $stats = [
             'total_participants' => User::where('role', 'user')->count(),
             'active_exams' => ExamAttempt::where('status', 'in_progress')->count(),
             'completed_exams' => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
@@ -28,7 +30,14 @@ class AdminController extends Controller
                 $q->where('event_type', '!=', 'periodic_snapshot');
             })->distinct('user_id')->count('user_id'),
             'average_score' => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
-        ]);
+        ];
+
+        if ($request->user()->role === 'super_admin') {
+            $stats['total_admins'] = User::where('role', 'admin')->count();
+            $stats['total_logs'] = \App\Models\ActivityLog::count();
+        }
+
+        return response()->json($stats);
     }
 
     public function getParticipants(Request $request)
@@ -175,6 +184,7 @@ class AdminController extends Controller
     {
         $request->validate(['name' => 'required|string']);
         $category = Category::create($request->all());
+        $this->logActivity('CREATE', 'Category', "Created category '{$category->name}'");
         return response()->json($category, 201);
     }
 
@@ -182,7 +192,9 @@ class AdminController extends Controller
     {
         $request->validate(['name' => 'required|string']);
         $category = Category::findOrFail($id);
+        $oldName = $category->name;
         $category->update($request->all());
+        $this->logActivity('UPDATE', 'Category', "Updated category from '{$oldName}' to '{$category->name}'");
         return response()->json($category);
     }
 
@@ -207,6 +219,7 @@ class AdminController extends Controller
             $question->options()->create($optionData);
         }
 
+        $this->logActivity('CREATE', 'Question', "Created a new question in category ID {$request->category_id}");
         return response()->json($question->load('options'), 201);
     }
 
@@ -224,6 +237,7 @@ class AdminController extends Controller
             'code', 'usage_limit', 'duration', 'start_at', 'expires_at'
         ]));
 
+        $this->logActivity('CREATE', 'AccessCode', "Generated code '{$code->code}'");
         return response()->json($code, 201);
     }
 
@@ -321,6 +335,7 @@ class AdminController extends Controller
         if ($category->questions()->count() > 0) {
             return response()->json(['message' => 'Tidak dapat menghapus kategori yang masih memiliki soal.'], 422);
         }
+        $this->logActivity('DELETE', 'Category', "Deleted category '{$category->name}'");
         $category->delete();
         return response()->json(['message' => 'Kategori berhasil dihapus.']);
     }
@@ -330,8 +345,8 @@ class AdminController extends Controller
         $request->validate([
             'type' => 'required|string|in:delete,reset',
             'target' => 'required|string',
-            'ids' => 'required|array',
-            'ids.*' => 'required'
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer'
         ]);
 
         $type = $request->type;
@@ -396,10 +411,37 @@ class AdminController extends Controller
             return response()->json(['message' => 'Aksi masal berhasil dijalankan.']);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Terjadi kesalahan: ' . $e->getMessage()], 500);
+        } finally {
+            if (isset($type) && isset($target) && isset($ids)) {
+                $count = count($ids);
+                $this->logActivity('BULK_' . strtoupper($type), $target, "Performed bulk {$type} on {$count} items");
+            }
         }
     }
 
     // --- SUPER ADMIN FEATURES ---
+
+    public function getAuditLogs(Request $request)
+    {
+        if ($request->user()->role !== 'super_admin') {
+            return response()->json(['message' => 'Akses ditolak.'], 403);
+        }
+
+        $perPage = $request->query('per_page', 20);
+        $search = $request->query('search');
+
+        $query = \App\Models\ActivityLog::with('user')->orderBy('created_at', 'desc');
+
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('action', 'like', "%{$search}%")
+                  ->orWhere('target', 'like', "%{$search}%")
+                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return response()->json($query->paginate($perPage));
+    }
 
     public function getAdmins(Request $request)
     {
@@ -433,6 +475,7 @@ class AdminController extends Controller
             'email_verified_at' => now(), // Auto verify admin
         ]);
 
+        $this->logActivity('CREATE', 'Admin', "Created new admin '{$admin->name}' ({$admin->email})");
         return response()->json($admin, 201);
     }
 
@@ -647,9 +690,26 @@ class AdminController extends Controller
         }
 
         $results = $query->paginate($perPage);
-        
-        $results->getCollection()->transform(function ($item, $key) use ($results) {
-            $item->rank = ($results->currentPage() - 1) * $results->perPage() + $key + 1;
+
+        // Ambil semua skor unik untuk menghitung rank absolut
+        // Kita bandingkan skor user saat ini dengan skor semua user lain
+        $results->getCollection()->transform(function ($item) {
+            // Rank absolut: jumlah orang yang skornya lebih tinggi dari dia + 1
+            $higherScores = ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])
+                ->where(function($q) use ($item) {
+                    $q->where('score', '>', $item->score)
+                      ->orWhere(function($q2) use ($item) {
+                          // Jika skor sama, yang submit lebih awal dapet rank lebih tinggi (kecil angkanya)
+                          $q2->where('score', '=', $item->score)
+                             ->where('submitted_at', '<', $item->submitted_at);
+                      });
+                })
+                ->whereHas('user', function($q) {
+                    $q->where('role', 'user');
+                })
+                ->count();
+
+            $item->rank = $higherScores + 1;
             $item->correct_count = $item->answers->where('is_correct', true)->count();
             $item->total_questions = $item->answers->count();
             $item->duration_minutes = $item->started_at && $item->submitted_at 

@@ -3,12 +3,17 @@ import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
 
-export const useProctoring = (isExamActive, onDisqualified) => {
+export const useProctoring = (isExamActive, onDisqualified, onViolation, initialViolationCount = 0) => {
     const [isFullScreen, setIsFullScreen] = useState(true);
-    const [violationCount, setViolationCount] = useState(0);
+    const [violationCount, setViolationCount] = useState(initialViolationCount);
     const [isWindowFocused, setIsWindowFocused] = useState(true);
     const [absentSeconds, setAbsentSeconds] = useState(0);
     const absentTimerRef = useRef(null);
+
+    // Sync violation count if initial count changes (e.g. after fetch)
+    useEffect(() => {
+        setViolationCount(initialViolationCount);
+    }, [initialViolationCount]);
 
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null) => {
         try {
@@ -29,20 +34,20 @@ export const useProctoring = (isExamActive, onDisqualified) => {
     const triggerViolation = useCallback((msg, type = 'danger', eventType) => {
         if (!isExamActive) return;
         
-        if (type === 'danger') toast.error(msg, { position: "top-center", autoClose: 4000 });
-        else toast.warn(msg, { position: "top-center", autoClose: 4000 });
-
         setViolationCount(prev => {
             const newCount = prev + 1;
             if (newCount >= 5) {
                 onDisqualified();
+            } else {
+                // Call the modal callback instead of toast
+                onViolation?.(msg, newCount);
             }
             return newCount;
         });
         
         // Log event without media for simple violations
         logEventWithMedia(eventType, type === 'danger' ? 'high' : 'medium', { message: msg });
-    }, [isExamActive, onDisqualified]);
+    }, [isExamActive, onDisqualified, onViolation]);
 
     const requestFullscreen = useCallback(() => {
         document.documentElement.requestFullscreen()
@@ -111,27 +116,19 @@ export const useProctoring = (isExamActive, onDisqualified) => {
                     if (next >= 15) {
                         clearInterval(absentTimerRef.current);
                         onDisqualified();
-                        toast.dismiss('absence-warning');
                         return 15;
                     }
                     return next;
                 });
             }, 1000);
-
-            toast.error("PERINGATAN! Kembali ke mode ujian (Fullscreen) dalam 15 detik atau Anda akan didiskualifikasi!", {
-                toastId: 'absence-warning',
-                position: "top-center",
-                autoClose: 15000,
-            });
         } else {
             clearInterval(absentTimerRef.current);
             setAbsentSeconds(0);
-            toast.dismiss('absence-warning');
         }
 
         return () => {
-            clearInterval(absentTimerRef.current);
-            toast.dismiss('absence-warning');
+            if (absentTimerRef.current) clearInterval(absentTimerRef.current);
+            absentTimerRef.current = null;
         };
     }, [isFullScreen, isWindowFocused, isExamActive, onDisqualified]);
 

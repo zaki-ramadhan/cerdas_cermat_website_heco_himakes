@@ -54,12 +54,13 @@ const Questions = () => {
         } catch (err) { console.error(err); }
     }, []);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
             const res = await api.get('/admin/questions');
             setData(res.data);
+            if (isManual === true) toast.success('Bank soal diperbarui');
         } catch (err) { 
             setIsError(true);
             toast.error('Gagal memuat bank soal'); 
@@ -67,7 +68,7 @@ const Questions = () => {
     }, []);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(fetchData);
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
 
     useEffect(() => {
         fetchCategories();
@@ -219,7 +220,7 @@ const Questions = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={fetchData} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>

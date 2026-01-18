@@ -25,11 +25,31 @@ class ExamController extends Controller
             return response()->json(['message' => 'Kode akses tidak valid.'], 422);
         }
 
-        // 1. Check if user already has an attempt with this code (Resume Scenario)
-        $existingAttempt = ExamAttempt::where('user_id', $request->user()->id)
-            ->where('access_code_id', $accessCode->id)
-            ->latest() // Get the most recent attempt
-            ->first();
+        // 0. GLOBAL CHECK: Apakah user sudah pernah mengikuti ujian (apapun kodenya)?
+        $latestAttempt = ExamAttempt::where('user_id', $request->user()->id)->latest()->first();
+
+        if ($latestAttempt) {
+            // Jika status in_progress tapi waktu sudah habis, force submit dulu
+            if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
+                $this->forceSubmit($latestAttempt);
+                $latestAttempt->refresh();
+            }
+
+            // Jika sudah selesai (submitted/forced_submitted), blokir total
+            if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
+                return response()->json(['message' => 'Anda sudah pernah mengikuti ujian sebelumnya. Kesempatan hanya satu kali.'], 403);
+            }
+
+            // Jika masih in_progress (dan belum expired), pastikan kodenya sama untuk resume
+            if ($latestAttempt->access_code_id !== $accessCode->id) {
+                return response()->json(['message' => 'Anda sedang memiliki sesi ujian aktif dengan kode lain. Silakan lanjutkan sesi tersebut.'], 403);
+            }
+        }
+
+        // 1. Check if user already has an attempt with this specific code (Resume Scenario)
+        $existingAttempt = ($latestAttempt && $latestAttempt->access_code_id === $accessCode->id) 
+            ? $latestAttempt 
+            : null;
 
         $questionsCount = Question::count();
         $duration = $accessCode->duration ?? 60;
@@ -88,11 +108,31 @@ class ExamController extends Controller
             return response()->json(['message' => 'Kode akses tidak ditemukan.'], 404);
         }
 
+        // 0. GLOBAL CHECK: Prevent multiple exams with different codes
+        $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
+
+        if ($latestAttempt) {
+            // Jika status in_progress tapi waktu sudah habis, force submit dulu
+            if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
+                $this->forceSubmit($latestAttempt);
+                $latestAttempt->refresh();
+            }
+
+            // Jika sudah selesai (submitted/forced_submitted), blokir total
+            if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
+                return response()->json(['message' => 'Anda sudah menyelesaikan ujian. Tidak dapat memulai sesi baru.'], 403);
+            }
+
+            // Jika masih in_progress (dan belum expired), pastikan kodenya sama untuk resume
+            if ($latestAttempt->access_code_id !== $accessCode->id) {
+                return response()->json(['message' => 'Anda memiliki sesi ujian aktif dengan kode lain. Silakan lanjutkan sesi tersebut.'], 403);
+            }
+        }
+
         // 1. Check for existing attempt (Resume Logic)
-        $existingAttempt = ExamAttempt::where('user_id', $user->id)
-            ->where('access_code_id', $accessCode->id)
-            ->latest() // Get the most recent attempt
-            ->first();
+        $existingAttempt = ($latestAttempt && $latestAttempt->access_code_id === $accessCode->id) 
+            ? $latestAttempt 
+            : null;
 
         if ($existingAttempt) {
             if ($existingAttempt->status === 'in_progress') {
@@ -178,9 +218,15 @@ class ExamController extends Controller
             ->whereNotNull('option_id')
             ->pluck('option_id', 'question_id'); // Ambil option_id nya juga agar frontend bisa sync
 
+        // Count existing violations
+        $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
+            ->where('event_type', '!=', 'periodic_snapshot')
+            ->count();
+
         return response()->json([
             'questions' => $questions,
             'answered_data' => $answeredIds,
+            'violation_count' => $violationCount,
             'ends_at' => $attempt->ends_at
         ]);
     }
@@ -279,7 +325,7 @@ class ExamController extends Controller
             'severity' => 'required|string',
             'details' => 'nullable|string',
             'media' => 'nullable|file|mimes:jpeg,jpg,png,webm,mp4|max:10240', // Max 10MB
-            'media_type' => 'nullable|string',
+            'media_type' => 'nullable|string|in:image,video',
         ]);
 
         $attempt = $request->user()->currentExamAttempt;
@@ -291,6 +337,7 @@ class ExamController extends Controller
         $mediaPath = null;
         if ($request->hasFile('media')) {
             $folder = $request->media_type === 'video' ? 'proctoring/videos' : 'proctoring/snapshots';
+            // Use hashName for secure random filename to prevent overwrites and directory traversal
             $mediaPath = $request->file('media')->store($folder, 'public');
         }
 
@@ -318,25 +365,32 @@ class ExamController extends Controller
 
     private function calculateScore($attempt)
     {
-        $answers = ExamAnswer::where('exam_attempt_id', $attempt->id)
-            ->with(['question.options' => function($q) {
-                $q->where('is_correct', true);
-            }])
-            ->get();
+        \DB::transaction(function () use ($attempt) {
+            $answers = ExamAnswer::where('exam_attempt_id', $attempt->id)
+                ->with(['question.options' => function($q) {
+                    $q->where('is_correct', true);
+                }])
+                ->get();
 
-        $totalScore = 0;
+            $totalScore = 0;
 
-        foreach ($answers as $answer) {
-            $correctOption = $answer->question->options->first();
+            foreach ($answers as $answer) {
+                $correctOption = $answer->question->options->first();
+                
+                // Determine correctness
+                $isCorrect = $correctOption && $answer->option_id == $correctOption->id;
+                
+                // Only update if the status changed to avoid redundant writes
+                if ($answer->is_correct !== $isCorrect) {
+                    $answer->update(['is_correct' => $isCorrect]);
+                }
 
-            if ($correctOption && $answer->option_id == $correctOption->id) {
-                $totalScore += $answer->question->points ?? 1;
-                $answer->update(['is_correct' => true]);
-            } else {
-                $answer->update(['is_correct' => false]);
+                if ($isCorrect) {
+                    $totalScore += $answer->question->points ?? 1;
+                }
             }
-        }
 
-        $attempt->update(['score' => $totalScore]);
+            $attempt->update(['score' => $totalScore]);
+        });
     }
 }

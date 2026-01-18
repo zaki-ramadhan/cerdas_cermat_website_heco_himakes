@@ -57,9 +57,9 @@ const ConfirmModal = ({
                             {/* Body */}
                             <div className="px-6 py-2 mb-4">
                                 {typeof message === 'object' ? (
-                                    <div className="text-slate-600 leading-relaxed space-y-2">
+                                    <div className="text-[15px] text-slate-600 leading-relaxed space-y-2">
                                         <p>{message.top}</p>
-                                        <ul className="list-disc list-inside pl-2 font-semibold">
+                                        <ul className="list-disc list-inside pl-2 font-bold text-slate-800">
                                             {message.list.map((item, i) => (
                                                 <li key={i}>{item}</li>
                                             ))}
@@ -67,7 +67,7 @@ const ConfirmModal = ({
                                         <p>{message.bottom}</p>
                                     </div>
                                 ) : (
-                                    <p className="text-slate-600 leading-relaxed text-sm">
+                                    <p className="text-slate-600 leading-relaxed text-[15px]">
                                         {message}
                                     </p>
                                 )}
@@ -77,7 +77,7 @@ const ConfirmModal = ({
                                         <div className="p-1 bg-amber-100 rounded-md shrink-0">
                                             <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                                         </div>
-                                        <p className="text-[11px] text-amber-700 font-medium leading-normal italic">
+                                        <p className="text-xs text-amber-700 font-medium leading-normal italic">
                                             {footerNote}
                                         </p>
                                     </div>
