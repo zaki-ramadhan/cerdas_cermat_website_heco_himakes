@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { 
     ChevronLeft, ChevronRight, Clock, Send, ShieldAlert, AlertCircle, 
     CheckCircle2, Menu, X, Monitor, Smartphone, LayoutGrid, List,
-    Maximize, Flag
+    Maximize, Flag, WifiOff, CloudOff, Loader2, Check
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Webcam from 'react-webcam';
@@ -30,6 +30,8 @@ const ExamMain = () => {
     const [flagged, setFlagged] = useState({});
     const [initialTime, setInitialTime] = useState(3600);
     const [loading, setLoading] = useState(true);
+    const [isOffline, setIsOffline] = useState(!navigator.onLine);
+    const [syncStatus, setSyncStatus] = useState('synced'); // 'synced', 'saving', 'error'
     const [fetchingQuestion, setFetchingQuestion] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [isDisqualified, setIsDisqualified] = useState(false);
@@ -183,12 +185,31 @@ const ExamMain = () => {
         return () => clearInterval(interval);
     }, [isDisqualified, disqualifiedExitTimer, navigate]);
 
+    useEffect(() => {
+        const handleOnline = () => setIsOffline(false);
+        const handleOffline = () => setIsOffline(true);
+        window.addEventListener('online', handleOnline);
+        window.addEventListener('offline', handleOffline);
+        return () => {
+            window.removeEventListener('online', handleOnline);
+            window.removeEventListener('offline', handleOffline);
+        };
+    }, []);
+
     // Local Handlers
     const handleOptionSelect = (qId, optId) => {
         setAnswers(prev => ({ ...prev, [qId]: optId }));
+        setSyncStatus('saving');
+        
         if (saveAnswerDebounceRef.current[qId]) clearTimeout(saveAnswerDebounceRef.current[qId]);
         saveAnswerDebounceRef.current[qId] = setTimeout(async () => {
-            try { await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); } catch (e) { /* ignore */ }
+            try { 
+                await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); 
+                setSyncStatus('synced');
+            } catch (e) { 
+                setSyncStatus('error');
+                toast.error("Gagal sinkronisasi jawaban. Cek koneksi internet Anda.", { toastId: 'sync-error' });
+            }
             finally { delete saveAnswerDebounceRef.current[qId]; }
         }, 500); 
     };
@@ -294,8 +315,32 @@ const ExamMain = () => {
                 <div className="flex items-center gap-4">
                     <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" />
                     <div className="font-bold text-lg tracking-tight">Heco <span className="text-blue-600">by Himakes</span></div>
+                    <div className="hidden md:flex items-center ml-4 px-3 py-1 bg-zinc-50 rounded-full border border-zinc-100">
+                        {syncStatus === 'saving' ? (
+                            <div className="flex items-center gap-2 text-blue-600 animate-pulse">
+                                <Loader2 size={12} className="animate-spin" />
+                                <span className="text-[10px] font-bold uppercase tracking-wider">Menyimpan...</span>
+                            </div>
+                        ) : syncStatus === 'error' ? (
+                            <div className="flex items-center gap-2 text-red-600">
+                                <CloudOff size={12} />
+                                <span className="text-[10px] font-bold uppercase tracking-wider">Gagal Simpan</span>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2 text-green-600">
+                                <Check size={12} />
+                                <span className="text-[10px] font-bold uppercase tracking-wider">Tersimpan</span>
+                            </div>
+                        )}
+                    </div>
                 </div>
                 <div className="flex items-center gap-4">
+                    {isOffline && (
+                        <div className="flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white rounded-lg animate-bounce shadow-lg">
+                            <WifiOff size={14} />
+                            <span className="text-xs font-bold uppercase">Koneksi Terputus!</span>
+                        </div>
+                    )}
                     {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-100 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
                     <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", timeLeft < 300 ? "text-red-600 border-red-50 bg-red-50" : "text-zinc-700 border-zinc-100 bg-white")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>
                 </div>

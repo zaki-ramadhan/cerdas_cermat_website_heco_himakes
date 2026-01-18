@@ -1,6 +1,7 @@
-import React from 'react';
-import { useNavigate } from 'react-router';
+import React, { useEffect } from 'react';
+import { useNavigate, Link } from 'react-router';
 import { CheckCircle2, Home, Trophy, Target, Clock, ArrowRight, Share2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 import { useAuth } from '@/context/AuthContext';
 import { Card, Button } from '@/components/ui';
