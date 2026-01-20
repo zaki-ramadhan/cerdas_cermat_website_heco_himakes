@@ -88,7 +88,7 @@ const AdminSidebar = ({
                 <SidebarLink hasActiveTask={false} collapsed={isCollapsed} active={activeTab === 'results'} label="Hasil Ujian" icon={Trophy} onClick={() => setActiveTab('results')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'violations'} label="Pelanggaran" icon={ShieldAlert} onClick={() => setActiveTab('violations')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => setActiveTab('questions')} />
-                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori" icon={Shapes} onClick={() => setActiveTab('categories')} />
+                <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'categories'} label="Kategori Soal" icon={Shapes} onClick={() => setActiveTab('categories')} />
                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={isCollapsed} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => setActiveTab('access-codes')} />
                 
                 {user?.role === 'super_admin' && (

@@ -9,13 +9,7 @@ class ProctoringLog extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'exam_attempt_id', 
-        'event_type', 
-        'severity', 
-        'details', 
-        'timestamp'
-    ];
+        protected $fillable = ['exam_attempt_id', 'event_type', 'severity', 'details', 'timestamp', 'duration'];
 
     protected $casts = [
         'details' => 'array',

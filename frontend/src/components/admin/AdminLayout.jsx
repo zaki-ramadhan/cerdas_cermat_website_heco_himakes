@@ -106,7 +106,7 @@ const AdminLayout = () => {
                 </header>
 
                 <main className="flex-1 overflow-y-auto p-6 md:p-10 scroll-smooth">
-                    <Outlet context={{ askConfirmation, hasActiveTask, activeJobsCount, showProcessInfo }} />
+                    <Outlet context={{ user, askConfirmation, hasActiveTask, activeJobsCount, showProcessInfo }} />
                 </main>
 
                 {/* Global Task Status Pills */}

@@ -208,7 +208,7 @@ class ExamController extends Controller
         // Ambil semua soal beserta kategori dan opsi (tanpa is_correct)
         $questions = Question::with(['category', 'options' => function($q) use ($seed) {
                 // Pastikan is_correct TIDAK diambil untuk keamanan
-                $q->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder($seed);
+                $q->select('id', 'question_id', 'option_text')->inRandomOrder($seed);
             }])
             ->inRandomOrder($seed)
             ->get(); 
@@ -245,7 +245,7 @@ class ExamController extends Controller
         }
 
         $question = Question::with(['category', 'options' => function($q) {
-            $q->select('id', 'question_id', 'option_text', 'image_url')->inRandomOrder();
+            $q->select('id', 'question_id', 'option_text')->inRandomOrder();
         }])->findOrFail($id);
 
         // Update heartbeat
@@ -307,9 +307,11 @@ class ExamController extends Controller
             return response()->json(['message' => 'Sesi ujian tidak ditemukan.'], 403);
         }
 
+        $status = $request->input('status', 'submitted');
+
         $attempt->update([
             'submitted_at' => now(),
-            'status' => 'submitted'
+            'status' => $status
         ]);
 
         // Calculate score (optional here or on-demand)
@@ -324,6 +326,7 @@ class ExamController extends Controller
             'event_type' => 'required|string',
             'severity' => 'required|string',
             'details' => 'nullable|string',
+            'duration' => 'nullable|integer',
             'media' => 'nullable|file|mimes:jpeg,jpg,png,webm,mp4|max:10240', // Max 10MB
             'media_type' => 'nullable|string|in:image,video',
         ]);
@@ -346,12 +349,42 @@ class ExamController extends Controller
             'event_type' => $request->event_type,
             'severity' => $request->severity,
             'details' => json_decode($request->details, true) ?? $request->details,
+            'duration' => $request->duration ?? 0,
             'media_path' => $mediaPath,
             'media_type' => $request->media_type,
             'timestamp' => now(),
         ]);
 
         return response()->json(['message' => 'Aktivitas terekam.']);
+    }
+
+    public function uploadRecording(Request $request)
+    {
+        $request->validate([
+            'video' => 'required|file|mimes:webm,mp4|max:51200', // Max 50MB (karena kompresi tinggi)
+        ]);
+
+        $attempt = $request->user()->currentExamAttempt;
+
+        if (!$attempt) {
+            return response()->json(['message' => 'Sesi ujian tidak aktif.'], 403);
+        }
+
+        // Store video
+        $path = $request->file('video')->store('proctoring/recordings', 'public');
+
+        // Log as special evidence
+        ProctoringLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'full_recording_evidence',
+            'severity' => 'high',
+            'details' => ['message' => 'Bukti rekaman video webcam karena terdeteksi pelanggaran.'],
+            'media_path' => $path,
+            'media_type' => 'video',
+            'timestamp' => now(),
+        ]);
+
+        return response()->json(['message' => 'Bukti rekaman berhasil diunggah.']);
     }
 
     private function forceSubmit($attempt)

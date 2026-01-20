@@ -4,18 +4,20 @@ import { useNavigate } from 'react-router';
 import { 
     ChevronLeft, ChevronRight, Clock, Send, ShieldAlert, AlertCircle, 
     CheckCircle2, Menu, X, Monitor, Smartphone, LayoutGrid, List,
-    Maximize, Flag, WifiOff, CloudOff, Loader2, Check
+    Maximize, Flag, WifiOff, CloudOff, Loader2, Check, Inbox
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Webcam from 'react-webcam';
+import RecordRTC from 'recordrtc';
+import fixWebmDuration from 'fix-webm-duration';
+import 'katex/dist/katex.min.css';
 
 import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
-import { cn } from '@/utils/utils';
+import { cn, renderMath, sanitizeHtml } from '@/utils/utils';
 import { Card, Button, Badge } from '@/components/ui';
 import { useExamTimer } from '@/hooks/useExamTimer';
 import { useProctoring } from '@/hooks/useProctoring';
-import ImageWithSkeleton from '@/components/ImageWithSkeleton';
 import ConfirmModal from '@/components/ConfirmModal';
 import ViolationModal from '@/components/ViolationModal';
 
@@ -36,11 +38,11 @@ const ExamMain = () => {
     const [fetchingQuestion, setFetchingQuestion] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [isDisqualified, setIsDisqualified] = useState(false);
+    const [isExamComplete, setIsExamComplete] = useState(false); // New State: Matikan semua proctoring jika true
     const [disqualifiedExitTimer, setDisqualifiedExitTimer] = useState(15);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [confirmMessage, setConfirmMessage] = useState("");
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
-    const [downloadUrl, setDownloadUrl] = useState(null);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
     
     // Violation Modal States
@@ -50,19 +52,70 @@ const ExamMain = () => {
 
     // Refs
     const webcamRef = useRef(null);
+    const questionContainerRef = useRef(null);
     const saveAnswerDebounceRef = useRef({});
-    const mainRecorderRef = useRef(null);
-    const mainChunksRef = useRef([]);
+    const recordRTCRef = useRef(null); // Ganti mainRecorderRef
+    const startTimeRef = useRef(null); // Untuk menghitung durasi video
     const snapshotIntervalRef = useRef(null);
     const heartbeatIntervalRef = useRef(null);
 
+    // Helper untuk upload bukti (hanya dipanggil saat DQ)
+    const uploadEvidence = async (blob) => {
+        if (!blob) return;
+        const duration = Date.now() - (startTimeRef.current || Date.now());
+        
+        return new Promise((resolve) => {
+            fixWebmDuration(blob, duration, async (fixedBlob) => {
+                const formData = new FormData();
+                formData.append('video', fixedBlob, 'evidence_dq.webm');
+                try {
+                    await api.post('/exam/upload-recording', formData, {
+                        headers: { 'Content-Type': 'multipart/form-data' }
+                    });
+                    resolve(true);
+                } catch (e) {
+                    console.error("Upload failed", e);
+                    resolve(false);
+                }
+            });
+        });
+    };
+
+    useEffect(() => {
+        if (currentQuestion && questionContainerRef.current) {
+            renderMath(questionContainerRef.current);
+        }
+    }, [currentQuestion]);
+
     // Handlers
     const handleDisqualified = useCallback(async () => {
-        if (isDisqualified || submitting) return;
+        if (isDisqualified || submitting || isExamComplete) return;
+        
+        // 1. Lock State
         setIsDisqualified(true);
-        setIsViolationModalOpen(false); // Close warning if DQ
-        try { await api.post('/exam/finish'); } catch (e) { /* ignore */ }
-    }, [isDisqualified, submitting]);
+        setIsExamComplete(true);
+        setIsViolationModalOpen(false); 
+
+        const toastId = toast.loading("DISKUALIFIKASI! Mengamankan bukti rekaman...", { autoClose: false });
+
+        // 2. Stop Recording & Upload
+        if (recordRTCRef.current) {
+            recordRTCRef.current.stopRecording(async () => {
+                const blob = recordRTCRef.current.getBlob();
+                await uploadEvidence(blob);
+                
+                // 3. Finish Exam di Backend
+                try { 
+                    await api.post('/exam/finish', { status: 'cheated' }); 
+                    toast.update(toastId, { render: "Ujian dihentikan.", type: "error", isLoading: false, autoClose: 3000 });
+                } catch (e) { /* ignore */ }
+                
+                // 4. Redirect (handled by effect or manually here if needed, but effect covers it)
+            });
+        } else {
+            try { await api.post('/exam/finish', { status: 'cheated' }); } catch (e) { /* ignore */ }
+        }
+    }, [isDisqualified, submitting, isExamComplete]);
 
     // Violation Handler passed to hook
     const handleViolation = useCallback((msg, count) => {
@@ -72,7 +125,7 @@ const ExamMain = () => {
     }, []);
 
     const handleAutoSubmit = useCallback(async () => {
-        if(submitting) return;
+        if(submitting || isExamComplete) return;
         setSubmitting(true);
         
         // Hentikan semua aktivitas latar belakang segera
@@ -81,28 +134,37 @@ const ExamMain = () => {
         snapshotIntervalRef.current = null;
         heartbeatIntervalRef.current = null;
 
-        if (mainRecorderRef.current && mainRecorderRef.current.state !== "inactive") {
-            mainRecorderRef.current.stop();
-        }
-
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(() => {});
         }
 
         try {
             await api.post('/exam/finish');
+            setIsExamComplete(true);
+            
+            // Logic Upload dihapus untuk submit normal (hemat server).
+            // Peserta normal bisa download manual jika mau.
+            if (recordRTCRef.current) {
+                recordRTCRef.current.stopRecording(() => {
+                    const blob = recordRTCRef.current.getBlob();
+                    if (blob) {
+                         setDownloadUrl(URL.createObjectURL(blob));
+                    }
+                });
+            }
             setIsDownloadModalOpen(true);
+
         } catch (e) {
             if (e.response?.status !== 403) toast.error("Gagal mengakhiri ujian.");
-            navigate('/exam/finished'); // Tetap pindah jika gagal agar tidak stuck
-        } finally {
             setSubmitting(false);
-        }
-    }, [submitting, navigate]);
+            navigate('/exam/finished');
+        } 
+    }, [submitting, isExamComplete, navigate]);
 
     // Hooks Usage
-    const { isFullScreen, requestFullscreen, logEventWithMedia } = useProctoring(
-        !loading && !submitting && !isDisqualified,
+    // Tambahkan !isExamComplete agar proctoring mati total setelah selesai
+    const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount } = useProctoring(
+        !loading && !submitting && !isDisqualified && !isExamComplete,
         handleDisqualified,
         handleViolation,
         initialViolationCount
@@ -110,7 +172,7 @@ const ExamMain = () => {
 
     const { timeLeft, formatTime } = useExamTimer(
         initialTime,
-        !loading && !submitting && !isDisqualified,
+        !loading && !submitting && !isDisqualified && !isExamComplete,
         handleAutoSubmit
     );
 
@@ -182,15 +244,18 @@ const ExamMain = () => {
 
         initExam();
 
-        // CLEANUP: Sangat penting untuk mematikan interval saat komponen unmount
+        // CLEANUP
         return () => { 
             isMounted = false;
             if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current); 
             if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
-            heartbeatIntervalRef.current = null;
-            snapshotIntervalRef.current = null;
+            // Cleanup RecordRTC
+            if (recordRTCRef.current) {
+                recordRTCRef.current.destroy();
+                recordRTCRef.current = null;
+            }
         };
-    }, []); // Kosong agar hanya jalan sekali saat mount
+    }, []);
 
     useEffect(() => {
         if (questions.length > 0) {
@@ -267,34 +332,70 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     };
 
+    // IMPLEMENTASI BARU: RecordRTC + Duration Fix + Optimization
     const handleUserMedia = useCallback((stream) => {
-        if (!mainRecorderRef.current) {
-            const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
-            mainChunksRef.current = [];
-            recorder.ondataavailable = (e) => { if (e.data.size > 0) mainChunksRef.current.push(e.data); };
-            recorder.onstop = () => {
-                const blob = new Blob(mainChunksRef.current, { type: "video/webm" });
-                setDownloadUrl(URL.createObjectURL(blob));
-            };
-            recorder.start();
-            mainRecorderRef.current = recorder;
+        if (!recordRTCRef.current) {
+            startTimeRef.current = Date.now(); // Catat waktu mulai
+            
+            const recorder = new RecordRTC(stream, {
+                type: 'video',
+                mimeType: 'video/webm;codecs=vp8',
+                
+                // --- OPTIMASI UKURAN FILE ---
+                // Bitrate 300 kbps: Cukup jelas untuk wajah, file sangat ringan (~3MB/menit)
+                bitsPerSecond: 300000, 
+                
+                // 15 FPS: Gerakan cukup halus untuk CCTV/Exam, menghemat size separuh dari 30fps
+                frameRate: 15,
+                
+                // Memastikan resolusi yang direkam sesuai constraint
+                video: {
+                    width: 480,
+                    height: 360
+                },
+                canvas: {
+                    width: 480,
+                    height: 360
+                }
+            });
+            recorder.startRecording();
+            recordRTCRef.current = recorder;
         }
     }, []);
 
     const handleActualDownload = () => {
-        if (downloadUrl) {
-            const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
-            const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
-            const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
+        if (recordRTCRef.current) {
+            const blob = recordRTCRef.current.getBlob();
             
-            const a = document.createElement('a');
-            a.href = downloadUrl;
-            a.download = fileName;
-            a.click();
+            if (blob) {
+                // Hitung durasi rekaman dalam milidetik
+                const duration = Date.now() - (startTimeRef.current || Date.now());
+
+                // Injeksi Metadata Durasi
+                fixWebmDuration(blob, duration, (fixedBlob) => {
+                    const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
+                    const now = new Date();
+                    const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
+                    const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
+                    const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
+                    
+                    const url = URL.createObjectURL(fixedBlob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    
+                    navigate('/exam/finished');
+                });
+            } else {
+                navigate('/exam/finished');
+            }
+        } else {
+            navigate('/exam/finished');
         }
-        navigate('/exam/finished');
     };
 
     if (loading) return (
@@ -339,6 +440,7 @@ const ExamMain = () => {
                 type="info" 
             />
 
+
             <header className="h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
                     <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" />
@@ -381,7 +483,7 @@ const ExamMain = () => {
                             <span className="text-sm font-semibold text-zinc-500 uppercase">{currentQuestion?.category?.name || 'UMUM'}</span>
                             <span className="text-sm font-medium text-zinc-400">Soal {currentIdx + 1} / {questions.length}</span>
                         </div>
-                        <div className="p-8 flex-1 overflow-y-auto bg-white relative">
+                        <div className="p-8 flex-1 overflow-y-auto bg-white relative" ref={questionContainerRef}>
                             {fetchingQuestion && (
                                 <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center gap-3">
                                     <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
@@ -391,8 +493,10 @@ const ExamMain = () => {
                             {currentQuestion ? (
                                 <>
                                     <div className="prose max-w-none mb-8">
-                                        <h3 className="text-xl md:text-2xl font-semibold leading-relaxed text-zinc-800">{currentQuestion.question_text}</h3>
-                                        {currentQuestion.image_url && <ImageWithSkeleton src={currentQuestion.image_url} alt="Soal" className="mt-4 border border-zinc-100 h-[300px]" />}
+                                        <div 
+                                            className="text-xl md:text-2xl font-semibold leading-relaxed text-zinc-800 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
+                                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentQuestion.question_text) }}
+                                        />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
                                         {currentQuestion.options.map((opt, idx) => {
@@ -401,15 +505,27 @@ const ExamMain = () => {
                                                 <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group p-4 rounded-xl border cursor-pointer transition-all", isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50")}>
                                                     <div className="flex items-center gap-4">
                                                         <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400")}>{String.fromCharCode(65 + idx)}</div>
-                                                        <span className={cn("text-base", isSelected ? "font-medium text-blue-900" : "text-zinc-700")}>{opt.option_text}</span>
+                                                        <div 
+                                                            className={cn("text-base [&_p]:m-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4", isSelected ? "font-medium text-blue-900" : "text-zinc-700")}
+                                                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(opt.option_text) }}
+                                                        />
                                                     </div>
-                                                    {opt.image_url && <ImageWithSkeleton src={opt.image_url} alt={`Opsi ${String.fromCharCode(65 + idx)}`} className="w-full h-40 mt-2" />}
                                                 </div>
                                             )
                                         })}
                                     </div>
                                 </>
-                            ) : <div className="text-center text-zinc-400 mt-20">Tidak ada soal.</div>}
+                            ) : (
+                                <div className="h-full flex flex-col items-center justify-center text-zinc-400 gap-3 min-h-[300px]">
+                                    <div className="w-16 h-16 bg-zinc-100 rounded-full flex items-center justify-center mb-2">
+                                        <Inbox className="w-8 h-8 text-zinc-300" />
+                                    </div>
+                                    <h3 className="text-lg font-semibold text-zinc-600">Belum Ada Soal</h3>
+                                    <p className="text-sm max-w-[250px] text-center text-zinc-500">
+                                        Halaman ini masih kosong. Admin mungkin belum mengunggah paket soal untuk sesi ini.
+                                    </p>
+                                </div>
+                            )}
                         </div>
                         <div className="p-6 border-t border-zinc-100 bg-zinc-50/30 rounded-b-xl grid grid-cols-3 items-center">
                             <div className="flex justify-start">
@@ -429,10 +545,23 @@ const ExamMain = () => {
                         </div>
                     </Card>
                 </div>
-                <div className="lg:col-span-3 flex flex-col gap-6">
+                <div className="lg:col-span-3 flex flex-col gap-6 h-fit sticky top-24">
                     <Card className="overflow-hidden border-zinc-100 shadow-sm">
                         <div className="bg-zinc-800 aspect-video relative flex items-center justify-center">
-                            <Webcam audio={true} ref={webcamRef} mirrored={true} onUserMedia={handleUserMedia} className="w-full h-full object-cover opacity-90" screenshotFormat="image/jpeg" />
+                            <Webcam 
+                                audio={true} 
+                                ref={webcamRef} 
+                                mirrored={true} 
+                                onUserMedia={handleUserMedia} 
+                                className="w-full h-full object-cover opacity-90" 
+                                screenshotFormat="image/jpeg"
+                                videoConstraints={{
+                                    width: 480,
+                                    height: 360,
+                                    frameRate: 15,
+                                    facingMode: "user"
+                                }}
+                            />
                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> AKTIF + AUDIO</div>
                         </div>
                         <div className="p-3 bg-white flex flex-col items-center gap-0.5 border-t border-zinc-50">

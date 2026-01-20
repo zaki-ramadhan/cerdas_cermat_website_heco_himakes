@@ -93,7 +93,7 @@ const Dashboard = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
@@ -104,7 +104,7 @@ const Dashboard = () => {
                 <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => navigate('/admin/participants')} info="Total peserta yang terdaftar." />
                 <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => navigate('/admin/participants?status=in_progress')} info="Peserta sedang ujian saat ini." />
                 <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => navigate('/admin/participants?status=submitted')} info="Peserta yang sudah kirim jawaban." />
-                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/participants?status=violation')} info="Peserta yang terdeteksi curang." />
+                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/violations')} info="Peserta yang terdeteksi curang." />
                 <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
                 <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
                 

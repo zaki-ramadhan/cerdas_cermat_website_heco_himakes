@@ -1,13 +1,15 @@
+import React, { useEffect, useRef } from 'react';
 import {
     Eye, Trash2, Edit2, Hash, Copy, Inbox, Loader2, AlertCircle, Image, Send, Zap, ZapOff
 } from 'lucide-react';
 
 import { Badge, Tooltip } from '@/components/ui';
-import { cn } from '@/utils/utils';
+import { cn, maskEmail, renderMath, sanitizeHtml } from '@/utils/utils';
 import { StatusBadge } from '@/components/StatusBadge';
 
-const AdminTable = ({ 
+const AdminTable = React.memo(({ 
     activeTab, 
+    user,
     loading, 
     error,
     violationViewMode = 'logs',
@@ -24,17 +26,32 @@ const AdminTable = ({
     onToggleActive
 }) => {
     const safeData = Array.isArray(data) ? data : [];
+    const tableRef = useRef(null);
+
+    // Effect: Render MathJax setiap kali data berubah
+    useEffect(() => {
+        if (tableRef.current) {
+            renderMath(tableRef.current);
+        }
+    }, [safeData, activeTab]);
+
+    // Helper untuk membersihkan tag HTML agar tidak bocor di tabel
+    const stripHtml = (html) => {
+        if (!html) return "-";
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return doc.body.textContent || "";
+    };
 
     const renderHeaders = () => {
         const noHeader = <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">No</th>;
-        const checkHeader = (isBulkMode && activeTab !== 'results' && !(activeTab === 'violations' && violationViewMode === 'summary')) ? <th className="w-10 px-2 py-4 text-center font-bold text-zinc-400 text-[10px] uppercase">Pilih</th> : null;
+        const checkHeader = (isBulkMode && activeTab !== 'results') ? <th className="w-10 px-2 py-4 text-center font-bold text-zinc-400 text-[10px] uppercase">Pilih</th> : null;
 
         if (activeTab === 'participants' || activeTab === 'dashboard') {
             return (
                 <tr className="text-xs">
                     {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Peserta</th>
                     <th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Email</th>
-                    <th className="px-6 py-4 min-w-[120px] font-bold text-zinc-500 text-left">Kode</th>
+                    <th className="px-6 py-4 min-w-[120px] font-bold text-zinc-500 text-left">Kode Akses</th>
                     <th className="px-6 py-4 min-w-[150px] font-bold text-zinc-500 text-left">Status</th>
                     <th className="px-6 py-4 w-[120px] font-bold text-center text-zinc-500">Skor</th>
                     <th className="px-6 py-4 w-[140px] text-right font-bold text-zinc-500">Aksi</th>
@@ -54,7 +71,7 @@ const AdminTable = ({
         if (activeTab === 'results') {
             return (
                 <tr className="text-xs">
-                    {noHeader}<th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">Peringkat</th>
+                    {noHeader}<th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">Rank</th>
                     <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Nama Peserta</th>
                     <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 w-[100px] font-bold text-center text-zinc-500">Skor</th>
@@ -87,14 +104,26 @@ const AdminTable = ({
             );
         }
         if (activeTab === 'violations') {
+            if (violationViewMode === 'summary') {
+                return (
+                    <tr className="text-xs">
+                        {checkHeader}{noHeader}<th className="px-4 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Nama Peserta</th>
+                        <th className="px-4 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Email</th>
+                        <th className="px-4 py-4 w-[150px] font-bold text-center text-zinc-500">Total Pelanggaran</th>
+                        <th className="px-4 py-4 w-[120px] font-bold text-center text-zinc-500">Status Sesi</th>
+                        <th className="px-4 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Waktu Terakhir</th>
+                        <th className="px-4 py-4 w-[100px] text-right font-bold text-zinc-500">Aksi</th>
+                    </tr>
+                );
+            }
             return (
                 <tr className="text-xs">
-                    {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left whitespace-nowrap">Nama Peserta</th>
-                    <th className="px-6 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Email</th>
-                    <th className="px-6 py-4 w-[180px] font-bold text-zinc-500 text-left">Jenis</th>
-                    <th className="px-6 py-4 w-[120px] font-bold text-zinc-500 text-left">Waktu</th>
-                    <th className="px-6 py-4 w-[100px] font-bold text-center text-zinc-500">Bukti</th>
-                    <th className="px-6 py-4 w-[120px] text-right font-bold text-zinc-500">Aksi</th>
+                    {checkHeader}{noHeader}<th className="px-4 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Nama Peserta</th>
+                    <th className="px-4 py-4 min-w-[200px] font-bold text-zinc-500 text-left">Email</th>
+                    <th className="px-4 py-4 w-[150px] font-bold text-zinc-500 text-left">Jenis</th>
+                    <th className="px-4 py-4 w-[120px] font-bold text-zinc-500 text-left">Waktu</th>
+                    <th className="px-4 py-4 w-[80px] font-bold text-center text-zinc-500">Bukti</th>
+                    <th className="px-4 py-4 w-[100px] text-right font-bold text-zinc-500">Aksi</th>
                 </tr>
             );
         }
@@ -118,14 +147,14 @@ const AdminTable = ({
         const isSelected = selectedIds.includes(item.id);
         const uniqueKey = `${item.id}-${index}`;
         const noCell = <td className="px-2 py-4 text-center text-xs text-zinc-400 font-medium w-12">{rowNumber}</td>;
-        const checkCell = (isBulkMode && activeTab !== 'results' && !(activeTab === 'violations' && violationViewMode === 'summary')) ? (
+        const checkCell = (isBulkMode && activeTab !== 'results') ? (
             <td className="w-10 px-2 py-4 text-center">
                 <input type="checkbox" checked={isSelected} readOnly className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer" />
             </td>
         ) : null;
 
         const handleRowClick = (e) => {
-            if (isBulkMode && activeTab !== 'results' && !(activeTab === 'violations' && violationViewMode === 'summary')) {
+            if (isBulkMode && activeTab !== 'results') {
                 onSelect(item.id);
             }
         };
@@ -136,18 +165,22 @@ const AdminTable = ({
             return (
                 <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>
                     {checkCell}{noCell}<td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                            <div className="relative w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden text-zinc-400">
-                                {item.avatar ? <img src={item.avatar} className="w-full h-full object-cover" alt="avatar" /> : <span className="font-bold text-xs">{(item.name || 'U').charAt(0)}</span>}
-                                {item.latest_exam_attempt?.proctoring_logs_count > 0 && <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 border-2 border-white rounded-full" />}
-                            </div>
-                            <div>
+                        <div className="flex flex-col">
+                            <div className="flex items-center gap-2">
                                 <p className="font-bold text-zinc-900 leading-tight text-sm truncate max-w-[180px]">{item.name || "-"}</p>
-                                {item.latest_exam_attempt?.proctoring_logs_count > 0 && <Badge className="bg-red-50 text-red-600 border-red-100 text-[9px] px-1 py-0 h-3.5 font-bold">PELANGGARAN</Badge>}
+                                {item.latest_exam_attempt?.status === 'cheated' ? (
+                                    <StatusBadge type="violation-indicator" status="cheated" />
+                                ) : (
+                                    item.latest_exam_attempt?.violations_count > 0 && (
+                                        <StatusBadge type="violation-indicator" status="violation" />
+                                    )
+                                )}
                             </div>
                         </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-zinc-500 truncate max-w-48">{item.email}</td>
+                    <td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-48">
+                        {user?.role === 'superadmin' ? item.email : maskEmail(item.email)}
+                    </td>
                     <td className="px-6 py-4">
                         {item.latest_exam_attempt?.access_code ? (
                             <button onClick={(e) => { stopProp(e); onCopy(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-1.5 font-mono text-xs text-zinc-500 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200 px-2 py-1 rounded border border-zinc-200 transition-all cursor-pointer">
@@ -156,7 +189,7 @@ const AdminTable = ({
                             </button>
                         ) : "-"}
                     </td>
-                    <td className="px-6 py-4"><StatusBadge type={activeTab} status={item.latest_exam_attempt?.status} /></td>
+                    <td className="px-6 py-4"><StatusBadge type="participants" status={item.latest_exam_attempt?.status} /></td>
                     <td className="px-6 py-4 text-zinc-900 font-bold text-xs text-center">{item.latest_exam_attempt?.score || 0} Poin</td>
                     <td className="px-6 py-4 text-right" onClick={stopProp}>
                         <div className="flex justify-end gap-1.5">
@@ -170,7 +203,7 @@ const AdminTable = ({
 
         if (activeTab === 'admins') {
             return (
-                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center text-zinc-400 font-bold text-xs">{(item.name || 'A').charAt(0)}</div><p className="font-bold text-zinc-900 text-sm">{item.name}</p></div></td><td className="px-6 py-4 text-sm text-zinc-500 truncate max-w-56">{item.email}</td><td className="px-6 py-4"><StatusBadge type="admins" /></td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg hover:bg-blue-100 cursor-pointer active:scale-95"><Edit2 size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-bold text-zinc-900 text-sm">{item.name}</p></td><td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-56">{item.email}</td><td className="px-6 py-4"><StatusBadge type="admins" /></td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg hover:bg-blue-100 cursor-pointer active:scale-95"><Edit2 size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
             );
         }
 
@@ -193,10 +226,19 @@ const AdminTable = ({
                         )}
                     </td>
                     <td className="px-6 py-4">
-                        <p className="font-bold text-zinc-900 text-sm truncate max-w-48">{item.user?.name || "Anonim"}</p>
+                        <div className="flex items-center gap-2">
+                            <p className="font-bold text-zinc-900 text-sm truncate max-w-48">{item.user?.name || "Anonim"}</p>
+                            {item.status === 'cheated' ? (
+                                <StatusBadge type="violation-indicator" status="cheated" />
+                            ) : (
+                                (item.violations_count > 0) && (
+                                    <StatusBadge type="violation-indicator" status="violation" />
+                                )
+                            )}
+                        </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-zinc-500 truncate max-w-48">
-                        {item.user?.email}
+                    <td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-48">
+                        {user?.role === 'superadmin' ? item.user?.email : maskEmail(item.user?.email)}
                     </td>
                     <td className="px-6 py-4 text-center">
                         <span className="text-sm font-black text-zinc-900">
@@ -221,7 +263,7 @@ const AdminTable = ({
                         {new Date(item.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                     </td>
                     <td className="px-6 py-4 text-right">
-                        <button onClick={() => onDetail?.(item.user)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95">
+                        <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95">
                             <Eye size={16} />
                         </button>
                     </td>
@@ -230,8 +272,57 @@ const AdminTable = ({
         }
 
         if (activeTab === 'violations') {
+            if (violationViewMode === 'summary') {
+                return (
+                    <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>
+                        {checkCell}{noCell}
+                        <td className="px-4 py-4">
+                            <div className="flex items-center gap-2">
+                                <p className="font-bold text-zinc-900 text-sm truncate max-w-[180px]">{item.name}</p>
+                                {item.status === 'cheated' ? (
+                                    <StatusBadge type="violation-indicator" status="cheated" />
+                                ) : (
+                                    <StatusBadge type="violation-indicator" status="violation" />
+                                )}
+                            </div>
+                        </td>
+                        <td className="px-4 py-4 text-xs text-zinc-500 truncate max-w-[200px]">
+                            {user?.role === 'superadmin' ? item.email : maskEmail(item.email)}
+                        </td>
+                        <td className="px-4 py-4 text-center">
+                            <span className="font-bold text-zinc-900 text-sm">
+                                {item.violations_count}
+                            </span>
+                        </td>
+                        <td className="px-4 py-4 text-center">
+                            <StatusBadge type="participants" status={item.status} />
+                        </td>
+                        <td className="px-4 py-4 text-xs font-medium text-zinc-500">
+                            {new Date(item.last_violation).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
+                        </td>
+                        <td className="px-4 py-4 text-right" onClick={stopProp}>
+                            <div className="flex justify-end gap-1.5">
+                                <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95"><Eye size={16} /></button>
+                                <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95" title="Reset Pelanggaran"><Trash2 size={16} /></button>
+                            </div>
+                        </td>
+                    </tr>
+                );
+            }
             return (
-                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-bold text-zinc-900 text-sm truncate max-w-[180px]">{item.name}</p></td><td className="px-6 py-4 text-sm text-zinc-500 truncate max-w-[200px]">{item.email}</td><td className="px-6 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-6 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td><td className="px-6 py-4 text-center">{item.media_url ? <button onClick={() => onDetail?.(item)} className="text-blue-600 hover:underline text-xs font-bold cursor-pointer">Lihat Bukti</button> : <span className="text-zinc-400 text-xs font-medium">-</span>}</td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>
+                    {checkCell}{noCell}<td className="px-4 py-4">
+                        <div className="flex items-center gap-2">
+                            <p className="font-bold text-zinc-900 text-sm truncate max-w-[180px]">{item.name}</p>
+                            {item.status === 'cheated' ? (
+                                <StatusBadge type="violation-indicator" status="cheated" />
+                            ) : (
+                                <StatusBadge type="violation-indicator" status="violation" />
+                            )}
+                        </div>
+                    </td><td className="px-4 py-4 text-sm text-zinc-500 truncate max-w-[200px]">
+                        {user?.role === 'superadmin' ? item.email : maskEmail(item.email)}
+                    </td><td className="px-4 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-4 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td><td className="px-4 py-4 text-center">{item.media_url ? <button onClick={() => onDetail?.(item)} className="text-blue-600 hover:underline text-xs font-bold cursor-pointer">Lihat Bukti</button> : <span className="text-zinc-400 text-xs font-medium">-</span>}</td><td className="px-4 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
             );
         }
 
@@ -255,7 +346,14 @@ const AdminTable = ({
                     ) : (
                         <div className="flex items-center gap-3">
                             {activeTab === 'questions' && item.image_url && <img src={item.image_url} className="w-8 h-8 rounded border object-cover" alt="Q" />}
-                            <p className="font-bold text-zinc-900 text-sm truncate max-w-[400px]">{activeTab === 'categories' ? item.name : item.question_text}</p>
+                            <div className="font-bold text-zinc-900 text-sm max-w-[400px] line-clamp-2">
+                                {activeTab === 'categories' ? item.name : (
+                                    <div 
+                                        className="[&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
+                                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.question_text) }}
+                                    ></div>
+                                )}
+                            </div>
                         </div>
                     )}
                 </td>
@@ -307,25 +405,32 @@ const AdminTable = ({
     };
 
     return (
-        <div className="border border-zinc-200 rounded-xl bg-white shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+        <div className="border border-zinc-200 rounded-xl bg-white shadow-sm overflow-hidden relative">
+            {/* Subtle Top Loading Bar */}
+            {loading && (
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-zinc-100 z-30 overflow-hidden">
+                    <div className="h-full bg-blue-600 animate-loading-bar shadow-[0_0_8px_rgba(37,99,235,0.5)]"></div>
+                </div>
+            )}
+
+            <div className={cn("overflow-x-auto transition-all duration-300", loading && safeData.length > 0 ? "opacity-60 blur-[0.5px] pointer-events-none" : "opacity-100")}>
                 <table className="w-full text-left min-w-[800px]">
                     <thead className="bg-zinc-50/50 border-b border-zinc-200 text-zinc-500 text-[10px] font-black uppercase tracking-wider">
                         {renderHeaders()}
                     </thead>
-                    <tbody className="text-sm divide-y divide-zinc-100">
-                    {loading ? (
-                        <tr><td colSpan="12" className="p-20 text-center"><div className="flex flex-col items-center gap-3 text-blue-600"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat Data...</p></div></td></tr>
+                    <tbody ref={tableRef} className="text-sm divide-y divide-zinc-100">
+                    {loading && safeData.length === 0 ? (
+                        <tr><td colSpan="12" className="p-24 text-center"><div className="flex flex-col items-center gap-4 text-blue-600"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat Data...</p></div></td></tr>
                     ) : error ? (
                         <tr><td colSpan="12" className="p-20 text-center"><div className="flex flex-col items-center gap-3"><AlertCircle size={32} className="text-red-500" /><p className="text-zinc-900 font-bold">Gagal Memuat Data</p></div></td></tr>
                     ) : safeData.length === 0 ? (
-                        <tr><td colSpan="12" className="p-20 text-center"><div className="flex flex-col items-center gap-3"><Inbox size={32} className="text-zinc-300" /><p className="text-zinc-400 font-bold">Tidak ada data ditemukan</p></div></td></tr>
+                        <tr><td colSpan="12" className="p-24 text-center"><div className="flex flex-col items-center gap-4"><Inbox size={40} className="text-zinc-200" /><p className="text-zinc-400 font-bold text-sm">Data tidak ditemukan</p></div></td></tr>
                     ) : safeData.map((item, idx) => item ? renderRow(item, idx) : null)}
                 </tbody>
             </table>
         </div>
     </div>
     );
-};
+});
 
 export default AdminTable;

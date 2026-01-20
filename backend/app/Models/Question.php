@@ -10,7 +10,7 @@ class Question extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['category_id', 'question_text', 'image_url', 'points'];
+    protected $fillable = ['category_id', 'question_text', 'points'];
 
     public function category()
     {

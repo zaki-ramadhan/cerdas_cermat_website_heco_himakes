@@ -13,6 +13,8 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
             text = "Mengerjakan"; colorClass = "bg-blue-50 text-blue-700 border-blue-100";
         } else if (status === 'forced_submitted') {
             text = "Selesai Otomatis"; colorClass = "bg-amber-50 text-amber-700 border-amber-100";
+        } else if (status === 'cheated') {
+            text = "Diskualifikasi"; colorClass = "bg-red-50 text-red-700 border-red-100";
         } else {
             text = "Belum Ujian"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
         }
@@ -25,6 +27,14 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
         }
     } else if (type === 'admins') {
         text = "Administrator"; colorClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
+    } else if (type === 'violation-indicator') {
+        if (status === 'cheated') {
+            text = "Diskualifikasi"; 
+            colorClass = "bg-red-600 text-white border-red-600 shadow-sm";
+        } else {
+            text = "Pelanggar"; 
+            colorClass = "bg-red-50 text-red-700 border-red-100";
+        }
     } else if (type === 'questions') {
         text = category || "-";
         colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
@@ -34,13 +44,17 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
                 text = "Pindah Tab"; colorClass = "bg-red-50 text-red-700 border-red-200";
                 break;
             case 'fullscreen_exit':
-                text = "Keluar Fullscreen"; colorClass = "bg-orange-50 text-orange-700 border-orange-200";
+                text = "Keluar Layar Penuh"; colorClass = "bg-orange-50 text-orange-700 border-orange-200";
                 break;
             case 'window_blur':
-                text = "Fokus Hilang"; colorClass = "bg-amber-50 text-amber-700 border-amber-200";
+            case 'window_blur_start':
+                text = "Buka App Lain"; colorClass = "bg-amber-50 text-amber-700 border-amber-200";
+                break;
+            case 'window_blur_end':
+                text = "Kembali Fokus"; colorClass = "bg-green-50 text-green-700 border-green-200";
                 break;
             case 'periodic_snapshot':
-                text = "Auto Snapshot"; colorClass = "bg-blue-50 text-blue-700 border-blue-200";
+                text = "Snapshot Rutin"; colorClass = "bg-blue-50 text-blue-700 border-blue-200";
                 break;
             default:
                 text = status?.replace(/_/g, ' ') || "Kejadian";

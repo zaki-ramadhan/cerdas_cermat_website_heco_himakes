@@ -1,6 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router';
-import { RefreshCw, Search, ChevronDown, ChevronLeft, ChevronRight, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video } from 'lucide-react';
+import { 
+    RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video,
+    LayoutDashboard, ListOrdered
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -14,11 +17,17 @@ import DetailModal from '@/components/admin/DetailModal';
 import Pagination from '@/components/admin/Pagination';
 
 const Violations = () => {
-    const { askConfirmation } = useOutletContext();
+    const { user, askConfirmation } = useOutletContext();
+    const [viewMode, setViewMode] = useState('summary'); 
+    const [isViewModeOpen, setIsViewModeOpen] = useState(false);
+    const viewModeRef = useRef(null);
+
     const [data, setData] = useState([]);
+    const [totalServerItems, setTotalServerItems] = useState(0);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const filterRef = useRef(null);
@@ -31,185 +40,206 @@ const Violations = () => {
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+
+    useEffect(() => {
+        setIsInitialized(true);
+    }, []);
 
     const fetchData = useCallback(async (isManual = false) => {
+        if (!isInitialized && !isManual) return;
         setLoading(true);
         setIsError(false);
         try {
-            const res = await api.get('/admin/proctoring-logs');
-            setData(res.data);
-            if (isManual === true) toast.success('Log pelanggaran diperbarui');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat log pelanggaran'); }
-        finally { setLoading(false); }
-    }, []);
+            const endpoint = viewMode === 'summary' ? '/admin/proctoring-summary' : '/admin/proctoring-logs';
+            let serverSortKey = sortConfig.key === 'newest' || sortConfig.key === 'oldest' ? (viewMode === 'summary' ? 'updated_at' : 'created_at') : sortConfig.key;
+            let serverSortDir = (sortConfig.key === 'oldest' || sortConfig.key === 'az') ? 'asc' : 'desc';
 
-    const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+            const res = await api.get(`${endpoint}?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
+            
+            const formatted = viewMode === 'summary' 
+                ? res.data.data.map(item => ({ ...item, id: item.id, user_id: item.user_id, name: item.user?.name || 'Unknown', email: item.user?.email || '-', violations_count: item.violations_count, status: item.status, last_violation: item.updated_at }))
+                : res.data.data.map(log => ({ id: log.id, name: log.attempt?.user?.name ?? 'Unknown', email: log.attempt?.user?.email ?? '-', status: log.attempt?.status ?? null, event_type: log.event_type, severity: log.severity, details: log.details, media_url: log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].file_path}` : null, media_type: log.media?.[0]?.media_type, created_at: log.created_at }));
+
+            setData(formatted);
+            setTotalServerItems(res.data.total);
+            if (isManual) toast.success('Data diperbarui');
+        } catch (err) { setIsError(true); toast.error('Gagal memuat data'); }
+        finally { setLoading(false); }
+    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, viewMode, sortConfig, isInitialized]);
+
+    useEffect(() => {
+        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
+        return () => clearTimeout(handler);
+    }, [searchTerm]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
+    const { toggleAutoRefresh, countdown, isAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { deleteItem } = useAdminActions(fetchData);
+
     useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (filterRef.current && !filterRef.current.contains(event.target)) setIsFilterOpen(false);
-            if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
+        const handleClick = (e) => {
+            if (filterRef.current && !filterRef.current.contains(e.target)) setIsFilterOpen(false);
+            if (sortRef.current && !sortRef.current.contains(e.target)) setIsSortOpen(false);
+            if (viewModeRef.current && !viewModeRef.current.contains(e.target)) setIsViewModeOpen(false);
         };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
     const handleDelete = (id) => {
-        askConfirmation(async () => { await deleteItem('violations', id); }, {
-            title: 'Hapus Log?', message: 'Hapus riwayat pelanggaran ini?', type: 'danger'
+        const actionLabel = viewMode === 'summary' ? 'Reset Peserta?' : 'Hapus Log?';
+        const targetType = viewMode === 'summary' ? 'participants' : 'violations';
+        const finalId = viewMode === 'summary' ? data.find(d => d.id === id)?.user_id : id;
+
+        askConfirmation(async () => { 
+            const type = viewMode === 'summary' ? 'reset' : 'delete';
+            await api.post('/admin/bulk-action', { type, target: targetType, ids: [finalId] });
+            toast.success(viewMode === 'summary' ? "Riwayat berhasil direset" : "Log berhasil dihapus");
+            fetchData();
+        }, {
+            title: actionLabel, 
+            message: viewMode === 'summary' ? 'Tindakan ini akan menghapus sesi ujian peserta saat ini dan seluruh rekaman pelanggarannya.' : 'Hapus riwayat pelanggaran ini?', 
+            type: 'danger'
         });
     };
 
     const handleBulkAction = async () => {
+        if (selectedIds.length === 0) return;
+        
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Menghapus ${selectedIds.length} log...`);
+            const loadToast = toast.loading(`Memproses ${selectedIds.length} data...`);
             try {
-                await api.post('/admin/bulk-action', { type: 'delete', target: 'violations', ids: selectedIds });
-                toast.update(loadToast, { render: `Berhasil dihapus`, type: "success", isLoading: false, autoClose: 3000 });
+                const target = viewMode === 'summary' ? 'participants' : 'violations';
+                const type = viewMode === 'summary' ? 'reset' : 'delete';
+                
+                // Jika summary, kita kirimkan USER_ID. Jika logs, kita kirimkan LOG_ID.
+                const idsToSend = viewMode === 'summary' 
+                    ? data.filter(d => selectedIds.includes(d.id)).map(d => d.user_id)
+                    : selectedIds;
+
+                await api.post('/admin/bulk-action', { type, target, ids: idsToSend });
+                toast.update(loadToast, { render: `Berhasil diproses`, type: "success", isLoading: false, autoClose: 3000 });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: `Gagal`, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: `Gagal memproses`, type: "error", isLoading: false, autoClose: 3000 });
             }
-        }, { title: `Aksi Masal: Hapus?`, message: `Hapus ${selectedIds.length} log sekaligus?`, type: 'danger' });
+        }, { title: `Aksi Masal?`, message: `Lanjutkan aksi pada ${selectedIds.length} data terpilih?`, type: 'danger' });
     };
 
-    const processedData = useMemo(() => {
-        let result = [...data];
-        if (searchTerm) {
-            const s = searchTerm.toLowerCase();
-            result = result.filter(item => item.name?.toLowerCase().includes(s) || item.email?.toLowerCase().includes(s));
-        }
-        if (filterStatus !== 'all') {
-            result = result.filter(item => item.event_type === filterStatus);
-        }
-        
-        // Sorting logic
-        if (sortConfig.key) {
-            result.sort((a, b) => {
-                let aVal, bVal;
-                if (sortConfig.key === 'newest') { aVal = new Date(b.created_at || 0); bVal = new Date(a.created_at || 0); }
-                else if (sortConfig.key === 'oldest') { aVal = new Date(a.created_at || 0); bVal = new Date(b.created_at || 0); }
-                else if (sortConfig.key === 'az' || sortConfig.key === 'za') {
-                    aVal = (a.name || '').toLowerCase(); bVal = (b.name || '').toLowerCase();
-                    if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
-                }
-                return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
-            });
-        }
-        
-        return result;
-    }, [data, searchTerm, filterStatus, sortConfig]);
+    const totalPages = Math.max(1, Math.ceil(totalServerItems / itemsPerPage));
 
-    const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
-    const totalPages = Math.max(1, Math.ceil(processedData.length / itemsPerPage));
+    const viewOptions = [
+        { value: 'summary', label: 'Daftar Pelanggar', icon: LayoutDashboard },
+        { value: 'logs', label: 'Log Kejadian', icon: ListOrdered }
+    ];
 
     const filterOptions = [
         { value: 'all', label: 'Semua Kejadian' },
-        { value: 'tab_switch', label: 'Pindah Tab' },
-        { value: 'fullscreen_exit', label: 'Keluar Fullscreen' },
-        { value: 'window_blur', label: 'Fokus Hilang' },
-        { value: 'periodic_snapshot', label: 'Auto Snapshot' }
+        { value: 'tab_switch', label: 'Pindah Tab Browser' },
+        { value: 'fullscreen_exit', label: 'Keluar Layar Penuh' },
+        { value: 'window_blur', label: 'Buka Aplikasi Lain' },
+        { value: 'periodic_snapshot', label: 'Snapshot Kamera' }
     ];
 
-    const sortOptions = [
-        { value: 'newest', label: 'Terbaru' },
-        { value: 'oldest', label: 'Terlama' },
-        { value: 'az', label: 'Nama A-Z' },
-        { value: 'za', label: 'Nama Z-A' },
+    const sortOptions = viewMode === 'summary' ? [
+        { v: 'newest', l: 'Terbaru Melanggar' }, { v: 'violations_count', l: 'Pelanggaran Terbanyak' }, { v: 'az', l: 'Nama A-Z' }
+    ] : [
+        { v: 'newest', l: 'Kejadian Terbaru' }, { v: 'az', l: 'Nama Peserta A-Z' }
     ];
 
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Log Pelanggaran</h1>
-                    <p className="text-sm text-zinc-500 mt-1 font-medium">Monitoring integritas kejujuran peserta</p>
+                    <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Daftar Pelanggaran</h1>
+                    <p className="text-sm text-zinc-500 mt-1 font-medium">Monitoring aktivitas mencurigakan peserta</p>
                 </div>
                 <div className="flex items-center gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
-                            {isAutoRefresh ? (
-                                <>
-                                    <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Video size={16} />
-                                    <span>WATCH LIVE</span>
-                                </>
-                            )}
+                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span>LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span>WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                 </div>
             </div>
 
             <div className="space-y-6 pt-2">
-                <div className="flex flex-col sm:flex-row justify-end items-center gap-3">
-                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-[0.98]", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                        <div className="flex items-center gap-2"><CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} /><span>Pilih Banyak</span></div>
-                    </button>
-                    
-                    <div ref={sortRef} className="relative w-full sm:w-auto">
-                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                <div className="flex flex-col sm:flex-row justify-start items-center gap-3">
+                    <div ref={viewModeRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full cursor-pointer active:scale-95", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600")}>
+                            <div className="flex items-center gap-2.5">{React.createElement(viewOptions.find(o => o.value === viewMode)?.icon, { size: 16, className: "text-zinc-400" })}<span>{viewOptions.find(o => o.value === viewMode)?.label}</span></div>
+                            <ChevronDown size={14} className={cn("transition-transform", isViewModeOpen && "rotate-180")} />
                         </button>
-                        {isSortOpen && (
-                            <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
-                                {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                        {isViewModeOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1">
+                                {viewOptions.map(opt => (
+                                    <button key={opt.value} onClick={() => { setViewMode(opt.value); setIsViewModeOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", viewMode === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
+                                        <div className="flex items-center gap-2.5">
+                                            <opt.icon size={16} className="text-zinc-400" />
+                                            <span>{opt.label}</span>
+                                        </div>
+                                        {viewMode === opt.value && <Check size={14} />}
+                                    </button>
+                                ))}
                             </div>
                         )}
                     </div>
 
-                    <div ref={filterRef} className="relative w-full sm:w-auto">
-                        <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><Filter size={16} /> {filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
-                        </button>
-                        {isFilterOpen && (
-                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
-                                {filterOptions.map((opt) => (<button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>))}
+                                        <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+
+                                            <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
+
+                                            <span>Pilih Banyak</span>
+
+                                        </button>
+
+                    
+
+                                        <div ref={sortRef} className="relative w-full sm:w-auto">
+
+                                            <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-full cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+
+                                                <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span>{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
+
+                                                <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+
+                                            </button>
+                        {isSortOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {sortOptions.map(opt => (<button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}</button>))}
                             </div>
                         )}
                     </div>
-                    <div className="relative flex-1 sm:w-72">
+
+                    <div className="relative flex-1 sm:ml-2">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari pelanggar..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-500 cursor-pointer active:scale-95"><X size={12} /></button>}
+                        <input type="text" placeholder={viewMode === 'summary' ? "Cari nama pelanggar..." : "Cari kejadian..."} className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
                     </div>
                 </div>
 
                 <AnimatePresence>
                     {selectedIds.length > 0 && (
-                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-2 left-1/2 -translate-x-1/2 z-50 w-fit">
-                            <div className="bg-zinc-900/90 backdrop-blur-md text-white px-6 py-3 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-6">
-                                <div className="flex flex-col space-y-1"><span className="text-xs font-black uppercase tracking-widest text-zinc-500 leading-none">Terpilih</span><span className="text-sm font-bold">{selectedIds.length} Data</span></div>
-                                <div className="h-8 w-px bg-zinc-700" />
-                                <button onClick={handleBulkAction} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-red-600 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90"><Trash2 size={14} /> Hapus Terpilih</button>
-                                <button onClick={() => setSelectedIds([])} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer" title="Batal"><X size={18} className="text-zinc-400" /></button>
+                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit">
+                            <div className="bg-zinc-900/90 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-6">
+                                <span className="text-sm font-bold">{selectedIds.length} Data Terpilih</span>
+                                <div className="h-6 w-px bg-zinc-700" />
+                                <button onClick={handleBulkAction} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-red-600 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90"><Trash2 size={14} /> {viewMode === 'summary' ? 'Reset Seluruh Pelanggaran' : 'Hapus Log Terpilih'}</button>
+                                <button onClick={() => setSelectedIds([])} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer"><X size={18} className="text-zinc-400" /></button>
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
 
-                <AdminTable activeTab="violations" loading={loading} error={isError} data={paginatedData} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} onDelete={handleDelete} />
-
-                <Pagination 
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    itemsPerPage={itemsPerPage}
-                    setItemsPerPage={setItemsPerPage}
-                    setCurrentPage={setCurrentPage}
-                    totalItems={processedData.length}
-                />
+                <AdminTable activeTab="violations" violationViewMode={viewMode} user={user} loading={loading} error={isError} data={data} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} onDelete={handleDelete} />
+                <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
-
-            <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="violations" selectedItem={selectedItem} />
+            <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab={viewMode === 'summary' ? 'participants' : 'violations'} user={user} selectedItem={selectedItem} />
         </div>
     );
 };

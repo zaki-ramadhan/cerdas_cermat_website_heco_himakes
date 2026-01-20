@@ -34,12 +34,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/exam/submit-answer', [\App\Http\Controllers\ExamController::class, 'submitAnswer']);
     Route::post('/exam/finish', [\App\Http\Controllers\ExamController::class, 'finishExam']);
     Route::post('/exam/log-event', [\App\Http\Controllers\ExamController::class, 'logProctoringEvent']);
+    Route::post('/exam/upload-recording', [\App\Http\Controllers\ExamController::class, 'uploadRecording']);
 
     // Admin routes
     Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,super_admin'])->group(function () {
         Route::get('/stats', [AdminController::class, 'getDashboardStats']);
         Route::get('/participants', [AdminController::class, 'getParticipants']);
         Route::get('/exam-results', [AdminController::class, 'getExamResults']);
+        Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
         Route::delete('/participants/reset/{id}', [AdminController::class, 'resetAttempt']);
         
         Route::get('/categories', [AdminController::class, 'getCategories']);
@@ -60,8 +62,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::patch('/access-codes/toggle/{id}', [AdminController::class, 'toggleAccessCode']);
 
         Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
-        Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
-        Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
+        Route::get('/proctoring-summary', [AdminController::class, 'getProctoringSummary']);
         Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
         Route::post('/bulk-action', [AdminController::class, 'bulkAction']);
 

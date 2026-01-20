@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOutletContext } from 'react-router';
-import { RefreshCw, Search, ShieldCheck, Inbox, Loader2 } from 'lucide-react';
+import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
@@ -19,11 +19,16 @@ const AuditLogs = () => {
     const [itemsPerPage, setItemsPerPage] = useState(20);
     const [totalItems, setTotalItems] = useState(0);
 
+    const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
+    const [isSortOpen, setIsSortOpen] = useState(false);
+    const sortRef = useRef(null);
+
     const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
-            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}`);
+            const sortDir = sortConfig.key === 'oldest' ? 'asc' : 'desc';
+            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&sort_dir=${sortDir}`);
             setData(res.data.data);
             setTotalItems(res.data.total);
             if (isManual === true) toast.success('Log aktivitas diperbarui');
@@ -33,9 +38,22 @@ const AuditLogs = () => {
         } finally { 
             setLoading(false); 
         }
-    }, [currentPage, itemsPerPage, searchTerm]);
+    }, [currentPage, itemsPerPage, searchTerm, sortConfig]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const sortOptions = [
+        { value: 'newest', label: 'Terbaru' },
+        { value: 'oldest', label: 'Terlama' },
+    ];
 
     const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
 
@@ -48,16 +66,28 @@ const AuditLogs = () => {
                 </div>
                 <div className="flex items-center gap-3">
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                 </div>
             </div>
 
             <div className="space-y-6 pt-2">
-                <div className="flex justify-end">
-                    <div className="relative w-full sm:w-72">
+                <div className="flex flex-col sm:flex-row justify-end items-center gap-3">
+                    <div ref={sortRef} className="relative w-full sm:w-auto">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><SortAsc size={16} /> {sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                        </button>
+                        {isSortOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="relative flex-1 sm:ml-2">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari aksi, target, atau user..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                        <input type="text" placeholder="Cari aksi, target, atau admin..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
                     </div>
                 </div>
 

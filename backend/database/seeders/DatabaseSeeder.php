@@ -57,15 +57,9 @@ class DatabaseSeeder extends Seeder
             $subject = $subjects[$i % count($subjects)];
             $category = $catModels[$i % count($catModels)];
             
-            // Logika Gambar Soal: Muncul pada soal genap
-            $hasQuestionImage = ($i % 2 == 0); 
-            // Logika Opsi Bergambar: Muncul serentak tiap kelipatan 4 soal
-            $hasImageOptions = ($i % 4 == 0);
-
             $q = Question::create([
                 'category_id' => $category->id,
                 'question_text' => "($i) " . $subject[1] . " (Materi " . $subject[0] . " Seri " . ceil($i/4) . ")",
-                'image_url' => $hasQuestionImage ? "https://picsum.photos/seed/heco_q{$i}/800/450" : null,
                 'points' => 10,
             ]);
 
@@ -75,8 +69,6 @@ class DatabaseSeeder extends Seeder
                     'question_id' => $q->id,
                     'option_text' => $subject[$j] . " Varian " . $i . ($j == 2 ? " (Kunci)" : ""),
                     'is_correct' => ($j == 2),
-                    // Jika soal ini hasImageOptions, maka SEMUA opsi mendapat gambar
-                    'image_url' => $hasImageOptions ? "https://picsum.photos/seed/heco_opt{$i}_{$j}/400/300" : null,
                 ]);
             }
         }

@@ -9,18 +9,20 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     const [isWindowFocused, setIsWindowFocused] = useState(true);
     const [absentSeconds, setAbsentSeconds] = useState(0);
     const absentTimerRef = useRef(null);
+    const violationStartRef = useRef(null); // Track when violation starts
 
     // Sync violation count if initial count changes (e.g. after fetch)
     useEffect(() => {
         setViolationCount(initialViolationCount);
     }, [initialViolationCount]);
 
-    const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null) => {
+    const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
         try {
             const formData = new FormData();
             formData.append('event_type', type);
             formData.append('severity', severity);
             formData.append('details', JSON.stringify(details));
+            formData.append('duration', Math.round(duration)); // Send duration
             if (file) {
                 formData.append('media', file);
                 formData.append('media_type', mediaType);
@@ -31,22 +33,20 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         } catch (e) { /* silent fail */ }
     }, []);
 
-    const triggerViolation = useCallback((msg, type = 'danger', eventType) => {
+    const triggerViolationUI = useCallback((msg, countUpdate = true) => {
         if (!isExamActive) return;
         
-        setViolationCount(prev => {
-            const newCount = prev + 1;
-            if (newCount >= 5) {
-                onDisqualified();
-            } else {
-                // Call the modal callback instead of toast
-                onViolation?.(msg, newCount);
-            }
-            return newCount;
-        });
-        
-        // Log event without media for simple violations
-        logEventWithMedia(eventType, type === 'danger' ? 'high' : 'medium', { message: msg });
+        if (countUpdate) {
+            setViolationCount(prev => {
+                const newCount = prev + 1;
+                if (newCount >= 5) {
+                    onDisqualified();
+                } else {
+                    onViolation?.(msg, newCount);
+                }
+                return newCount;
+            });
+        }
     }, [isExamActive, onDisqualified, onViolation]);
 
     const requestFullscreen = useCallback(() => {
@@ -60,24 +60,51 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
 
         const handleVisibility = () => {
             if (document.hidden) { 
-                triggerViolation('Dilarang berpindah tab!', 'danger', 'tab_switch'); 
+                // Prevent double counting if 'blur' already triggered it
+                if (violationStartRef.current) return;
+
+                violationStartRef.current = Date.now();
+                triggerViolationUI('Dilarang berpindah tab!', true); 
+                logEventWithMedia('Meninggalkan Tab', 'high', { message: 'Peserta berpindah ke tab lain' });
                 setIsWindowFocused(false); 
             } else {
+                if (violationStartRef.current) {
+                    const duration = (Date.now() - violationStartRef.current) / 1000;
+                    // Only log return if it wasn't already logged by 'focus' handler
+                    logEventWithMedia('Kembali ke Tab', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
+                    violationStartRef.current = null;
+                }
                 setIsWindowFocused(true);
             }
         };
 
         const handleBlur = () => { 
-            triggerViolation('Fokus window hilang!', 'warning', 'window_blur'); 
+            // Prevent double counting
+            if (violationStartRef.current) return;
+
+            violationStartRef.current = Date.now();
+            triggerViolationUI('Fokus window hilang!', true); 
+            logEventWithMedia('Window Tidak Fokus', 'warning', { message: 'Aplikasi ujian kehilangan fokus (membuka aplikasi lain)' });
             setIsWindowFocused(false); 
         };
 
-        const handleFocus = () => setIsWindowFocused(true);
+        const handleFocus = () => {
+            if (violationStartRef.current) {
+                const duration = (Date.now() - violationStartRef.current) / 1000;
+                // Only log return if it wasn't already logged by 'visibility' handler
+                logEventWithMedia('Window Fokus Kembali', 'low', { message: 'Fokus kembali ke aplikasi ujian' }, null, null, duration);
+                violationStartRef.current = null;
+            }
+            setIsWindowFocused(true);
+        };
 
         const handleFullscreen = () => {
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
-            if (!isFull) triggerViolation('Mode Fullscreen wajib aktif!', 'danger', 'fullscreen_exit');
+            if (!isFull) {
+                triggerViolationUI('Mode Fullscreen wajib aktif!', true);
+                logEventWithMedia('Keluar Fullscreen', 'high', { message: 'Peserta keluar dari mode layar penuh' });
+            }
         };
 
         const preventCopyPaste = (e) => e.preventDefault();
@@ -103,7 +130,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
         };
-    }, [isExamActive, triggerViolation]);
+    }, [isExamActive, triggerViolationUI, logEventWithMedia]);
 
     // Absence detection logic (15 seconds out of focus = DQ)
     useEffect(() => {

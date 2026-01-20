@@ -54,25 +54,31 @@ const Questions = () => {
         } catch (err) { console.error(err); }
     }, []);
 
-    const fetchData = useCallback(async (isManual = false) => {
-        setLoading(true);
+    const fetchData = useCallback(async (skipLoading = false) => {
+        if (!skipLoading) setLoading(true);
         setIsError(false);
         try {
             const res = await api.get('/admin/questions');
             setData(res.data);
-            if (isManual === true) toast.success('Bank soal diperbarui');
+            // Jika dipanggil manual (misal tombol refresh), tampilkan toast
+            if (skipLoading === 'manual') toast.success('Bank soal diperbarui');
         } catch (err) { 
             setIsError(true);
             toast.error('Gagal memuat bank soal'); 
-        } finally { setLoading(false); }
+        } finally { 
+            if (!skipLoading) setLoading(false); 
+        }
     }, []);
 
-    const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    // Gunakan skipLoading=true agar tabel tidak nge-blur saat update data setelah aksi CRUD
+    const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData(true));
+    
+    // Auto refresh juga gunakan mode background (skipLoading=true)
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(true));
 
     useEffect(() => {
         fetchCategories();
-        fetchData();
+        fetchData(false); // Initial load tetap butuh loading state
     }, [fetchCategories, fetchData]);
 
     useEffect(() => {
@@ -87,6 +93,55 @@ const Questions = () => {
     const handleFormSubmit = async (e) => {
         e.preventDefault();
         setFormErrors({});
+
+        // Helper untuk cek konten HTML kosong
+        const isHtmlEmpty = (html) => {
+            if (!html) return true;
+            if (typeof html !== 'string') return true;
+            
+            // Bersihkan tag HTML
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            let text = doc.body.textContent || "";
+            
+            // Bersihkan whitespace bandel (nbsp, zero-width space, dll)
+            text = text.replace(/[\u200B-\u200D\uFEFF]/g, ''); // Hapus zero-width chars
+            text = text.replace(/\u00A0/g, ' '); // Ganti nbsp dengan spasi biasa
+            
+            return text.trim().length === 0 && !doc.body.querySelector('img'); 
+        };
+
+        // Validasi Manual Sebelum Submit
+        const errors = {};
+        
+        // 1. Cek Soal Kosong
+        if (isHtmlEmpty(formData.question_text)) {
+            errors.question_text = ["Isi pertanyaan wajib diisi."];
+        }
+
+        // 2. Cek Opsi Jawaban
+        if (!formData.options || !Array.isArray(formData.options) || formData.options.length < 4) {
+            errors.options = ["Soal harus memiliki 4 opsi jawaban."];
+        } else {
+            let hasCorrectAnswer = false;
+
+            formData.options.forEach((opt, idx) => {
+                if (isHtmlEmpty(opt.option_text)) {
+                    errors[`options.${idx}.option_text`] = ["Opsi ini tidak boleh kosong."];
+                }
+                if (opt.is_correct) hasCorrectAnswer = true;
+            });
+
+            if (!hasCorrectAnswer) {
+                errors.options = ["Harap tentukan satu kunci jawaban."];
+            }
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
+            toast.error("Mohon lengkapi data soal dengan benar.", { position: "top-center" });
+            return;
+        }
+
         const result = await createOrUpdate('questions', editMode, selectedItem?.id, formData);
         if (result.success) {
             setIsModalOpen(false);
@@ -220,7 +275,7 @@ const Questions = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95">
+                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
@@ -258,10 +313,10 @@ const Questions = () => {
                         )}
                     </div>
 
-                    <div className="relative flex-1 sm:w-72">
+                    <div className="relative flex-1 sm:ml-2">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari pertanyaan..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-500 cursor-pointer active:scale-95"><X size={12} /></button>}
+                        <input type="text" placeholder="Cari pertanyaan..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-500 transition-all"><X size={12} /></button>}
                     </div>
                 </div>
 

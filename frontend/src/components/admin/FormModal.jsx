@@ -33,7 +33,7 @@ const FormModal = ({
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 bg-zinc-950/20 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 bg-zinc-950/20 backdrop-blur-sm animate-in fade-in duration-200">
             <Card className="relative w-full max-w-lg bg-white shadow-xl rounded-xl border border-zinc-200 animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
                 <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/30 shrink-0">
                     <h3 className="text-xs font-bold text-zinc-900 uppercase">
