@@ -279,7 +279,12 @@ const Questions = () => {
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95">
+                    <Button 
+                        onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} 
+                        size="sm" 
+                        disabled={loading}
+                        className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                         <Plus size={18} className="mr-2" /> Tambah Soal
                     </Button>
                 </div>

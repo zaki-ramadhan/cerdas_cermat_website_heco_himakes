@@ -1,7 +1,7 @@
 @component('mail::message')
 # Halo, {{ $user->name }}! 🎓
 
-Anda telah terdaftar sebagai peserta dalam **HECO (Health Education Competition) 2026**.
+Anda telah terdaftar sebagai peserta dalam **HECO by Himakes**.
 
 Untuk dapat mengakses ruang ujian dan memulai pengerjaan, silakan gunakan kode akses berikut:
 

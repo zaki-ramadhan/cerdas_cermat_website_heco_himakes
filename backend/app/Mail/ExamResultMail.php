@@ -52,13 +52,13 @@ class ExamResultMail extends Mailable
 
         // 2. Laporan Akhir Nilai Ujian PDF
         if ($this->pdfReportContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->pdfReportContent, 'Laporan_Akhir_Nilai_Ujian_HECO_2026.pdf')
+            $attachments[] = Attachment::fromData(fn () => $this->pdfReportContent, 'Laporan_Akhir_Nilai_Ujian_HECO_by_Himakes.pdf')
                 ->withMime('application/pdf');
         }
 
         // 3. Laporan Akhir Nilai Ujian Excel (Format Baru)
         if ($this->excelReportContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->excelReportContent, 'Laporan_Akhir_Nilai_Ujian_HECO_2026.xlsx')
+            $attachments[] = Attachment::fromData(fn () => $this->excelReportContent, 'Laporan_Akhir_Nilai_Ujian_HECO_by_Himakes.xlsx')
                 ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         }
 

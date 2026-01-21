@@ -91,6 +91,8 @@ const AccessCodes = () => {
     };
 
     const handleSendAccessCode = (code) => {
+        if (hasActiveTask) return; // Guard extra
+
         askConfirmation(async () => {
             const loadToast = toast.loading(`Menyiapkan...`);
             try {

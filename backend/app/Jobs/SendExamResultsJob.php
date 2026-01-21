@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Mail\ExamResultMail;
+use App\Jobs\SendIndividualParticipantResultJob;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -66,13 +67,21 @@ class SendExamResultsJob implements ShouldQueue
                 'violations' => $violationCount,
                 'status' => $attempt->status,
                 'user_id' => $attempt->user->id,
-                'date_cert' => $attempt->submitted_at->format('d F Y')
+                'date_cert' => $attempt->submitted_at->format('d F Y'),
+                'submitted_at_raw' => $attempt->submitted_at // Simpan data mentah untuk sorting
             ];
         });
 
         // 2. Hitung Ranking (Hanya untuk yang tidak diskualifikasi)
         $rankedData = $mappedData->where('status', '!=', 'cheated')
-            ->sortByDesc('score')
+            ->sort(function($a, $b) {
+                // Kriteria 1: Skor (Desc)
+                if ($a['score'] !== $b['score']) {
+                    return $b['score'] <=> $a['score'];
+                }
+                // Kriteria 2 (Tie-breaker): Waktu Selesai (Asc - Lebih awal lebih baik)
+                return $a['submitted_at_raw'] <=> $b['submitted_at_raw'];
+            })
             ->values();
 
         $processedData = $mappedData->map(function($item) use ($rankedData) {
@@ -102,29 +111,34 @@ class SendExamResultsJob implements ShouldQueue
         $allSortedAbjad = $processedData->sortBy('name')->values()->toArray();
         $top10SortedScore = $processedData->where('violations', 0)->where('status', '!=', 'cheated')->sortByDesc('score')->take(10)->values()->toArray();
 
-        // 3. Generate PDF & Excel (Sama seperti sebelumnya)
+        // 3. Generate PDF & Excel (Dibuat SATU KALI saja untuk efisiensi CPU)
         try {
             $transReportPdf = Pdf::loadView('reports.transparency_report', [
                 'top_attempts' => $top10SortedScore,
                 'all_attempts' => $allSortedAbjad
             ]);
             $pdfContent = $transReportPdf->output();
+            
+            // Simpan ke storage sementara untuk dibaca oleh Job anak
+            $timestamp = time();
+            $pdfPath = "reports/transparency_{$timestamp}.pdf";
+            $excelPath = "reports/recap_{$timestamp}.xlsx";
+            
+            \Illuminate\Support\Facades\Storage::put($pdfPath, $pdfContent);
+            \Illuminate\Support\Facades\Storage::put($excelPath, $this->generateExcel($allSortedAbjad, $top10SortedScore));
+            
+            // Hapus dari memori agar tidak terbawa ke dispatch
+            unset($pdfContent);
+            
         } catch (\Exception $e) {
-            Log::error("Queue Error (PDF): " . $e->getMessage());
+            Log::error("Queue Error (Report Generation): " . $e->getMessage());
             return;
         }
 
-        $excelContent = $this->generateExcel($allSortedAbjad, $top10SortedScore);
-
-        // 4. Send Emails
+        // 4. Dispatch Individual Jobs per Peserta
         foreach ($processedData as $item) {
-            try {
-                // Jika diskualifikasi, mungkin sertifikat tidak dikirim (null)
-                $cert = ($item['category_type'] === 'disqualified') ? null : null; // Sementara null sesuai kode asli
-                Mail::to($item['email'])->send(new ExamResultMail($item, $cert, $pdfContent, $excelContent));
-            } catch (\Exception $e) {
-                Log::error("Queue Error (Mail to {$item['email']}): " . $e->getMessage());
-            }
+            $cert = null; 
+            SendIndividualParticipantResultJob::dispatch($item, $cert, $pdfPath, $excelPath);
         }
     }
 

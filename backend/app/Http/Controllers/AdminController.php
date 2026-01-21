@@ -137,6 +137,10 @@ class AdminController extends Controller
             $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $sortDir);
         } else {
             $query->orderBy($sortKey, $sortDir);
+            // Tambahkan tie-breaker: Jika skor sama, urutkan berdasarkan waktu selesai tercepat (asc)
+            if ($sortKey === 'score') {
+                $query->orderBy('submitted_at', 'asc');
+            }
         }
 
         $results = $query->paginate($perPage);
@@ -334,7 +338,7 @@ class AdminController extends Controller
             }
 
             $writer = new Xlsx($spreadsheet);
-            $filename = 'Laporan_Pelanggaran_HECO_2026_' . date('Y-m-d_His') . '.xlsx';
+            $filename = 'Laporan_Pelanggaran_HECO_by_Himakes_' . date('Y-m-d_His') . '.xlsx';
 
             return response()->streamDownload(function() use ($writer) {
                 $writer->save('php://output');

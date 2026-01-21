@@ -17,7 +17,7 @@ import DetailModal from '@/components/admin/DetailModal';
 import Pagination from '@/components/admin/Pagination';
 
 const Results = () => {
-    const { user, askConfirmation } = useOutletContext();
+    const { user, askConfirmation, hasActiveTask } = useOutletContext();
     const location = useLocation();
     
     // -- STATES --
@@ -136,19 +136,20 @@ const Results = () => {
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
-    const handleSendResults = async () => {
-        const confirmed = await askConfirmation(
-            'Kirim Hasil Ujian?', 
-            'Hasil ujian dan sertifikat akan dikirimkan ke email seluruh peserta yang lolos verifikasi. Pastikan data sudah benar.'
-        );
-        if (!confirmed) return;
-
-        try {
-            await api.post('/admin/participants/send-results');
-            toast.success('Proses pengiriman hasil dimulai di latar belakang.');
-        } catch (err) {
-            toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
-        }
+    const handleSendResults = () => {
+        askConfirmation(async () => {
+            try {
+                await api.post('/admin/participants/send-results');
+                toast.success('Proses pengiriman hasil dimulai di latar belakang.');
+            } catch (err) {
+                toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
+            }
+        }, {
+            title: 'Kirim Hasil Ujian?',
+            message: 'Hasil ujian dan sertifikat akan dikirimkan ke email seluruh peserta yang lolos verifikasi. Pastikan data sudah benar.',
+            type: 'info',
+            confirmText: 'Ya, Kirim Sekarang'
+        });
     };
 
     const filterOptions = [
@@ -192,8 +193,17 @@ const Results = () => {
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
-                    <Tooltip content="Kirim Hasil ke Email Peserta" side="bottom">
-                        <button onClick={handleSendResults} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-indigo-600 text-white border border-indigo-600 shadow-sm cursor-pointer active:scale-95 hover:bg-indigo-700">
+                    <Tooltip content={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"} side="bottom">
+                        <button 
+                            onClick={handleSendResults} 
+                            disabled={hasActiveTask || loading}
+                            className={cn(
+                                "h-10 w-10 flex items-center justify-center rounded-lg transition-all border shadow-sm cursor-pointer active:scale-95 disabled:opacity-50",
+                                hasActiveTask 
+                                    ? "bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed" 
+                                    : "bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700"
+                            )}
+                        >
                             <Send size={18} />
                         </button>
                     </Tooltip>

@@ -97,7 +97,7 @@ const Violations = () => {
             const url = window.URL.createObjectURL(new Blob([response.data]));
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `Laporan_Pelanggaran_HECO_2026_${new Date().toISOString().split('T')[0]}.xlsx`);
+            link.setAttribute('download', `Laporan_Pelanggaran_HECO_by_Himakes_${new Date().toISOString().split('T')[0]}.xlsx`);
             document.body.appendChild(link);
             link.click();
             

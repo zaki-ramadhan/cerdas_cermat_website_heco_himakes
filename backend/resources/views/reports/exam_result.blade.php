@@ -108,7 +108,7 @@
             <div class="recipient-name">{{ $name }}</div>
 
             <div class="description">
-                Atas partisipasi dan pencapaiannya dalam kompetisi <strong>Health Competency Online (HECO) 2026</strong>.
+                Atas partisipasi dan pencapaiannya dalam kompetisi <strong>Health Competency Online (HECO) by Himakes</strong>.
                 Hasil ini merupakan representasi dari kejujuran dan dedikasi peserta dalam mengikuti ujian standar kompetensi kesehatan nasional.
             </div>
 
