@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
 import { 
-    RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, X, Radio, Video
+    RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, X, Radio, Video, Send,
+    Trash2, CheckSquare
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import api from '@/api/axios';
 import { cn } from '@/utils/utils';
+import { useAdminActions } from '@/hooks/useAdminActions';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Button, Tooltip } from '@/components/ui';
 import AdminTable from '@/components/admin/AdminTable';
@@ -33,6 +36,8 @@ const Results = () => {
 
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [isBulkMode, setIsBulkMode] = useState(false);
 
     const filterRef = useRef(null); 
     const sortRef = useRef(null);
@@ -70,6 +75,51 @@ const Results = () => {
     useEffect(() => { fetchData(); }, [fetchData]);
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { deleteItem } = useAdminActions(fetchData);
+
+    const handleDelete = (id) => {
+        askConfirmation(async () => {
+            try {
+                await api.post('/admin/bulk-action', { 
+                    type: 'reset', 
+                    target: 'participants', 
+                    ids: [data.find(d => d.id === id)?.user_id] 
+                });
+                toast.success("Hasil ujian berhasil dihapus");
+                fetchData();
+            } catch (err) {
+                toast.error("Gagal menghapus hasil");
+            }
+        }, {
+            title: 'Hapus Hasil Ujian?',
+            message: 'Tindakan ini akan menghapus riwayat nilai peserta ini secara permanen. Peserta dapat melakukan ujian ulang jika kode akses masih aktif.',
+            type: 'danger'
+        });
+    };
+
+    const handleBulkDelete = () => {
+        if (selectedIds.length === 0) return;
+        
+        askConfirmation(async () => {
+            const loadToast = toast.loading(`Menghapus ${selectedIds.length} hasil...`);
+            try {
+                const userIds = data.filter(d => selectedIds.includes(d.id)).map(d => d.user_id);
+                await api.post('/admin/bulk-action', { 
+                    type: 'reset', 
+                    target: 'participants', 
+                    ids: userIds 
+                });
+                toast.update(loadToast, { render: `${selectedIds.length} hasil berhasil dihapus`, type: "success", isLoading: false, autoClose: 3000 });
+                setSelectedIds([]); setIsBulkMode(false); fetchData();
+            } catch (err) {
+                toast.update(loadToast, { render: `Gagal menghapus data masal`, type: "error", isLoading: false, autoClose: 3000 });
+            }
+        }, { 
+            title: `Hapus Masal?`, 
+            message: `Hapus ${selectedIds.length} riwayat hasil ujian terpilih? Peserta yang bersangkutan akan kehilangan nilainya.`, 
+            type: 'danger' 
+        });
+    };
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
@@ -85,6 +135,21 @@ const Results = () => {
         document.addEventListener("mousedown", handleClick);
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
+
+    const handleSendResults = async () => {
+        const confirmed = await askConfirmation(
+            'Kirim Hasil Ujian?', 
+            'Hasil ujian dan sertifikat akan dikirimkan ke email seluruh peserta yang lolos verifikasi. Pastikan data sudah benar.'
+        );
+        if (!confirmed) return;
+
+        try {
+            await api.post('/admin/participants/send-results');
+            toast.success('Proses pengiriman hasil dimulai di latar belakang.');
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
+        }
+    };
 
     const filterOptions = [
         { value: 'all', label: 'Semua Hasil' },
@@ -127,11 +192,21 @@ const Results = () => {
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
+                    <Tooltip content="Kirim Hasil ke Email Peserta" side="bottom">
+                        <button onClick={handleSendResults} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-indigo-600 text-white border border-indigo-600 shadow-sm cursor-pointer active:scale-95 hover:bg-indigo-700">
+                            <Send size={18} />
+                        </button>
+                    </Tooltip>
                 </div>
             </div>
 
             <div className="space-y-6 pt-2">
                 <div className="flex flex-col sm:flex-row justify-start items-center gap-3">
+                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                        <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
+                        <span>Pilih Banyak</span>
+                    </button>
+
                     <div ref={sortRef} className="relative w-full sm:w-auto">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2">
@@ -177,7 +252,40 @@ const Results = () => {
                     </div>
                 </div>
 
-                <AdminTable activeTab="results" user={user} loading={loading} error={isError} data={data} currentPage={currentPage} itemsPerPage={itemsPerPage} onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} />
+                <AnimatePresence>
+                    {selectedIds.length > 0 && (
+                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit">
+                            <div className="bg-zinc-900/90 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-6">
+                                <div className="flex flex-col space-y-1">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 leading-none">Terpilih</span>
+                                    <span className="text-sm font-bold">{selectedIds.length} Hasil</span>
+                                </div>
+                                <div className="h-8 w-px bg-zinc-700" />
+                                <button onClick={handleBulkDelete} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-red-600 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90">
+                                    <Trash2 size={14} /> Hapus Selamanya
+                                </button>
+                                <button onClick={() => setSelectedIds([])} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer">
+                                    <X size={18} className="text-zinc-400" />
+                                </button>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                <AdminTable 
+                    activeTab="results" 
+                    user={user} 
+                    loading={loading} 
+                    error={isError} 
+                    data={data} 
+                    currentPage={currentPage} 
+                    itemsPerPage={itemsPerPage} 
+                    isBulkMode={isBulkMode}
+                    selectedIds={selectedIds}
+                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
+                    onDelete={handleDelete}
+                />
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="results" user={user} selectedItem={selectedItem} />

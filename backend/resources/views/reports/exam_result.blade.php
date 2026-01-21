@@ -4,9 +4,9 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <style>
         @page { margin: 0; }
-        body { 
-            font-family: 'Helvetica', sans-serif; 
-            margin: 0; 
+        body {
+            font-family: 'Helvetica', sans-serif;
+            margin: 0;
             padding: 0;
             background-color: #ffffff;
         }
@@ -25,7 +25,7 @@
             text-align: center;
         }
         .header { margin-top: 20px; }
-        
+
         /* CSS Stylized Logo as fallback for missing GD extension */
         .text-logo {
             font-size: 32px;
@@ -37,16 +37,16 @@
         }
         .text-logo span { color: #1e293b; }
 
-        .org-name { 
-            font-size: 14px; 
-            font-weight: bold; 
-            letter-spacing: 2px; 
+        .org-name {
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
             color: #64748b;
             text-transform: uppercase;
         }
-        .main-title { 
-            font-size: 42px; 
-            color: #1e293b; 
+        .main-title {
+            font-size: 42px;
+            color: #1e293b;
             margin: 30px 0;
             font-weight: 900;
         }
@@ -76,10 +76,10 @@
         }
         .score-label { font-size: 14px; font-weight: bold; color: #94a3b8; }
         .score-value { font-size: 54px; font-weight: 900; color: #1e293b; }
-        
+
         .footer-table { width: 100%; margin-top: 40px; }
         .signature-box { text-align: center; }
-        
+
         .watermark {
             position: absolute;
             top: 50%;
@@ -95,7 +95,7 @@
 </head>
 <body>
     <div class="certificate-container">
-        <div class="watermark">HECO 2026</div>
+        <div class="watermark">HECO by Himakes</div>
         <div class="inner-border">
             <div class="header">
                 <div class="text-logo">HECO <span>SYSTEM</span></div>
@@ -104,11 +104,11 @@
 
             <h1 class="main-title">SERTIFIKAT HASIL</h1>
             <p class="sub-title">Diberikan secara resmi kepada:</p>
-            
+
             <div class="recipient-name">{{ $name }}</div>
 
             <div class="description">
-                Atas partisipasi dan pencapaiannya dalam kompetisi <strong>Health Competency Online (HECO) 2026</strong>. 
+                Atas partisipasi dan pencapaiannya dalam kompetisi <strong>Health Competency Online (HECO) 2026</strong>.
                 Hasil ini merupakan representasi dari kejujuran dan dedikasi peserta dalam mengikuti ujian standar kompetensi kesehatan nasional.
             </div>
 

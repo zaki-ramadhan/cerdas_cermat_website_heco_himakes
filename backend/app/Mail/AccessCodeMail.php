@@ -23,7 +23,7 @@ class AccessCodeMail extends Mailable
 
     public function build()
     {
-        return $this->subject('🔑 Kode Akses Ujian HECO 2026')
+        return $this->subject('🔑 Kode Akses Ujian HECO by Himakes')
                     ->view('emails.access_code_notif');
     }
 }

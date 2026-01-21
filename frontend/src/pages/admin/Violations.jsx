@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router';
 import { 
     RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video,
-    LayoutDashboard, ListOrdered
+    LayoutDashboard, ListOrdered, FileDown
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -77,6 +77,41 @@ const Violations = () => {
 
     const { toggleAutoRefresh, countdown, isAutoRefresh } = useAutoRefresh(() => fetchData(false));
     const { deleteItem } = useAdminActions(fetchData);
+
+    const handleExportViolations = async () => {
+        try {
+            toast.info("Sedang menyiapkan data pelanggaran...");
+            const response = await api.get('/admin/proctoring/export', { 
+                responseType: 'blob',
+                headers: {
+                    'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                }
+            });
+            
+            if (response.data.type === 'application/json') {
+                const text = await response.data.text();
+                const errorData = JSON.parse(text);
+                throw new Error(errorData.message || 'Gagal mengekspor data');
+            }
+
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Laporan_Pelanggaran_HECO_2026_${new Date().toISOString().split('T')[0]}.xlsx`);
+            document.body.appendChild(link);
+            link.click();
+            
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            }, 100);
+            
+            toast.success("Data pelanggaran berhasil diekspor.");
+        } catch (err) {
+            console.error('Export error:', err);
+            toast.error(err.message || "Gagal mengekspor data pelanggaran");
+        }
+    };
 
     useEffect(() => {
         const handleClick = (e) => {
@@ -164,6 +199,11 @@ const Violations = () => {
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
                         <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                    </Tooltip>
+                    <Tooltip content="Ekspor Data Pelanggaran ke Excel" side="bottom">
+                        <button onClick={handleExportViolations} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-90 hover:bg-emerald-700">
+                            <FileDown size={18} />
+                        </button>
                     </Tooltip>
                 </div>
             </div>

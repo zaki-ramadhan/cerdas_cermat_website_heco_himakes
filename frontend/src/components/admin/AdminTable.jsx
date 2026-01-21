@@ -44,7 +44,7 @@ const AdminTable = React.memo(({
 
     const renderHeaders = () => {
         const noHeader = <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">No</th>;
-        const checkHeader = (isBulkMode && activeTab !== 'results') ? <th className="w-10 px-2 py-4 text-center font-bold text-zinc-400 text-[10px] uppercase">Pilih</th> : null;
+        const checkHeader = isBulkMode ? <th className="w-10 px-2 py-4 text-center font-bold text-zinc-400 text-[10px] uppercase whitespace-nowrap">Pilih</th> : null;
 
         if (activeTab === 'participants' || activeTab === 'dashboard') {
             return (
@@ -71,7 +71,7 @@ const AdminTable = React.memo(({
         if (activeTab === 'results') {
             return (
                 <tr className="text-xs">
-                    {noHeader}<th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">Rank</th>
+                    {checkHeader}{noHeader}<th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">Rank</th>
                     <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Nama Peserta</th>
                     <th className="px-6 py-4 min-w-[180px] font-bold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 w-[100px] font-bold text-center text-zinc-500">Skor</th>
@@ -147,14 +147,14 @@ const AdminTable = React.memo(({
         const isSelected = selectedIds.includes(item.id);
         const uniqueKey = `${item.id}-${index}`;
         const noCell = <td className="px-2 py-4 text-center text-xs text-zinc-400 font-medium w-12">{rowNumber}</td>;
-        const checkCell = (isBulkMode && activeTab !== 'results') ? (
+        const checkCell = isBulkMode ? (
             <td className="w-10 px-2 py-4 text-center">
                 <input type="checkbox" checked={isSelected} readOnly className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer" />
             </td>
         ) : null;
 
         const handleRowClick = (e) => {
-            if (isBulkMode && activeTab !== 'results') {
+            if (isBulkMode) {
                 onSelect(item.id);
             }
         };
@@ -209,8 +209,8 @@ const AdminTable = React.memo(({
 
         if (activeTab === 'results') {
             return (
-                <tr key={uniqueKey} className="hover:bg-zinc-50/50 text-zinc-700 border-b border-zinc-100 transition-colors">
-                    {noCell}
+                <tr key={uniqueKey} onClick={handleRowClick} className={cn("hover:bg-zinc-50/50 text-zinc-700 border-b border-zinc-100 transition-colors", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>
+                    {checkCell}{noCell}
                     <td className="px-2 py-4 text-center">
                         {item.rank <= 3 ? (
                             <div className={cn(
@@ -262,10 +262,15 @@ const AdminTable = React.memo(({
                     <td className="px-6 py-4 text-xs text-zinc-500 font-medium">
                         {new Date(item.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                     </td>
-                    <td className="px-6 py-4 text-right">
-                        <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95">
-                            <Eye size={16} />
-                        </button>
+                    <td className="px-6 py-4 text-right" onClick={stopProp}>
+                        <div className="flex justify-end gap-1.5">
+                            <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95">
+                                <Eye size={16} />
+                            </button>
+                            <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95">
+                                <Trash2 size={16} />
+                            </button>
+                        </div>
                     </td>
                 </tr>
             );

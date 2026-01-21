@@ -29,7 +29,7 @@ class ExamResultMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Hasil Resmi & Laporan Transparansi HECO 2026 - ' . $this->data['name'],
+            subject: 'Hasil Resmi & Laporan Akhir Nilai Ujian HECO by Himakes - ' . $this->data['name'],
         );
     }
 
@@ -50,15 +50,15 @@ class ExamResultMail extends Mailable
                 ->withMime('application/pdf');
         }
 
-        // 2. Laporan Transparansi PDF
+        // 2. Laporan Akhir Nilai Ujian PDF
         if ($this->pdfReportContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->pdfReportContent, 'Laporan_Transparansi_HECO_2026.pdf')
+            $attachments[] = Attachment::fromData(fn () => $this->pdfReportContent, 'Laporan_Akhir_Nilai_Ujian_HECO_2026.pdf')
                 ->withMime('application/pdf');
         }
 
-        // 3. Laporan Transparansi Excel (Format Baru)
+        // 3. Laporan Akhir Nilai Ujian Excel (Format Baru)
         if ($this->excelReportContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->excelReportContent, 'Laporan_Transparansi_HECO_2026.xlsx')
+            $attachments[] = Attachment::fromData(fn () => $this->excelReportContent, 'Laporan_Akhir_Nilai_Ujian_HECO_2026.xlsx')
                 ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         }
 

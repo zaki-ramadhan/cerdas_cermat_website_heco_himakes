@@ -249,20 +249,102 @@ class AdminController extends Controller
         return response()->json(['message' => 'Proses dimulai.']);
     }
 
-    public function exportParticipants() {
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $cols = ['A'=>'Nama', 'B'=>'Email', 'C'=>'Status', 'D'=>'Skor'];
-        foreach($cols as $k=>$v) $sheet->setCellValue($k.'1', $v);
-        $row = 2;
-        foreach(User::where('role', 'user')->with('latestExamAttempt')->get() as $p) {
-            $sheet->setCellValue('A'.$row, $p->name);
-            $sheet->setCellValue('B'.$row, $p->email);
-            $sheet->setCellValue('C'.$row, $p->latestExamAttempt->status ?? '-');
-            $sheet->setCellValue('D'.$row, $p->latestExamAttempt->score ?? 0);
-            $row++;
+    public function exportViolations()
+    {
+        try {
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Laporan Pelanggaran HECO');
+
+            $headers = [
+                'A1' => 'Nama Peserta',
+                'B1' => 'Email',
+                'C1' => 'Total Pelanggaran',
+                'D1' => 'Tab Switch',
+                'E1' => 'Wajah Tidak Terdeteksi',
+                'F1' => 'Wajah Lebih dari Satu',
+                'G1' => 'Copy-Paste',
+                'H1' => 'Status Akhir',
+                'I1' => 'Perangkat',
+                'J1' => 'Waktu Selesai'
+            ];
+
+            $headerStyle = [
+                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'DC2626'] // Red color for warning
+                ]
+            ];
+
+            foreach ($headers as $cell => $text) {
+                $sheet->setCellValue($cell, $text);
+                $sheet->getStyle($cell)->applyFromArray($headerStyle);
+            }
+
+            // Ambil data attempt yang memiliki pelanggaran
+            $attempts = ExamAttempt::whereHas('proctoringLogs', function($q) {
+                    $q->where('event_type', '!=', 'periodic_snapshot');
+                })
+                ->with(['user', 'proctoringLogs' => function($q) {
+                    $q->where('event_type', '!=', 'periodic_snapshot');
+                }])
+                ->get();
+
+            $row = 2;
+            foreach ($attempts as $at) {
+                $logs = $at->proctoringLogs;
+                
+                $tabSwitch = $logs->where('event_type', 'tab_switch')->count();
+                $noFace = $logs->where('event_type', 'face_not_detected')->count();
+                $multiFace = $logs->where('event_type', 'multiple_faces_detected')->count();
+                $copyPaste = $logs->where('event_type', 'copy_paste_detected')->count();
+
+                $statusIndo = match($at->status) {
+                    'in_progress'      => 'Sedang Mengerjakan',
+                    'submitted'        => 'Selesai',
+                    'forced_submitted' => 'Selesai (Otomatis)',
+                    'cheated'          => 'Diskualifikasi',
+                    default            => $at->status
+                };
+
+                $sheet->setCellValue('A' . $row, $at->user->name);
+                $sheet->setCellValue('B' . $row, $at->user->email);
+                $sheet->setCellValue('C' . $row, $logs->count());
+                $sheet->setCellValue('D' . $row, $tabSwitch);
+                $sheet->setCellValue('E' . $row, $noFace);
+                $sheet->setCellValue('F' . $row, $multiFace);
+                $sheet->setCellValue('G' . $row, $copyPaste);
+                $sheet->setCellValue('H' . $row, $statusIndo);
+                $sheet->setCellValue('I' . $row, $at->device_type);
+                $sheet->setCellValue('J' . $row, $at->submitted_at?->format('d/m/Y H:i') ?? 'N/A');
+                
+                $row++;
+            }
+
+            foreach (range('A', 'J') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+
+            if ($row > 2) {
+                $sheet->getStyle('C2:J' . ($row - 1))
+                    ->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            }
+
+            $writer = new Xlsx($spreadsheet);
+            $filename = 'Laporan_Pelanggaran_HECO_2026_' . date('Y-m-d_His') . '.xlsx';
+
+            return response()->streamDownload(function() use ($writer) {
+                $writer->save('php://output');
+            }, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Cache-Control' => 'max-age=0',
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Violation Export Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal: ' . $e->getMessage()], 500);
         }
-        $writer = new Xlsx($spreadsheet);
-        return response()->streamDownload(fn()=> $writer->save('php://output'), 'HECO_Data.xlsx');
     }
 }

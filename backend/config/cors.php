@@ -35,7 +35,7 @@ return [
 
     
 
-        'exposed_headers' => [],
+        'exposed_headers' => ['Content-Disposition'],
 
     
 

@@ -29,14 +29,15 @@ class SendExamResultsJob implements ShouldQueue
     public function handle(): void
     {
         $attemptsBase = ExamAttempt::with(['user', 'answers'])
-            ->whereIn('status', ['submitted', 'forced_submitted'])
+            ->whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
             ->get();
 
         if ($attemptsBase->isEmpty()) {
             return;
         }
 
-        $processedData = $attemptsBase->map(function($attempt) {
+        // 1. Map Data & Hitung Pelanggaran
+        $mappedData = $attemptsBase->map(function($attempt) {
             $emailParts = explode('@', $attempt->user->email);
             $maskedEmail = substr($emailParts[0], 0, 2) . '***@' . $emailParts[1];
             
@@ -63,15 +64,45 @@ class SendExamResultsJob implements ShouldQueue
                 'end' => $attempt->submitted_at->format('H:i:s'),
                 'duration' => $duration,
                 'violations' => $violationCount,
+                'status' => $attempt->status,
                 'user_id' => $attempt->user->id,
                 'date_cert' => $attempt->submitted_at->format('d F Y')
             ];
         });
 
-        $allSortedAbjad = $processedData->sortBy('name')->values()->toArray();
-        $top10SortedScore = $processedData->where('violations', 0)->sortByDesc('score')->take(10)->values()->toArray();
+        // 2. Hitung Ranking (Hanya untuk yang tidak diskualifikasi)
+        $rankedData = $mappedData->where('status', '!=', 'cheated')
+            ->sortByDesc('score')
+            ->values();
 
-        // 1. Generate PDF
+        $processedData = $mappedData->map(function($item) use ($rankedData) {
+            // Cari rank jika tidak diskualifikasi
+            $rank = null;
+            if ($item['status'] !== 'cheated') {
+                $rank = $rankedData->search(fn($r) => $r['user_id'] === $item['user_id']) + 1;
+            }
+
+            // Tentukan Kategori Pesan
+            $category = 'regular';
+            if ($item['status'] === 'cheated') {
+                $category = 'disqualified';
+            } elseif ($item['violations'] > 0) {
+                $category = 'warning';
+            } elseif ($rank <= 10 && $item['violations'] === 0) {
+                $category = 'top_performer';
+            } else {
+                $category = 'honest_participant';
+            }
+
+            $item['rank'] = $rank;
+            $item['category_type'] = $category;
+            return $item;
+        });
+
+        $allSortedAbjad = $processedData->sortBy('name')->values()->toArray();
+        $top10SortedScore = $processedData->where('violations', 0)->where('status', '!=', 'cheated')->sortByDesc('score')->take(10)->values()->toArray();
+
+        // 3. Generate PDF & Excel (Sama seperti sebelumnya)
         try {
             $transReportPdf = Pdf::loadView('reports.transparency_report', [
                 'top_attempts' => $top10SortedScore,
@@ -83,13 +114,14 @@ class SendExamResultsJob implements ShouldQueue
             return;
         }
 
-        // 2. Generate Excel
         $excelContent = $this->generateExcel($allSortedAbjad, $top10SortedScore);
 
-        // 3. Send Emails
+        // 4. Send Emails
         foreach ($processedData as $item) {
             try {
-                Mail::to($item['email'])->send(new ExamResultMail($item, null, $pdfContent, $excelContent));
+                // Jika diskualifikasi, mungkin sertifikat tidak dikirim (null)
+                $cert = ($item['category_type'] === 'disqualified') ? null : null; // Sementara null sesuai kode asli
+                Mail::to($item['email'])->send(new ExamResultMail($item, $cert, $pdfContent, $excelContent));
             } catch (\Exception $e) {
                 Log::error("Queue Error (Mail to {$item['email']}): " . $e->getMessage());
             }

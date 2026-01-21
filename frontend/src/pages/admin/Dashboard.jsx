@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useOutletContext, useNavigate } from 'react-router';
-import { 
+import {
     Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes,
     RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList
 } from 'lucide-react';
@@ -18,9 +18,9 @@ const Dashboard = () => {
     const { askConfirmation } = useOutletContext();
     const { user } = useAuth();
     const navigate = useNavigate();
-    
-    const [stats, setStats] = useState({ 
-        total_participants: 0, active_exams: 0, completed_exams: 0, 
+
+    const [stats, setStats] = useState({
+        total_participants: 0, active_exams: 0, completed_exams: 0,
         total_questions: 0, violation_count: 0, average_score: 0
     });
     const [data, setData] = useState([]);
@@ -36,9 +36,9 @@ const Dashboard = () => {
             const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=created_at&sort_dir=desc`);
             setData(studentsRes.data.data);
             if (isManual === true) toast.success('Ringkasan data diperbarui');
-        } catch (err) { 
+        } catch (err) {
             setIsError(true);
-            toast.error('Gagal memuat data ringkasan'); 
+            toast.error('Gagal memuat data ringkasan');
         } finally { setLoading(false); }
     }, []);
 
@@ -50,17 +50,38 @@ const Dashboard = () => {
 
     const handleExportCSV = async () => {
         try {
-            const response = await api.get('/admin/participants/export', { responseType: 'blob' });
-            const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+            toast.info("Sedang menyiapkan data...");
+            const response = await api.get('/admin/participants/export', { 
+                responseType: 'blob',
+                headers: {
+                    'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                }
+            });
+            
+            // Check if the response is actually a JSON error hidden as a blob
+            if (response.data.type === 'application/json') {
+                const text = await response.data.text();
+                const errorData = JSON.parse(text);
+                throw new Error(errorData.message || 'Gagal mengekspor data');
+            }
+
+            const url = window.URL.createObjectURL(new Blob([response.data]));
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `Data_Peserta_HECO_${new Date().toISOString().split('T')[0]}.xlsx`);
+            link.setAttribute('download', `Data_Peserta_HECO_2026_${new Date().toISOString().split('T')[0]}.xlsx`);
             document.body.appendChild(link);
             link.click();
-            link.remove();
+            
+            // Cleanup
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            }, 100);
+            
             toast.success("Data berhasil diekspor.");
         } catch (err) {
-            toast.error("Gagal mengekspor data");
+            console.error('Export error:', err);
+            toast.error(err.message || "Gagal mengekspor data");
         }
     };
 
@@ -69,7 +90,7 @@ const Dashboard = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Panel Pemantauan</h1>
-                    <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO 2026</p>
+                    <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO by Himakes</p>
                 </div>
                 <div className="flex items-center gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
@@ -87,15 +108,15 @@ const Dashboard = () => {
                             )}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Ekspor Data ke Excel" side="bottom">
-                        <button onClick={handleExportCSV} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700">
-                            <FileDown size={18} />
-                        </button>
-                    </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
                         <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
+                    </Tooltip>
+                    <Tooltip content="Ekspor Data Peserta ke Excel" side="bottom">
+                        <button onClick={handleExportCSV} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700">
+                            <FileDown size={18} />
+                        </button>
                     </Tooltip>
                 </div>
             </div>
@@ -107,7 +128,7 @@ const Dashboard = () => {
                 <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/violations')} info="Peserta yang terdeteksi curang." />
                 <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
                 <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
-                
+
                 {user?.role === 'super_admin' && (
                     <>
                         <StatCard label="Total Admin" value={stats.total_admins} icon={UserCheck} color="cyan" onClick={() => navigate('/admin/admins')} info="Jumlah admin sistem yang aktif." />
@@ -121,13 +142,13 @@ const Dashboard = () => {
                     <h2 className="text-lg font-bold text-zinc-900">Peserta Terbaru</h2>
                     <Button variant="ghost" size="sm" onClick={() => navigate('/admin/participants')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
                 </div>
-                <AdminTable 
-                    activeTab="dashboard" 
-                    loading={loading} 
-                    error={isError} 
-                    data={data} 
-                    currentPage={1} 
-                    itemsPerPage={5} 
+                <AdminTable
+                    activeTab="dashboard"
+                    loading={loading}
+                    error={isError}
+                    data={data}
+                    currentPage={1}
+                    itemsPerPage={5}
                     onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
                 />
             </div>

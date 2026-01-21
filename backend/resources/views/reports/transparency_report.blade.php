@@ -7,25 +7,25 @@
         body { font-family: 'Helvetica', sans-serif; color: #1e293b; font-size: 10px; }
         .header { text-align: center; margin-bottom: 25px; }
         .title { font-size: 18px; font-weight: bold; text-transform: uppercase; color: #1e293b; }
-        
+
         .section-title { font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 8px; margin-top: 20px; }
-        
+
         table { width: 100%; border-collapse: collapse; margin-top: 5px; }
         th { background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 5px; text-align: left; color: #64748b; font-weight: bold; }
         td { border: 1px solid #e2e8f0; padding: 7px 5px; vertical-align: middle; color: #334155; }
-        
+
         .font-bold { font-weight: bold; }
         .text-center { text-align: center; }
-        
+
         .status-ok { color: #16a34a; }
         .status-warn { color: #dc2626; }
-        
+
         .footer { margin-top: 30px; font-size: 8px; color: #94a3b8; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 10px; }
     </style>
 </head>
 <body>
     <div class="header">
-        <div class="title">REKAPITULASI HASIL UJIAN KOMPETISI HECO 2026</div>
+        <div class="title">REKAPITULASI HASIL UJIAN KOMPETISI HECO BY HIMAKES</div>
     </div>
 
     <!-- TOP 10 LEADERBOARD (Clean & Filtered) -->
@@ -99,7 +99,7 @@
     </div>
 
     <div class="footer">
-        <p>Laporan Transparansi HECO System - Dokumen resmi diterbitkan secara otomatis.</p>
+        <p>Laporan Akhir Nilai Ujian HECO by Himakes - Dokumen resmi diterbitkan secara otomatis.</p>
     </div>
 </body>
 </html>

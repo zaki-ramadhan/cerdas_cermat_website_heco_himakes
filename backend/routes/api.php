@@ -42,6 +42,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/participants', [AdminController::class, 'getParticipants']);
         Route::get('/exam-results', [AdminController::class, 'getExamResults']);
         Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
+        Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
+        Route::get('/proctoring/export', [AdminController::class, 'exportViolations']);
         Route::delete('/participants/reset/{id}', [AdminController::class, 'resetAttempt']);
         
         Route::get('/categories', [AdminController::class, 'getCategories']);

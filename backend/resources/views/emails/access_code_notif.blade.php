@@ -26,5 +26,5 @@ Jika Anda mengalami kendala teknis selama proses ujian, silakan hubungi panitia 
 Selamat berjuang dan berikan yang terbaik! 🌟
 
 Salam hangat,<br>
-**Panitia HECO 2026**
+**Panitia HECO by Himakes**
 @endcomponent
