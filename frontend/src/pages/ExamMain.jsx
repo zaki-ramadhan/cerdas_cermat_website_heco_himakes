@@ -165,9 +165,17 @@ const ExamMain = () => {
 
     // Violation Handler passed to hook
     const handleViolation = useCallback((msg, count) => {
-        setViolationMessage(msg);
-        setViolationCountDisplay(count);
-        setIsViolationModalOpen(true);
+        // Anti-Stacking: Tutup modal lain DULUAN
+        setIsConfirmOpen(false);
+        setIsDownloadModalOpen(false);
+        
+        // Beri jeda sejenak agar modal konfirmasi sempat tertutup (unmount) secara visual
+        // sebelum modal pelanggaran menghantam layar. Ini mencegah glitch animasi.
+        setTimeout(() => {
+            setViolationMessage(msg);
+            setViolationCountDisplay(count);
+            setIsViolationModalOpen(true);
+        }, 100);
     }, []);
 
     const handleAutoSubmit = useCallback(async () => {

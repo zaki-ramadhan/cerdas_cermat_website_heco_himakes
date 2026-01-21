@@ -140,10 +140,10 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             absentTimerRef.current = setInterval(() => {
                 setAbsentSeconds(prev => {
                     const next = prev + 1;
-                    if (next >= 15) {
+                    if (next >= 12) { // 12 detik total (2s grace + 10s countdown)
                         clearInterval(absentTimerRef.current);
                         onDisqualified();
-                        return 15;
+                        return 12;
                     }
                     return next;
                 });

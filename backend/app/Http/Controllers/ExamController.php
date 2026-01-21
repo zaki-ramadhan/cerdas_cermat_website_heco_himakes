@@ -59,7 +59,10 @@ class ExamController extends Controller
             ? $latestAttempt 
             : null;
 
-        $questionsCount = Question::count();
+        // Hitung jumlah soal real yang akan disajikan (Max 60)
+        $realCount = Question::count();
+        $questionsCount = min($realCount, 60);
+        
         $duration = $accessCode->duration ?? 60;
 
         if ($existingAttempt) {
@@ -90,7 +93,9 @@ class ExamController extends Controller
             return response()->json(['message' => 'Kuota peserta untuk kode ini sudah penuh.'], 422);
         }
 
-        $questionsCount = Question::count();
+        // Hitung jumlah soal real yang akan disajikan (Max 60)
+        $realCount = Question::count();
+        $questionsCount = min($realCount, 60);
         $duration = $accessCode->duration ?? 60;
 
         return response()->json([
