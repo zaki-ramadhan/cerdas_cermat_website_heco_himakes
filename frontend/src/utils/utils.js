@@ -32,25 +32,30 @@ export const sanitizeHtml = (html) => {
 
 /**
  * Fungsi sakti untuk merender semua rumus matematika dalam sebuah elemen
- * Sekarang menggunakan MathJax yang lebih kuat untuk rumus kompleks
+ * Menggunakan MathJax untuk merender rumus LaTeX
  * @param {HTMLElement} element 
  */
 export const renderMath = (element) => {
     if (!element) return;
     
     // 1. Konversi elemen formula Quill (.ql-formula) menjadi format yang bisa dibaca MathJax
-    // Quill menyimpan rumus di data-value, kita pindahkan ke teks konten agar dibaca MathJax
     const formulas = element.querySelectorAll('.ql-formula');
     formulas.forEach(el => {
         const tex = el.getAttribute('data-value');
         if (tex) {
-            // Ubah menjadi format inline math MathJax: $rumus$
-            el.textContent = `$${tex}$`;
+            // Ubah menjadi format inline math MathJax: $rumus$ jika belum ada
+            if (!el.textContent.includes('$')) {
+                el.textContent = `$${tex}$`;
+            }
         }
     });
 
     // 2. Panggil MathJax untuk merender ulang elemen tersebut
     if (window.MathJax && window.MathJax.typesetPromise) {
-        window.MathJax.typesetPromise([element]).catch((err) => console.error("MathJax Error:", err));
+        // Reset typeset sebelumnya jika ada (opsional, untuk mencegah double render yang aneh)
+        // window.MathJax.typesetClear([element]); 
+        
+        window.MathJax.typesetPromise([element])
+            .catch((err) => console.warn("MathJax Typeset Error:", err));
     }
 };

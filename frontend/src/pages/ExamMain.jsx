@@ -21,6 +21,45 @@ import { useProctoring } from '@/hooks/useProctoring';
 import ConfirmModal from '@/components/ConfirmModal';
 import ViolationModal from '@/components/ViolationModal';
 
+// KOMPONEN TERISOLASI UNTUK SOAL (Mencegah Re-render Timer merusak MathJax)
+const QuestionRenderer = React.memo(({ htmlContent }) => {
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (containerRef.current) {
+            // Render MathJax hanya saat htmlContent berubah
+            renderMath(containerRef.current);
+        }
+    }, [htmlContent]);
+
+    return (
+        <div 
+            ref={containerRef}
+            className="text-xl md:text-2xl font-semibold leading-relaxed text-zinc-800 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(htmlContent) }}
+        />
+    );
+}, (prev, next) => prev.htmlContent === next.htmlContent);
+
+// KOMPONEN TERISOLASI UNTUK OPSI JAWABAN
+const OptionRenderer = React.memo(({ htmlContent, isSelected }) => {
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (containerRef.current) {
+            renderMath(containerRef.current);
+        }
+    }, [htmlContent]); // Re-render math only if content changes
+
+    return (
+        <div 
+            ref={containerRef}
+            className={cn("text-base [&_p]:m-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4", isSelected ? "font-medium text-blue-900" : "text-zinc-700")}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(htmlContent) }}
+        />
+    );
+});
+
 const ExamMain = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
@@ -52,12 +91,12 @@ const ExamMain = () => {
 
     // Refs
     const webcamRef = useRef(null);
-    const questionContainerRef = useRef(null);
     const saveAnswerDebounceRef = useRef({});
     const recordRTCRef = useRef(null); // Ganti mainRecorderRef
     const startTimeRef = useRef(null); // Untuk menghitung durasi video
     const snapshotIntervalRef = useRef(null);
     const heartbeatIntervalRef = useRef(null);
+    const toastIdRef = useRef(null); // Ref untuk menyimpan ID toast diskualifikasi
 
     // Helper untuk upload bukti (hanya dipanggil saat DQ)
     const uploadEvidence = async (blob) => {
@@ -82,10 +121,12 @@ const ExamMain = () => {
     };
 
     useEffect(() => {
-        if (currentQuestion && questionContainerRef.current) {
-            renderMath(questionContainerRef.current);
-        }
-    }, [currentQuestion]);
+        return () => {
+            if (toastIdRef.current) {
+                toast.dismiss(toastIdRef.current);
+            }
+        };
+    }, []);
 
     // Handlers
     const handleDisqualified = useCallback(async () => {
@@ -96,24 +137,29 @@ const ExamMain = () => {
         setIsExamComplete(true);
         setIsViolationModalOpen(false); 
 
-        const toastId = toast.loading(<div className="text-left text-sm font-medium">DISKUALIFIKASI!<br/>Mengamankan bukti rekaman...</div>, { autoClose: false });
+        // Prevent double toast
+        if (!toastIdRef.current) {
+            toastIdRef.current = toast.loading(<div className="text-left text-sm font-medium">DISKUALIFIKASI!<br/>Mengamankan bukti rekaman...</div>, { autoClose: false });
+        }
 
         // 2. Stop Recording & Upload
+        const finalize = async () => {
+            try { 
+                await api.post('/exam/finish', { status: 'cheated' }); 
+                if (toastIdRef.current) {
+                    toast.update(toastIdRef.current, { render: <div className="text-left text-sm font-medium">Sesi ujian telah dihentikan secara paksa.</div>, type: "error", isLoading: false, autoClose: 3000 });
+                }
+            } catch (e) { /* ignore */ }
+        };
+
         if (recordRTCRef.current) {
             recordRTCRef.current.stopRecording(async () => {
                 const blob = recordRTCRef.current.getBlob();
                 await uploadEvidence(blob);
-                
-                // 3. Finish Exam di Backend
-                try { 
-                    await api.post('/exam/finish', { status: 'cheated' }); 
-                    toast.update(toastId, { render: <div className="text-left text-sm font-medium">Sesi ujian telah dihentikan secara paksa.</div>, type: "error", isLoading: false, autoClose: 3000 });
-                } catch (e) { /* ignore */ }
-                
-                // 4. Redirect (handled by effect or manually here if needed, but effect covers it)
+                await finalize();
             });
         } else {
-            try { await api.post('/exam/finish', { status: 'cheated' }); } catch (e) { /* ignore */ }
+            await finalize();
         }
     }, [isDisqualified, submitting, isExamComplete]);
 
@@ -163,7 +209,7 @@ const ExamMain = () => {
 
     // Hooks Usage
     // Tambahkan !isExamComplete agar proctoring mati total setelah selesai
-    const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount } = useProctoring(
+    const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds } = useProctoring(
         !loading && !submitting && !isDisqualified && !isExamComplete,
         handleDisqualified,
         handleViolation,
@@ -263,6 +309,63 @@ const ExamMain = () => {
             localStorage.setItem('last_question_idx', currentIdx);
         }
     }, [currentIdx, questions]);
+
+    // Cleanup Toast saat unmount
+
+    // KEYBOARD SHORTCUTS
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            // Disable shortcuts if modals are open or system is busy
+            if (loading || submitting || isDisqualified || isConfirmOpen || isViolationModalOpen || isDownloadModalOpen) return;
+
+            const key = e.key.toLowerCase();
+
+            // 1. Navigation & Submit (Arrow & Enter)
+            if (key === 'arrowright' || key === 'enter') {
+                e.preventDefault();
+                if (currentIdx < questions.length - 1) {
+                    setCurrentIdx(prev => prev + 1);
+                } else if (key === 'enter') {
+                    // Trigger finish modal if on last question and Enter is pressed
+                    handleManualSubmit();
+                }
+            } else if (key === 'arrowleft') {
+                e.preventDefault();
+                if (currentIdx > 0) {
+                    setCurrentIdx(prev => prev - 1);
+                }
+            } 
+            // 2. Flagging (Space)
+            else if (key === ' ') {
+                e.preventDefault();
+                handleToggleFlag();
+            }
+            // 3. Answer Selection (A, B, C, D)
+            else if (['a', 'b', 'c', 'd'].includes(key) && currentQuestion?.options) {
+                const mapKeyToIdx = { 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+                const optIdx = mapKeyToIdx[key];
+                
+                if (currentQuestion.options[optIdx]) {
+                    handleOptionSelect(currentQuestion.id, currentQuestion.options[optIdx].id);
+                }
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [
+        currentIdx, 
+        questions, 
+        currentQuestion, 
+        loading, 
+        submitting, 
+        isDisqualified, 
+        isConfirmOpen, 
+        isViolationModalOpen, 
+        isDownloadModalOpen,
+        answers, // Needed for internal logic if used inside handleToggleFlag/Select, but here we call functions that use refs or state
+        flagged
+    ]);
 
     useEffect(() => {
         let interval;
@@ -408,8 +511,8 @@ const ExamMain = () => {
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
             <ViolationModal 
-                isOpen={isViolationModalOpen || isDisqualified} 
-                violationCount={isDisqualified ? 5 : violationCountDisplay} 
+                isOpen={isViolationModalOpen || isDisqualified || absentSeconds > 0} 
+                violationCount={isDisqualified ? 3 : violationCountDisplay} 
                 message={isDisqualified ? "Sesi ujian Anda telah dihentikan otomatis karena pelanggaran serius terhadap tata tertib." : violationMessage} 
                 onAcknowledge={isDisqualified ? () => navigate('/exam/finished') : () => {
                     setIsViolationModalOpen(false);
@@ -418,6 +521,7 @@ const ExamMain = () => {
                 }} 
                 isDisqualified={isDisqualified}
                 redirectTimer={disqualifiedExitTimer}
+                absentSeconds={absentSeconds}
             />
             <ConfirmModal 
                 isOpen={isConfirmOpen} 
@@ -483,7 +587,7 @@ const ExamMain = () => {
                             <span className="text-sm font-semibold text-zinc-500 uppercase">{currentQuestion?.category?.name || 'UMUM'}</span>
                             <span className="text-sm font-medium text-zinc-400">Soal {currentIdx + 1} / {questions.length}</span>
                         </div>
-                        <div className="p-8 flex-1 overflow-y-auto bg-white relative" ref={questionContainerRef}>
+                        <div className="p-8 flex-1 overflow-y-auto bg-white relative">
                             {fetchingQuestion && (
                                 <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center gap-3">
                                     <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
@@ -493,10 +597,7 @@ const ExamMain = () => {
                             {currentQuestion ? (
                                 <>
                                     <div className="prose max-w-none mb-8">
-                                        <div 
-                                            className="text-xl md:text-2xl font-semibold leading-relaxed text-zinc-800 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
-                                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentQuestion.question_text) }}
-                                        />
+                                        <QuestionRenderer htmlContent={currentQuestion.question_text} />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
                                         {currentQuestion.options.map((opt, idx) => {
@@ -505,10 +606,7 @@ const ExamMain = () => {
                                                 <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group p-4 rounded-xl border cursor-pointer transition-all", isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50")}>
                                                     <div className="flex items-center gap-4">
                                                         <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400")}>{String.fromCharCode(65 + idx)}</div>
-                                                        <div 
-                                                            className={cn("text-base [&_p]:m-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4", isSelected ? "font-medium text-blue-900" : "text-zinc-700")}
-                                                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(opt.option_text) }}
-                                                        />
+                                                        <OptionRenderer htmlContent={opt.option_text} isSelected={isSelected} />
                                                     </div>
                                                 </div>
                                             )

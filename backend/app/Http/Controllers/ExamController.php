@@ -28,6 +28,14 @@ class ExamController extends Controller
         // 0. GLOBAL CHECK: Apakah user sudah pernah mengikuti ujian (apapun kodenya)?
         $latestAttempt = ExamAttempt::where('user_id', $request->user()->id)->latest()->first();
 
+        // BYPASS FOR DEMO: Allow Admin/Super Admin to retake exams if previous one is finished
+        if ($latestAttempt && 
+            in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && 
+            in_array($request->user()->role, ['admin', 'super_admin'])) {
+            // Logic startExam will handle the deletion, here we just ignore it
+            $latestAttempt = null;
+        }
+
         if ($latestAttempt) {
             // Jika status in_progress tapi waktu sudah habis, force submit dulu
             if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
@@ -110,6 +118,17 @@ class ExamController extends Controller
 
         // 0. GLOBAL CHECK: Prevent multiple exams with different codes
         $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
+
+        // BYPASS FOR DEMO: Allow Admin/Super Admin to retake exams if previous one is finished
+        // AND Auto-Cleanup: Delete previous attempts to keep database clean during demo
+        if ($latestAttempt && 
+            in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && 
+            in_array($user->role, ['admin', 'super_admin'])) {
+            
+            // Delete ALL previous attempts by this admin to prevent clutter
+            ExamAttempt::where('user_id', $user->id)->delete();
+            $latestAttempt = null;
+        }
 
         if ($latestAttempt) {
             // Jika status in_progress tapi waktu sudah habis, force submit dulu
@@ -211,6 +230,7 @@ class ExamController extends Controller
                 $q->select('id', 'question_id', 'option_text')->inRandomOrder($seed);
             }])
             ->inRandomOrder($seed)
+            ->take(60) // BATASI HANYA 60 SOAL
             ->get(); 
 
         // Get already answered question IDs
@@ -354,6 +374,21 @@ class ExamController extends Controller
             'media_type' => $request->media_type,
             'timestamp' => now(),
         ]);
+
+        // CHECK VIOLATION LIMIT
+        if ($request->event_type !== 'periodic_snapshot') {
+            $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
+                ->where('event_type', '!=', 'periodic_snapshot')
+                ->count();
+
+            if ($violationCount >= 3) {
+                $attempt->update([
+                    'status' => 'cheated',
+                    'submitted_at' => now()
+                ]);
+                return response()->json(['message' => 'Batas pelanggaran tercapai. Ujian dihentikan.', 'disqualified' => true], 403);
+            }
+        }
 
         return response()->json(['message' => 'Aktivitas terekam.']);
     }

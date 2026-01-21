@@ -39,7 +39,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         if (countUpdate) {
             setViolationCount(prev => {
                 const newCount = prev + 1;
-                if (newCount >= 5) {
+                if (newCount >= 3) {
                     onDisqualified();
                 } else {
                     onViolation?.(msg, newCount);
@@ -163,6 +163,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         isFullScreen,
         violationCount,
         requestFullscreen,
-        logEventWithMedia
+        logEventWithMedia,
+        absentSeconds
     };
 };
