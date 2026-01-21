@@ -30,7 +30,7 @@ const Categories = () => {
     const [sortConfig, setSortConfig] = useState({ key: 'score_desc', direction: 'desc' });
 
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
 
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -114,7 +114,7 @@ const Categories = () => {
     ];
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Kategori Soal</h1>
@@ -133,15 +133,15 @@ const Categories = () => {
                 </div>
             </div>
 
-            <div className="space-y-6 pt-2">
-                <div className="flex flex-col sm:flex-row justify-start items-center gap-3">
-                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+            <div className="space-y-4">
+                <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
+                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                         <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
-                        <span>Pilih Banyak</span>
+                        <span className="whitespace-nowrap">Pilih Banyak</span>
                     </button>
 
-                    <div ref={sortRef} className="relative w-full sm:w-auto">
-                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                    <div ref={sortRef} className="relative w-fit">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span>{sortOptions.find(o => o.d === sortConfig.direction)?.l || 'Sortir'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
@@ -154,7 +154,7 @@ const Categories = () => {
                         )}
                     </div>
 
-                    <div className="relative flex-1 sm:ml-2">
+                    <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                         <input type="text" placeholder="Cari kategori..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                         {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}

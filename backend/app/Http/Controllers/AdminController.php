@@ -245,6 +245,56 @@ class AdminController extends Controller
         return response()->json(['message' => 'Berhasil.']);
     }
 
+    public function getAllIds(Request $request)
+    {
+        $target = $request->query('target');
+        $search = $request->query('search');
+        $status = $request->query('status', 'all');
+
+        $query = match ($target) {
+            'participants' => User::where('role', 'user'),
+            'questions'    => Question::query(),
+            'categories'   => Category::query(),
+            'access-codes' => AccessCode::query(),
+            'admins'       => User::where('role', 'admin'),
+            'violations'   => ProctoringLog::query(),
+            default        => null
+        };
+
+        if (!$query) return response()->json(['message' => 'Invalid target'], 400);
+
+        // Terapkan Filter yang sama dengan list data biasa
+        if ($search) {
+            if ($target === 'participants' || $target === 'admins') {
+                $query->where(fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            } elseif ($target === 'questions') {
+                $query->where('question_text', 'like', "%{$search}%");
+            } elseif ($target === 'categories') {
+                $query->where('name', 'like', "%{$search}%");
+            } elseif ($target === 'access-codes') {
+                $query->where('code', 'like', "%{$search}%");
+            }
+        }
+
+        if ($target === 'participants' && $status !== 'all') {
+            $query->leftJoin('exam_attempts', function($join) {
+                $join->on('users.id', '=', 'exam_attempts.user_id')
+                     ->whereRaw('exam_attempts.id = (SELECT MAX(id) FROM exam_attempts WHERE user_id = users.id)');
+            });
+            match ($status) {
+                'in_progress' => $query->where('exam_attempts.status', 'in_progress'),
+                'submitted'   => $query->whereIn('exam_attempts.status', ['submitted', 'forced_submitted', 'cheated']),
+                'idle'        => $query->whereNull('exam_attempts.id'),
+                default       => null
+            };
+        }
+
+        // Ambil hanya kolom ID saja (sangat cepat dan ringan)
+        $ids = $query->pluck($target === 'violations' ? 'id' : ($target === 'participants' ? 'users.id' : 'id'));
+        
+        return response()->json($ids);
+    }
+
     public function getQueueStatus() { return response()->json(['active_jobs' => DB::table('jobs')->count()]); }
     
     public function sendBatchResults() {

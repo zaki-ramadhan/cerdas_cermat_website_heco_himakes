@@ -104,6 +104,9 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
     const [coords, setCoords] = useState({ top: 0, left: 0 });
     const triggerRef = useRef(null);
 
+    // Disable tooltip on touch devices
+    const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
     const updatePosition = () => {
         if (triggerRef.current) {
             const rect = triggerRef.current.getBoundingClientRect();
@@ -133,8 +136,13 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
     };
 
     const handleMouseEnter = () => {
+        if (isTouchDevice) return;
         updatePosition();
         setIsVisible(true);
+    };
+
+    const handleMouseLeave = () => {
+        setIsVisible(false);
     };
 
     useEffect(() => {
@@ -208,6 +216,7 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                                 "px-3 py-1.5 pointer-events-none",
                                 "bg-zinc-900 text-white text-xs font-medium leading-relaxed rounded-lg shadow-xl",
                                 "max-w-48 whitespace-normal text-center",
+                                "hidden md:block", // SEMBUNYIKAN DI MOBILE & TABLET
                                 className
                             )}
                         >

@@ -26,7 +26,7 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
         <Card 
             onClick={onClick}
             className={cn(
-                "shadow-sm border-zinc-200/80 rounded-xl bg-white p-6 relative overflow-hidden group transition-all duration-300",
+                "shadow-sm border-zinc-200/80 rounded-xl bg-white p-4 md:p-6 relative overflow-hidden group transition-all duration-300",
                 onClick ? "cursor-pointer hover:shadow-md hover:border-zinc-300 active:scale-[0.98]" : ""
             )}
         >
@@ -42,46 +42,41 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
             </div>
 
             {(onClick || info) && (
-                <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+                <div className="absolute top-3 right-3 md:top-4 md:right-4 z-30 flex items-center gap-2">
                     {info && (
                         <Tooltip content={info} side="top">
                             <button 
                                 onClick={(e) => {
                                     e.stopPropagation(); // Sangat penting: jangan picu onClick card utama
                                 }}
-                                className="cursor-help text-zinc-300 hover:text-zinc-600 p-1.5 rounded-full hover:bg-zinc-100 transition-all relative z-40"
+                                className="cursor-help text-zinc-300 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40 hidden sm:block"
                             >
-                                <HelpCircle size={18} />
+                                <HelpCircle size={16} />
                             </button>
                         </Tooltip>
                     )}
                     {onClick && !info && (
                         <div className="text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all">
-                            <ArrowUpRight size={18} />
-                        </div>
-                    )}
-                    {onClick && info && (
-                        <div className="text-zinc-300 group-hover:text-zinc-900 transition-all ml-1">
-                            <ArrowUpRight size={14} />
+                            <ArrowUpRight size={16} />
                         </div>
                     )}
                 </div>
             )}
 
             <div className="relative z-10">
-                <div className="flex justify-between items-start mb-4">
-                    <div className={cn("p-2.5 border rounded-lg", activeColorClass)}>
-                        <Icon size={20} />
+                <div className="flex justify-between items-start mb-3 md:mb-4">
+                    <div className={cn("p-2 md:p-2.5 border rounded-lg", activeColorClass)}>
+                        <Icon size={18} className="md:w-5 md:h-5" />
                     </div>
                 </div>
-                <div className="flex items-center gap-1.5 mb-1">
-                    <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">{label}</p>
+                <div className="flex items-center gap-1.5 mb-0.5 md:mb-1">
+                    <p className="text-[10px] md:text-xs font-bold text-zinc-400 uppercase tracking-wider line-clamp-1">{label}</p>
                 </div>
                 <div className="flex items-baseline gap-1">
-                    <h3 className="text-2xl font-bold tracking-tight text-zinc-900">
+                    <h3 className="text-xl md:text-2xl font-bold tracking-tight text-zinc-900">
                         {typeof value === 'number' ? value.toLocaleString() : (value || 0)}
                     </h3>
-                    {suffix && <span className="text-xs font-bold text-zinc-400">{suffix}</span>}
+                    {suffix && <span className="text-[10px] md:text-xs font-bold text-zinc-400 truncate">{suffix}</span>}
                 </div>
             </div>
         </Card>

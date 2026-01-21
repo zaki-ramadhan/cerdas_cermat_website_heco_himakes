@@ -17,7 +17,7 @@ import DetailModal from '@/components/admin/DetailModal';
 import Pagination from '@/components/admin/Pagination';
 
 const Participants = () => {
-    const { user, askConfirmation, hasActiveTask, showProcessInfo } = useOutletContext();
+    const { user, askConfirmation, hasActiveTask, showProcessInfo, handleCopy } = useOutletContext();
     const location = useLocation();
     
     const [data, setData] = useState([]);
@@ -31,7 +31,7 @@ const Participants = () => {
     const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
     
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
 
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -100,8 +100,50 @@ const Participants = () => {
         { v: 'az', l: 'Nama A-Z' }, { v: 'newest', l: 'Terbaru' }, { v: 'oldest', l: 'Terlama' }, { v: 'score', l: 'Skor Tertinggi' }
     ];
 
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                // Ambil SEMUA ID dari server sesuai filter
+                const res = await api.get(`/admin/all-ids?target=participants&search=${debouncedSearch}&status=${filterStatus}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} peserta terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            // Jika uncheck, cukup kosongkan pilihan
+            setSelectedIds([]);
+        }
+    };
+
+    const handleBulkAction = async (type) => {
+        if (selectedIds.length === 0) return;
+        const isDelete = type === 'delete';
+
+        askConfirmation(async () => {
+            const loadToast = toast.loading(`${isDelete ? 'Menghapus' : 'Mereset'} ${selectedIds.length} data...`);
+            try {
+                await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
+                toast.update(loadToast, { render: `Berhasil ${isDelete ? 'menghapus' : 'mereset'} ${selectedIds.length} data peserta`, type: "success", isLoading: false, autoClose: 3000 });
+                setSelectedIds([]); setIsBulkMode(false); fetchData();
+            } catch (err) {
+                toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
+            }
+        }, { 
+            title: isDelete ? 'Hapus Masal Peserta?' : 'Reset Masal Peserta?', 
+            message: isDelete ? (
+                <>Anda akan menghapus <strong>{selectedIds.length} peserta</strong> secara <strong>permanen</strong>. Mereka tidak akan bisa login kembali.</>
+            ) : (
+                <>Anda akan mereset <strong>{selectedIds.length} riwayat ujian</strong>. Peserta tetap bisa login tapi harus <strong>mengulang dari awal</strong>.</>
+            ),
+            type: isDelete ? 'danger' : 'warning',
+            confirmText: isDelete ? 'Ya, Hapus Semua' : 'Ya, Reset Semua'
+        });
+    };
+
     return (
-        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Daftar Peserta</h1>
@@ -119,15 +161,15 @@ const Participants = () => {
                 </div>
             </div>
 
-            <div className="space-y-6 pt-2">
-                <div className="flex flex-col sm:flex-row justify-start items-center gap-3">
-                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+            <div className="space-y-4">
+                <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
+                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                         <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
-                        <span>Pilih Banyak</span>
+                        <span className="whitespace-nowrap">Pilih Banyak</span>
                     </button>
 
-                    <div ref={sortRef} className="relative w-full sm:w-auto">
-                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                    <div ref={sortRef} className="relative w-fit">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span>{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
@@ -140,8 +182,8 @@ const Participants = () => {
                         )}
                     </div>
 
-                    <div ref={filterRef} className="relative w-full sm:w-auto">
-                        <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                    <div ref={filterRef} className="relative w-fit">
+                        <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span>{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>
@@ -154,7 +196,7 @@ const Participants = () => {
                         )}
                     </div>
 
-                    <div className="relative flex-1 sm:ml-2">
+                    <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                         <input type="text" placeholder="Cari peserta..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                         {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
@@ -163,21 +205,71 @@ const Participants = () => {
 
                 <AnimatePresence>
                     {selectedIds.length > 0 && (
-                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
-                            <div className="bg-zinc-900 text-white px-6 py-3.5 rounded-2xl shadow-2xl flex items-center gap-6 border border-white/10">
-                                <span className="text-sm font-bold">{selectedIds.length} Terpilih</span>
-                                <div className="h-6 w-px bg-zinc-700" />
-                                <div className="flex gap-2">
-                                    <button onClick={() => handleBulkAction('reset')} className="px-4 py-2 bg-white/10 hover:bg-amber-500 rounded-lg text-xs font-bold transition-all"><RotateCcw size={14} className="inline mr-2" /> Reset</button>
-                                    <button onClick={() => handleBulkAction('delete')} className="px-4 py-2 bg-white/10 hover:bg-red-600 rounded-lg text-xs font-bold transition-all"><Trash2 size={14} className="inline mr-2" /> Hapus</button>
+                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit max-w-[95%]">
+                            <div className="bg-zinc-900/95 backdrop-blur-md text-white px-4 md:px-6 py-2.5 md:py-2 rounded-2xl shadow-2xl flex items-center gap-3 md:gap-6 border border-white/10">
+                                <div className="flex flex-col items-center gap-1 min-w-[45px] md:min-w-0">
+                                    <span className="text-base md:text-lg font-black leading-none">{selectedIds.length}</span>
+                                    <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
-                                <button onClick={() => setSelectedIds([])} className="p-1 hover:bg-white/10 rounded-full transition-all"><X size={18} /></button>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <div className="flex gap-2 md:gap-3">
+                                    <button onClick={() => handleBulkAction('reset')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 hover:bg-amber-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
+                                        <RotateCcw size={16} className="md:w-[18px] group-hover:text-amber-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-amber-400 transition-colors">Reset</span>
+                                    </button>
+                                    <button onClick={() => handleBulkAction('delete')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
+                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                    </button>
+                                </div>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                    <X size={18} className="md:w-5 md:h-5" />
+                                </button>
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
 
-                <AdminTable activeTab="participants" user={user} loading={loading} error={isError} data={data} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} onDelete={(id) => askConfirmation(async () => await deleteItem('participants', id), {title:'Hapus?', message:'Data permanen.', type:'danger'})} />
+                                                <AdminTable 
+
+                                                    activeTab="participants" 
+
+                                                    user={user} 
+
+                                                    loading={loading} 
+
+                                                    error={isError} 
+
+                                                    data={data} 
+
+                                                    currentPage={currentPage} 
+
+                                                    itemsPerPage={itemsPerPage} 
+
+                                                    isBulkMode={isBulkMode} 
+
+                                                    selectedIds={selectedIds} 
+
+                                                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
+
+                                                    onSelectAll={handleSelectAll}
+
+                                                    onCopy={(text) => handleCopy(text, 'Kode Akses')}
+
+                                                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
+
+                                                    onDelete={(id) => askConfirmation(async () => await deleteItem('participants', id), {
+                        title: 'Hapus & Reset Peserta?', 
+                        message: (
+                            <>
+                                Tindakan ini akan menghapus <strong>riwayat ujian, nilai, dan seluruh rekaman pelanggaran</strong> peserta terpilih secara <strong>permanen</strong>. Peserta harus memulai ulang ujian dari awal.
+                            </>
+                        ), 
+                        type: 'danger',
+                        confirmText: 'Ya, Hapus Data'
+                    })} 
+                />
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="participants" user={user} selectedItem={selectedItem} />

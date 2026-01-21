@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useOutletContext } from 'react-router';
+import { useOutletContext, useLocation } from 'react-router';
 import { 
     RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video,
     LayoutDashboard, ListOrdered, FileDown
@@ -160,7 +160,14 @@ const Violations = () => {
             } catch (err) {
                 toast.update(loadToast, { render: `Gagal memproses`, type: "error", isLoading: false, autoClose: 3000 });
             }
-        }, { title: `Aksi Masal?`, message: `Lanjutkan aksi pada ${selectedIds.length} data terpilih?`, type: 'danger' });
+        }, { 
+            title: `Aksi Masal Pelanggaran?`, 
+            message: (
+                <>Anda akan memproses <strong>{selectedIds.length} data pelanggaran</strong> terpilih. Tindakan ini akan <strong>membersihkan log</strong> peserta tersebut.</>
+            ),
+            type: 'danger',
+            confirmText: 'Ya, Lanjutkan'
+        });
     };
 
     const totalPages = Math.max(1, Math.ceil(totalServerItems / itemsPerPage));
@@ -185,7 +192,7 @@ const Violations = () => {
     ];
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Daftar Pelanggaran</h1>
@@ -208,11 +215,11 @@ const Violations = () => {
                 </div>
             </div>
 
-            <div className="space-y-6 pt-2">
-                <div className="flex flex-col sm:flex-row justify-start items-center gap-3">
-                    <div ref={viewModeRef} className="relative w-full sm:w-auto">
-                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full cursor-pointer active:scale-95", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600")}>
-                            <div className="flex items-center gap-2.5">{React.createElement(viewOptions.find(o => o.value === viewMode)?.icon, { size: 16, className: "text-zinc-400" })}<span>{viewOptions.find(o => o.value === viewMode)?.label}</span></div>
+            <div className="space-y-4">
+                <div className="flex flex-row flex-wrap justify-start items-center gap-2 sm:gap-3">
+                    <div ref={viewModeRef} className="relative w-fit">
+                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600")}>
+                            <div className="flex items-center gap-2.5">{React.createElement(viewOptions.find(o => o.value === viewMode)?.icon, { size: 16, className: "text-zinc-400" })}<span className="whitespace-nowrap">{viewOptions.find(o => o.value === viewMode)?.label}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isViewModeOpen && "rotate-180")} />
                         </button>
                         {isViewModeOpen && (
@@ -230,25 +237,16 @@ const Violations = () => {
                         )}
                     </div>
 
-                                        <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-full sm:w-auto justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                        <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
+                        <span className="whitespace-nowrap">Pilih Banyak</span>
+                    </button>
 
-                                            <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
-
-                                            <span>Pilih Banyak</span>
-
-                                        </button>
-
-                    
-
-                                        <div ref={sortRef} className="relative w-full sm:w-auto">
-
-                                            <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-full cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-
-                                                <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span>{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
-
-                                                <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
-
-                                            </button>
+                    <div ref={sortRef} className="relative w-fit">
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
+                            <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                        </button>
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
                                 {sortOptions.map(opt => (<button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}</button>))}
@@ -256,7 +254,7 @@ const Violations = () => {
                         )}
                     </div>
 
-                    <div className="relative flex-1 sm:ml-2">
+                    <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                         <input type="text" placeholder={viewMode === 'summary' ? "Cari nama pelanggar..." : "Cari kejadian..."} className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                         {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
@@ -265,18 +263,42 @@ const Violations = () => {
 
                 <AnimatePresence>
                     {selectedIds.length > 0 && (
-                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit">
-                            <div className="bg-zinc-900/90 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-6">
-                                <span className="text-sm font-bold">{selectedIds.length} Data Terpilih</span>
-                                <div className="h-6 w-px bg-zinc-700" />
-                                <button onClick={handleBulkAction} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-red-600 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90"><Trash2 size={14} /> {viewMode === 'summary' ? 'Reset Seluruh Pelanggaran' : 'Hapus Log Terpilih'}</button>
-                                <button onClick={() => setSelectedIds([])} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer"><X size={18} className="text-zinc-400" /></button>
+                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit max-w-[95%]">
+                            <div className="bg-zinc-900/95 backdrop-blur-md text-white px-4 md:px-6 py-2.5 md:py-2 rounded-2xl shadow-2xl flex items-center gap-3 md:gap-6 border border-white/10">
+                                <div className="flex flex-col items-center gap-1 min-w-[45px] md:min-w-0">
+                                    <span className="text-base md:text-lg font-black leading-none">{selectedIds.length}</span>
+                                    <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
+                                </div>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <button onClick={() => handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
+                                    <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors whitespace-nowrap">{viewMode === 'summary' ? 'Reset' : 'Hapus'}</span>
+                                </button>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                    <X size={18} className="md:w-5 md:h-5" />
+                                </button>
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
 
-                <AdminTable activeTab="violations" violationViewMode={viewMode} user={user} loading={loading} error={isError} data={data} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} onDelete={handleDelete} />
+                <AdminTable 
+                    activeTab="violations" 
+                    violationViewMode={viewMode} 
+                    user={user} 
+                    loading={loading} 
+                    error={isError} 
+                    data={data} 
+                    currentPage={currentPage} 
+                    itemsPerPage={itemsPerPage} 
+                    isBulkMode={isBulkMode} 
+                    selectedIds={selectedIds} 
+                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
+                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
+                    onDelete={handleDelete} 
+                />
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab={viewMode === 'summary' ? 'participants' : 'violations'} user={user} selectedItem={selectedItem} />

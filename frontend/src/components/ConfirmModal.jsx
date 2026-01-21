@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
 
 import { Button } from '@/components/ui';
+import { cn } from '@/utils/utils';
 
 const ConfirmModal = ({ 
     isOpen, 
@@ -56,7 +57,7 @@ const ConfirmModal = ({
 
                             {/* Body */}
                             <div className="px-6 py-2 mb-4">
-                                {typeof message === 'object' ? (
+                                {typeof message === 'object' && message.list ? (
                                     <div className="text-[15px] text-slate-600 leading-relaxed space-y-2">
                                         <p>{message.top}</p>
                                         <ul className="list-disc list-inside pl-2 font-bold text-slate-800">
@@ -67,7 +68,11 @@ const ConfirmModal = ({
                                         <p>{message.bottom}</p>
                                     </div>
                                 ) : (
-                                    <p className="text-slate-600 leading-relaxed text-[15px]">
+                                    <p className={cn(
+                                        "text-slate-600 leading-relaxed text-[15px]",
+                                        type === 'danger' ? "[&_strong]:text-red-600" : type === 'info' ? "[&_strong]:text-blue-600" : "[&_strong]:text-amber-600",
+                                        "[&_strong]:font-bold"
+                                    )}>
                                         {message}
                                     </p>
                                 )}

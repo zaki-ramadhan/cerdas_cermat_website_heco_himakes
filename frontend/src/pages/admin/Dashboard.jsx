@@ -47,6 +47,7 @@ const Dashboard = () => {
     }, [fetchData]);
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { deleteItem } = useAdminActions(fetchData);
 
     const handleExportCSV = async () => {
         try {
@@ -121,18 +122,18 @@ const Dashboard = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                 <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => navigate('/admin/participants')} info="Total peserta yang terdaftar." />
                 <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => navigate('/admin/participants?status=in_progress')} info="Peserta sedang ujian saat ini." />
                 <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => navigate('/admin/participants?status=submitted')} info="Peserta yang sudah kirim jawaban." />
                 <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/violations')} info="Peserta yang terdeteksi curang." />
-                <StatCard label="Rata-rata Skor" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
+                <StatCard label="Skor Rata-rata" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
                 <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
 
                 {user?.role === 'super_admin' && (
                     <>
                         <StatCard label="Total Admin" value={stats.total_admins} icon={UserCheck} color="cyan" onClick={() => navigate('/admin/admins')} info="Jumlah admin sistem yang aktif." />
-                        <StatCard label="Total Log Aktivitas" value={stats.total_logs} icon={ClipboardList} color="slate" onClick={() => navigate('/admin/audit-logs')} info="Rekaman jejak aktivitas sistem." />
+                        <StatCard label="Log Aktivitas" value={stats.total_logs} icon={ClipboardList} color="slate" onClick={() => navigate('/admin/audit-logs')} info="Rekaman jejak aktivitas sistem." />
                     </>
                 )}
             </div>
@@ -150,6 +151,17 @@ const Dashboard = () => {
                     currentPage={1}
                     itemsPerPage={5}
                     onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
+                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                    onDelete={(id) => askConfirmation(async () => await deleteItem('participants', id), {
+                        title: 'Hapus & Reset Peserta?', 
+                        message: (
+                            <>
+                                Tindakan ini akan menghapus <strong>seluruh riwayat ujian dan nilai</strong> peserta terpilih dari sistem secara <strong>permanen</strong>.
+                            </>
+                        ), 
+                        type: 'danger',
+                        confirmText: 'Ya, Hapus Data'
+                    })}
                 />
             </div>
         </div>

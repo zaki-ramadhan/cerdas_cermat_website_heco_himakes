@@ -53,13 +53,23 @@ const Pagination = ({
                 <div className="flex items-center gap-1.5 mx-1">
                     {[...Array(totalPages)].map((_, i) => {
                         const page = i + 1;
-                        // Logic to show limited pages with ellipsis if needed
+                        
+                        // Logika untuk menentukan halaman mana yang ditampilkan di mobile
+                        // Kita tampilkan: Halaman 1, Halaman Terakhir, dan Halaman di sekitar Current Page (range 1)
+                        const isFirstPage = page === 1;
+                        const isLastPage = page === totalPages;
+                        const isAroundCurrent = Math.abs(currentPage - page) <= 1;
+
                         if (totalPages > 5) {
-                            if (page !== 1 && page !== totalPages && Math.abs(currentPage - page) > 1) {
-                                if (Math.abs(currentPage - page) === 2) return <span key={`ellipsis-${page}`} className="text-zinc-300">...</span>;
+                            if (!isFirstPage && !isLastPage && !isAroundCurrent) {
+                                // Tampilkan ellipsis jika ada gap
+                                if (page === 2 || page === totalPages - 1) {
+                                    return <span key={`ellipsis-${page}`} className="text-zinc-300 px-0.5">...</span>;
+                                }
                                 return null;
                             }
                         }
+
                         return (
                             <button 
                                 key={`pagination-page-${page}`} 

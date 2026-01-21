@@ -66,6 +66,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
         Route::get('/proctoring-summary', [AdminController::class, 'getProctoringSummary']);
         Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
+        Route::get('/all-ids', [AdminController::class, 'getAllIds']);
         Route::post('/bulk-action', [AdminController::class, 'bulkAction']);
 
         // Super Admin Only
