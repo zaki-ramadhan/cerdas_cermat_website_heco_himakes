@@ -31,10 +31,10 @@ const AuditLogs = () => {
             const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&sort_dir=${sortDir}`);
             setData(res.data.data);
             setTotalItems(res.data.total);
-            if (isManual === true) toast.success('Log aktivitas diperbarui');
+            if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Log aktivitas diperbarui.</div>);
         } catch (err) { 
             setIsError(true); 
-            toast.error('Gagal memuat log aktivitas'); 
+            toast.error(<div className="text-left text-sm font-medium">Gagal memuat log aktivitas.</div>); 
         } finally { 
             setLoading(false); 
         }

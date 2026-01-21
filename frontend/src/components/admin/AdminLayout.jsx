@@ -83,11 +83,16 @@ const AdminLayout = () => {
 
     const handleCopy = (text, label = "Teks") => {
         navigator.clipboard.writeText(text);
-        toast.success(`${label} berhasil disalin ke clipboard`, {
-            position: "top-center",
-            autoClose: 2000,
-            hideProgressBar: true,
-        });
+        toast.success(
+            <div className="text-left text-sm font-medium">
+                {label} berhasil disalin!<br />
+                Tersimpan di clipboard sistem.
+            </div>, 
+            {
+                position: "top-center",
+                autoClose: 2000,
+            }
+        );
     };
 
     return (

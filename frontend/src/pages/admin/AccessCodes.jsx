@@ -43,8 +43,8 @@ const AccessCodes = () => {
         try {
             const res = await api.get('/admin/access-codes');
             setData(res.data);
-            if (isManual === true) toast.success('Kode akses diperbarui');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat kode akses'); }
+            if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Daftar kode akses diperbarui.</div>);
+        } catch (err) { setIsError(true); toast.error(<div className="text-left text-sm font-medium">Gagal memuat kode akses.</div>); }
         finally { setLoading(false); }
     }, []);
 
@@ -85,9 +85,9 @@ const AccessCodes = () => {
     const handleToggleActive = async (id) => {
         try {
             const res = await api.patch(`/admin/access-codes/toggle/${id}`);
-            toast.success(res.data.message);
+            toast.success(<div className="text-left text-sm font-medium">{res.data.message}</div>);
             fetchData();
-        } catch (err) { toast.error(err.response?.data?.message || "Gagal mengubah status kode."); }
+        } catch (err) { toast.error(<div className="text-left text-sm font-medium">{err.response?.data?.message || "Gagal mengubah status kode."}</div>); }
     };
 
     const handleSendAccessCode = (code) => {
@@ -100,7 +100,12 @@ const AccessCodes = () => {
                 toast.dismiss(loadToast);
                 showProcessInfo(res.data.message);
             } catch (err) {
-                toast.update(loadToast, { render: "Gagal mengirim kode.", type: "error", isLoading: false, autoClose: 5000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Gagal mengirim kode akses.</div>, 
+                    type: "error", 
+                    isLoading: false, 
+                    autoClose: 5000 
+                });
             }
         }, { title: 'Kirim Kode?', message: `Kirim '${code.code}' ke seluruh peserta terverifikasi?`, type: 'info' });
     };
@@ -116,10 +121,20 @@ const AccessCodes = () => {
             const loadToast = toast.loading(`Menghapus ${selectedIds.length} kode...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'access-codes', ids: selectedIds });
-                toast.update(loadToast, { render: `Berhasil dihapus`, type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} kode akses telah dihapus.</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: `Gagal`, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Gagal menghapus data masal.</div>, 
+                    type: "error", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
             }
         }, { 
             title: `Hapus Masal Kode?`, 

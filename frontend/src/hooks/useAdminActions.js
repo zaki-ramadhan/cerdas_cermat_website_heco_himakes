@@ -15,11 +15,21 @@ export const useAdminActions = (fetchData) => {
                         activeTab === 'admins' ? `/admin/admins/${id}` :
                         `/admin/participants/reset/${id}`;
             await api.delete(url);
-            toast.update(loadToast, { render: "Data berhasil dihapus", type: "success", isLoading: false, autoClose: 3000 });
+            toast.update(loadToast, { 
+                render: "Data berhasil dihapus dari sistem.", 
+                type: "success", 
+                isLoading: false, 
+                autoClose: 3000 
+            });
             fetchData();
             return true;
         } catch (err) { 
-            toast.update(loadToast, { render: err.response?.data?.message || "Gagal memproses data", type: "error", isLoading: false, autoClose: 3000 });
+            toast.update(loadToast, { 
+                render: "Gagal menghapus data.\n" + (err.response?.data?.message || "Terjadi kesalahan sistem."), 
+                type: "error", 
+                isLoading: false, 
+                autoClose: 3000 
+            });
             return false;
         }
     };
@@ -32,16 +42,31 @@ export const useAdminActions = (fetchData) => {
             
             if (editMode) {
                 await api.put(`${url}/${selectedItemId}`, payload);
-                toast.update(loadToast, { render: "Data berhasil diperbarui", type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: "Data berhasil diperbarui.", 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
             } else {
                 await api.post(url, payload);
-                toast.update(loadToast, { render: "Data berhasil ditambahkan", type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: "Data baru berhasil ditambahkan.", 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
             }
             fetchData();
             return { success: true };
         } catch (err) { 
-            const message = err.response?.data?.message || "Gagal memproses data";
-            toast.update(loadToast, { render: message, type: "error", isLoading: false, autoClose: 3000 });
+            const message = err.response?.data?.message || "Gagal memproses data.";
+            toast.update(loadToast, { 
+                render: message, 
+                type: "error", 
+                isLoading: false, 
+                autoClose: 3000 
+            });
             return { success: false, errors: err.response?.data?.errors };
         }
     };

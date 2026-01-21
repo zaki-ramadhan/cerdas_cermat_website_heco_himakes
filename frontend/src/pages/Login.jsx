@@ -24,10 +24,10 @@ const Login = () => {
         const msg = params.get('message');
         if (msg) {
             if (msg.toLowerCase().includes('habis') || msg.toLowerCase().includes('gagal') || msg.toLowerCase().includes('tidak valid')) {
-                toast.warning(msg, { toastId: 'auth-warning', position: "top-center", autoClose: 6000 });
+                toast.warning(<div className="text-left text-sm font-medium">{msg}</div>, { toastId: 'auth-warning', position: "top-center", autoClose: 6000 });
             } else {
                 setSuccessMessage(msg);
-                toast.success("Pendaftaran Berhasil!", { toastId: 'auth-success', position: "top-center" });
+                toast.success(<div className="text-left text-sm font-medium">Pendaftaran Berhasil!<br/>Silakan masuk ke akun Anda.</div>, { toastId: 'auth-success', position: "top-center" });
             }
             navigate(location.pathname, { replace: true });
         }
@@ -43,9 +43,9 @@ const Login = () => {
             const userRole = data.user?.role;
             
             if (userRole === 'admin' || userRole === 'super_admin') {
-                toast.success('Berhasil masuk ke Dashboard Admin.');
+                toast.success(<div className="text-left text-sm font-medium">Berhasil masuk!<br/>Selamat datang di Dashboard Admin.</div>);
             } else {
-                toast.success('Berhasil masuk! Selamat mengerjakan.');
+                toast.success(<div className="text-left text-sm font-medium">Berhasil masuk!<br/>Selamat mengikuti ujian.</div>);
             }
             
             navigate('/');
@@ -55,7 +55,7 @@ const Login = () => {
 
             if (status === 403 && data?.needs_verification) {
                 setError(data.message);
-                toast.warning("Verifikasi email diperlukan.");
+                toast.warning(<div className="text-left text-sm font-medium">Verifikasi email diperlukan.<br/>Silakan cek kotak masuk Anda.</div>);
             } else if (status === 404) {
                 setFieldErrors({ email: [data.message] });
             } else if (status === 401) {

@@ -61,10 +61,10 @@ const Questions = () => {
             const res = await api.get('/admin/questions');
             setData(res.data);
             // Jika dipanggil manual (misal tombol refresh), tampilkan toast
-            if (skipLoading === 'manual') toast.success('Bank soal diperbarui');
+            if (skipLoading === 'manual') toast.success(<div className="text-left text-sm font-medium">Bank soal berhasil diperbarui.</div>);
         } catch (err) { 
             setIsError(true);
-            toast.error('Gagal memuat bank soal'); 
+            toast.error(<div className="text-left text-sm font-medium">Gagal memuat daftar soal.</div>); 
         } finally { 
             if (!skipLoading) setLoading(false); 
         }
@@ -138,7 +138,7 @@ const Questions = () => {
 
         if (Object.keys(errors).length > 0) {
             setFormErrors(errors);
-            toast.error("Mohon lengkapi data soal dengan benar.", { position: "top-center" });
+            toast.error(<div className="text-left text-sm font-medium">Mohon lengkapi data soal dengan benar.</div>, { position: "top-center" });
             return;
         }
 
@@ -188,12 +188,17 @@ const Questions = () => {
             const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} soal...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'questions', ids: selectedIds });
-                toast.update(loadToast, { render: `Berhasil menghapus ${selectedIds.length} soal`, type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} pertanyaan telah dihapus.</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
                 setSelectedIds([]);
                 setIsBulkMode(false);
                 fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: err.response?.data?.message || `Gagal menghapus data`, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal memproses aksi masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
             }
         }, {
             title: `Hapus Masal Soal?`,

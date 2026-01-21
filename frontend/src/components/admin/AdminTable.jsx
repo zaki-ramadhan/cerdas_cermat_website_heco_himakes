@@ -198,7 +198,7 @@ const AdminTable = React.memo(({
                     </td>
                     <td className="px-6 py-4">
                         {item.latest_exam_attempt?.access_code ? (
-                            <button onClick={(e) => { stopProp(e); onCopy(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-1.5 font-mono text-xs text-zinc-500 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200 px-2 py-1 rounded border border-zinc-200 transition-all cursor-pointer">
+                            <button onClick={(e) => { stopProp(e); onCopy?.(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-1.5 font-mono text-xs text-zinc-500 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200 px-2 py-1 rounded border border-zinc-200 transition-all cursor-pointer">
                                 {item.latest_exam_attempt.access_code.code}
                                 <Copy size={10} className="opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 group-hover:text-zinc-600" />
                             </button>

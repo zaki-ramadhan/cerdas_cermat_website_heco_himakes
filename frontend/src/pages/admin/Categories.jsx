@@ -59,10 +59,10 @@ const Categories = () => {
         try {
             const res = await api.get(`/admin/categories?sort_dir=${sortConfig.direction}`);
             setData(res.data);
-            if (isManual) toast.success('Daftar kategori diperbarui');
+            if (isManual) toast.success(<div className="text-left text-sm font-medium">Daftar kategori diperbarui.</div>);
         } catch (err) { 
             setIsError(true);
-            toast.error('Gagal memuat kategori'); 
+            toast.error(<div className="text-left text-sm font-medium">Gagal memuat daftar kategori.</div>); 
         } finally { setLoading(false); }
     }, [sortConfig]);
 

@@ -123,12 +123,21 @@ const Participants = () => {
 
         askConfirmation(async () => {
             const loadToast = toast.loading(`${isDelete ? 'Menghapus' : 'Mereset'} ${selectedIds.length} data...`);
-            try {
-                await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
-                toast.update(loadToast, { render: `Berhasil ${isDelete ? 'menghapus' : 'mereset'} ${selectedIds.length} data peserta`, type: "success", isLoading: false, autoClose: 3000 });
-                setSelectedIds([]); setIsBulkMode(false); fetchData();
-            } catch (err) {
-                toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
+                                                try {
+                                                    await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
+                                                    toast.update(loadToast, { 
+                                                        render: (
+                                                            <div className="text-left text-sm font-medium">
+                                                                Aksi masal berhasil!<br />
+                                                                {selectedIds.length} data telah di-{isDelete ? 'hapus' : 'reset'}.
+                                                            </div>
+                                                        ), 
+                                                        type: "success", 
+                                                        isLoading: false, 
+                                                        autoClose: 3000 
+                                                    });
+                                                    setSelectedIds([]); setIsBulkMode(false); fetchData();
+                                                } catch (err) {                toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
             title: isDelete ? 'Hapus Masal Peserta?' : 'Reset Masal Peserta?', 

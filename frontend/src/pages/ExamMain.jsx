@@ -96,7 +96,7 @@ const ExamMain = () => {
         setIsExamComplete(true);
         setIsViolationModalOpen(false); 
 
-        const toastId = toast.loading("DISKUALIFIKASI! Mengamankan bukti rekaman...", { autoClose: false });
+        const toastId = toast.loading(<div className="text-left text-sm font-medium">DISKUALIFIKASI!<br/>Mengamankan bukti rekaman...</div>, { autoClose: false });
 
         // 2. Stop Recording & Upload
         if (recordRTCRef.current) {
@@ -107,7 +107,7 @@ const ExamMain = () => {
                 // 3. Finish Exam di Backend
                 try { 
                     await api.post('/exam/finish', { status: 'cheated' }); 
-                    toast.update(toastId, { render: "Ujian dihentikan.", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { render: <div className="text-left text-sm font-medium">Sesi ujian telah dihentikan secara paksa.</div>, type: "error", isLoading: false, autoClose: 3000 });
                 } catch (e) { /* ignore */ }
                 
                 // 4. Redirect (handled by effect or manually here if needed, but effect covers it)
@@ -300,7 +300,7 @@ const ExamMain = () => {
                 setSyncStatus('synced');
             } catch (e) { 
                 setSyncStatus('error');
-                toast.error("Gagal sinkronisasi jawaban. Cek koneksi internet Anda.", { toastId: 'sync-error' });
+                toast.error(<div className="text-left text-sm font-medium">Gagal sinkronisasi jawaban.<br/>Cek koneksi internet Anda.</div>, { toastId: 'sync-error' });
             }
             finally { delete saveAnswerDebounceRef.current[qId]; }
         }, 500); 
@@ -309,7 +309,7 @@ const ExamMain = () => {
     const handleToggleFlag = () => {
         if (!currentQuestion) return;
         if (!answers[currentQuestion.id]) {
-            toast.warn("Pilih jawaban terlebih dahulu!", { position: "top-center", autoClose: 3000 });
+            toast.warn(<div className="text-left text-sm font-medium">Pilih jawaban terlebih dahulu!</div>, { position: "top-center", autoClose: 3000 });
             return;
         }
         setFlagged(prev => ({ ...prev, [currentQuestion.id]: !prev[currentQuestion.id] }));

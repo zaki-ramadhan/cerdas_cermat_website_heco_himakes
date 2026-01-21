@@ -23,10 +23,17 @@ export const useExamTimer = (initialTime, isActive, onTimeUp) => {
 
                     thresholds.forEach(t => {
                         if (nextTime === t.time && !notifiedThresholds.current.has(t.time)) {
-                            toast.warn(`Peringatan: Waktu ujian tersisa ${t.label}!`, { 
-                                position: "top-center", 
-                                autoClose: 5000 
-                            });
+            if (t) {
+                toast.warn(
+                    `Peringatan!\nWaktu ujian tersisa ${t.label}.`, 
+                    {
+                        toastId: `time-alert-${timeLeft}`,
+                        position: "top-center",
+                        autoClose: 5000,
+                        style: { whiteSpace: 'pre-line' }
+                    }
+                );
+            }
                             notifiedThresholds.current.add(t.time);
                         }
                     });

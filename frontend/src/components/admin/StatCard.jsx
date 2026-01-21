@@ -38,11 +38,11 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
                 maskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)',
                 WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)'
             }}>
-                <Icon size={110} strokeWidth={1.5} />
+                <Icon className="w-20 h-20 md:w-[110px] md:h-[110px]" strokeWidth={1.5} />
             </div>
 
             {(onClick || info) && (
-                <div className="absolute top-3 right-3 md:top-4 md:right-4 z-30 flex items-center gap-2">
+                <div className="absolute top-3 right-3 md:top-4 md:right-4 z-30 flex items-center gap-1.5 md:gap-2">
                     {info && (
                         <Tooltip content={info} side="top">
                             <button 
@@ -51,13 +51,13 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
                                 }}
                                 className="cursor-help text-zinc-300 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40 hidden sm:block"
                             >
-                                <HelpCircle size={16} />
+                                <HelpCircle size={16} className="md:w-[18px] md:h-[18px]" />
                             </button>
                         </Tooltip>
                     )}
-                    {onClick && !info && (
-                        <div className="text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all">
-                            <ArrowUpRight size={16} />
+                    {onClick && (
+                        <div className="text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all p-1">
+                            <ArrowUpRight size={16} className="md:w-[18px] md:h-[18px]" />
                         </div>
                     )}
                 </div>

@@ -44,7 +44,7 @@ const ExamPreparation = () => {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
             handleUserMedia(stream);
             setRetryKey(prev => prev + 1);
-            toast.success('Akses perangkat berhasil diaktifkan');
+            toast.success(<div className="text-left text-sm font-medium">Akses perangkat berhasil diaktifkan.</div>);
         } catch (err) {
             handleUserMediaError(err);
         }
@@ -85,7 +85,7 @@ const ExamPreparation = () => {
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
             setError(msg);
-            toast.error(msg);
+            toast.error(<div className="text-left text-sm font-medium">{msg}</div>);
         } finally {
             setLoading(false);
         }
@@ -100,10 +100,10 @@ const ExamPreparation = () => {
     const handleUserMediaError = useCallback((err) => {
         let msg = 'Akses kamera atau mikrofon ditolak.';
         if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-            msg = 'Akses diblokir oleh browser. Silakan klik ikon GEMBOK di address bar (pojok kiri atas) dan aktifkan Izin Kamera & Mikrofon, lalu coba lagi.';
+            msg = 'Akses diblokir oleh browser. Silakan klik ikon GEMBOK di address bar dan aktifkan Izin Kamera & Mikrofon.';
         }
         setError(msg);
-        toast.error(msg, { autoClose: 7000 });
+        toast.error(<div className="text-left text-sm font-medium">{msg}</div>, { autoClose: 7000 });
         setCameraReady(false);
         setMicReady(false);
     }, []);

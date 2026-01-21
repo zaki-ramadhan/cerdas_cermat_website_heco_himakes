@@ -9,13 +9,14 @@ import { toast } from 'react-toastify';
 import api from '@/api/axios';
 import { cn } from '@/utils/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useAdminActions } from '@/hooks/useAdminActions';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Button, Tooltip } from '@/components/ui';
 import StatCard from '@/components/admin/StatCard';
 import AdminTable from '@/components/admin/AdminTable';
 
 const Dashboard = () => {
-    const { askConfirmation } = useOutletContext();
+    const { askConfirmation, handleCopy } = useOutletContext();
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -35,10 +36,10 @@ const Dashboard = () => {
             setStats(res.data);
             const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=created_at&sort_dir=desc`);
             setData(studentsRes.data.data);
-            if (isManual === true) toast.success('Ringkasan data diperbarui');
+            if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Ringkasan data diperbarui.</div>);
         } catch (err) {
             setIsError(true);
-            toast.error('Gagal memuat data ringkasan');
+            toast.error(<div className="text-left text-sm font-medium">Gagal memuat data ringkasan.</div>);
         } finally { setLoading(false); }
     }, []);
 
@@ -51,7 +52,7 @@ const Dashboard = () => {
 
     const handleExportCSV = async () => {
         try {
-            toast.info("Sedang menyiapkan data...");
+            toast.info(<div className="text-left text-sm font-medium">Sedang menyiapkan data...<br/>Proses ini mungkin memakan waktu.</div>);
             const response = await api.get('/admin/participants/export', { 
                 responseType: 'blob',
                 headers: {
@@ -79,10 +80,10 @@ const Dashboard = () => {
                 window.URL.revokeObjectURL(url);
             }, 100);
             
-            toast.success("Data berhasil diekspor.");
+            toast.success(<div className="text-left text-sm font-medium">Data berhasil diekspor.</div>);
         } catch (err) {
             console.error('Export error:', err);
-            toast.error(err.message || "Gagal mengekspor data");
+            toast.error(<div className="text-left text-sm font-medium">{err.message || "Gagal mengekspor data peserta."}</div>);
         }
     };
 
@@ -152,6 +153,7 @@ const Dashboard = () => {
                     itemsPerPage={5}
                     onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
                     onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                    onCopy={(text) => handleCopy(text, 'Kode Akses')}
                     onDelete={(id) => askConfirmation(async () => await deleteItem('participants', id), {
                         title: 'Hapus & Reset Peserta?', 
                         message: (

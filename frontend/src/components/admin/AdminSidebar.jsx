@@ -163,7 +163,10 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                             { shouldCollapse ? (
                                 <Tooltip content="Keluar Sesi" side="right" triggerClassName="w-full">
                                     <button 
-                                        onClick={onLogout} 
+                                        onClick={() => {
+                                            onLogout();
+                                            if (setIsMobileOpen) setIsMobileOpen(false);
+                                        }} 
                                         disabled={loggingOut}
                                         className="w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-all hover:bg-red-50 rounded-xl border border-zinc-200 hover:border-red-100 mx-auto disabled:opacity-50 cursor-pointer active:scale-95"
                                     >
@@ -176,7 +179,10 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                                 </Tooltip>
                             ) : (
                                 <button 
-                                    onClick={onLogout} 
+                                    onClick={() => {
+                                        onLogout();
+                                        if (setIsMobileOpen) setIsMobileOpen(false);
+                                    }} 
                                     disabled={loggingOut}
                                     className="flex items-center gap-2 text-zinc-400 hover:text-red-600 transition-all px-2 py-1.5 hover:bg-red-50 rounded-lg disabled:opacity-50 cursor-pointer active:scale-95 border border-transparent hover:border-red-100"
                                 >

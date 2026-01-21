@@ -50,7 +50,6 @@ function App() {
         pauseOnHover 
         theme="light"
         transition={Slide}
-        toastClassName="mx-auto max-w-[90%] sm:max-w-md"
       />
       <Routes>
         <Route path="/" element={<Home />} />

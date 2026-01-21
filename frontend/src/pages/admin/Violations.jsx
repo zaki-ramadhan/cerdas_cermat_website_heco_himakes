@@ -35,7 +35,7 @@ const Violations = () => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
@@ -63,8 +63,8 @@ const Violations = () => {
 
             setData(formatted);
             setTotalServerItems(res.data.total);
-            if (isManual) toast.success('Data diperbarui');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat data'); }
+            if (isManual) toast.success(<div className="text-left text-sm font-medium">Log pelanggaran diperbarui.</div>);
+        } catch (err) { setIsError(true); toast.error(<div className="text-left text-sm font-medium">Gagal memuat data pelanggaran.</div>); }
         finally { setLoading(false); }
     }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, viewMode, sortConfig, isInitialized]);
 
@@ -80,7 +80,7 @@ const Violations = () => {
 
     const handleExportViolations = async () => {
         try {
-            toast.info("Sedang menyiapkan data pelanggaran...");
+            toast.info(<div className="text-left text-sm font-medium">Sedang menyiapkan data pelanggaran...<br/>Mohon tunggu sejenak.</div>);
             const response = await api.get('/admin/proctoring/export', { 
                 responseType: 'blob',
                 headers: {
@@ -106,10 +106,10 @@ const Violations = () => {
                 window.URL.revokeObjectURL(url);
             }, 100);
             
-            toast.success("Data pelanggaran berhasil diekspor.");
+            toast.success(<div className="text-left text-sm font-medium">Data pelanggaran berhasil diekspor.</div>);
         } catch (err) {
             console.error('Export error:', err);
-            toast.error(err.message || "Gagal mengekspor data pelanggaran");
+            toast.error(<div className="text-left text-sm font-medium">{err.message || "Gagal mengekspor data pelanggaran."}</div>);
         }
     };
 
@@ -131,7 +131,7 @@ const Violations = () => {
         askConfirmation(async () => { 
             const type = viewMode === 'summary' ? 'reset' : 'delete';
             await api.post('/admin/bulk-action', { type, target: targetType, ids: [finalId] });
-            toast.success(viewMode === 'summary' ? "Riwayat berhasil direset" : "Log berhasil dihapus");
+            toast.success(<div className="text-left text-sm font-medium">{viewMode === 'summary' ? "Riwayat peserta berhasil direset." : "Log pelanggaran berhasil dihapus."}</div>);
             fetchData();
         }, {
             title: actionLabel, 
@@ -155,10 +155,15 @@ const Violations = () => {
                     : selectedIds;
 
                 await api.post('/admin/bulk-action', { type, target, ids: idsToSend });
-                toast.update(loadToast, { render: `Berhasil diproses`, type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} data pelanggaran telah diproses.</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: `Gagal memproses`, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal memproses aksi masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
             title: `Aksi Masal Pelanggaran?`, 
@@ -270,9 +275,9 @@ const Violations = () => {
                                     <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
+                                <button onClick={() => handleBulkAction()} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-3 md:px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
                                     <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
-                                    <span className="text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors whitespace-nowrap">{viewMode === 'summary' ? 'Reset' : 'Hapus'}</span>
+                                    <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors whitespace-nowrap">{viewMode === 'summary' ? 'Reset' : 'Hapus'}</span>
                                 </button>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
                                 <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">

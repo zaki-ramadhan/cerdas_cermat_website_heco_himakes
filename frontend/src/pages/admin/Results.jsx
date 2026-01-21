@@ -67,8 +67,8 @@ const Results = () => {
             const res = await api.get(`/admin/exam-results?${params.toString()}`);
             setData(res.data.data || []);
             setTotalServerItems(res.data.total || 0);
-            if (isManual) toast.success('Papan skor diperbarui');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat hasil'); }
+            if (isManual) toast.success(<div className="text-left text-sm font-medium">Papan skor diperbarui.</div>);
+        } catch (err) { setIsError(true); toast.error(<div className="text-left text-sm font-medium">Gagal memuat hasil kuis.</div>); }
         finally { setLoading(false); }
     }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
 
@@ -85,10 +85,10 @@ const Results = () => {
                     target: 'participants', 
                     ids: [data.find(d => d.id === id)?.user_id] 
                 });
-                toast.success("Hasil ujian berhasil dihapus");
+                toast.success(<div className="text-left text-sm font-medium">Hasil ujian berhasil dihapus.</div>);
                 fetchData();
             } catch (err) {
-                toast.error("Gagal menghapus hasil");
+                toast.error(<div className="text-left text-sm font-medium">Gagal menghapus hasil.</div>);
             }
         }, {
             title: 'Hapus Hasil Ujian?',
@@ -109,10 +109,15 @@ const Results = () => {
                     target: 'participants', 
                     ids: userIds 
                 });
-                toast.update(loadToast, { render: `${selectedIds.length} hasil berhasil dihapus`, type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} riwayat hasil telah dihapus.</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: `Gagal menghapus data masal`, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal menghapus data masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
             title: `Hapus Masal?`, 
@@ -140,7 +145,12 @@ const Results = () => {
         askConfirmation(async () => {
             try {
                 await api.post('/admin/participants/send-results');
-                toast.success('Proses pengiriman hasil dimulai di latar belakang.');
+                toast.success(
+                    <div className="text-left text-sm font-medium">
+                        Proses pengiriman dimulai!<br />
+                        Laporan dikirim di latar belakang.
+                    </div>
+                );
             } catch (err) {
                 toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
             }

@@ -24,12 +24,12 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         try {
             await api.post('/logout');
-            toast.info('Anda telah keluar dari sistem.');
-        } catch (error) {
-            console.error('Logout failed', error);
+        } catch (err) {
+            console.error('Logout error:', err);
         } finally {
             localStorage.removeItem('token');
             setUser(null);
+            toast.info(<div className="text-left text-sm font-medium">Anda telah keluar dari sistem.</div>);
         }
     };
 
