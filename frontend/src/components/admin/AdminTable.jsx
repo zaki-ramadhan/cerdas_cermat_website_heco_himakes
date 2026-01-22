@@ -49,7 +49,7 @@ const AdminTable = React.memo(({
     const renderHeaders = () => {
         const noHeader = <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold">No</th>;
         const checkHeader = isBulkMode ? (
-            <th className="w-10 px-2 py-4 text-center">
+            <th className="w-14 pl-4 pr-2 py-4 text-center">
                 <div className="flex items-center justify-center">
                     <input 
                         type="checkbox" 
@@ -163,7 +163,7 @@ const AdminTable = React.memo(({
         const uniqueKey = `${item.id}-${index}`;
         const noCell = <td className="px-2 py-4 text-center text-xs text-zinc-400 font-medium w-12">{rowNumber}</td>;
         const checkCell = isBulkMode ? (
-            <td className="w-10 px-2 py-4 text-center">
+            <td className="w-14 pl-4 pr-2 py-4 text-center">
                 <input type="checkbox" checked={isSelected} readOnly className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer" />
             </td>
         ) : null;
@@ -209,7 +209,9 @@ const AdminTable = React.memo(({
                     <td className="px-6 py-4 text-right" onClick={stopProp}>
                         <div className="flex justify-end gap-1.5">
                             <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95"><Eye size={16} /></button>
-                            <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button>
+                            {onDelete && (
+                                <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button>
+                            )}
                         </div>
                     </td>
                 </tr>
@@ -409,7 +411,7 @@ const AdminTable = React.memo(({
                                     </button>
                                 </Tooltip>
                                 <Tooltip content="Kirim Kode ke Peserta Manual" side="bottom">
-                                    <button onClick={() => onDetail?.(item)} className="p-2 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-lg cursor-pointer active:scale-95">
+                                    <button onClick={() => onDetail?.(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg cursor-pointer active:scale-95">
                                         <Send size={16} />
                                     </button>
                                 </Tooltip>
@@ -424,25 +426,63 @@ const AdminTable = React.memo(({
         );
     };
 
+    // --- RENDER STATES OUTSIDE TABLE FOR BETTER MOBILE UI ---
+    
+    if (loading && safeData.length === 0) {
+        return (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-24 text-center">
+                <div className="flex flex-col items-center gap-4 text-blue-600 animate-pulse">
+                    <Loader2 size={32} className="animate-spin" />
+                    <p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat Data...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
+                <div className="flex flex-col items-center gap-3">
+                    <AlertCircle size={32} className="text-red-500" />
+                    <p className="text-zinc-900 font-bold">Gagal Memuat Data</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (safeData.length === 0) {
+        return (
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-24 text-center">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-2 border border-zinc-100">
+                        <Inbox size={32} className="text-zinc-200" />
+                    </div>
+                    <div className="space-y-1">
+                        <p className="text-zinc-900 font-semibold text-base whitespace-nowrap">Data tidak ditemukan</p>
+                        <p className="text-zinc-500 text-xs max-w-[280px] mx-auto leading-relaxed">
+                            Tidak ada hasil yang cocok. Coba sesuaikan filter atau kata kunci pencarian Anda.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // --- RENDER TABLE ONLY IF DATA EXISTS ---
+
     return (
         <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-zinc-200">
+            <div className="overflow-x-auto w-full custom-scrollbar">
                 <table className="w-full text-left border-collapse min-w-[800px] md:min-w-full">
                     <thead>
                         {renderHeaders()}
                     </thead>
                     <tbody ref={tableRef} className="text-sm divide-y divide-zinc-100">
-                    {loading && safeData.length === 0 ? (
-                        <tr><td colSpan="12" className="p-24 text-center"><div className="flex flex-col items-center gap-4 text-blue-600"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat Data...</p></div></td></tr>
-                    ) : error ? (
-                        <tr><td colSpan="12" className="p-20 text-center"><div className="flex flex-col items-center gap-3"><AlertCircle size={32} className="text-red-500" /><p className="text-zinc-900 font-bold">Gagal Memuat Data</p></div></td></tr>
-                    ) : safeData.length === 0 ? (
-                        <tr><td colSpan="12" className="p-24 text-center"><div className="flex flex-col items-center gap-4"><Inbox size={40} className="text-zinc-200" /><p className="text-zinc-400 font-bold text-sm">Data tidak ditemukan</p></div></td></tr>
-                    ) : safeData.map((item, idx) => item ? renderRow(item, idx) : null)}
-                </tbody>
-            </table>
+                        {safeData.map((item, idx) => item ? renderRow(item, idx) : null)}
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
     );
 });
 

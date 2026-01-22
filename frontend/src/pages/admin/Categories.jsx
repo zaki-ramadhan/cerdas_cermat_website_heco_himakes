@@ -73,17 +73,25 @@ const Categories = () => {
 
     const handleAction = async (e) => {
         e.preventDefault();
-        const success = await createOrUpdate('categories', formData, editMode ? formData.id : null);
-        if (success) {
+        setErrors({});
+        const result = await createOrUpdate('categories', editMode, editMode ? formData.id : null, formData);
+        if (result.success) {
             setIsModalOpen(false);
             setFormData({});
+        } else if (result.errors) {
+            setErrors(result.errors);
         }
     };
 
     const handleDelete = (id) => {
         askConfirmation(async () => await deleteItem('categories', id), {
             title: 'Hapus Kategori?',
-            message: 'Tindakan ini tidak dapat dibatalkan.',
+            message: (
+                <>
+                    Anda akan menghapus kategori ini. 
+                    <span className="font-medium text-red-600">Seluruh soal</span> yang ada di dalam kategori ini juga akan <span className="font-medium text-red-600">dihapus permanen</span>.
+                </>
+            ),
             type: 'danger'
         });
     };
@@ -113,6 +121,52 @@ const Categories = () => {
         { v: 'score_asc', l: 'Skor Rerata Terendah', d: 'asc' },
     ];
 
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                // Gunakan target categories dan debouncedSearch
+                const res = await api.get(`/admin/all-ids?target=categories&search=${debouncedSearch}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} kategori terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            setSelectedIds([]);
+        }
+    };
+
+    const handleBulkAction = async () => {
+        if (selectedIds.length === 0) return;
+
+        askConfirmation(async () => {
+            const loadToast = toast.loading(`Menghapus ${selectedIds.length} kategori...`);
+            try {
+                await api.post('/admin/bulk-action', { type: 'delete', target: 'categories', ids: selectedIds });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} kategori telah dihapus.</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
+                setSelectedIds([]); setIsBulkMode(false); fetchData();
+            } catch (err) {
+                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal memproses aksi masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
+            }
+        }, {
+            title: `Hapus ${selectedIds.length} Kategori?`,
+            message: (
+                <>
+                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} kategori</span> sekaligus. 
+                    Seluruh soal di dalam kategori tersebut <span className="font-medium text-red-600">juga akan ikut terhapus</span>.
+                </>
+            ),
+            type: 'danger',
+            confirmText: 'Ya, Hapus Semua'
+        });
+    };
+
     return (
         <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
@@ -120,16 +174,16 @@ const Categories = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Kategori Soal</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen pengelompokan pertanyaan kuis</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
-                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span>LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span>WATCH LIVE</span></>}
+                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span className="whitespace-nowrap">WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
                         <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
+                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
                 </div>
             </div>
 
@@ -142,7 +196,7 @@ const Categories = () => {
 
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span>{sortOptions.find(o => o.d === sortConfig.direction)?.l || 'Sortir'}</span></div>
+                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{sortOptions.find(o => o.d === sortConfig.direction)?.l || 'Sortir'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
@@ -161,7 +215,45 @@ const Categories = () => {
                     </div>
                 </div>
 
-                <AdminTable activeTab="categories" loading={loading} error={isError} data={paginatedData} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} onEdit={(item) => { setFormData(item); setEditMode(true); setIsModalOpen(true); }} onDelete={handleDelete} />
+                <AnimatePresence>
+                    {selectedIds.length > 0 && (
+                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit max-w-[95%]">
+                            <div className="bg-zinc-900/95 backdrop-blur-md text-white px-4 md:px-6 py-2.5 md:py-2 rounded-2xl shadow-2xl flex items-center gap-3 md:gap-6 border border-white/10">
+                                <div className="flex flex-col items-center gap-1 min-w-[45px] md:min-w-0">
+                                    <span className="text-base md:text-lg font-black leading-none">{selectedIds.length}</span>
+                                    <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
+                                </div>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <div className="flex gap-2 md:gap-3">
+                                    <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
+                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                    </button>
+                                </div>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                    <X size={18} className="md:w-5 md:h-5" />
+                                </button>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                <AdminTable 
+                    activeTab="categories" 
+                    loading={loading} 
+                    error={isError} 
+                    data={paginatedData} 
+                    currentPage={currentPage} 
+                    itemsPerPage={itemsPerPage} 
+                    isBulkMode={isBulkMode} 
+                    selectedIds={selectedIds} 
+                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
+                    onSelectAll={handleSelectAll}
+                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
+                    onEdit={(item) => { setFormData(item); setEditMode(true); setIsModalOpen(true); }} 
+                    onDelete={handleDelete} 
+                />
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(processedData.length / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={processedData.length} />
             </div>
 

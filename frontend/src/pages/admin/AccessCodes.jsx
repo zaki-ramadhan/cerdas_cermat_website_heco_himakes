@@ -19,6 +19,7 @@ const AccessCodes = () => {
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -37,6 +38,11 @@ const AccessCodes = () => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
 
+    useEffect(() => {
+        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
+        return () => clearTimeout(handler);
+    }, [searchTerm]);
+
     const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
@@ -50,6 +56,21 @@ const AccessCodes = () => {
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                const res = await api.get(`/admin/all-ids?target=access-codes&search=${debouncedSearch}&status=${filterStatus}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} kode terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            setSelectedIds([]);
+        }
+    };
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -112,7 +133,13 @@ const AccessCodes = () => {
 
     const handleDelete = (id) => {
         askConfirmation(async () => { await deleteItem('access-codes', id); }, {
-            title: 'Konfirmasi Hapus', message: 'Hapus kode akses ini?', type: 'danger'
+            title: 'Konfirmasi Hapus', 
+            message: (
+                <>
+                    Hapus kode akses ini? Peserta yang sedang atau belum menggunakan kode ini <span className="font-medium text-red-600">tidak akan bisa masuk ujian</span>.
+                </>
+            ),
+            type: 'danger'
         });
     };
 
@@ -139,7 +166,7 @@ const AccessCodes = () => {
         }, { 
             title: `Hapus Masal Kode?`, 
             message: (
-                <>Hapus <strong>{selectedIds.length} kode akses</strong> sekaligus? Peserta yang belum menggunakan kode ini <strong>tidak akan bisa masuk</strong> ke ujian.</>
+                <>Hapus <span className="font-medium text-zinc-900">{selectedIds.length} kode akses</span> sekaligus? Peserta yang belum menggunakan kode ini <span className="font-medium text-red-600">tidak akan bisa masuk</span> ke ujian.</>
             ), 
             type: 'danger',
             confirmText: 'Ya, Hapus Kode'
@@ -213,18 +240,18 @@ const AccessCodes = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Kode Akses</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen token & pengaturan kode otomatis</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
+                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
                                 </>
                             ) : (
                                 <>
                                     <Video size={16} />
-                                    <span>WATCH LIVE</span>
+                                    <span className="whitespace-nowrap">WATCH LIVE</span>
                                 </>
                             )}
                         </button>
@@ -232,7 +259,7 @@ const AccessCodes = () => {
                     <Tooltip content="Refresh Data" side="bottom">
                         <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95"><Plus size={18} className="mr-2" /> Tambah Kode</Button>
+                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kode</Button>
                 </div>
             </div>
 
@@ -308,16 +335,18 @@ const AccessCodes = () => {
                 <AnimatePresence>
                     {selectedIds.length > 0 && (
                         <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit max-w-[95%]">
-                            <div className="bg-zinc-900/95 backdrop-blur-md text-white px-4 md:px-6 py-2.5 md:py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 md:gap-6 border border-white/10">
+                            <div className="bg-zinc-900/95 backdrop-blur-md text-white px-4 md:px-6 py-2.5 md:py-2 rounded-2xl shadow-2xl flex items-center gap-3 md:gap-6 border border-white/10">
                                 <div className="flex flex-col items-center gap-1 min-w-[45px] md:min-w-0">
                                     <span className="text-base md:text-lg font-black leading-none">{selectedIds.length}</span>
                                     <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                                                <button onClick={() => handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-amber-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
-                                                                    <Trash2 size={18} className="group-hover:text-red-400 transition-colors" />
-                                                                    <span className="text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
-                                                                </button>
+                                <div className="flex gap-2 md:gap-3">
+                                    <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
+                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                    </button>
+                                </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
                                 <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
                                     <X size={18} className="md:w-5 md:h-5" />
@@ -327,7 +356,23 @@ const AccessCodes = () => {
                     )}
                 </AnimatePresence>
 
-                                <AdminTable activeTab="access-codes" loading={loading} error={isError} data={paginatedData} currentPage={currentPage} itemsPerPage={itemsPerPage} isBulkMode={isBulkMode} selectedIds={selectedIds} onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))} onCopy={(text) => handleCopy(text, 'Kode Akses')} onDetail={handleSendAccessCode} onEdit={openEditModal} onDelete={handleDelete} onToggleActive={handleToggleActive} />
+                                <AdminTable 
+                    activeTab="access-codes" 
+                    loading={loading} 
+                    error={isError} 
+                    data={paginatedData} 
+                    currentPage={currentPage} 
+                    itemsPerPage={itemsPerPage} 
+                    isBulkMode={isBulkMode} 
+                    selectedIds={selectedIds} 
+                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
+                    onSelectAll={handleSelectAll} 
+                    onCopy={(text) => handleCopy(text, 'Kode Akses')} 
+                    onDetail={handleSendAccessCode} 
+                    onEdit={openEditModal} 
+                    onDelete={handleDelete} 
+                    onToggleActive={handleToggleActive} 
+                />
 
                 <Pagination 
                     currentPage={currentPage}

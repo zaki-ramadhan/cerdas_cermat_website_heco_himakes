@@ -63,7 +63,7 @@ const Participants = () => {
             const res = await api.get(`/admin/participants?${params.toString()}`);
             setData(res.data.data || []);
             setTotalServerItems(res.data.total || 0);
-            if (isManual) toast.success('Data diperbarui');
+            if (isManual) toast.success('Data peserta berhasil diperbarui');
         } catch (err) { setIsError(true); toast.error('Gagal memuat data'); }
         finally { setLoading(false); }
     }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
@@ -123,31 +123,56 @@ const Participants = () => {
 
         askConfirmation(async () => {
             const loadToast = toast.loading(`${isDelete ? 'Menghapus' : 'Mereset'} ${selectedIds.length} data...`);
-                                                try {
-                                                    await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
-                                                    toast.update(loadToast, { 
-                                                        render: (
-                                                            <div className="text-left text-sm font-medium">
-                                                                Aksi masal berhasil!<br />
-                                                                {selectedIds.length} data telah di-{isDelete ? 'hapus' : 'reset'}.
-                                                            </div>
-                                                        ), 
-                                                        type: "success", 
-                                                        isLoading: false, 
-                                                        autoClose: 3000 
-                                                    });
-                                                    setSelectedIds([]); setIsBulkMode(false); fetchData();
-                                                } catch (err) {                toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
+            try {
+                await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
+                toast.update(loadToast, { 
+                    render: (
+                        <div className="text-left text-sm font-medium">
+                            Aksi masal berhasil!<br />
+                            {selectedIds.length} data telah di-{isDelete ? 'hapus' : 'reset'}.
+                        </div>
+                    ), 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
+                setSelectedIds([]); setIsBulkMode(false); fetchData();
+            } catch (err) {                
+                toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
-            title: isDelete ? 'Hapus Masal Peserta?' : 'Reset Masal Peserta?', 
+            title: isDelete ? `Hapus ${selectedIds.length} Peserta?` : `Reset ${selectedIds.length} Peserta?`, 
             message: isDelete ? (
-                <>Anda akan menghapus <strong>{selectedIds.length} peserta</strong> secara <strong>permanen</strong>. Mereka tidak akan bisa login kembali.</>
+                <>
+                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span> terpilih. 
+                    Akun dan seluruh riwayat ujian mereka akan <span className="font-medium text-red-600">dihapus permanen</span> dari sistem.
+                </>
             ) : (
-                <>Anda akan mereset <strong>{selectedIds.length} riwayat ujian</strong>. Peserta tetap bisa login tapi harus <strong>mengulang dari awal</strong>.</>
+                <>
+                    Anda akan mereset riwayat ujian untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span>. 
+                    Peserta harus <span className="font-medium text-amber-600">mengulang ujian dari awal</span> dan nilai sebelumnya akan dihapus.
+                </>
             ),
             type: isDelete ? 'danger' : 'warning',
             confirmText: isDelete ? 'Ya, Hapus Semua' : 'Ya, Reset Semua'
+        });
+    };
+
+    const handleDelete = (id) => {
+        const item = data.find(d => d.id === id);
+        const name = item ? (item.name || 'Peserta') : 'Peserta';
+        
+        askConfirmation(async () => {
+            await deleteItem('participants', id);
+        }, {
+            title: 'Hapus Peserta?', 
+            message: (
+                <>
+                    Anda akan menghapus data <span className="font-medium text-zinc-900">{name}</span> beserta <span className="font-medium text-red-600">seluruh riwayat ujian dan nilainya</span>. 
+                    Tindakan ini <span className="font-medium text-red-600">permanen</span> dan akun tidak dapat dipulihkan.
+                </>
+            ), 
+            type: 'danger'
         });
     };
 
@@ -158,14 +183,14 @@ const Participants = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Daftar Peserta</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Monitoring aktivitas dan kelola data seluruh peserta</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
-                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span>LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span>WATCH LIVE</span></>}
+                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 cursor-pointer" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600 cursor-pointer")}>
+                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span className="whitespace-nowrap">WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed", !loading && "cursor-pointer")}><RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} /></Button>
                     </Tooltip>
                 </div>
             </div>
@@ -179,7 +204,7 @@ const Participants = () => {
 
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span>{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
+                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
@@ -193,7 +218,7 @@ const Participants = () => {
 
                     <div ref={filterRef} className="relative w-fit">
                         <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span>{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
+                            <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>
                         {isFilterOpen && (
@@ -268,16 +293,7 @@ const Participants = () => {
 
                                                     onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
 
-                                                    onDelete={(id) => askConfirmation(async () => await deleteItem('participants', id), {
-                        title: 'Hapus & Reset Peserta?', 
-                        message: (
-                            <>
-                                Tindakan ini akan menghapus <strong>riwayat ujian, nilai, dan seluruh rekaman pelanggaran</strong> peserta terpilih secara <strong>permanen</strong>. Peserta harus memulai ulang ujian dari awal.
-                            </>
-                        ), 
-                        type: 'danger',
-                        confirmText: 'Ya, Hapus Data'
-                    })} 
+                                                    onDelete={handleDelete}
                 />
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>

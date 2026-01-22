@@ -67,8 +67,8 @@ const Results = () => {
             const res = await api.get(`/admin/exam-results?${params.toString()}`);
             setData(res.data.data || []);
             setTotalServerItems(res.data.total || 0);
-            if (isManual) toast.success(<div className="text-left text-sm font-medium">Papan skor diperbarui.</div>);
-        } catch (err) { setIsError(true); toast.error(<div className="text-left text-sm font-medium">Gagal memuat hasil kuis.</div>); }
+            if (isManual) toast.success('Papan skor diperbarui.');
+        } catch (err) { setIsError(true); toast.error('Gagal memuat hasil kuis.'); }
         finally { setLoading(false); }
     }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
 
@@ -76,6 +76,21 @@ const Results = () => {
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
     const { deleteItem } = useAdminActions(fetchData);
+
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                const res = await api.get(`/admin/all-ids?target=results&search=${debouncedSearch}&status=${filterStatus}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} hasil terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            setSelectedIds([]);
+        }
+    };
 
     const handleDelete = (id) => {
         askConfirmation(async () => {
@@ -85,14 +100,18 @@ const Results = () => {
                     target: 'participants', 
                     ids: [data.find(d => d.id === id)?.user_id] 
                 });
-                toast.success(<div className="text-left text-sm font-medium">Hasil ujian berhasil dihapus.</div>);
+                toast.success('Hasil ujian berhasil dihapus.');
                 fetchData();
             } catch (err) {
-                toast.error(<div className="text-left text-sm font-medium">Gagal menghapus hasil.</div>);
+                toast.error('Gagal menghapus hasil.');
             }
         }, {
             title: 'Hapus Hasil Ujian?',
-            message: 'Tindakan ini akan menghapus riwayat nilai peserta ini secara permanen. Peserta dapat melakukan ujian ulang jika kode akses masih aktif.',
+            message: (
+                <>
+                    Tindakan ini akan menghapus riwayat nilai peserta ini secara <span className="font-medium text-red-600">permanen</span>. Peserta dapat <span className="font-medium text-zinc-900">melakukan ujian ulang</span> jika kode akses masih aktif.
+                </>
+            ),
             type: 'danger'
         });
     };
@@ -117,11 +136,13 @@ const Results = () => {
                 });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal menghapus data masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: 'Gagal menghapus data masal.', type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
             title: `Hapus Masal?`, 
-            message: `Hapus ${selectedIds.length} riwayat hasil ujian terpilih? Peserta yang bersangkutan akan kehilangan nilainya.`, 
+            message: (
+                <>Hapus <span className="font-medium text-zinc-900">{selectedIds.length} riwayat hasil ujian</span> terpilih? Peserta yang bersangkutan akan <span className="font-medium text-red-600">kehilangan nilainya</span>.</>
+            ), 
             type: 'danger' 
         });
     };
@@ -158,7 +179,7 @@ const Results = () => {
             title: 'Kirim Hasil Ujian?',
             message: (
                 <>
-                    Hasil ujian dan sertifikat akan dikirimkan ke <strong>email seluruh peserta</strong> yang lolos verifikasi. Pastikan <strong>data nilai dan ranking</strong> sudah benar sebelum melanjutkan.
+                    Hasil ujian dan sertifikat akan dikirimkan ke <span className="font-medium text-zinc-900">email seluruh peserta</span> yang lolos verifikasi. Pastikan <span className="font-medium text-blue-600">data nilai dan ranking</span> sudah benar sebelum melanjutkan.
                 </>
             ),
             type: 'info',
@@ -186,25 +207,25 @@ const Results = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Hasil & Skor Peserta</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Rekapitulasi nilai dan performa peserta kuis</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
+                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
                                 </>
                             ) : (
                                 <>
                                     <Video size={16} />
-                                    <span>WATCH LIVE</span>
+                                    <span className="whitespace-nowrap">WATCH LIVE</span>
                                 </>
                             )}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 active:scale-95 disabled:opacity-50">
-                            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed", !loading && "cursor-pointer")}>
+                            <RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} />
                         </Button>
                     </Tooltip>
                     <Tooltip content={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"} side="bottom">
@@ -212,10 +233,11 @@ const Results = () => {
                             onClick={handleSendResults} 
                             disabled={hasActiveTask || loading}
                             className={cn(
-                                "h-10 w-10 flex items-center justify-center rounded-lg transition-all border shadow-sm cursor-pointer active:scale-95 disabled:opacity-50",
+                                "h-10 w-10 flex items-center justify-center rounded-lg transition-all border shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed",
+                                !(hasActiveTask || loading) && "cursor-pointer",
                                 hasActiveTask 
-                                    ? "bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed" 
-                                    : "bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700"
+                                    ? "bg-zinc-100 text-zinc-400 border-zinc-200" 
+                                    : "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
                             )}
                         >
                             <Send size={18} />
@@ -278,18 +300,22 @@ const Results = () => {
 
                 <AnimatePresence>
                     {selectedIds.length > 0 && (
-                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit">
-                            <div className="bg-zinc-900/90 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-6">
-                                <div className="flex flex-col space-y-1">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 leading-none">Terpilih</span>
-                                    <span className="text-sm font-bold">{selectedIds.length} Hasil</span>
+                        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }} className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-fit max-w-[95%]">
+                            <div className="bg-zinc-900/95 backdrop-blur-md text-white px-4 md:px-6 py-2.5 md:py-2 rounded-2xl shadow-2xl flex items-center gap-3 md:gap-6 border border-white/10">
+                                <div className="flex flex-col items-center gap-1 min-w-[45px] md:min-w-0">
+                                    <span className="text-base md:text-lg font-black leading-none">{selectedIds.length}</span>
+                                    <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
-                                <div className="h-8 w-px bg-zinc-700" />
-                                <button onClick={handleBulkDelete} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-red-600 hover:text-white transition-all font-bold text-xs cursor-pointer active:scale-90">
-                                    <Trash2 size={14} /> Hapus Selamanya
-                                </button>
-                                <button onClick={() => setSelectedIds([])} className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer">
-                                    <X size={18} className="text-zinc-400" />
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <div className="flex gap-2 md:gap-3">
+                                    <button onClick={handleBulkDelete} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
+                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                    </button>
+                                </div>
+                                <div className="h-8 md:h-10 w-px bg-zinc-700" />
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                    <X size={18} className="md:w-5 md:h-5" />
                                 </button>
                             </div>
                         </motion.div>
@@ -307,7 +333,7 @@ const Results = () => {
                     isBulkMode={isBulkMode}
                     selectedIds={selectedIds}
                     onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                    onSelectAll={handleSelectAll}
                     onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
                     onDelete={handleDelete}
                 />

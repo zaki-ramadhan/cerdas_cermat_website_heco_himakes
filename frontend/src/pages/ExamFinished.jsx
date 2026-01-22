@@ -42,12 +42,21 @@ const ExamFinished = () => {
 
                     <div className="space-y-4">
                         <Link to="/">
-                            <Button className="w-full h-12 text-base gap-2">
+                            <Button className="w-full h-12 text-base gap-2 bg-slate-900 hover:bg-slate-800 text-white">
                                 <Home size={18} />
                                 Kembali ke Beranda
                             </Button>
                         </Link>
-                        <p className="text-xs text-zinc-400 italic mt-6">
+
+                        {/* HELP SECTION */}
+                        <div className="mt-6 pt-6 border-t border-zinc-100">
+                            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">Bantuan & Kendala</p>
+                            <p className="text-sm text-zinc-500 max-w-sm mx-auto">
+                                Jika Anda mengalami masalah teknis selama ujian, silakan hubungi <strong>Panitia atau Juri</strong> melalui saluran bantuan yang tersedia.
+                            </p>
+                        </div>
+
+                        <p className="text-xs text-zinc-400 italic mt-2">
                             Otomatis kembali ke beranda dalam {seconds} detik...
                         </p>
                     </div>

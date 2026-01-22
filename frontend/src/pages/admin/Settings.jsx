@@ -1,0 +1,117 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useOutletContext } from 'react-router';
+import { 
+    Save, RefreshCw, Power, ShieldCheck, Info
+} from 'lucide-react';
+import { toast } from 'react-toastify';
+
+import api from '@/api/axios';
+import { cn } from '@/utils/utils';
+import { Button, Card, CardHeader, CardContent, CardFooter } from '@/components/ui';
+
+const Settings = () => {
+    const { askConfirmation } = useOutletContext();
+    const [settings, setSettings] = useState({
+        is_exam_active: true
+    });
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+
+    const fetchSettings = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res = await api.get('/admin/settings');
+            setSettings(res.data);
+        } catch (err) {
+            toast.error('Gagal memuat pengaturan.');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchSettings();
+    }, [fetchSettings]);
+
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            await api.post('/admin/settings', settings);
+            toast.success('Pengaturan berhasil disimpan.');
+        } catch (err) {
+            toast.error('Gagal menyimpan pengaturan.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[400px] animate-pulse">
+                <RefreshCw size={32} className="animate-spin text-zinc-400" />
+                <p className="mt-4 text-zinc-500 font-medium">Memuat Pengaturan...</p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
+            <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Pengaturan Sistem</h1>
+                <p className="text-sm text-zinc-500 mt-1 font-medium">Konfigurasi global aplikasi HECO</p>
+            </div>
+
+            <div className="grid gap-6">
+                <Card className="border-zinc-200 overflow-hidden shadow-sm">
+                    <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3">
+                        <div className="p-2 bg-blue-100 text-blue-600 rounded-lg"><Power size={20} /></div>
+                        <div>
+                            <h2 className="text-sm font-black text-zinc-900 uppercase tracking-wider">Kontrol Akses Ujian</h2>
+                            <p className="text-[11px] text-zinc-500 font-medium uppercase tracking-widest mt-0.5">Saklar Utama Aktivitas Peserta</p>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                        <div className="flex items-center justify-between gap-8">
+                            <div className="flex-1 space-y-1">
+                                <p className="text-sm font-bold text-zinc-900">Status Aktif Ujian</p>
+                                <p className="text-xs text-zinc-500 leading-relaxed max-w-md">
+                                    Jika dinonaktifkan, seluruh peserta tidak akan bisa login atau memulai ujian. Admin tetap bisa mengakses dashboard.
+                                </p>
+                            </div>
+                            <button 
+                                onClick={() => setSettings(prev => ({ ...prev, is_exam_active: !prev.is_exam_active }))}
+                                className={cn(
+                                    "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
+                                    settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200"
+                                )}
+                            >
+                                <span className={cn(
+                                    "pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform",
+                                    settings.is_exam_active ? "translate-x-6" : "translate-x-1"
+                                )} />
+                            </button>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="bg-zinc-50/30 p-4 border-t border-zinc-100 flex items-start gap-3">
+                        <Info size={16} className="text-zinc-400 mt-0.5 shrink-0" />
+                        <p className="text-[11px] text-zinc-500 font-medium italic">
+                            Gunakan ini untuk menutup akses ujian secara total saat sesi belum dimulai atau terjadi kendala darurat.
+                        </p>
+                    </CardFooter>
+                </Card>
+
+                <div className="flex justify-end gap-3 pt-4">
+                    <Button variant="secondary" onClick={fetchSettings} disabled={saving}>
+                        <RefreshCw size={16} className="mr-2" /> Batal
+                    </Button>
+                    <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 hover:bg-zinc-800 text-white min-w-[120px]">
+                        {saving ? <RefreshCw size={16} className="animate-spin mr-2" /> : <Save size={16} className="mr-2" />}
+                        Simpan Perubahan
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default Settings;

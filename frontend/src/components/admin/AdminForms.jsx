@@ -211,11 +211,11 @@ export const AdminForm = ({ formData, setFormData, editMode, errors = {} }) => (
 );
 
 export const CategoryForm = ({ formData, setFormData, errors = {} }) => (
-    <div className="space-y-2">
+    <div className="space-y-4">
         <FormField 
             label="Nama Kategori" 
             value={formData.name || ''} 
-            placeholder="Misal: Kedokteran" 
+            placeholder="Misal: Ilmu Kesehatan" 
             onChange={(e) => setFormData({...formData, name: e.target.value})} 
             error={errors.name}
             required 

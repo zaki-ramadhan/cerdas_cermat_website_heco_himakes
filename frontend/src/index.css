@@ -16,16 +16,9 @@
 /* 4. Terapkan Global Styles menggunakan Utility Classes (@apply) */
 @layer base {
   body {
-    /* 
-       font-sans: Menggunakan Inter
-       antialiased: Teks lebih halus
-       text-zinc-950: Warna hitam pekat premium
-       bg-zinc-50: Background abu sangat muda
-    */
     @apply font-sans antialiased text-zinc-950 bg-zinc-50;
   }
 
-  /* Terapkan font heading otomatis ke semua tag h1-h6 */
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
   }
@@ -33,35 +26,58 @@
 
 /* 5. Custom React Toastify Style Overrides */
 :root {
-  /* Override variabel internal Toastify */
   --toastify-toast-bd-radius: 14px !important;
   --toastify-font-family: var(--font-sans) !important;
 }
 
-/* Memaksa style pada container toast */
 .Toastify__toast, 
 .Toastify__toast-theme--light,
 .Toastify__toast-theme--colored {
   border-radius: 14px !important;
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1) !important; /* shadow-xl */
-  border: 1px solid #f4f4f5 !important; /* border-zinc-100 */
-  padding: 16px 32px 16px 16px !important;
+  box-shadow: 0 10px 15px -3px rgb(9 9 11 / 0.1), 0 4px 6px -4px rgb(9 9 11 / 0.1) !important;
+  border: 1px solid #f4f4f5 !important;
+  padding: 14px 16px !important;
   min-height: 44px !important;
   width: fit-content !important;
   min-width: 220px !important;
   max-width: 320px !important;
-  margin-left: auto !important;
-  overflow: hidden !important; /* Fix progress bar overflow */
+  margin-bottom: 12px !important;
+  overflow: hidden !important;
 }
 
-/* Menyesuaikan tinggi dan kelengkungan progress bar */
+/* Force Center on Mobile */
+@media only screen and (max-width: 480px) {
+  .Toastify__toast-container {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100vw !important;
+    padding: 10px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    pointer-events: none !important;
+  }
+  
+  .Toastify__toast {
+    width: 85% !important; 
+    max-width: 320px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    margin-bottom: 12px !important;
+    border-radius: 12px !important;
+    pointer-events: auto !important;
+  }
+}
+
 .Toastify__progress-bar {
   height: 3px !important;
   border-bottom-left-radius: 4px !important;
   border-bottom-right-radius: 4px !important;
 }
 
-/* Memperkecil ukuran icon sedikit */
 .Toastify__toast-icon {
   width: 18px !important;
   margin-inline-end: 12px !important;
@@ -70,13 +86,55 @@
 .Toastify__toast-body {
   font-family: var(--font-sans) !important;
   font-weight: 500 !important;
-  font-size: 9px !important;
-  color: #27272a !important; /* zinc-800 */
+  font-size: 14px !important;
+  color: #27272a !important;
   padding: 0 !important;
-  line-height: 1.25 !important;
+  line-height: 1.5 !important;
+  word-break: break-word !important;
+  white-space: normal !important;
 }
 
 .Toastify__close-button {
   @apply opacity-50 hover:opacity-100 transition-opacity;
-}`n@keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
-`n@keyframes loading-bar { 0% { width: 0; left: 0; } 50% { width: 100%; left: 0; } 100% { width: 0; left: 100%; } } .animate-loading-bar { animation: loading-bar 1.5s infinite ease-in-out; position: absolute; }
+}
+
+/* Ensure Spin Animation Works */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin {
+  animation: spin 1s linear infinite !important;
+}
+
+@keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@keyframes loading-bar { 0% { width: 0; left: 0; } 50% { width: 100%; left: 0; } 100% { width: 0; left: 100%; } } 
+.animate-loading-bar { animation: loading-bar 1.5s infinite ease-in-out; position: absolute; }
+
+/* 6. Custom Scrollbar Utility */
+.custom-scrollbar::-webkit-scrollbar {
+  height: 5px;
+  width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f4f4f5; /* zinc-100 */
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #d4d4d8; /* zinc-300 */
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa; /* zinc-400 */
+}
+
+/* Memastikan scrollbar muncul di mobile */
+@media (max-width: 768px) {
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 #f4f4f5;
+  }
+}

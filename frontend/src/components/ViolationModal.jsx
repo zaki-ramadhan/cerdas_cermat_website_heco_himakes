@@ -21,11 +21,13 @@ const ViolationModal = ({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
+                    // Disable click outside to close
                 >
                     <motion.div
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.95, opacity: 0 }}
+                        onClick={(e) => e.stopPropagation()} // Prevent clicks inside modal from propagating
                         className="bg-white w-full max-w-[400px] rounded-xl shadow-2xl border border-slate-200 p-6"
                     >
                         <div className="flex flex-col gap-4">

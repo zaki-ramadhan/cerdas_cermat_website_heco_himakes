@@ -71,11 +71,33 @@ class AdminController extends Controller
 
         $participants = $query->select(['users.id', 'users.name', 'users.email', 'users.created_at', 'exam_attempts.id as attempt_id'])
             ->with(['latestExamAttempt' => function($q) {
-                $q->with('accessCode')
+                $q->with(['accessCode', 'answers.question.category'])
                   ->withCount(['proctoringLogs as violations_count' => fn($q2) => $q2->where('event_type', '!=', 'periodic_snapshot')])
                   ->with(['proctoringLogs' => fn($q3) => $q3->where('event_type', '!=', 'periodic_snapshot')->orderBy('created_at', 'desc')]);
             }])
             ->paginate($perPage);
+        
+        // Add category analysis to each participant's latest attempt
+        $participants->getCollection()->transform(function ($user) {
+            if ($user->latestExamAttempt) {
+                $analysis = [];
+                $answers = $user->latestExamAttempt->answers;
+                
+                foreach ($answers as $ans) {
+                    $catName = $ans->question->category->name ?? 'Tanpa Kategori';
+                    if (!isset($analysis[$catName])) {
+                        $analysis[$catName] = ['correct' => 0, 'total' => 0];
+                    }
+                    $analysis[$catName]['total']++;
+                    if ($ans->is_correct) $analysis[$catName]['correct']++;
+                }
+                
+                $user->latestExamAttempt->category_analysis = $analysis;
+                // Clean up sensitive/heavy relation data before sending
+                unset($user->latestExamAttempt->answers);
+            }
+            return $user;
+        });
         
         return response()->json($participants);
     }
@@ -240,6 +262,7 @@ class AdminController extends Controller
             'categories'   => Category::whereIn('id', $ids)->delete(),
             'access-codes' => AccessCode::whereIn('id', $ids)->delete(),
             'violations'   => ProctoringLog::whereIn('id', $ids)->delete(),
+            'proctoring-summary' => ExamAttempt::whereIn('id', $ids)->delete(),
             default        => null
         };
         return response()->json(['message' => 'Berhasil.']);
@@ -250,6 +273,7 @@ class AdminController extends Controller
         $target = $request->query('target');
         $search = $request->query('search');
         $status = $request->query('status', 'all');
+        $category_id = $request->query('category_id', 'all');
 
         $query = match ($target) {
             'participants' => User::where('role', 'user'),
@@ -258,6 +282,8 @@ class AdminController extends Controller
             'access-codes' => AccessCode::query(),
             'admins'       => User::where('role', 'admin'),
             'violations'   => ProctoringLog::query(),
+            'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot')),
+            'results'      => ExamAttempt::whereHas('user', fn($q) => $q->where('role', 'user'))->whereIn('status', ['submitted', 'forced_submitted']),
             default        => null
         };
 
@@ -265,8 +291,10 @@ class AdminController extends Controller
 
         // Terapkan Filter yang sama dengan list data biasa
         if ($search) {
-            if ($target === 'participants' || $target === 'admins') {
-                $query->where(fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            if ($target === 'participants' || $target === 'admins' || $target === 'results') {
+                $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            } elseif ($target === 'proctoring-summary') {
+                $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             } elseif ($target === 'questions') {
                 $query->where('question_text', 'like', "%{$search}%");
             } elseif ($target === 'categories') {
@@ -274,6 +302,38 @@ class AdminController extends Controller
             } elseif ($target === 'access-codes') {
                 $query->where('code', 'like', "%{$search}%");
             }
+        }
+
+        // Filter khusus per target
+        if ($target === 'results' && $status !== 'all') {
+            if ($status === 'clean') {
+                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'));
+            } elseif ($status === 'violation') {
+                $query->whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'));
+            }
+        }
+
+        if ($target === 'violations' && $status !== 'all') {
+            $query->where('event_type', $status);
+        }
+
+        if ($target === 'proctoring-summary' && $status !== 'all') {
+            $query->whereHas('proctoringLogs', fn($q) => $q->where('event_type', $status));
+        }
+
+        if ($target === 'questions' && $category_id !== 'all') {
+            $query->where('category_id', $category_id);
+        }
+
+        if ($target === 'access-codes' && $status !== 'all') {
+            $now = now();
+            match ($status) {
+                'active'   => $query->where('is_active', true)->where(fn($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))->whereRaw('(usage_limit = 0 OR usage_count < usage_limit)'),
+                'inactive' => $query->where('is_active', false),
+                'expired'  => $query->where('expires_at', '<=', $now),
+                'full'     => $query->where('usage_limit', '>', 0)->whereColumn('usage_count', '>=', 'usage_limit'),
+                default    => null
+            };
         }
 
         if ($target === 'participants' && $status !== 'all') {
@@ -284,15 +344,151 @@ class AdminController extends Controller
             match ($status) {
                 'in_progress' => $query->where('exam_attempts.status', 'in_progress'),
                 'submitted'   => $query->whereIn('exam_attempts.status', ['submitted', 'forced_submitted', 'cheated']),
+                'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->where('event_type', '!=', 'periodic_snapshot')),
                 'idle'        => $query->whereNull('exam_attempts.id'),
                 default       => null
             };
         }
 
-        // Ambil hanya kolom ID saja (sangat cepat dan ringan)
-        $ids = $query->pluck($target === 'violations' ? 'id' : ($target === 'participants' ? 'users.id' : 'id'));
+        // Ambil hanya kolom ID saja
+        $idColumn = match ($target) {
+            'participants' => 'users.id',
+            'proctoring-summary' => 'exam_attempts.id',
+            default        => $query->getModel()->getTable() . '.id'
+        };
+
+        if ($target === 'proctoring-summary') {
+            $ids = $query->pluck($idColumn);
+        } else {
+            $ids = $query->pluck($idColumn);
+        }
         
         return response()->json($ids);
+    }
+
+    public function getSettings()
+    {
+        $settings = \App\Models\Setting::all()->pluck('value', 'key');
+        // Ensure default for is_exam_active
+        if (!isset($settings['is_exam_active'])) {
+            $settings['is_exam_active'] = true;
+        } else {
+            $settings['is_exam_active'] = filter_var($settings['is_exam_active'], FILTER_VALIDATE_BOOLEAN);
+        }
+        return response()->json($settings);
+    }
+
+    public function updateSettings(Request $request)
+    {
+        foreach ($request->all() as $key => $value) {
+            $type = is_bool($value) ? 'boolean' : (is_array($value) ? 'json' : 'string');
+            \App\Models\Setting::setValue($key, $value, $type);
+        }
+        
+        $this->logActivity('UPDATE', 'Settings', "Updated global settings");
+        
+        return response()->json(['message' => 'Pengaturan berhasil diperbarui.']);
+    }
+
+    public function getNotifications(Request $request)
+    {
+        $lastRead = $request->user()->notifications_read_at;
+
+        // Map technical event types to Indonesian
+        $eventMap = [
+            'tab_switch' => 'berpindah tab browser',
+            'fullscreen_exit' => 'keluar dari mode layar penuh',
+            'window_blur' => 'membuka aplikasi lain',
+            'face_not_detected' => 'wajah tidak terdeteksi di kamera',
+            'multiple_faces_detected' => 'terdeteksi lebih dari satu orang',
+            'copy_paste_detected' => 'mencoba menyalin/menempel teks',
+            'periodic_snapshot' => 'snapshot rutin'
+        ];
+
+        // Ambil 10 pelanggaran terbaru
+        $violations = ProctoringLog::with('attempt.user')
+            ->where('event_type', '!=', 'periodic_snapshot')
+            ->orderBy('created_at', 'desc')
+            ->take(10)
+            ->get()
+            ->map(function($v) use ($lastRead, $eventMap) {
+                $eventDesc = $eventMap[$v->event_type] ?? $v->event_type;
+                return [
+                    'id' => 'v-'.$v->id,
+                    'type' => 'violation',
+                    'title' => 'Indikasi Kecurangan',
+                    'message' => ($v->attempt->user->name ?? 'Peserta') . ' terdeteksi ' . $eventDesc,
+                    'time' => $v->created_at,
+                    'is_read' => $lastRead ? $v->created_at->lessThanOrEqualTo($lastRead) : false,
+                    'url' => '/admin/violations'
+                ];
+            });
+
+        // Ambil 5 aktivitas sistem terbaru
+        $activities = \App\Models\ActivityLog::with('user')->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function($a) use ($lastRead) {
+                $adminName = $a->user->name ?? 'Sistem';
+                
+                // Pemetaan istilah teknis ke Bahasa Indonesia
+                $actionMap = [
+                    'CREATE' => 'membuat',
+                    'UPDATE' => 'memperbarui',
+                    'DELETE' => 'menghapus',
+                    'TOGGLE' => 'mengubah status',
+                    'SEND'   => 'mengirim',
+                    'LOGIN'  => 'masuk ke sistem',
+                    'RESET'  => 'mereset',
+                ];
+
+                $targetMap = [
+                    'Category'   => 'kategori',
+                    'Question'   => 'soal',
+                    'AccessCode' => 'kode akses',
+                    'Participant'=> 'peserta',
+                    'Settings'   => 'pengaturan',
+                    'Admin'      => 'admin',
+                    'ExamResults'=> 'hasil ujian',
+                ];
+
+                $actionIndo = $actionMap[$a->action] ?? strtolower($a->action);
+                $targetIndo = $targetMap[$a->target] ?? strtolower($a->target);
+
+                // Gabungkan jadi kalimat natural
+                $fullDescription = $adminName . ' ' . $actionIndo . ' ' . $targetIndo;
+
+                // Jika ada deskripsi detail (seperti nama soal/kategori), gunakan itu sebagai pesan utama
+                // Tapi tetap cantumkan nama admin di depannya agar jelas sumbernya.
+                if ($a->details && !is_array(json_decode($a->details))) {
+                    $fullDescription = $adminName . ': ' . $a->details;
+                }
+
+                return [
+                    'id' => 'a-'.$a->id,
+                    'type' => 'system',
+                    'title' => 'Aktivitas Sistem',
+                    'message' => $fullDescription,
+                    'time' => $a->created_at,
+                    'is_read' => $lastRead ? $a->created_at->lessThanOrEqualTo($lastRead) : false,
+                    'url' => '/admin/audit-logs'
+                ];
+            });
+
+        // Gabungkan dan urutkan berdasarkan waktu terbaru
+        $notifications = $violations->concat($activities)->sortByDesc('time')->values()->take(15);
+
+        return response()->json([
+            'unread_count' => $notifications->where('is_read', false)->count(),
+            'items' => $notifications
+        ]);
+    }
+
+    public function markNotificationsRead(Request $request)
+    {
+        // Gunakan addSecond() untuk memastikan semua log saat ini tercakup (menghindari isu milidetik database)
+        $request->user()->update(['notifications_read_at' => now()->addSecond()]);
+        return response()->json(['message' => 'Notifikasi ditandai sebagai dibaca.']);
     }
 
     public function getQueueStatus() { return response()->json(['active_jobs' => DB::table('jobs')->count()]); }

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useOutletContext } from 'react-router';
-import { 
+import {
     Plus, RefreshCw, Search, ChevronDown, ChevronLeft, ChevronRight,
-    Filter, Check, SortAsc, CheckSquare, X, Radio, Video
+    Filter, Check, SortAsc, CheckSquare, X, Radio, Video, Trash2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,16 +19,17 @@ import Pagination from '@/components/admin/Pagination';
 
 const Questions = () => {
     const { askConfirmation } = useOutletContext();
-    
+
     const [data, setData] = useState([]);
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
-    
+
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
-    const filterRef = useRef(null); 
+    const filterRef = useRef(null);
 
     const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
     const [isSortOpen, setIsSortOpen] = useState(false);
@@ -43,9 +44,14 @@ const Questions = () => {
     const [selectedItem, setSelectedItem] = useState(null);
     const [formData, setFormData] = useState({});
     const [formErrors, setFormErrors] = useState({});
-    
+
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+
+    useEffect(() => {
+        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
+        return () => clearTimeout(handler);
+    }, [searchTerm]);
 
     const fetchCategories = useCallback(async () => {
         try {
@@ -54,26 +60,40 @@ const Questions = () => {
         } catch (err) { console.error(err); }
     }, []);
 
-    const fetchData = useCallback(async (skipLoading = false) => {
-        if (!skipLoading) setLoading(true);
+    const fetchData = useCallback(async (mode = false) => {
+        // mode: false (initial), 'manual' (button), true (background)
+        const isBackground = mode === true;
+        const isManual = mode === 'manual';
+
+        if (!isBackground) setLoading(true);
         setIsError(false);
+
+        // Timer untuk memastikan loading terlihat minimal 500ms jika loading aktif
+        const startTime = Date.now();
+
         try {
             const res = await api.get('/admin/questions');
+
+            // Jeda tambahan jika terlalu cepat dan bukan background process
+            if (!isBackground) {
+                const elapsed = Date.now() - startTime;
+                if (elapsed < 500) await new Promise(resolve => setTimeout(resolve, 500 - elapsed));
+            }
+
             setData(res.data);
-            // Jika dipanggil manual (misal tombol refresh), tampilkan toast
-            if (skipLoading === 'manual') toast.success(<div className="text-left text-sm font-medium">Bank soal berhasil diperbarui.</div>);
-        } catch (err) { 
+            if (isManual) toast.success('Bank soal berhasil diperbarui.');
+        } catch (err) {
             setIsError(true);
-            toast.error(<div className="text-left text-sm font-medium">Gagal memuat daftar soal.</div>); 
-        } finally { 
-            if (!skipLoading) setLoading(false); 
+            toast.error('Gagal memuat daftar soal.');
+        } finally {
+            if (!isBackground) setLoading(false);
         }
     }, []);
 
-    // Gunakan skipLoading=true agar tabel tidak nge-blur saat update data setelah aksi CRUD
+    // Gunakan true agar tabel tidak nge-blur saat update data setelah aksi CRUD
     const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData(true));
-    
-    // Auto refresh juga gunakan mode background (skipLoading=true)
+
+    // Auto refresh juga gunakan mode background (true)
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(true));
 
     useEffect(() => {
@@ -90,6 +110,21 @@ const Questions = () => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                const res = await api.get(`/admin/all-ids?target=questions&search=${debouncedSearch}&category_id=${filterStatus}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} pertanyaan terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            setSelectedIds([]);
+        }
+    };
+
     const handleFormSubmit = async (e) => {
         e.preventDefault();
         setFormErrors({});
@@ -98,21 +133,21 @@ const Questions = () => {
         const isHtmlEmpty = (html) => {
             if (!html) return true;
             if (typeof html !== 'string') return true;
-            
+
             // Bersihkan tag HTML
             const doc = new DOMParser().parseFromString(html, 'text/html');
             let text = doc.body.textContent || "";
-            
+
             // Bersihkan whitespace bandel (nbsp, zero-width space, dll)
             text = text.replace(/[\u200B-\u200D\uFEFF]/g, ''); // Hapus zero-width chars
             text = text.replace(/\u00A0/g, ' '); // Ganti nbsp dengan spasi biasa
-            
-            return text.trim().length === 0 && !doc.body.querySelector('img'); 
+
+            return text.trim().length === 0 && !doc.body.querySelector('img');
         };
 
         // Validasi Manual Sebelum Submit
         const errors = {};
-        
+
         // 1. Cek Soal Kosong
         if (isHtmlEmpty(formData.question_text)) {
             errors.question_text = ["Isi pertanyaan wajib diisi."];
@@ -138,7 +173,7 @@ const Questions = () => {
 
         if (Object.keys(errors).length > 0) {
             setFormErrors(errors);
-            toast.error(<div className="text-left text-sm font-medium">Mohon lengkapi data soal dengan benar.</div>, { position: "top-center" });
+            toast.error('Mohon lengkapi data soal dengan benar.');
             return;
         }
 
@@ -153,12 +188,12 @@ const Questions = () => {
     const openEditModal = (item) => {
         setSelectedItem(item);
         setEditMode(true);
-        setFormData({ 
-            category_id: item.category_id, 
-            question_text: item.question_text, 
-            points: item.points, 
-            image_url: item.image_url || '', 
-            options: item.options || [] 
+        setFormData({
+            category_id: item.category_id,
+            question_text: item.question_text,
+            points: item.points,
+            image_url: item.image_url || '',
+            options: item.options || []
         });
         setFormErrors({});
         setIsModalOpen(true);
@@ -173,8 +208,13 @@ const Questions = () => {
         askConfirmation(async () => {
             await deleteItem('questions', id);
         }, {
-            title: 'Konfirmasi Hapus',
-            message: 'Apakah Anda yakin ingin menghapus soal ini?',
+            title: 'Hapus Pertanyaan?',
+            message: (
+                <>
+                    Apakah Anda yakin ingin menghapus soal ini? 
+                    Tindakan ini <span className="font-medium text-red-600">tidak dapat dibatalkan</span> dan soal akan hilang dari bank soal.
+                </>
+            ),
             type: 'danger'
         });
     };
@@ -188,22 +228,25 @@ const Questions = () => {
             const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} soal...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'questions', ids: selectedIds });
-                toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} pertanyaan telah dihapus.</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 3000 
+                toast.update(loadToast, {
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} pertanyaan telah dihapus.</div>,
+                    type: "success",
+                    isLoading: false,
+                    autoClose: 3000
                 });
                 setSelectedIds([]);
                 setIsBulkMode(false);
                 fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal memproses aksi masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: 'Gagal memproses aksi masal.', type: "error", isLoading: false, autoClose: 3000 });
             }
         }, {
-            title: `Hapus Masal Soal?`,
+            title: `Hapus ${selectedIds.length} Soal?`,
             message: (
-                <>Anda akan menghapus <strong>{selectedIds.length} pertanyaan</strong> sekaligus. Data yang sudah dihapus <strong>tidak dapat dikembalikan</strong>.</>
+                <>
+                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} pertanyaan</span> sekaligus. 
+                    Data yang sudah dihapus <span className="font-medium text-red-600">tidak dapat dikembalikan</span>.
+                </>
             ),
             type: 'danger',
             confirmText: 'Ya, Hapus Semua'
@@ -265,32 +308,31 @@ const Questions = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Bank Soal</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen pertanyaan kuis</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
+                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
                                 </>
                             ) : (
                                 <>
                                     <Video size={16} />
-                                    <span>WATCH LIVE</span>
+                                    <span className="whitespace-nowrap">WATCH LIVE</span>
                                 </>
                             )}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
-                            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed", !loading && "cursor-pointer")}>
+                            <RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} />
                         </Button>
                     </Tooltip>
-                    <Button 
-                        onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} 
-                        size="sm" 
+                    <Button
+                        onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }}
                         disabled={loading}
-                        className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                     >
                         <Plus size={18} className="mr-2" /> Tambah Soal
                     </Button>
@@ -302,7 +344,7 @@ const Questions = () => {
                     <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-[0.98]", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                         <div className="flex items-center gap-2"><CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} /><span className="whitespace-nowrap">Pilih Banyak</span></div>
                     </button>
-                    
+
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} /> <span className="whitespace-nowrap">{sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</span></div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
@@ -354,23 +396,23 @@ const Questions = () => {
                     )}
                 </AnimatePresence>
 
-                <AdminTable 
-                    activeTab="questions" 
-                    loading={loading} 
-                    error={isError} 
-                    data={paginatedData} 
-                    currentPage={currentPage} 
-                    itemsPerPage={itemsPerPage} 
-                    isBulkMode={isBulkMode} 
-                    selectedIds={selectedIds} 
-                    onSelect={toggleSelect} 
-                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                <AdminTable
+                    activeTab="questions"
+                    loading={loading}
+                    error={isError}
+                    data={paginatedData}
+                    currentPage={currentPage}
+                    itemsPerPage={itemsPerPage}
+                    isBulkMode={isBulkMode}
+                    selectedIds={selectedIds}
+                    onSelect={toggleSelect}
+                    onSelectAll={handleSelectAll}
                     onDetail={openDetail}
-                    onEdit={openEditModal} 
-                    onDelete={handleDelete} 
+                    onEdit={openEditModal}
+                    onDelete={handleDelete}
                 />
 
-                <Pagination 
+                <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}
                     itemsPerPage={itemsPerPage}

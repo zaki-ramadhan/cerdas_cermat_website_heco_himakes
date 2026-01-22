@@ -58,7 +58,7 @@ const Violations = () => {
             const res = await api.get(`${endpoint}?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
             
             const formatted = viewMode === 'summary' 
-                ? res.data.data.map(item => ({ ...item, id: item.id, user_id: item.user_id, name: item.user?.name || 'Unknown', email: item.user?.email || '-', violations_count: item.violations_count, status: item.status, last_violation: item.updated_at }))
+                ? res.data.data.map(item => ({ ...item, id: item.id, user_id: item.user_id, attempt_id: item.id, name: item.user?.name || 'Unknown', email: item.user?.email || '-', violations_count: item.violations_count, status: item.status, last_violation: item.updated_at }))
                 : res.data.data.map(log => ({ id: log.id, name: log.attempt?.user?.name ?? 'Unknown', email: log.attempt?.user?.email ?? '-', status: log.attempt?.status ?? null, event_type: log.event_type, severity: log.severity, details: log.details, media_url: log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].file_path}` : null, media_type: log.media?.[0]?.media_type, created_at: log.created_at }));
 
             setData(formatted);
@@ -124,54 +124,108 @@ const Violations = () => {
     }, []);
 
     const handleDelete = (id) => {
-        const actionLabel = viewMode === 'summary' ? 'Reset Peserta?' : 'Hapus Log?';
-        const targetType = viewMode === 'summary' ? 'participants' : 'violations';
-        const finalId = viewMode === 'summary' ? data.find(d => d.id === id)?.user_id : id;
+        const item = data.find(d => d.id === id);
+        const name = item ? (item.name || 'Peserta') : 'Peserta';
 
+        const actionLabel = viewMode === 'summary' ? `Reset Ujian ${name}?` : 'Hapus Log Pelanggaran?';
+        const targetType = viewMode === 'summary' ? 'proctoring-summary' : 'violations';
+        
         askConfirmation(async () => { 
             const type = viewMode === 'summary' ? 'reset' : 'delete';
-            await api.post('/admin/bulk-action', { type, target: targetType, ids: [finalId] });
-            toast.success(<div className="text-left text-sm font-medium">{viewMode === 'summary' ? "Riwayat peserta berhasil direset." : "Log pelanggaran berhasil dihapus."}</div>);
+            await api.post('/admin/bulk-action', { type, target: targetType, ids: [id] });
+            
+            // Remove from selection if it was selected
+            setSelectedIds(prev => prev.filter(i => i !== id));
+            
+            toast.success(viewMode === 'summary' ? "Riwayat peserta berhasil direset." : "Log pelanggaran berhasil dihapus.");
             fetchData();
         }, {
             title: actionLabel, 
-            message: viewMode === 'summary' ? 'Tindakan ini akan menghapus sesi ujian peserta saat ini dan seluruh rekaman pelanggarannya.' : 'Hapus riwayat pelanggaran ini?', 
+            message: viewMode === 'summary' 
+                ? (
+                    <>
+                        Anda akan menghapus seluruh data ujian milik <span className="font-medium text-zinc-900">{name}</span>. 
+                        Peserta dapat <span className="font-medium text-blue-600">login kembali</span> untuk ujian ulang, namun nilai dan bukti pelanggaran sebelumnya akan <span className="font-medium text-red-600">dihapus permanen</span>.
+                    </>
+                )
+                : (
+                    <>
+                        Apakah Anda yakin ingin menghapus <span className="font-medium text-zinc-900">satu data log</span> ini? 
+                        Bukti pelanggaran akan <span className="font-medium text-red-600">hilang permanen</span> dari sistem dan tidak dapat dikembalikan.
+                    </>
+                ), 
             type: 'danger'
         });
+    };
+
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                // Use 'proctoring-summary' target for summary view to get User IDs of violators
+                const target = viewMode === 'summary' ? 'proctoring-summary' : 'violations'; 
+                
+                const params = new URLSearchParams({
+                    target: target,
+                    search: debouncedSearch,
+                    status: filterStatus
+                });
+                
+                const res = await api.get(`/admin/all-ids?${params.toString()}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} data terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            setSelectedIds([]);
+        }
     };
 
     const handleBulkAction = async () => {
         if (selectedIds.length === 0) return;
         
+        const isSummary = viewMode === 'summary';
+        
         askConfirmation(async () => {
             const loadToast = toast.loading(`Memproses ${selectedIds.length} data...`);
             try {
-                const target = viewMode === 'summary' ? 'participants' : 'violations';
-                const type = viewMode === 'summary' ? 'reset' : 'delete';
-                
-                // Jika summary, kita kirimkan USER_ID. Jika logs, kita kirimkan LOG_ID.
-                const idsToSend = viewMode === 'summary' 
-                    ? data.filter(d => selectedIds.includes(d.id)).map(d => d.user_id)
-                    : selectedIds;
+                // For summary (reset), use 'proctoring-summary' target to delete by Attempt ID.
+                const target = isSummary ? 'proctoring-summary' : 'violations';
+                const type = isSummary ? 'reset' : 'delete';
 
-                await api.post('/admin/bulk-action', { type, target, ids: idsToSend });
+                await api.post('/admin/bulk-action', { type, target, ids: selectedIds });
+                
                 toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} data pelanggaran telah diproses.</div>, 
+                    render: (
+                        <div className="text-left text-sm font-medium">
+                            Aksi masal berhasil!<br />
+                            {selectedIds.length} data telah diproses.
+                        </div>
+                    ), 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
                 });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal memproses aksi masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
-            title: `Aksi Masal Pelanggaran?`, 
-            message: (
-                <>Anda akan memproses <strong>{selectedIds.length} data pelanggaran</strong> terpilih. Tindakan ini akan <strong>membersihkan log</strong> peserta tersebut.</>
+            title: isSummary ? `Reset ${selectedIds.length} Peserta?` : `Hapus ${selectedIds.length} Log?`, 
+            message: isSummary ? (
+                <>
+                    Anda akan mereset ujian untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span> terpilih. 
+                    Seluruh riwayat nilai dan pelanggaran mereka akan <span className="font-medium text-red-600">dihapus</span> dan mereka wajib <span className="font-medium text-amber-600">mengulang ujian</span> dari awal.
+                </>
+            ) : (
+                <>
+                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} log pelanggaran</span> secara permanen. 
+                    Data yang dihapus <span className="font-medium text-red-600">tidak dapat dikembalikan</span>.
+                </>
             ),
             type: 'danger',
-            confirmText: 'Ya, Lanjutkan'
+            confirmText: isSummary ? 'Ya, Reset Semua' : 'Ya, Hapus Semua'
         });
     };
 
@@ -203,10 +257,10 @@ const Violations = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Daftar Pelanggaran</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Monitoring aktivitas mencurigakan peserta</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
-                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span>LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span>WATCH LIVE</span></>}
+                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span className="whitespace-nowrap">WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
@@ -229,9 +283,8 @@ const Violations = () => {
                         </button>
                         {isViewModeOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1">
-                                {viewOptions.map(opt => (
-                                    <button key={opt.value} onClick={() => { setViewMode(opt.value); setIsViewModeOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", viewMode === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
-                                        <div className="flex items-center gap-2.5">
+                                                            {viewOptions.map(opt => (
+                                                                <button key={opt.value} onClick={() => { setViewMode(opt.value); setIsViewModeOpen(false); setCurrentPage(1); setSelectedIds([]); setIsBulkMode(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", viewMode === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>                                        <div className="flex items-center gap-2.5">
                                             <opt.icon size={16} className="text-zinc-400" />
                                             <span>{opt.label}</span>
                                         </div>
@@ -300,7 +353,7 @@ const Violations = () => {
                     isBulkMode={isBulkMode} 
                     selectedIds={selectedIds} 
                     onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
-                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                    onSelectAll={handleSelectAll}
                     onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
                     onDelete={handleDelete} 
                 />

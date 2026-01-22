@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import { 
     X, CheckCircle2, Smartphone, Monitor, Target, ShieldAlert, Inbox,
-    User, Mail, Calendar, Clock, Trophy
+    User, Mail, Calendar, Clock, Trophy, BarChart3, Activity
 } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 
@@ -141,7 +141,59 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                             <p className="text-sm font-bold text-zinc-800 capitalize truncate">{selectedItem.latest_exam_attempt?.device_type || selectedItem.device_type || 'Personal Computer'}</p>
                                         </div>
                                     </div>
+                                    
+                                    {/* Category Analysis Addition */}
+                                    {selectedItem.latest_exam_attempt?.category_analysis && Object.keys(selectedItem.latest_exam_attempt.category_analysis).length > 0 && (
+                                        <div className="pt-4 border-t border-zinc-100 space-y-3">
+                                            <div className="flex items-center gap-2 text-zinc-400"><BarChart3 size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Analisis Kategori</span></div>
+                                            <div className="grid gap-2">
+                                                {Object.entries(selectedItem.latest_exam_attempt.category_analysis).map(([cat, stats]) => (
+                                                    <div key={cat} className="space-y-1.5">
+                                                        <div className="flex justify-between items-center text-[10px] font-bold">
+                                                            <span className="text-zinc-600 truncate mr-4">{cat}</span>
+                                                            <span className="text-zinc-900 shrink-0">{stats.correct} / {stats.total}</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                                                            <div 
+                                                                className={cn("h-full rounded-full transition-all duration-1000", (stats.correct/stats.total) > 0.7 ? "bg-emerald-500" : (stats.correct/stats.total) > 0.4 ? "bg-blue-500" : "bg-zinc-400")} 
+                                                                style={{ width: `${(stats.correct / stats.total) * 100}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
+
+                                {/* Detailed Device/Log Metadata Addition */}
+                                {(selectedItem.latest_exam_attempt?.proctoring_logs?.[0]?.details || selectedItem.proctoring_logs?.[0]?.details) && (
+                                    <div className="bg-white border border-zinc-100 rounded-xl p-5 space-y-3">
+                                        <div className="flex items-center gap-2 text-zinc-400"><Activity size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Metrik Sistem & Koneksi</span></div>
+                                        <div className="grid gap-2.5">
+                                            <div className="flex justify-between items-center bg-zinc-50 px-3 py-2 rounded-lg">
+                                                <span className="text-[10px] font-bold text-zinc-400 uppercase">Browser / OS</span>
+                                                <span className="text-[10px] font-black text-zinc-700 truncate max-w-[180px]">
+                                                    {(() => {
+                                                        const log = selectedItem.latest_exam_attempt?.proctoring_logs?.[0] || selectedItem.proctoring_logs?.[0];
+                                                        const details = typeof log.details === 'string' ? JSON.parse(log.details) : log.details;
+                                                        return details?.userAgent || details?.browser || "Tidak Terdeteksi";
+                                                    })()}
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between items-center bg-zinc-50 px-3 py-2 rounded-lg">
+                                                <span className="text-[10px] font-bold text-zinc-400 uppercase">IP Address</span>
+                                                <span className="text-[10px] font-black text-zinc-700 font-mono">
+                                                    {(() => {
+                                                        const log = selectedItem.latest_exam_attempt?.proctoring_logs?.[0] || selectedItem.proctoring_logs?.[0];
+                                                        const details = typeof log.details === 'string' ? JSON.parse(log.details) : log.details;
+                                                        return details?.ip || details?.ip_address || "192.168.***.***";
+                                                    })()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 <div className="bg-zinc-50 border border-zinc-100 rounded-xl p-5">
                                     <div className="flex items-center justify-between mb-4">

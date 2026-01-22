@@ -19,6 +19,7 @@ const Admins = () => {
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
@@ -34,6 +35,11 @@ const Admins = () => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
 
+    useEffect(() => {
+        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
+        return () => clearTimeout(handler);
+    }, [searchTerm]);
+
     const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
@@ -47,6 +53,21 @@ const Admins = () => {
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+
+    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+        if (shouldSelect) {
+            const loadToast = toast.loading("Memilih seluruh data dari server...");
+            try {
+                const res = await api.get(`/admin/all-ids?target=admins&search=${debouncedSearch}`);
+                setSelectedIds(res.data);
+                toast.update(loadToast, { render: `${res.data.length} admin terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+            } catch (err) {
+                toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        } else {
+            setSelectedIds([]);
+        }
+    };
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -79,7 +100,13 @@ const Admins = () => {
 
     const handleDelete = (id) => {
         askConfirmation(async () => { await deleteItem('admins', id); }, {
-            title: 'Hapus Admin?', message: 'Hapus akun administrator ini?', type: 'danger'
+            title: 'Hapus Admin?', 
+            message: (
+                <>
+                    Hapus akun administrator ini? Pengguna tersebut akan <span className="font-medium text-red-600">kehilangan seluruh akses</span> ke dashboard admin.
+                </>
+            ),
+            type: 'danger'
         });
     };
 
@@ -96,7 +123,7 @@ const Admins = () => {
         }, { 
             title: `Hapus Masal Admin?`, 
             message: (
-                <>Anda akan menghapus <strong>{selectedIds.length} administrator</strong> sekaligus. Seluruh <strong>hak akses sistem</strong> mereka akan dicabut permanen.</>
+                <>Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} administrator</span> sekaligus. Seluruh <span className="font-medium text-red-600">hak akses sistem</span> mereka akan dicabut permanen.</>
             ), 
             type: 'danger',
             confirmText: 'Ya, Hapus Semua'
@@ -145,18 +172,18 @@ const Admins = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Manajemen Admin</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Kelola hak akses administrator sistem</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
+                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
                                 </>
                             ) : (
                                 <>
                                     <Video size={16} />
-                                    <span>WATCH LIVE</span>
+                                    <span className="whitespace-nowrap">WATCH LIVE</span>
                                 </>
                             )}
                         </button>
@@ -166,7 +193,7 @@ const Admins = () => {
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="h-10 px-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95"><Plus size={18} className="mr-2" /> Tambah Admin</Button>
+                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Admin</Button>
                 </div>
             </div>
 
@@ -203,10 +230,12 @@ const Admins = () => {
                                     <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => handleBulkAction('delete')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
-                                    <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
-                                    <span className="text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
-                                </button>
+                                <div className="flex gap-2 md:gap-3">
+                                    <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
+                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                    </button>
+                                </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
                                 <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
                                     <X size={18} className="md:w-5 md:h-5" />
@@ -226,7 +255,7 @@ const Admins = () => {
                     isBulkMode={isBulkMode} 
                     selectedIds={selectedIds} 
                     onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
-                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
+                    onSelectAll={handleSelectAll}
                     onEdit={openEditModal} 
                     onDelete={handleDelete} 
                 />

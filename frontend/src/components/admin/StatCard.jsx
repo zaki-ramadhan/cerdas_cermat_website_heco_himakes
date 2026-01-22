@@ -35,8 +35,8 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
                 activeColorClass?.split(' ')[0]
             )}
             style={{
-                maskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 95%)'
+                maskImage: 'linear-gradient(to bottom, #09090b 50%, transparent 95%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, #09090b 50%, transparent 95%)'
             }}>
                 <Icon className="w-20 h-20 md:w-[110px] md:h-[110px]" strokeWidth={1.5} />
             </div>

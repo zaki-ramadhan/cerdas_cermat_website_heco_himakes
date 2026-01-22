@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useOutletContext, useNavigate } from 'react-router';
 import {
     Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes,
-    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList
+    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList, Send
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -16,7 +16,7 @@ import StatCard from '@/components/admin/StatCard';
 import AdminTable from '@/components/admin/AdminTable';
 
 const Dashboard = () => {
-    const { askConfirmation, handleCopy } = useOutletContext();
+    const { askConfirmation, handleCopy, hasActiveTask } = useOutletContext();
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -27,6 +27,31 @@ const Dashboard = () => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
+
+    const handleSendResults = () => {
+        askConfirmation(async () => {
+            try {
+                await api.post('/admin/participants/send-results');
+                toast.success(
+                    <div className="text-left text-sm font-medium">
+                        Proses pengiriman dimulai!<br />
+                        Laporan dikirim di latar belakang.
+                    </div>
+                );
+            } catch (err) {
+                toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
+            }
+        }, {
+            title: 'Kirim Hasil Ujian?',
+            message: (
+                <>
+                    Hasil ujian dan sertifikat akan dikirimkan ke <span className="font-medium text-zinc-900">email seluruh peserta</span> yang lolos verifikasi. Pastikan <span className="font-medium text-blue-600">data nilai dan ranking</span> sudah benar sebelum melanjutkan.
+                </>
+            ),
+            type: 'info',
+            confirmText: 'Ya, Kirim Sekarang'
+        });
+    };
 
     const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
@@ -60,7 +85,6 @@ const Dashboard = () => {
                 }
             });
             
-            // Check if the response is actually a JSON error hidden as a blob
             if (response.data.type === 'application/json') {
                 const text = await response.data.text();
                 const errorData = JSON.parse(text);
@@ -74,7 +98,6 @@ const Dashboard = () => {
             document.body.appendChild(link);
             link.click();
             
-            // Cleanup
             setTimeout(() => {
                 document.body.removeChild(link);
                 window.URL.revokeObjectURL(url);
@@ -94,18 +117,18 @@ const Dashboard = () => {
                     <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Panel Pemantauan</h1>
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO by Himakes</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
                         <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
-                                    <span>LIVE NOW ({countdown}s)</span>
+                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
                                 </>
                             ) : (
                                 <>
                                     <Video size={16} />
-                                    <span>WATCH LIVE</span>
+                                    <span className="whitespace-nowrap">WATCH LIVE</span>
                                 </>
                             )}
                         </button>
@@ -118,6 +141,21 @@ const Dashboard = () => {
                     <Tooltip content="Ekspor Data Peserta ke Excel" side="bottom">
                         <button onClick={handleExportCSV} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700">
                             <FileDown size={18} />
+                        </button>
+                    </Tooltip>
+                    <Tooltip content={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"} side="bottom">
+                        <button 
+                            onClick={handleSendResults} 
+                            disabled={hasActiveTask || loading}
+                            className={cn(
+                                "h-10 w-10 flex items-center justify-center rounded-lg transition-all border shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed",
+                                !(hasActiveTask || loading) && "cursor-pointer",
+                                hasActiveTask 
+                                    ? "bg-zinc-100 text-zinc-400 border-zinc-200" 
+                                    : "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+                            )}
+                        >
+                            <Send size={18} />
                         </button>
                     </Tooltip>
                 </div>
@@ -152,18 +190,7 @@ const Dashboard = () => {
                     currentPage={1}
                     itemsPerPage={5}
                     onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
-                    onSelectAll={(ids, shouldSelect) => setSelectedIds(prev => shouldSelect ? [...new Set([...prev, ...ids])] : prev.filter(id => !ids.includes(id)))}
                     onCopy={(text) => handleCopy(text, 'Kode Akses')}
-                    onDelete={(id) => askConfirmation(async () => await deleteItem('participants', id), {
-                        title: 'Hapus & Reset Peserta?', 
-                        message: (
-                            <>
-                                Tindakan ini akan menghapus <strong>seluruh riwayat ujian dan nilai</strong> peserta terpilih dari sistem secara <strong>permanen</strong>.
-                            </>
-                        ), 
-                        type: 'danger',
-                        confirmText: 'Ya, Hapus Data'
-                    })}
                 />
             </div>
         </div>

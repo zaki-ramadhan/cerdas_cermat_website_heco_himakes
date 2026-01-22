@@ -108,6 +108,12 @@ class ExamController extends Controller
 
     public function startExam(Request $request)
     {
+        // GLOBAL CHECK: Is Exam Active?
+        $isActive = \App\Models\Setting::getValue('is_exam_active', true);
+        if (!$isActive && !in_array($request->user()->role, ['admin', 'super_admin'])) {
+            return response()->json(['message' => 'Sistem sedang dalam pemeliharaan. Ujian tidak dapat dimulai.'], 403);
+        }
+
         $request->validate([
             'code' => 'required|string',
             'device_type' => 'required|string', // desktop or mobile

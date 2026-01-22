@@ -69,6 +69,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/all-ids', [AdminController::class, 'getAllIds']);
         Route::post('/bulk-action', [AdminController::class, 'bulkAction']);
 
+        Route::get('/settings', [AdminController::class, 'getSettings']);
+        Route::post('/settings', [AdminController::class, 'updateSettings']);
+        Route::get('/notifications', [AdminController::class, 'getNotifications']);
+        Route::post('/notifications/read', [AdminController::class, 'markNotificationsRead']);
+
         // Super Admin Only
         Route::get('/admins', [AdminController::class, 'getAdmins']);
         Route::post('/admins', [AdminController::class, 'storeAdmin']);

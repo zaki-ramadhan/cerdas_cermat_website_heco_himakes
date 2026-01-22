@@ -58,52 +58,57 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     useEffect(() => {
         if (!isExamActive) return;
 
+        const handleStartViolation = (msg, severity) => {
+            // Prevent double counting
+            if (violationStartRef.current) return;
+
+            const now = Date.now();
+            violationStartRef.current = now;
+            
+            // Simpan start time ke localStorage untuk anti-refresh cheat
+            if (!localStorage.getItem('violation_start_time')) {
+                localStorage.setItem('violation_start_time', now);
+            }
+
+            triggerViolationUI(msg, true); 
+            logEventWithMedia(msg === 'Mode Fullscreen wajib aktif!' ? 'Keluar Fullscreen' : 'Meninggalkan Tab', severity, { message: msg });
+            setIsWindowFocused(false);
+        };
+
+        const handleEndViolation = () => {
+            if (violationStartRef.current) {
+                const duration = (Date.now() - violationStartRef.current) / 1000;
+                logEventWithMedia('Kembali ke Tab', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
+                violationStartRef.current = null;
+            }
+            
+            // Hapus start time dari localStorage
+            localStorage.removeItem('violation_start_time');
+            setAbsentSeconds(0);
+            setIsWindowFocused(true);
+        };
+
         const handleVisibility = () => {
             if (document.hidden) { 
-                // Prevent double counting if 'blur' already triggered it
-                if (violationStartRef.current) return;
-
-                violationStartRef.current = Date.now();
-                triggerViolationUI('Dilarang berpindah tab!', true); 
-                logEventWithMedia('Meninggalkan Tab', 'high', { message: 'Peserta berpindah ke tab lain' });
-                setIsWindowFocused(false); 
+                handleStartViolation('Dilarang berpindah tab!', 'high');
             } else {
-                if (violationStartRef.current) {
-                    const duration = (Date.now() - violationStartRef.current) / 1000;
-                    // Only log return if it wasn't already logged by 'focus' handler
-                    logEventWithMedia('Kembali ke Tab', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
-                    violationStartRef.current = null;
-                }
-                setIsWindowFocused(true);
+                handleEndViolation();
             }
         };
 
         const handleBlur = () => { 
-            // Prevent double counting
-            if (violationStartRef.current) return;
-
-            violationStartRef.current = Date.now();
-            triggerViolationUI('Fokus window hilang!', true); 
-            logEventWithMedia('Window Tidak Fokus', 'warning', { message: 'Aplikasi ujian kehilangan fokus (membuka aplikasi lain)' });
-            setIsWindowFocused(false); 
+            handleStartViolation('Fokus window hilang!', 'warning');
         };
 
         const handleFocus = () => {
-            if (violationStartRef.current) {
-                const duration = (Date.now() - violationStartRef.current) / 1000;
-                // Only log return if it wasn't already logged by 'visibility' handler
-                logEventWithMedia('Window Fokus Kembali', 'low', { message: 'Fokus kembali ke aplikasi ujian' }, null, null, duration);
-                violationStartRef.current = null;
-            }
-            setIsWindowFocused(true);
+            handleEndViolation();
         };
 
         const handleFullscreen = () => {
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
             if (!isFull) {
-                triggerViolationUI('Mode Fullscreen wajib aktif!', true);
-                logEventWithMedia('Keluar Fullscreen', 'high', { message: 'Peserta keluar dari mode layar penuh' });
+                handleStartViolation('Mode Fullscreen wajib aktif!', 'high');
             }
         };
 
@@ -119,6 +124,17 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         document.addEventListener('paste', preventCopyPaste);
         document.addEventListener('selectstart', preventCopyPaste);
 
+        // Check on mount if there was an ongoing violation (Anti-Refresh Check)
+        const savedStart = localStorage.getItem('violation_start_time');
+        if (savedStart) {
+            const elapsed = Math.floor((Date.now() - parseInt(savedStart)) / 1000);
+            if (elapsed > 0) {
+                violationStartRef.current = parseInt(savedStart);
+                setIsWindowFocused(false);
+                setAbsentSeconds(elapsed);
+            }
+        }
+
         return () => {
             document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('blur', handleBlur);
@@ -132,32 +148,33 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         };
     }, [isExamActive, triggerViolationUI, logEventWithMedia]);
 
-    // Absence detection logic (15 seconds out of focus = DQ)
+    // Absence detection logic with Anti-Refresh
     useEffect(() => {
-        const isAbsent = !isFullScreen || !isWindowFocused;
+        // Logic: Jika localStorage ada data, berarti sedang violation.
+        // Abaikan isAbsent state lokal React karena bisa reset saat refresh.
+        // Gunakan localStorage sebagai 'Single Source of Truth'.
         
-        if (isAbsent && isExamActive) {
-            absentTimerRef.current = setInterval(() => {
-                setAbsentSeconds(prev => {
-                    const next = prev + 1;
-                    if (next >= 12) { // 12 detik total (2s grace + 10s countdown)
-                        clearInterval(absentTimerRef.current);
+        let interval;
+        if (isExamActive) {
+            interval = setInterval(() => {
+                const savedStart = localStorage.getItem('violation_start_time');
+                if (savedStart) {
+                    const elapsed = Math.floor((Date.now() - parseInt(savedStart)) / 1000);
+                    setAbsentSeconds(elapsed);
+
+                    if (elapsed >= 12) {
+                        clearInterval(interval);
+                        localStorage.removeItem('violation_start_time'); // Cleanup
                         onDisqualified();
-                        return 12;
                     }
-                    return next;
-                });
+                } else {
+                    setAbsentSeconds(0);
+                }
             }, 1000);
-        } else {
-            clearInterval(absentTimerRef.current);
-            setAbsentSeconds(0);
         }
 
-        return () => {
-            if (absentTimerRef.current) clearInterval(absentTimerRef.current);
-            absentTimerRef.current = null;
-        };
-    }, [isFullScreen, isWindowFocused, isExamActive, onDisqualified]);
+        return () => clearInterval(interval);
+    }, [isExamActive, onDisqualified]);
 
     return {
         isFullScreen,

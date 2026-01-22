@@ -1,6 +1,6 @@
 import React from 'react';
 import { 
-    LayoutDashboard, Users, BookOpen, Key, 
+    LayoutDashboard, Users, BookOpen, Key, Settings,
     Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy, ClipboardList, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -101,16 +101,19 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                     "h-20 flex items-center border-b border-zinc-100 overflow-hidden whitespace-nowrap", 
                     shouldCollapse ? "justify-center px-0" : "px-6"
                 )}>
-                    <div className="flex items-center gap-3">
+                    <button 
+                        onClick={() => handleMenuClick('dashboard')}
+                        className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer active:scale-95"
+                    >
                         <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain shrink-0" />
                         <div className={cn(
                             "transition-opacity duration-300", 
-                            shouldCollapse ? "opacity-0 w-0" : "opacity-100"
+                            shouldCollapse ? "opacity-0 w-0" : "opacity-100 text-left"
                         )}>
                             <h1 className="text-lg font-extrabold text-zinc-900 leading-none">Heco</h1>
                             <span className="text-xs font-semibold text-blue-600">Admin Portal</span>
                         </div>
-                    </div>
+                    </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
@@ -128,6 +131,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                         <>
                             {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
                             <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
+                                <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'settings'} label="Pengaturan" icon={Settings} onClick={() => handleMenuClick('settings')} />
                                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'admins'} label="Kelola Admin" icon={UserCheck} onClick={() => handleMenuClick('admins')} />
                                 <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'audit-logs'} label="Audit Log" icon={ClipboardList} onClick={() => handleMenuClick('audit-logs')} />
                             </div>
@@ -173,7 +177,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                                         {loggingOut ? (
                                             <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-red-600 rounded-full animate-spin" />
                                         ) : (
-                                            <LogOut size={20} />
+                                            <LogOut size={18} />
                                         )}
                                     </button>
                                 </Tooltip>
@@ -190,7 +194,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                                         <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-red-600 rounded-full animate-spin" />
                                     ) : (
                                         <>
-                                            <LogOut size={16} />
+                                            <LogOut size={18} />
                                             <span className="text-[10px] font-black uppercase tracking-wider">Keluar</span>
                                         </>
                                     )}

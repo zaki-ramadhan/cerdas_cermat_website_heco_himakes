@@ -24,6 +24,7 @@ import AdminAccessCodes from '@/pages/admin/AccessCodes';
 import AdminViolations from '@/pages/admin/Violations';
 import AdminAdmins from '@/pages/admin/Admins';
 import AdminAuditLogs from '@/pages/admin/AuditLogs';
+import AdminSettings from '@/pages/admin/Settings';
 
 function App() {
   const { user, loading } = useAuth();
@@ -50,6 +51,8 @@ function App() {
         pauseOnHover 
         theme="light"
         transition={Slide}
+        toastClassName="text-sm font-medium font-sans"
+        closeButton={false}
       />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -77,6 +80,7 @@ function App() {
         <Route path="categories" element={<AdminCategories />} />
         <Route path="access-codes" element={<AdminAccessCodes />} />
         <Route path="violations" element={<AdminViolations />} />
+        <Route path="settings" element={user?.role === 'super_admin' ? <AdminSettings /> : <Navigate to="/admin" />} />
         <Route path="admins" element={user?.role === 'super_admin' ? <AdminAdmins /> : <Navigate to="/admin" />} />
         <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />
       </Route>

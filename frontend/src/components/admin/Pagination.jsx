@@ -17,6 +17,9 @@ const Pagination = ({
         if (onPageChange) onPageChange(newPage);
     };
 
+    // Sembunyikan pagination jika tidak ada data sama sekali
+    if (!totalItems || totalItems === 0) return null;
+
     return (
         <div className="flex flex-col lg:flex-row items-center justify-between py-6 px-4 gap-6 bg-zinc-50/50 border-t border-zinc-100 rounded-b-xl">
             <div className="text-sm text-zinc-500 font-medium order-2 lg:order-1 text-center lg:text-left">
