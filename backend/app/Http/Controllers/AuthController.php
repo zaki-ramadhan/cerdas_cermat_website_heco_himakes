@@ -130,110 +130,53 @@ class AuthController extends Controller
             return redirect()->away($frontendUrl . "/auth/callback?token=" . $token);
 
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Autentikasi Google gagal.', 'error' => $e->getMessage()], 500);
+            \Log::error('Google Auth Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal terhubung dengan Google. Silakan coba lagi.'], 500);
         }
     }
 
     
 
-        public function me(Request $request)
-
-        {
-
-            return response()->json($request->user());
-
-        }
-
-    
-
-        public function verify(Request $request)
-
-        {
-
-            $user = User::findOrFail($request->id);
-
-    
-
-            if (!hash_equals((string) $request->hash, sha1($user->getEmailForVerification()))) {
-
-                return response()->json(['message' => 'Link verifikasi tidak valid.'], 403);
-
-            }
-
-    
-
-            if ($user->hasVerifiedEmail()) {
-
-                return response()->json(['message' => 'Email sudah terverifikasi sebelumnya.']);
-
-            }
-
-    
-
-                        if ($user->markEmailAsVerified()) {
-
-    
-
-                            event(new \Illuminate\Auth\Events\Verified($user));
-
-    
-
-                            
-
-    
-
-                            // --- AUTO SEND ACCESS CODE ---
-
-    
-
-                            $activeCode = \App\Models\AccessCode::where('is_active', true)->first();
-
-    
-
-                            if ($activeCode) {
-
-    
-
-                                \App\Jobs\SendAccessCodeJob::dispatch($activeCode, [$user->id]);
-
-    
-
-                            }
-
-    
-
-                        }
-
-    
-
-            return response()->json(['message' => 'Email berhasil diverifikasi!']);
-
-        }
-
-    
-
-        public function resendVerificationEmail(Request $request)
-
-        {
-
-            if ($request->user()->hasVerifiedEmail()) {
-
-                return response()->json(['message' => 'Email sudah terverifikasi.']);
-
-            }
-
-    
-
-            $request->user()->sendEmailVerificationNotification();
-
-    
-
-            return response()->json(['message' => 'Link verifikasi baru telah dikirim.']);
-
-        }
-
+    public function me(Request $request)
+    {
+        return response()->json($request->user());
     }
 
-    
+    public function verify(Request $request)
+    {
+        $user = User::findOrFail($request->id);
+
+        if (!hash_equals((string) $request->hash, sha1($user->getEmailForVerification()))) {
+            return response()->json(['message' => 'Link verifikasi tidak valid.'], 403);
+        }
+
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Email sudah terverifikasi sebelumnya.']);
+        }
+
+        if ($user->markEmailAsVerified()) {
+            event(new \Illuminate\Auth\Events\Verified($user));
+
+            // --- AUTO SEND ACCESS CODE ---
+            $activeCode = \App\Models\AccessCode::where('is_active', true)->first();
+            if ($activeCode) {
+                \App\Jobs\SendAccessCodeJob::dispatch($activeCode, [$user->id]);
+            }
+        }
+
+        return response()->json(['message' => 'Email berhasil diverifikasi!']);
+    }
+
+    public function resendVerificationEmail(Request $request)
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Email sudah terverifikasi.']);
+        }
+
+        $request->user()->sendEmailVerificationNotification();
+
+        return response()->json(['message' => 'Link verifikasi baru telah dikirim.']);
+    }
+}
 
     

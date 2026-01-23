@@ -694,7 +694,7 @@ class AdminController extends Controller
             ]);
         } catch (\Exception $e) {
             \Log::error('Violation Export Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Gagal mengekspor data. Terjadi kesalahan sistem.'], 500);
         }
     }
 }

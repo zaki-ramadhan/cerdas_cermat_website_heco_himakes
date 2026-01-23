@@ -119,104 +119,109 @@ class ExamController extends Controller
             'device_type' => 'required|string', // desktop or mobile
         ]);
 
-        $user = $request->user();
-        $inputCode = strtoupper($request->code);
-        $accessCode = AccessCode::where('code', $inputCode)->first();
+        // USE TRANSACTION & LOCKING FOR CONCURRENCY SAFETY
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $user = $request->user();
+            $inputCode = strtoupper($request->code);
 
-        if (!$accessCode) {
-            return response()->json(['message' => 'Kode akses tidak ditemukan.'], 404);
-        }
+            // PESSIMISTIC LOCKING: Wait until other transactions finish with this row
+            $accessCode = AccessCode::where('code', $inputCode)->lockForUpdate()->first();
 
-        // 0. GLOBAL CHECK: Prevent multiple exams with different codes
-        $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
-
-        // BYPASS FOR DEMO: Allow Admin/Super Admin to retake exams if previous one is finished
-        // AND Auto-Cleanup: Delete previous attempts to keep database clean during demo
-        if ($latestAttempt && 
-            in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && 
-            in_array($user->role, ['admin', 'super_admin'])) {
-            
-            // Delete ALL previous attempts by this admin to prevent clutter
-            ExamAttempt::where('user_id', $user->id)->delete();
-            $latestAttempt = null;
-        }
-
-        if ($latestAttempt) {
-            // Jika status in_progress tapi waktu sudah habis, force submit dulu
-            if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
-                $this->forceSubmit($latestAttempt);
-                $latestAttempt->refresh();
+            if (!$accessCode) {
+                return response()->json(['message' => 'Kode akses tidak ditemukan.'], 404);
             }
 
-            // Jika sudah selesai (submitted/forced_submitted), blokir total
-            if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
-                return response()->json(['message' => 'Anda sudah menyelesaikan ujian. Tidak dapat memulai sesi baru.'], 403);
+            // 0. GLOBAL CHECK: Prevent multiple exams with different codes
+            $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
+
+            // BYPASS FOR DEMO: Allow Admin/Super Admin to retake exams if previous one is finished
+            if ($latestAttempt && 
+                in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && 
+                in_array($user->role, ['admin', 'super_admin'])) {
+                
+                // Delete ALL previous attempts by this admin to prevent clutter
+                ExamAttempt::where('user_id', $user->id)->delete();
+                $latestAttempt = null;
             }
 
-            // Jika masih in_progress (dan belum expired), pastikan kodenya sama untuk resume
-            if ($latestAttempt->access_code_id !== $accessCode->id) {
-                return response()->json(['message' => 'Anda memiliki sesi ujian aktif dengan kode lain. Silakan lanjutkan sesi tersebut.'], 403);
-            }
-        }
-
-        // 1. Check for existing attempt (Resume Logic)
-        $existingAttempt = ($latestAttempt && $latestAttempt->access_code_id === $accessCode->id) 
-            ? $latestAttempt 
-            : null;
-
-        if ($existingAttempt) {
-            if ($existingAttempt->status === 'in_progress') {
-                // Check if time expired while they were gone
-                if (now()->gt($existingAttempt->ends_at)) {
-                    $this->forceSubmit($existingAttempt);
-                    return response()->json(['message' => 'Waktu ujian Anda telah habis.'], 403);
-                } else {
-                    return response()->json([
-                        'message' => 'Sesi ujian dilanjutkan.',
-                        'attempt' => $existingAttempt,
-                        'ends_at' => $existingAttempt->ends_at
-                    ]);
+            if ($latestAttempt) {
+                // Jika status in_progress tapi waktu sudah habis, force submit dulu
+                if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
+                    $this->forceSubmit($latestAttempt);
+                    $latestAttempt->refresh();
                 }
-            } else {
-                return response()->json(['message' => 'Anda sudah menyelesaikan ujian ini.'], 403);
+
+                // Jika sudah selesai (submitted/forced_submitted), blokir total
+                if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
+                    return response()->json(['message' => 'Anda sudah menyelesaikan ujian. Tidak dapat memulai sesi baru.'], 403);
+                }
+
+                // Jika masih in_progress (dan belum expired), pastikan kodenya sama untuk resume
+                if ($latestAttempt->access_code_id !== $accessCode->id) {
+                    return response()->json(['message' => 'Anda memiliki sesi ujian aktif dengan kode lain. Silakan lanjutkan sesi tersebut.'], 403);
+                }
             }
-        }
 
-        // 2. New Attempt Validation
-        if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
-            return response()->json(['message' => 'Ujian belum dimulai.'], 422);
-        }
+            // 1. Check for existing attempt (Resume Logic)
+            $existingAttempt = ($latestAttempt && $latestAttempt->access_code_id === $accessCode->id) 
+                ? $latestAttempt 
+                : null;
 
-        if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
-            return response()->json(['message' => 'Masa pendaftaran ujian telah berakhir.'], 422);
-        }
+            if ($existingAttempt) {
+                if ($existingAttempt->status === 'in_progress') {
+                    // Check if time expired while they were gone
+                    if (now()->gt($existingAttempt->ends_at)) {
+                        $this->forceSubmit($existingAttempt);
+                        return response()->json(['message' => 'Waktu ujian Anda telah habis.'], 403);
+                    } else {
+                        return response()->json([
+                            'message' => 'Sesi ujian dilanjutkan.',
+                            'attempt' => $existingAttempt,
+                            'ends_at' => $existingAttempt->ends_at
+                        ]);
+                    }
+                } else {
+                    return response()->json(['message' => 'Anda sudah menyelesaikan ujian ini.'], 403);
+                }
+            }
 
-        if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
-            return response()->json(['message' => 'Kuota ujian sudah penuh.'], 422);
-        }
+            // 2. New Attempt Validation (INSIDE LOCK)
+            if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
+                return response()->json(['message' => 'Ujian belum dimulai.'], 422);
+            }
 
-        // 3. Create New Attempt
-        $durationMinutes = $accessCode->duration ?? 60;
-        $now = now();
-        $endsAt = $now->copy()->addMinutes($durationMinutes);
+            if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
+                return response()->json(['message' => 'Masa pendaftaran ujian telah berakhir.'], 422);
+            }
 
-        $attempt = ExamAttempt::create([
-            'user_id' => $user->id,
-            'access_code_id' => $accessCode->id,
-            'started_at' => $now,
-            'ends_at' => $endsAt,
-            'status' => 'in_progress',
-            'device_type' => $request->device_type,
-        ]);
+            // CRITICAL CHECK: Usage Limit under lock
+            if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
+                return response()->json(['message' => 'Kuota ujian sudah penuh.'], 422);
+            }
 
-        // Increment usage count
-        $accessCode->increment('usage_count');
+            // 3. Create New Attempt
+            $durationMinutes = $accessCode->duration ?? 60;
+            $now = now();
+            $endsAt = $now->copy()->addMinutes($durationMinutes);
 
-        return response()->json([
-            'message' => 'Ujian dimulai.',
-            'attempt' => $attempt,
-            'ends_at' => $endsAt
-        ]);
+            $attempt = ExamAttempt::create([
+                'user_id' => $user->id,
+                'access_code_id' => $accessCode->id,
+                'started_at' => $now,
+                'ends_at' => $endsAt,
+                'status' => 'in_progress',
+                'device_type' => $request->device_type,
+            ]);
+
+            // Increment usage count (safe because of lock)
+            $accessCode->increment('usage_count');
+
+            return response()->json([
+                'message' => 'Ujian dimulai.',
+                'attempt' => $attempt,
+                'ends_at' => $endsAt
+            ]);
+        });
     }
 
     public function getQuestions(Request $request)

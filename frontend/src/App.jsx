@@ -109,7 +109,10 @@ const AuthCallback = () => {
     const token = params.get('token');
     if (token) {
       localStorage.setItem('token', token);
-      checkAuth().then(() => navigate('/'));
+      checkAuth().then(() => {
+        toast.success(<div className="text-left text-sm font-medium">Berhasil masuk!<br/>Selamat datang kembali.</div>);
+        navigate('/');
+      });
     } else {
       navigate('/login');
     }
