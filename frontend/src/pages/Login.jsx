@@ -125,13 +125,13 @@ const Login = () => {
                 </Button>
             </form>
 
-            <div className="relative my-6">
+            <div className="relative my-4">
                 <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-zinc-200"></span></div>
                 <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-zinc-500">Atau</span></div>
             </div>
 
-            <a href="http://localhost:8000/api/auth/google" className="w-full">
-                <Button variant="secondary" className="w-full">
+            <a href="http://localhost:8000/auth/google" className="w-full">
+                <Button variant="secondary" className="w-full hover:bg-zinc-100 active:bg-zinc-100 active:scale-100 transition-colors">
                     <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-4 h-4 mr-2" alt="Google" />
                     Login dengan Google
                 </Button>
