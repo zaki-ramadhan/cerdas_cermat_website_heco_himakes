@@ -71,14 +71,16 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             }
 
             triggerViolationUI(msg, true); 
-            logEventWithMedia(msg === 'Mode Fullscreen wajib aktif!' ? 'Keluar Fullscreen' : 'Meninggalkan Tab', severity, { message: msg });
+            // FIXED: Send technical codes 'fullscreen_exit' or 'tab_switch' instead of raw messages
+            const eventCode = msg === 'Mode Fullscreen wajib aktif!' ? 'fullscreen_exit' : 'tab_switch';
+            logEventWithMedia(eventCode, severity, { message: msg });
             setIsWindowFocused(false);
         };
 
         const handleEndViolation = () => {
             if (violationStartRef.current) {
                 const duration = (Date.now() - violationStartRef.current) / 1000;
-                logEventWithMedia('Kembali ke Tab', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
+                logEventWithMedia('tab_switch_return', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
                 violationStartRef.current = null;
             }
             

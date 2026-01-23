@@ -43,22 +43,21 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user) {
-            return response()->json(['message' => 'Email ini belum terdaftar. Silakan daftar akun terlebih dahulu.'], 404);
-        }
-
-        if (!Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Password yang Anda masukkan salah. Silakan coba lagi.'], 401);
+        // Security: Gunakan pesan error generik untuk mencegah User Enumeration (Cek apakah email ada/tidak)
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Email atau password salah.'], 401);
         }
 
         if (!$user->hasVerifiedEmail()) {
             return response()->json([
-                'message' => 'Akun Anda belum diverifikasi. Silakan cek inbox (atau folder spam) email Anda untuk mengaktifkan akun.',
+                'message' => 'Akun Anda belum diverifikasi. Silakan cek inbox (atau folder spam) email Anda.',
                 'needs_verification' => true
             ], 403);
         }
 
-        Auth::login($user);
+        // Hapus token lama agar user otomatis logout di device lain (Single Device / Anti-Joki)
+        $user->tokens()->delete();
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
@@ -68,95 +67,72 @@ class AuthController extends Controller
         ]);
     }
 
-        public function logout(Request $request)
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return response()->json(['message' => 'Berhasil keluar akun.']);
+    }
 
-        {
+    public function redirectToGoogle()
+    {
+        return Socialite::driver('google')->stateless()->redirect();
+    }
 
-            $request->user()->currentAccessToken()->delete();
+    public function handleGoogleCallback()
+    {
+        try {
+            $googleUser = Socialite::driver('google')->stateless()->user();
+            $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
 
-            return response()->json(['message' => 'Berhasil keluar akun.']);
-
-        }
-
-    
-
-        public function redirectToGoogle()
-
-        {
-
-            return Socialite::driver('google')->stateless()->redirect();
-
-        }
-
-    
-
-        public function handleGoogleCallback()
-
-        {
-
-            try {
-
-                $googleUser = Socialite::driver('google')->stateless()->user();
-
-                
-
-                $user = User::where('email', $googleUser->getEmail())->first();
-
-    
-
-                if (!$user) {
-
-                    $user = User::create([
-
-                        'name' => $googleUser->getName(),
-
-                        'email' => $googleUser->getEmail(),
-
-                        'password' => Hash::make(Str::random(24)),
-
-                        'google_id' => $googleUser->getId(),
-
-                        'avatar' => $googleUser->getAvatar(),
-
-                        'email_verified_at' => now(), // Google emails are pre-verified
-
-                        'role' => 'user',
-
-                    ]);
-
-                } else {
-
-                    $user->update([
-
-                        'google_id' => $googleUser->getId(),
-
-                        'avatar' => $googleUser->getAvatar(),
-
-                    ]);
-
-                }
-
-    
-
-                $token = $user->createToken('auth_token')->plainTextToken;
-
-    
-
-                // Redirect to frontend with token
-
-                $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
-
-                return redirect()->away($frontendUrl . "/auth/callback?token=" . $token);
-
-    
-
-            } catch (\Exception $e) {
-
-                return response()->json(['message' => 'Autentikasi Google gagal.', 'error' => $e->getMessage()], 500);
-
+            // 1. Security Check: Pastikan email Google sudah terverifikasi
+            // Jangan izinkan login jika email Google itu sendiri statusnya unverified
+            if (empty($googleUser->user['verified_email'])) {
+                return redirect()->away($frontendUrl . "/login?message=Email Google tidak terverifikasi. Gunakan email lain.");
             }
 
+            $user = User::where('email', $googleUser->getEmail())->first();
+
+            if (!$user) {
+                // Skenario: User Baru
+                $user = User::create([
+                    'name' => $googleUser->getName(),
+                    'email' => $googleUser->getEmail(),
+                    'password' => Hash::make(Str::random(32)), // Password acak yang kuat
+                    'google_id' => $googleUser->getId(),
+                    'avatar' => $googleUser->getAvatar(),
+                    'email_verified_at' => now(),
+                    'role' => 'user',
+                ]);
+            } else {
+                // Skenario: User Lama (Account Linking)
+                
+                // Security: Anti-Squatting
+                // Jika akun lokal ada TAPI belum verifikasi, dan belum pernah connect Google sebelumnya:
+                // Ada kemungkinan akun ini dibuat orang lain (imposter).
+                // Kita reset passwordnya agar imposter tidak bisa login pakai password yang dia buat.
+                if (!$user->hasVerifiedEmail() && is_null($user->google_id)) {
+                    $user->password = Hash::make(Str::random(32)); // Invalidate old password
+                    $user->markEmailAsVerified(); // Percaya pada verifikasi Google
+                }
+
+                $user->update([
+                    'google_id' => $googleUser->getId(),
+                    'avatar' => $googleUser->getAvatar(),
+                ]);
+            }
+
+            // Security: Hapus token lama (Single Device Policy)
+            $user->tokens()->delete();
+
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            // Redirect to frontend with token
+            return redirect()->away($frontendUrl . "/auth/callback?token=" . $token);
+
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Autentikasi Google gagal.', 'error' => $e->getMessage()], 500);
         }
+    }
 
     
 

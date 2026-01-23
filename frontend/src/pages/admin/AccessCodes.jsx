@@ -202,10 +202,14 @@ const AccessCodes = () => {
                     aVal = new Date(b.created_at || 0); bVal = new Date(a.created_at || 0);
                 } else if (sortConfig.key === 'oldest') {
                     aVal = new Date(a.created_at || 0); bVal = new Date(b.created_at || 0);
-                } else if (sortConfig.key === 'usage') {
+                } else if (sortConfig.key === 'usage_desc') {
                     aVal = b.usage_count || 0; bVal = a.usage_count || 0;
-                } else if (sortConfig.key === 'duration') {
+                } else if (sortConfig.key === 'usage_asc') {
+                    aVal = a.usage_count || 0; bVal = b.usage_count || 0;
+                } else if (sortConfig.key === 'duration_desc') {
                     aVal = b.duration || 0; bVal = a.duration || 0;
+                } else if (sortConfig.key === 'duration_asc') {
+                    aVal = a.duration || 0; bVal = b.duration || 0;
                 }
                 return aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
             });
@@ -218,8 +222,10 @@ const AccessCodes = () => {
         { value: 'oldest', label: 'Terlama' },
         { value: 'az', label: 'Kode A-Z' },
         { value: 'za', label: 'Kode Z-A' },
-        { value: 'usage', label: 'Terpakai' },
-        { value: 'duration', label: 'Durasi' },
+        { value: 'usage_desc', label: 'Terpakai Banyak' },
+        { value: 'usage_asc', label: 'Terpakai Sedikit' },
+        { value: 'duration_desc', label: 'Durasi Lama' },
+        { value: 'duration_asc', label: 'Durasi Cepat' },
     ];
 
     const filterOptions = [

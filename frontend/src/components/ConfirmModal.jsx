@@ -95,7 +95,7 @@ const ConfirmModal = ({
                                     {cancelText && (
                                         <Button 
                                             onClick={onClose}
-                                            className="flex-1 sm:flex-none bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+                                            className="flex-1 sm:flex-none bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold h-10 text-xs"
                                         >
                                             {cancelText}
                                         </Button>
@@ -103,7 +103,7 @@ const ConfirmModal = ({
                                     {confirmText && (
                                         <Button 
                                             onClick={() => { onConfirm(); }}
-                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold`}
+                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold h-10 text-xs`}
                                         >
                                             {confirmText}
                                         </Button>

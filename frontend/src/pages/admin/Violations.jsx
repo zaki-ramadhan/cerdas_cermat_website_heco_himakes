@@ -41,10 +41,29 @@ const Violations = () => {
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
     const [isInitialized, setIsInitialized] = useState(false);
+    const location = useLocation();
 
     useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const searchParam = params.get('search');
+        const statusParam = params.get('status');
+
+        if (searchParam) {
+            setSearchTerm(searchParam);
+            setDebouncedSearch(searchParam);
+        }
+        
+        if (statusParam) {
+            setFilterStatus(statusParam);
+            // Jika ada status spesifik, otomatis pindah ke tab "Log Kejadian" agar filter status valid
+            // karena "Daftar Pelanggar" (summary) tidak punya filter per event_type
+            if (statusParam !== 'all') {
+                setViewMode('logs');
+            }
+        }
+
         setIsInitialized(true);
-    }, []);
+    }, [location.search]);
 
     const fetchData = useCallback(async (isManual = false) => {
         if (!isInitialized && !isManual) return;
@@ -52,8 +71,28 @@ const Violations = () => {
         setIsError(false);
         try {
             const endpoint = viewMode === 'summary' ? '/admin/proctoring-summary' : '/admin/proctoring-logs';
-            let serverSortKey = sortConfig.key === 'newest' || sortConfig.key === 'oldest' ? (viewMode === 'summary' ? 'updated_at' : 'created_at') : sortConfig.key;
-            let serverSortDir = (sortConfig.key === 'oldest' || sortConfig.key === 'az') ? 'asc' : 'desc';
+            
+            // Mapping Sort Key & Direction
+            let serverSortKey = 'created_at';
+            let serverSortDir = 'desc';
+
+            if (viewMode === 'summary') {
+                serverSortKey = 'updated_at'; // Default
+                if (sortConfig.key === 'newest') { serverSortKey = 'updated_at'; serverSortDir = 'desc'; }
+                if (sortConfig.key === 'oldest') { serverSortKey = 'updated_at'; serverSortDir = 'asc'; }
+                if (sortConfig.key === 'violations_desc') { serverSortKey = 'violations_count'; serverSortDir = 'desc'; }
+                if (sortConfig.key === 'violations_asc') { serverSortKey = 'violations_count'; serverSortDir = 'asc'; }
+                if (sortConfig.key === 'name_asc') { serverSortKey = 'name'; serverSortDir = 'asc'; }
+                if (sortConfig.key === 'name_desc') { serverSortKey = 'name'; serverSortDir = 'desc'; }
+            } else {
+                serverSortKey = 'created_at'; // Default
+                if (sortConfig.key === 'newest') { serverSortKey = 'created_at'; serverSortDir = 'desc'; }
+                if (sortConfig.key === 'oldest') { serverSortKey = 'created_at'; serverSortDir = 'asc'; }
+                if (sortConfig.key === 'type_asc') { serverSortKey = 'event_type'; serverSortDir = 'asc'; }
+                if (sortConfig.key === 'type_desc') { serverSortKey = 'event_type'; serverSortDir = 'desc'; }
+                if (sortConfig.key === 'name_asc') { serverSortKey = 'name'; serverSortDir = 'asc'; }
+                if (sortConfig.key === 'name_desc') { serverSortKey = 'name'; serverSortDir = 'desc'; }
+            }
 
             const res = await api.get(`${endpoint}?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
             
@@ -237,17 +276,27 @@ const Violations = () => {
     ];
 
     const filterOptions = [
-        { value: 'all', label: 'Semua Kejadian' },
-        { value: 'tab_switch', label: 'Pindah Tab Browser' },
+        { value: 'all', label: 'Semua Jenis' },
+        { value: 'tab_switch', label: 'Pindah Tab' },
         { value: 'fullscreen_exit', label: 'Keluar Layar Penuh' },
         { value: 'window_blur', label: 'Buka Aplikasi Lain' },
         { value: 'periodic_snapshot', label: 'Snapshot Kamera' }
     ];
 
     const sortOptions = viewMode === 'summary' ? [
-        { v: 'newest', l: 'Terbaru Melanggar' }, { v: 'violations_count', l: 'Pelanggaran Terbanyak' }, { v: 'az', l: 'Nama A-Z' }
+        { v: 'newest', l: 'Terbaru' },
+        { v: 'oldest', l: 'Terlama' },
+        { v: 'violations_desc', l: 'Terbanyak' },
+        { v: 'violations_asc', l: 'Tersedikit' },
+        { v: 'name_asc', l: 'Nama A-Z' },
+        { v: 'name_desc', l: 'Nama Z-A' }
     ] : [
-        { v: 'newest', l: 'Kejadian Terbaru' }, { v: 'az', l: 'Nama Peserta A-Z' }
+        { v: 'newest', l: 'Terbaru' },
+        { v: 'oldest', l: 'Terlama' },
+        { v: 'type_asc', l: 'Jenis A-Z' },
+        { v: 'type_desc', l: 'Jenis Z-A' },
+        { v: 'name_asc', l: 'Nama A-Z' },
+        { v: 'name_desc', l: 'Nama Z-A' }
     ];
 
     return (
@@ -299,6 +348,22 @@ const Violations = () => {
                         <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
                         <span className="whitespace-nowrap">Pilih Banyak</span>
                     </button>
+
+                    {viewMode === 'logs' && (
+                        <div ref={filterRef} className="relative w-fit">
+                            <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                                <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
+                                <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
+                            </button>
+                            {isFilterOpen && (
+                                <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                    {filterOptions.map(opt => (
+                                        <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>

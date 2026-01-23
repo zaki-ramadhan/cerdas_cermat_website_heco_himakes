@@ -25,9 +25,16 @@ import AdminViolations from '@/pages/admin/Violations';
 import AdminAdmins from '@/pages/admin/Admins';
 import AdminAuditLogs from '@/pages/admin/AuditLogs';
 import AdminSettings from '@/pages/admin/Settings';
+import SessionExpiredModal from '@/components/SessionExpiredModal';
 
 function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, isSessionExpired, forceLogout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleExpiredConfirm = () => {
+    forceLogout();
+    navigate('/login');
+  };
 
   if (loading) {
     return (
@@ -39,6 +46,7 @@ function App() {
 
   return (
     <>
+      <SessionExpiredModal isOpen={isSessionExpired} onConfirm={handleExpiredConfirm} />
       <ToastContainer 
         position="top-center" 
         autoClose={3000} 

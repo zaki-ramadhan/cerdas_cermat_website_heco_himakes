@@ -19,16 +19,32 @@ const AuditLogs = () => {
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 20);
     const [totalItems, setTotalItems] = useState(0);
 
-    const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
+    const [sortConfig, setSortConfig] = useState({ key: 'created_at', direction: 'desc' });
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
+    const location = useLocation();
+
+    // Initialize from URL params
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const searchParam = params.get('search');
+        if (searchParam) {
+            setSearchTerm(searchParam);
+        }
+    }, [location.search]);
 
     const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
         try {
-            const sortDir = sortConfig.key === 'oldest' ? 'asc' : 'desc';
-            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&sort_dir=${sortDir}`);
+            const sortDir = sortConfig.direction;
+            const sortKey = sortConfig.key; // Kirim key apa adanya (backend perlu disesuaikan jika ingin sorting by column lain)
+            
+            // Backend AuditLog Controller saat ini hanya support sort_dir untuk created_at secara default.
+            // Namun kita bisa mengirim sort_key jika backend diupdate.
+            // Untuk amannya sekarang kita kirim param standar.
+            
+            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&sort_key=${sortKey}&sort_dir=${sortDir}`);
             setData(res.data.data);
             setTotalItems(res.data.total);
             if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Log aktivitas diperbarui.</div>);
@@ -51,8 +67,14 @@ const AuditLogs = () => {
     }, []);
 
     const sortOptions = [
-        { value: 'newest', label: 'Terbaru' },
-        { value: 'oldest', label: 'Terlama' },
+        { value: 'created_at', label: 'Terbaru', dir: 'desc' },
+        { value: 'created_at', label: 'Terlama', dir: 'asc' },
+        { value: 'user_name', label: 'Admin A-Z', dir: 'asc' },
+        { value: 'user_name', label: 'Admin Z-A', dir: 'desc' },
+        { value: 'action', label: 'Aksi A-Z', dir: 'asc' },
+        { value: 'action', label: 'Aksi Z-A', dir: 'desc' },
+        { value: 'target', label: 'Target A-Z', dir: 'asc' },
+        { value: 'target', label: 'Target Z-A', dir: 'desc' },
     ];
 
     const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
@@ -75,11 +97,19 @@ const AuditLogs = () => {
                 <div className="flex flex-row flex-wrap justify-start items-center gap-2 sm:gap-3">
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><SortAsc size={16} /><span className="whitespace-nowrap">{sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</span></div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
+                            <div className="flex items-center gap-2"><SortAsc size={16} /><span className="whitespace-nowrap">{sortOptions.find(o => o.value === sortConfig.key && o.dir === sortConfig.direction)?.label || 'Sortir'}</span></div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
-                                {sortOptions.map((opt) => (<button key={opt.value} onClick={() => { setSortConfig({ key: opt.value, direction: 'asc' }); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}>{opt.label}{sortConfig.key === opt.value && <Check size={14} />}</button>))}
+                                {sortOptions.map((opt) => (
+                                    <button 
+                                        key={`${opt.value}-${opt.dir}`} 
+                                        onClick={() => { setSortConfig({ key: opt.value, direction: opt.dir }); setIsSortOpen(false); }} 
+                                        className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value && sortConfig.direction === opt.dir ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}
+                                    >
+                                        {opt.label}{sortConfig.key === opt.value && sortConfig.direction === opt.dir && <Check size={14} />}
+                                    </button>
+                                ))}
                             </div>
                         )}
                     </div>
@@ -92,7 +122,7 @@ const AuditLogs = () => {
                 </div>
 
                 <div className="border border-zinc-200 rounded-xl bg-white shadow-sm overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div className="w-full custom-scrollbar-x">
                         <table className="w-full text-left min-w-[800px]">
                             <thead className="bg-zinc-50/50 border-b border-zinc-200 text-zinc-500 text-[10px] font-black uppercase tracking-wider">
                                 <tr className="text-xs">

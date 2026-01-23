@@ -140,8 +140,9 @@ const Admins = () => {
                 if (sortConfig.key === 'az' || sortConfig.key === 'za') {
                     aVal = (a.name || '').toLowerCase(); bVal = (b.name || '').toLowerCase();
                     if (sortConfig.key === 'za') [aVal, bVal] = [bVal, aVal];
-                } else if (sortConfig.key === 'email') {
+                } else if (sortConfig.key === 'email_asc' || sortConfig.key === 'email_desc') {
                     aVal = (a.email || '').toLowerCase(); bVal = (b.email || '').toLowerCase();
+                    if (sortConfig.key === 'email_desc') [aVal, bVal] = [bVal, aVal];
                 } else if (sortConfig.key === 'newest') {
                     aVal = new Date(b.created_at || 0); bVal = new Date(a.created_at || 0);
                 } else if (sortConfig.key === 'oldest') {
@@ -162,7 +163,8 @@ const Admins = () => {
         { value: 'oldest', label: 'Terlama' },
         { value: 'az', label: 'Nama A-Z' },
         { value: 'za', label: 'Nama Z-A' },
-        { value: 'email', label: 'Email' },
+        { value: 'email_asc', label: 'Email A-Z' },
+        { value: 'email_desc', label: 'Email Z-A' },
     ];
 
     return (

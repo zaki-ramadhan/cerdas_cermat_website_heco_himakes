@@ -26,7 +26,7 @@ class AdminController extends Controller
             'active_exams'       => ExamAttempt::where('status', 'in_progress')->count(),
             'completed_exams'    => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
             'total_questions'    => Question::count(),
-            'violation_count'    => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'))->count(),
+            'violation_count'    => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']))->count(),
             'average_score'      => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
         ];
 
@@ -61,7 +61,7 @@ class AdminController extends Controller
             match ($status) {
                 'in_progress' => $query->where('exam_attempts.status', 'in_progress'),
                 'submitted'   => $query->whereIn('exam_attempts.status', ['submitted', 'forced_submitted', 'cheated']),
-                'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->where('event_type', '!=', 'periodic_snapshot')),
+                'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])),
                 'idle'        => $query->whereNull('exam_attempts.id'),
                 default       => null
             };
@@ -72,8 +72,8 @@ class AdminController extends Controller
         $participants = $query->select(['users.id', 'users.name', 'users.email', 'users.created_at', 'exam_attempts.id as attempt_id'])
             ->with(['latestExamAttempt' => function($q) {
                 $q->with(['accessCode', 'answers.question.category'])
-                  ->withCount(['proctoringLogs as violations_count' => fn($q2) => $q2->where('event_type', '!=', 'periodic_snapshot')])
-                  ->with(['proctoringLogs' => fn($q3) => $q3->where('event_type', '!=', 'periodic_snapshot')->orderBy('created_at', 'desc')]);
+                  ->withCount(['proctoringLogs as violations_count' => fn($q2) => $q2->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])])
+                  ->with(['proctoringLogs' => fn($q3) => $q3->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])->orderBy('created_at', 'desc')]);
             }])
             ->paginate($perPage);
         
@@ -102,6 +102,55 @@ class AdminController extends Controller
         return response()->json($participants);
     }
 
+    public function getProctoringLogs(Request $request) {
+        $perPage = $request->query('per_page', 20);
+        $sortKey = $request->query('sort_key', 'created_at');
+        $sortDir = $request->query('sort_dir', 'desc');
+        $status  = $request->query('status');
+        $search  = $request->query('search');
+
+        $q = ProctoringLog::with(['attempt.user', 'media']);
+
+        // Filter Status
+        if ($status && $status !== 'all') {
+            if ($status === 'window_blur') {
+                $q->where(function($query) {
+                    $query->where('event_type', 'window_blur')
+                          ->orWhere('event_type', 'window_blur_start')
+                          ->orWhere('event_type', 'Meninggalkan Tab'); // Legacy support
+                });
+            } elseif ($status === 'tab_switch') {
+                $q->where(function($query) {
+                    $query->where('event_type', 'tab_switch')
+                          ->orWhere('event_type', 'Meninggalkan Tab'); // Legacy support
+                });
+            } else {
+                $q->where('event_type', $status);
+            }
+        }
+
+        // Filter Search
+        if ($search) {
+            $q->whereHas('attempt.user', fn($userQ) => 
+                $userQ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")
+            );
+        }
+
+        // Sorting
+        if ($sortKey === 'name') {
+            $q->join('exam_attempts', 'proctoring_logs.exam_attempt_id', '=', 'exam_attempts.id')
+              ->join('users', 'exam_attempts.user_id', '=', 'users.id')
+              ->select('proctoring_logs.*') // Hindari ambigu kolom id
+              ->orderBy('users.name', $sortDir);
+        } elseif ($sortKey === 'event_type') {
+            $q->orderBy('event_type', $sortDir);
+        } else {
+            $q->orderBy('created_at', $sortDir);
+        }
+
+        return response()->json($q->paginate($perPage));
+    }
+
     public function getProctoringSummary(Request $request)
     {
         $perPage = $request->query('per_page', 10);
@@ -109,10 +158,10 @@ class AdminController extends Controller
         $sortKey = $request->query('sort_key', 'updated_at');
         $sortDir = $request->query('sort_dir', 'desc');
 
-        $query = ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'))
+        $query = ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']))
             ->with(['user'])
-            ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->where('event_type', '!=', 'periodic_snapshot')])
-            ->with(['proctoringLogs' => fn($q) => $q->where('event_type', '!=', 'periodic_snapshot')->orderBy('created_at', 'desc')]);
+            ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])])
+            ->with(['proctoringLogs' => fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])->orderBy('created_at', 'desc')]);
 
         if ($search) {
             $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
@@ -120,8 +169,10 @@ class AdminController extends Controller
 
         if ($sortKey === 'name') {
             $query->join('users', 'exam_attempts.user_id', '=', 'users.id')->select('exam_attempts.*')->orderBy('users.name', $sortDir);
+        } elseif ($sortKey === 'violations_count') {
+            $query->orderBy('violations_count', $sortDir);
         } else {
-            $query->orderBy($sortKey === 'violations_count' ? 'violations_count' : 'updated_at', $sortDir);
+            $query->orderBy('updated_at', $sortDir);
         }
 
         return response()->json($query->paginate($perPage));
@@ -137,8 +188,8 @@ class AdminController extends Controller
         
         $query = ExamAttempt::whereHas('user', fn($q) => $q->where('role', 'user'))
             ->with(['user'])
-            ->with(['proctoringLogs' => fn($q) => $q->where('event_type', '!=', 'periodic_snapshot')->orderBy('created_at', 'desc')])
-            ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->where('event_type', '!=', 'periodic_snapshot')])
+            ->with(['proctoringLogs' => fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])->orderBy('created_at', 'desc')])
+            ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])])
             ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
             ->withCount('answers as total_questions')
             ->whereIn('status', ['submitted', 'forced_submitted']);
@@ -148,9 +199,9 @@ class AdminController extends Controller
         }
 
         if ($status === 'clean') {
-            $query->whereDoesntHave('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'));
+            $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
         } elseif ($status === 'violation') {
-            $query->whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'));
+            $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
         }
 
         if ($sortKey === 'name') {
@@ -179,13 +230,23 @@ class AdminController extends Controller
 
     // --- CRUD ACTIONS ---
         public function getCategories(Request $request) {
-            $sortDir = $request->query('sort_dir', 'desc');
-            return response()->json(Category::withCount('questions')
-                ->with(['questions' => fn($q) => $q->select('id', 'category_id', 'question_text')])
-                ->withAvg(['questions as avg_score' => fn($q) => $q->join('exam_answers', 'questions.id', '=', 'exam_answers.question_id')->where('exam_answers.is_correct', true)->select(DB::raw('COALESCE(AVG(points), 0)'))], 'points')
-                ->orderBy('avg_score', $sortDir)
-                ->get());
+        $sortKey = $request->query('sort_key', 'avg_score');
+        $sortDir = $request->query('sort_dir', 'desc');
+        
+        $query = Category::withCount('questions')
+            ->with(['questions' => fn($q) => $q->select('id', 'category_id', 'question_text')])
+            ->withAvg(['questions as avg_score' => fn($q) => $q->join('exam_answers', 'questions.id', '=', 'exam_answers.question_id')->where('exam_answers.is_correct', true)->select(DB::raw('COALESCE(AVG(points), 0)'))], 'points');
+
+        if ($sortKey === 'name') {
+            $query->orderBy('name', $sortDir);
+        } elseif ($sortKey === 'questions_count') {
+            $query->orderBy('questions_count', $sortDir);
+        } else {
+            $query->orderBy('avg_score', $sortDir);
         }
+
+        return response()->json($query->get());
+    }
 
     public function storeCategory(Request $request) {
         $cat = Category::create($request->all());
@@ -206,7 +267,16 @@ class AdminController extends Controller
         return response()->json(['message' => 'Dihapus.']);
     }
 
-    public function getQuestions() { return response()->json(Question::with('category', 'options')->get()); }
+    public function getQuestions(Request $request) {
+        $search = $request->query('search');
+        $query = Question::with('category', 'options');
+        
+        if ($search) {
+            $query->where('question_text', 'like', "%{$search}%");
+        }
+        
+        return response()->json($query->take(20)->get());
+    }
 
     public function storeQuestion(Request $request) {
         $q = Question::create($request->only('category_id', 'question_text', 'points'));
@@ -248,12 +318,6 @@ class AdminController extends Controller
         return response()->json(User::create(['name'=>$request->name, 'email'=>$request->email, 'password'=>bcrypt($request->password), 'role'=>'admin', 'email_verified_at'=>now()]), 201);
     }
 
-    public function getProctoringLogs(Request $request) {
-        $q = ProctoringLog::with(['attempt.user', 'media'])->orderBy('created_at', 'desc');
-        if ($request->status && $request->status !== 'all') $q->where('event_type', $request->status);
-        return response()->json($q->paginate($request->per_page ?? 20));
-    }
-
     public function bulkAction(Request $request) {
         $ids = $request->ids;
         match ($request->target) {
@@ -282,7 +346,7 @@ class AdminController extends Controller
             'access-codes' => AccessCode::query(),
             'admins'       => User::where('role', 'admin'),
             'violations'   => ProctoringLog::query(),
-            'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot')),
+            'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])),
             'results'      => ExamAttempt::whereHas('user', fn($q) => $q->where('role', 'user'))->whereIn('status', ['submitted', 'forced_submitted']),
             default        => null
         };
@@ -307,9 +371,9 @@ class AdminController extends Controller
         // Filter khusus per target
         if ($target === 'results' && $status !== 'all') {
             if ($status === 'clean') {
-                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'));
+                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
             } elseif ($status === 'violation') {
-                $query->whereHas('proctoringLogs', fn($q) => $q->where('event_type', '!=', 'periodic_snapshot'));
+                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
             }
         }
 
@@ -344,7 +408,7 @@ class AdminController extends Controller
             match ($status) {
                 'in_progress' => $query->where('exam_attempts.status', 'in_progress'),
                 'submitted'   => $query->whereIn('exam_attempts.status', ['submitted', 'forced_submitted', 'cheated']),
-                'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->where('event_type', '!=', 'periodic_snapshot')),
+                'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])),
                 'idle'        => $query->whereNull('exam_attempts.id'),
                 default       => null
             };
@@ -407,20 +471,21 @@ class AdminController extends Controller
 
         // Ambil 10 pelanggaran terbaru
         $violations = ProctoringLog::with('attempt.user')
-            ->where('event_type', '!=', 'periodic_snapshot')
+            ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
             ->orderBy('created_at', 'desc')
             ->take(10)
             ->get()
             ->map(function($v) use ($lastRead, $eventMap) {
                 $eventDesc = $eventMap[$v->event_type] ?? $v->event_type;
+                $pName = $v->attempt->user->name ?? 'Peserta';
                 return [
                     'id' => 'v-'.$v->id,
                     'type' => 'violation',
                     'title' => 'Indikasi Kecurangan',
-                    'message' => ($v->attempt->user->name ?? 'Peserta') . ' terdeteksi ' . $eventDesc,
+                    'message' => "<strong>$pName</strong> terdeteksi " . $eventDesc,
                     'time' => $v->created_at,
                     'is_read' => $lastRead ? $v->created_at->lessThanOrEqualTo($lastRead) : false,
-                    'url' => '/admin/violations'
+                    'url' => '/admin/violations?search=' . urlencode($pName) . '&status=' . $v->event_type
                 ];
             });
 
@@ -439,39 +504,74 @@ class AdminController extends Controller
                     'TOGGLE' => 'mengubah status',
                     'SEND'   => 'mengirim',
                     'LOGIN'  => 'masuk ke sistem',
+                    'LOGOUT' => 'keluar dari sistem',
                     'RESET'  => 'mereset',
+                    'EXPORT' => 'mengekspor data',
+                    'IMPORT' => 'mengimpor data',
                 ];
 
                 $targetMap = [
-                    'Category'   => 'kategori',
-                    'Question'   => 'soal',
-                    'AccessCode' => 'kode akses',
-                    'Participant'=> 'peserta',
-                    'Settings'   => 'pengaturan',
-                    'Admin'      => 'admin',
-                    'ExamResults'=> 'hasil ujian',
+                    'Category'    => 'kategori',
+                    'Question'    => 'soal',
+                    'AccessCode'  => 'kode akses',
+                    'Participant' => 'peserta',
+                    'Settings'    => 'pengaturan',
+                    'Admin'       => 'admin',
+                    'ExamResults' => 'hasil ujian',
+                    'Violation'   => 'laporan pelanggaran',
+                    'AuditLog'    => 'log aktivitas',
                 ];
 
                 $actionIndo = $actionMap[$a->action] ?? strtolower($a->action);
                 $targetIndo = $targetMap[$a->target] ?? strtolower($a->target);
+                
+                // Format Pesan Dasar: "Zaki membuat kategori"
+                $message = "<strong>$adminName</strong> $actionIndo $targetIndo";
+                $searchKeyword = $adminName; // Default search keyword
 
-                // Gabungkan jadi kalimat natural
-                $fullDescription = $adminName . ' ' . $actionIndo . ' ' . $targetIndo;
-
-                // Jika ada deskripsi detail (seperti nama soal/kategori), gunakan itu sebagai pesan utama
-                // Tapi tetap cantumkan nama admin di depannya agar jelas sumbernya.
+                // Jika ada detail spesifik, kita coba parse agar lebih natural
                 if ($a->details && !is_array(json_decode($a->details))) {
-                    $fullDescription = $adminName . ': ' . $a->details;
+                    $detail = $a->details;
+                    
+                    // Pola 1: "Created category 'Nama'" atau "Created 'Nama'"
+                    if (stripos($detail, "created") !== false && str_contains($detail, "'")) {
+                        // Ambil teks di dalam tanda kutip
+                        preg_match("/'([^']+)'/", $detail, $matches);
+                        $item = $matches[1] ?? str_replace(["Created '", "created '", "'"], "", $detail);
+                        $message = "<strong>$adminName</strong> membuat $targetIndo: <strong>'$item'</strong>";
+                        $searchKeyword = $item; // Cari itemnya langsung
+                    }
+                    // Pola 2: "Updated category 'Nama'"
+                    else if (stripos($detail, "updated") !== false && str_contains($detail, "'")) {
+                         preg_match("/'([^']+)'/", $detail, $matches);
+                         $item = $matches[1] ?? '';
+                         $message = "<strong>$adminName</strong> memperbarui $targetIndo: <strong>'$item'</strong>";
+                         $searchKeyword = $item;
+                    }
+                    // Pola 3: "Updated global settings" (case-insensitive)
+                    else if (stripos($detail, "updated global settings") !== false) {
+                        $message = "<strong>$adminName</strong> memperbarui pengaturan global sistem";
+                    }
+                    // Pola 4: "Deleted..."
+                    else if (stripos($detail, "deleted") !== false) {
+                        $message = "<strong>$adminName</strong> menghapus $targetIndo";
+                    }
+                    // Fallback: Tampilkan detail apa adanya jika tidak terpola
+                    else {
+                        // Bersihkan kata "administrator: " jika ada di awal string
+                        $cleanDetail = preg_replace('/^administrator:\s*/i', '', $detail);
+                        $message = "<strong>$adminName</strong>: $cleanDetail";
+                    }
                 }
 
                 return [
                     'id' => 'a-'.$a->id,
                     'type' => 'system',
                     'title' => 'Aktivitas Sistem',
-                    'message' => $fullDescription,
+                    'message' => $message,
                     'time' => $a->created_at,
                     'is_read' => $lastRead ? $a->created_at->lessThanOrEqualTo($lastRead) : false,
-                    'url' => '/admin/audit-logs'
+                    'url' => '/admin/audit-logs?search=' . urlencode($searchKeyword)
                 ];
             });
 
@@ -535,10 +635,10 @@ class AdminController extends Controller
 
             // Ambil data attempt yang memiliki pelanggaran
             $attempts = ExamAttempt::whereHas('proctoringLogs', function($q) {
-                    $q->where('event_type', '!=', 'periodic_snapshot');
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 })
                 ->with(['user', 'proctoringLogs' => function($q) {
-                    $q->where('event_type', '!=', 'periodic_snapshot');
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 }])
                 ->get();
 

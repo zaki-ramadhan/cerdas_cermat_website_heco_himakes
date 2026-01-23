@@ -3,14 +3,14 @@ import { Link } from 'react-router';
 
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui';
 
-const AuthLayout = ({ 
-    children, 
-    title, 
-    subtitle, 
-    footerText, 
-    footerLink, 
+const AuthLayout = ({
+    children,
+    title,
+    subtitle,
+    footerText,
+    footerLink,
     footerLinkText,
-    maxWidth = "400px" 
+    maxWidth = "400px"
 }) => {
     return (
         <div className="flex items-center justify-center min-h-screen bg-zinc-50 p-4">

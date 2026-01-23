@@ -35,8 +35,8 @@ const FormModal = ({
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 bg-zinc-950/20 backdrop-blur-sm animate-in fade-in duration-200">
             <Card className="relative w-full max-w-full md:max-w-4xl bg-white shadow-xl rounded-xl border border-zinc-200 animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
-                <div className="p-4 md:p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/30 shrink-0">
-                    <h3 className="text-xs font-bold text-zinc-900 uppercase">
+                <div className="px-6 py-4 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/30 shrink-0">
+                    <h3 className="text-sm font-semibold text-zinc-900 uppercase tracking-wide">
                         {editMode ? 'Perbarui' : 'Tambah'} {
                             activeTab === 'admins' ? 'Admin' : 
                             activeTab === 'questions' ? 'Soal' : 
@@ -52,7 +52,7 @@ const FormModal = ({
                     </div>
                     
                     <div className="p-4 md:p-6 border-t border-zinc-100 bg-white shrink-0">
-                        <Button type="submit" className="w-full bg-zinc-900 text-white rounded-lg h-12 font-bold shadow-none hover:bg-zinc-800 transition-all active:scale-[0.98] cursor-pointer">
+                        <Button type="submit" className="w-full bg-zinc-900 text-white rounded-lg h-11 font-bold text-xs shadow-none hover:bg-zinc-800 transition-all active:scale-[0.98] cursor-pointer">
                             {editMode ? 'Perbarui Data' : 'Simpan Data'}
                         </Button>
                     </div>

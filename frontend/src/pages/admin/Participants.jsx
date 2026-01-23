@@ -52,12 +52,22 @@ const Participants = () => {
         setLoading(true);
         setIsError(false);
         try {
+            let sortKey = 'created_at';
+            let sortDir = 'desc';
+
+            if (sortConfig.key === 'newest') { sortKey = 'created_at'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'oldest') { sortKey = 'created_at'; sortDir = 'asc'; }
+            else if (sortConfig.key === 'az') { sortKey = 'name'; sortDir = 'asc'; }
+            else if (sortConfig.key === 'za') { sortKey = 'name'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'score_desc') { sortKey = 'score'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'score_asc') { sortKey = 'score'; sortDir = 'asc'; }
+
             const params = new URLSearchParams({
                 page: currentPage,
                 per_page: itemsPerPage,
                 status: filterStatus,
-                sort_key: sortConfig.key.includes('name') || sortConfig.key.includes('az') ? 'name' : (sortConfig.key === 'score' ? 'score' : 'created_at'),
-                sort_dir: (sortConfig.key === 'az' || sortConfig.key === 'oldest' || sortConfig.key === 'score_asc') ? 'asc' : 'desc'
+                sort_key: sortKey,
+                sort_dir: sortDir
             });
             if (debouncedSearch) params.append('search', debouncedSearch);
             const res = await api.get(`/admin/participants?${params.toString()}`);
@@ -97,7 +107,12 @@ const Participants = () => {
     ];
 
     const sortOptions = [
-        { v: 'az', l: 'Nama A-Z' }, { v: 'newest', l: 'Terbaru' }, { v: 'oldest', l: 'Terlama' }, { v: 'score', l: 'Skor Tertinggi' }
+        { v: 'newest', l: 'Terbaru' },
+        { v: 'oldest', l: 'Terlama' },
+        { v: 'az', l: 'Nama A-Z' },
+        { v: 'za', l: 'Nama Z-A' },
+        { v: 'score_desc', l: 'Skor Tertinggi' },
+        { v: 'score_asc', l: 'Skor Terendah' }
     ];
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {

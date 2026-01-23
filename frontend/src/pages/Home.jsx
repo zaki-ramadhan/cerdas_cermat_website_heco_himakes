@@ -89,7 +89,7 @@ const Home = () => {
                                     Masuk Sekarang
                                 </Link>
 
-                                <div className="pt-4 border-t border-slate-100">
+                                <div className="border-t border-slate-100">
                                     <p className="text-xs text-slate-500">
                                         Belum punya akun? <Link to="/register" className="text-blue-600 hover:text-blue-700 font-medium hover:underline">Daftar disini</Link>
                                     </p>
@@ -104,14 +104,14 @@ const Home = () => {
                 </footer>
             </div>
 
-            <ConfirmModal 
-                isOpen={isConfirmOpen} 
-                onClose={() => setIsConfirmOpen(false)} 
-                onConfirm={handleLogout} 
-                title="Keluar Akun?" 
-                message="Apakah Anda yakin ingin keluar? Anda harus login kembali untuk mengakses ujian atau dashboard." 
-                type="danger" 
-                confirmText="Ya, Keluar" 
+            <ConfirmModal
+                isOpen={isConfirmOpen}
+                onClose={() => setIsConfirmOpen(false)}
+                onConfirm={handleLogout}
+                title="Keluar Akun?"
+                message="Apakah Anda yakin ingin keluar? Anda harus login kembali untuk mengakses ujian atau dashboard."
+                type="danger"
+                confirmText="Ya, Keluar"
             />
         </PublicLayout>
     );

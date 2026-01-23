@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
@@ -8,6 +8,8 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [isSessionExpired, setIsSessionExpired] = useState(false);
+    const isLoggingOut = useRef(false);
 
     const login = async (email, password) => {
         const response = await api.post('/login', { email, password });
@@ -22,6 +24,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = async () => {
+        isLoggingOut.current = true;
         try {
             await api.post('/logout');
         } catch (err) {
@@ -29,8 +32,18 @@ export const AuthProvider = ({ children }) => {
         } finally {
             localStorage.removeItem('token');
             setUser(null);
+            setIsSessionExpired(false);
             toast.info(<div className="text-left text-sm font-medium">Anda telah keluar dari sistem.</div>);
+            setTimeout(() => { isLoggingOut.current = false; }, 500);
         }
+    };
+
+    const forceLogout = () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        localStorage.removeItem('exam_attempt');
+        setUser(null);
+        setIsSessionExpired(false);
     };
 
     const checkAuth = async () => {
@@ -45,8 +58,12 @@ export const AuthProvider = ({ children }) => {
             const response = await api.get('/me');
             setUser(response.data);
         } catch (error) {
-            localStorage.removeItem('token');
-            setUser(null);
+            // Jika error 401, event listener di bawah akan menangkapnya.
+            // Jangan langsung null-kan user di sini agar UI tidak flicker sebelum modal muncul.
+            if (error.response?.status !== 401) {
+                localStorage.removeItem('token');
+                setUser(null);
+            }
         } finally {
             setLoading(false);
         }
@@ -54,10 +71,21 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         checkAuth();
+
+        const handleSessionExpired = () => {
+            if (isLoggingOut.current) return;
+            setIsSessionExpired(true);
+        };
+
+        window.addEventListener('session-expired', handleSessionExpired);
+
+        return () => {
+            window.removeEventListener('session-expired', handleSessionExpired);
+        };
     }, []);
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, loading, checkAuth }}>
+        <AuthContext.Provider value={{ user, login, register, logout, forceLogout, loading, checkAuth, isSessionExpired }}>
             {children}
         </AuthContext.Provider>
     );

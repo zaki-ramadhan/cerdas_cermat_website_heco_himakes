@@ -3,6 +3,9 @@ import { Outlet, useNavigate, useLocation } from 'react-router';
 import { Menu, Loader2, Bell, X, CheckCheck, Info, Search, ShieldAlert, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
+import { formatDistanceToNow, format } from 'date-fns';
+import { id } from 'date-fns/locale';
+import DOMPurify from 'dompurify';
 
 import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
@@ -80,31 +83,67 @@ const AdminLayout = () => {
         }
     }, [user, fetchNotifications]);
 
-    const handleGlobalSearch = useCallback(async (query) => {
-        if (query.length < 3) {
+    // Optimized Global Search with AbortController & Reduced Debounce
+    useEffect(() => {
+        // 1. Reset results if query is too short
+        if (searchQuery.length < 3) {
             setSearchResults(null);
+            setIsSearching(false);
             return;
         }
-        setIsSearching(true);
-        try {
-            const [pRes, qRes] = await Promise.all([
-                api.get(`/admin/participants?search=${query}&per_page=5`),
-                api.get(`/admin/questions?search=${query}`)
-            ]);
-            
-            setSearchResults({
-                participants: pRes.data.data || [],
-                questions: (qRes.data || []).filter(q => q.question_text.toLowerCase().includes(query.toLowerCase())).slice(0, 5)
-            });
-            setShowSearchResults(true);
-        } catch (err) { console.error(err); }
-        finally { setIsSearching(false); }
-    }, []);
 
-    useEffect(() => {
-        const handler = setTimeout(() => handleGlobalSearch(searchQuery), 500);
-        return () => clearTimeout(handler);
-    }, [searchQuery, handleGlobalSearch]);
+        // 2. Setup AbortController to cancel stale requests
+        const controller = new AbortController();
+        const signal = controller.signal;
+
+        // 3. Debounce Logic (300ms is snappier than 500ms)
+        const handler = setTimeout(async () => {
+            setIsSearching(true);
+            try {
+                const [pRes, qRes] = await Promise.all([
+                    api.get(`/admin/participants?search=${searchQuery}&per_page=5`, { signal }),
+                    api.get(`/admin/questions?search=${searchQuery}`, { signal })
+                ]);
+                
+                // Only update state if the request wasn't cancelled
+                if (!signal.aborted) {
+                    setSearchResults({
+                        participants: pRes.data.data || [],
+                        questions: qRes.data || []
+                    });
+                    setShowSearchResults(true);
+                }
+            } catch (err) {
+                // Ignore errors caused by cancellation
+                if (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED') {
+                    console.error("Search failed:", err);
+                }
+            } finally {
+                if (!signal.aborted) {
+                    setIsSearching(false);
+                }
+            }
+        }, 300);
+
+        // 4. Cleanup: Clear timeout and abort previous request on every keystroke
+        return () => {
+            clearTimeout(handler);
+            controller.abort();
+        };
+    }, [searchQuery]);
+
+    const handleKeyDown = useCallback((e) => {
+        if (e.key === 'Escape') {
+            setShowSearchResults(false);
+            setShowNotifPanel(false);
+            
+            // Global Blur: Lepaskan fokus dari Input, Select, atau Textarea manapun
+            const activeTag = document.activeElement?.tagName?.toLowerCase();
+            if (['input', 'select', 'textarea'].includes(activeTag)) {
+                document.activeElement.blur();
+            }
+        }
+    }, []);
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -115,9 +154,15 @@ const AdminLayout = () => {
                 setShowNotifPanel(false);
             }
         };
+
+        document.addEventListener("keydown", handleKeyDown);
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+        
+        return () => {
+            document.removeEventListener("keydown", handleKeyDown);
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [handleKeyDown]);
 
     const checkQueueStatus = useCallback(async () => {
         try {
@@ -188,7 +233,7 @@ const AdminLayout = () => {
                 setIsMobileOpen={setIsMobileSidebarOpen}
             />
             
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[#F4F4F5]">
+            <div className="flex-1 flex flex-col min-w-0 relative bg-[#F4F4F5]">
                 <header className="h-16 border-b border-zinc-200 px-4 md:px-8 flex items-center justify-between bg-white shrink-0 z-40">
                     <div className="flex items-center gap-4 flex-1">
                         <button onClick={() => navigate('/admin')} className="flex items-center gap-3 active:scale-95 transition-transform cursor-pointer md:hidden">
@@ -223,37 +268,53 @@ const AdminLayout = () => {
                             </div>
 
                             <AnimatePresence>
-                                {showSearchResults && searchResults && (
-                                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="absolute top-full left-0 mt-2 w-full bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden py-2 z-50">
-                                        {searchResults.participants.length === 0 && searchResults.questions.length === 0 ? (
-                                            <div className="px-4 py-10 text-center">
-                                                <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-zinc-100"><Search size={20} className="text-zinc-300" /></div>
-                                                <p className="text-xs text-zinc-500 font-bold">Tidak ada hasil yang cocok.</p>
-                                                <p className="text-[10px] text-zinc-400 mt-1 uppercase tracking-tight">Coba gunakan kata kunci lain</p>
+                                {showSearchResults && searchQuery.length > 0 && (
+                                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="absolute top-full left-0 mt-2 w-full bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden py-2 z-50 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                                        {searchQuery.length < 3 ? (
+                                            <div className="px-4 py-6 text-center">
+                                                <div className="w-10 h-10 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-2 text-zinc-400">
+                                                    <Search size={18} />
+                                                </div>
+                                                <p className="text-xs font-bold text-zinc-600">Lanjutkan Mengetik...</p>
+                                                <p className="text-[10px] text-zinc-400">Masukkan minimal 3 karakter untuk mencari.</p>
+                                            </div>
+                                        ) : !searchResults ? (
+                                            <div className="py-8 flex justify-center">
+                                                <Loader2 size={24} className="animate-spin text-zinc-300" />
                                             </div>
                                         ) : (
                                             <>
-                                                {searchResults.participants.length > 0 && (
-                                                    <div className="px-2 pb-2">
-                                                        <p className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Peserta</p>
-                                                        {searchResults.participants.map(p => (
-                                                            <button key={p.id} onClick={() => { navigate('/admin/participants', { state: { selectedItem: p } }); setShowSearchResults(false); setSearchSearchQuery(""); }} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group">
-                                                                <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-[10px] shrink-0">{p.name?.charAt(0)}</div>
-                                                                <div className="min-w-0"><p className="text-xs font-bold text-zinc-900 truncate">{p.name}</p><p className="text-[10px] text-zinc-500 truncate">{p.email}</p></div>
-                                                            </button>
-                                                        ))}
+                                                {searchResults.participants.length === 0 && searchResults.questions.length === 0 ? (
+                                                    <div className="px-4 py-10 text-center">
+                                                        <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-zinc-100"><Search size={20} className="text-zinc-300" /></div>
+                                                        <p className="text-xs text-zinc-500 font-bold">Tidak ada hasil yang cocok.</p>
+                                                        <p className="text-[10px] text-zinc-400 mt-1 uppercase tracking-tight">Coba gunakan kata kunci lain</p>
                                                     </div>
-                                                )}
-                                                {searchResults.questions.length > 0 && (
-                                                    <div className={cn("px-2 pt-2 pb-1", searchResults.participants.length > 0 ? "mt-1 border-t border-zinc-100" : "")}>
-                                                        <p className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Soal</p>
-                                                        {searchResults.questions.map(q => (
-                                                            <button key={q.id} onClick={() => { navigate('/admin/questions'); setShowSearchResults(false); setSearchSearchQuery(""); }} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group">
-                                                                <div className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-500 font-bold text-[10px] shrink-0">Q</div>
-                                                                <div className="min-w-0"><p className="text-xs font-bold text-zinc-900 line-clamp-1" dangerouslySetInnerHTML={{ __html: q.question_text }} /><p className="text-[10px] text-zinc-500 uppercase font-bold">{q.category?.name || 'UMUM'}</p></div>
-                                                            </button>
-                                                        ))}
-                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        {searchResults.participants.length > 0 && (
+                                                            <div className="px-2 pb-2">
+                                                                <p className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Peserta</p>
+                                                                {searchResults.participants.map(p => (
+                                                                    <button key={p.id} onClick={() => { navigate('/admin/participants', { state: { selectedItem: p } }); setShowSearchResults(false); setSearchSearchQuery(""); }} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group">
+                                                                        <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-[10px] shrink-0">{p.name?.charAt(0)}</div>
+                                                                        <div className="min-w-0"><p className="text-xs font-bold text-zinc-900 truncate">{p.name}</p><p className="text-[10px] text-zinc-500 truncate">{p.email}</p></div>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                        {searchResults.questions.length > 0 && (
+                                                            <div className={cn("px-2 pt-2 pb-1", searchResults.participants.length > 0 ? "mt-1 border-t border-zinc-100" : "")}>
+                                                                <p className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Soal</p>
+                                                                {searchResults.questions.map(q => (
+                                                                    <button key={q.id} onClick={() => { navigate('/admin/questions'); setShowSearchResults(false); setSearchSearchQuery(""); }} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group">
+                                                                        <div className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-500 font-bold text-[10px] shrink-0">Q</div>
+                                                                        <div className="min-w-0"><p className="text-xs font-bold text-zinc-900 line-clamp-1" dangerouslySetInnerHTML={{ __html: q.question_text }} /><p className="text-[10px] text-zinc-500 uppercase font-bold">{q.category?.name || 'UMUM'}</p></div>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </>
                                                 )}
                                             </>
                                         )}
@@ -275,7 +336,11 @@ const AdminLayout = () => {
                                 <Tooltip content="Notifikasi Sistem" side="bottom">
                                     <div className="flex items-center justify-center w-full h-full">
                                         <Bell size={18} className={cn("transition-transform group-active:scale-90", showNotifPanel && "fill-current")} />
-                                        {unreadCount > 0 && <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white animate-pulse" />}
+                                        {unreadCount > 0 && (
+                                            <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white animate-in zoom-in duration-300 shadow-sm">
+                                                {unreadCount > 9 ? '9+' : unreadCount}
+                                            </span>
+                                        )}
                                     </div>
                                 </Tooltip>
                             </button>
@@ -288,14 +353,13 @@ const AdminLayout = () => {
                                             initial={{ opacity: 0, y: 10, scale: 0.95 }} 
                                             animate={{ opacity: 1, y: 0, scale: 1 }} 
                                             exit={{ opacity: 0, y: 10, scale: 0.95 }} 
-                                            className="fixed md:absolute top-20 md:top-full left-4 right-4 md:left-auto md:right-0 md:mt-2 w-auto md:w-80 bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden z-50 origin-top md:origin-top-right"
+                                            className="fixed md:absolute top-20 md:top-full left-auto right-4 w-[280px] md:w-80 bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden z-50 origin-top md:origin-top-right"
                                         >
                                             <div className="px-5 py-3 md:px-4 md:py-2.5 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50 relative z-20">
                                                 <div className="flex items-center gap-2">
                                                     <h4 className="text-sm md:text-xs font-bold text-zinc-900 uppercase tracking-tight">Pusat Notifikasi</h4>
-                                                    {unreadCount > 0 && <span className="text-[10px] md:text-[9px] font-bold bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">{unreadCount} BARU</span>}
                                                 </div>
-                                                {unreadCount > 0 && <button onClick={(e) => { e.stopPropagation(); markAllAsRead(); }} className="text-xs md:text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer p-1 relative z-30">Tandai Dibaca</button>}
+                                                {unreadCount > 0 && <button onClick={(e) => { e.stopPropagation(); markAllAsRead(); }} className="text-xs md:text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer p-1 relative z-30">Tandai Semua Dibaca</button>}
                                             </div>
                                             <div className="max-h-[60vh] md:max-h-[400px] overflow-y-auto custom-scrollbar bg-white">
                                                 {notifications.length === 0 ? (
@@ -309,48 +373,59 @@ const AdminLayout = () => {
                                                         {/* SECTION: UNREAD */}
                                                         {notifications.some(n => !n.is_read) && (
                                                             <div className="bg-blue-50/5">
-                                                                <div className="px-5 py-2 md:px-4 md:py-1.5 bg-blue-50/30 border-b border-blue-100/50 sticky top-0 z-10 backdrop-blur-md"><p className="text-xs md:text-[10px] font-bold text-blue-600 uppercase tracking-tight">Terbaru</p></div>
-                                                                {(expandUnread ? notifications.filter(n => !n.is_read) : notifications.filter(n => !n.is_read).slice(0, 5)).map(n => (
+                                                                <div className="px-5 py-2 md:px-4 md:py-1.5 bg-blue-50/30 border-b border-blue-100/50 sticky top-0 z-10 backdrop-blur-md"><p className="text-xs md:text-[10px] font-bold text-blue-600 uppercase tracking-tight">Terbaru ({notifications.filter(n => !n.is_read).length})</p></div>
+                                                                {(expandUnread ? notifications.filter(n => !n.is_read) : notifications.filter(n => !n.is_read).slice(0, 3)).map(n => (
                                                                     <div key={n.id} onClick={() => { markAllAsRead(); setShowNotifPanel(false); navigate(n.url); }} className="p-5 md:p-4 transition-all flex gap-4 md:gap-3 items-start group cursor-pointer relative hover:bg-blue-50/40">
                                                                         <div className={cn("w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 shadow-sm", n.type === 'violation' ? "bg-red-50 text-red-500" : "bg-blue-50 text-blue-500")}>{n.type === 'violation' ? <ShieldAlert size={20} className="md:w-4 md:h-4" /> : <Info size={20} className="md:w-4 md:h-4" />}</div>
                                                                         <div className="min-w-0 flex-1">
                                                                             <div className="flex justify-between items-start gap-3 mb-1">
                                                                                 <p className="text-sm md:text-xs font-bold text-zinc-900 leading-snug truncate">{n.title}</p>
-                                                                                <span className="text-[10px] md:text-[9px] font-bold text-zinc-400 whitespace-nowrap bg-zinc-100 px-1.5 py-0.5 rounded uppercase">{new Date(n.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                                                <span className="text-[10px] font-bold text-zinc-400 whitespace-nowrap bg-zinc-100 px-1.5 py-0.5 rounded uppercase">
+                                                                                    {formatDistanceToNow(new Date(n.time), { addSuffix: true, locale: id }).replace('sekitar ', '')}
+                                                                                </span>
                                                                             </div>
-                                                                            <p className="text-sm md:text-[11px] text-zinc-600 leading-relaxed line-clamp-3 mb-1.5">{n.message}</p>
-                                                                            <p className="text-xs md:text-[10px] font-medium text-zinc-400 uppercase">{new Date(n.time).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                                                                            <p className="text-sm md:text-[11px] text-zinc-600 leading-relaxed line-clamp-3 mb-1.5" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(n.message) }} />
+                                                                            <p className="text-[10px] font-medium text-zinc-400 uppercase">
+                                                                                {format(new Date(n.time), "d MMM yyyy • HH:mm", { locale: id })}
+                                                                            </p>
                                                                         </div>
                                                                     </div>
                                                                 ))}
-                                                                {notifications.filter(n => !n.is_read).length > 5 && (
-                                                                    <button onClick={() => setExpandUnread(!expandUnread)} className="w-full py-2.5 md:py-2 text-[10px] font-bold text-blue-500 hover:text-blue-600 bg-blue-50/30 hover:bg-blue-50/50 transition-colors uppercase tracking-widest border-t border-blue-100/30 flex items-center justify-center gap-2">{expandUnread ? <>Sembunyikan <ChevronUp size={12} /></> : <>Lihat {notifications.filter(n => !n.is_read).length - 5} Lainnya <ChevronDown size={12} /></>}</button>
+                                                                {notifications.filter(n => !n.is_read).length > 3 && (
+                                                                    <button onClick={() => setExpandUnread(!expandUnread)} className="w-full py-2.5 md:py-2 text-[10px] font-bold text-blue-500 hover:text-blue-600 bg-blue-50/30 hover:bg-blue-50/50 transition-colors uppercase tracking-widest border-t border-blue-100/30 flex items-center justify-center gap-2">{expandUnread ? <>Sembunyikan <ChevronUp size={12} /></> : <>Lihat {notifications.filter(n => !n.is_read).length - 3} Lainnya <ChevronDown size={12} /></>}</button>
                                                                 )}
                                                             </div>
                                                         )}
                                                         {/* SECTION: READ */}
                                                         {notifications.some(n => n.is_read) && (
-                                                            <div>
-                                                                <div className="px-5 py-2 md:px-4 md:py-1.5 bg-zinc-50 border-b border-zinc-100 sticky top-0 z-10"><p className="text-xs md:text-[10px] font-bold text-zinc-400 uppercase tracking-tight">Sudah Dibaca</p></div>
-                                                                {(expandRead ? notifications.filter(n => n.is_read) : notifications.filter(n => n.is_read).slice(0, 5)).map(n => (
+                                                            <div className={notifications.some(n => !n.is_read) ? "border-t-4 border-zinc-100" : ""}>
+                                                                <div className="px-5 py-2 md:px-4 md:py-1.5 bg-zinc-50 border-b border-zinc-100 sticky top-0 z-10"><p className="text-xs md:text-[10px] font-bold text-zinc-400 uppercase tracking-tight">Sudah Dibaca ({notifications.filter(n => n.is_read).length})</p></div>
+                                                                {(expandRead ? notifications.filter(n => n.is_read) : notifications.filter(n => n.is_read).slice(0, 3)).map(n => (
                                                                     <div key={n.id} onClick={() => { setShowNotifPanel(false); navigate(n.url); }} className="p-5 md:p-4 transition-all flex gap-4 md:gap-3 items-start group relative hover:bg-zinc-50 cursor-pointer">
                                                                         <div className="w-10 h-10 md:w-9 md:h-9 rounded-xl bg-zinc-100 text-zinc-400 flex items-center justify-center shrink-0 mt-0.5 grayscale opacity-60">{n.type === 'violation' ? <ShieldAlert size={20} className="md:w-4 md:h-4" /> : <Info size={20} className="md:w-4 md:h-4" />}</div>
                                                                         <div className="min-w-0 flex-1">
-                                                                            <div className="flex justify-between items-start gap-3 mb-1"><p className="text-sm md:text-xs font-semibold text-zinc-500 leading-snug truncate">{n.title}</p><span className="text-[10px] md:text-[9px] font-medium text-zinc-400 whitespace-nowrap px-1.5 py-0.5">{new Date(n.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
-                                                                            <p className="text-sm md:text-[11px] text-zinc-400 leading-relaxed line-clamp-2 mb-1.5">{n.message}</p>
-                                                                            <p className="text-xs md:text-[10px] font-medium text-zinc-300 uppercase">{new Date(n.time).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                                                                            <div className="flex justify-between items-start gap-3 mb-1">
+                                                                                <p className="text-sm md:text-xs font-semibold text-zinc-500 leading-snug truncate">{n.title}</p>
+                                                                                <span className="text-[10px] font-medium text-zinc-400 whitespace-nowrap px-1.5 py-0.5">
+                                                                                    {formatDistanceToNow(new Date(n.time), { addSuffix: true, locale: id }).replace('sekitar ', '')}
+                                                                                </span>
+                                                                            </div>
+                                                                            <p className="text-sm md:text-[11px] text-zinc-400 leading-relaxed line-clamp-2 mb-1.5" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(n.message) }} />
+                                                                            <p className="text-[10px] font-medium text-zinc-300 uppercase">
+                                                                                {format(new Date(n.time), "d MMM yyyy • HH:mm", { locale: id })}
+                                                                            </p>
                                                                         </div>
                                                                     </div>
                                                                 ))}
-                                                                {notifications.filter(n => n.is_read).length > 5 && (
-                                                                    <button onClick={() => setExpandRead(!expandRead)} className="w-full py-2.5 md:py-2 text-[10px] font-bold text-zinc-400 hover:text-zinc-600 bg-zinc-50/50 hover:bg-zinc-50 transition-colors uppercase tracking-widest border-t border-zinc-100 flex items-center justify-center gap-2">{expandRead ? <>Sembunyikan <ChevronUp size={12} /></> : <>Lihat {notifications.filter(n => n.is_read).length - 5} Lainnya <ChevronDown size={12} /></>}</button>
+                                                                {notifications.filter(n => n.is_read).length > 3 && (
+                                                                    <button onClick={() => setExpandRead(!expandRead)} className="w-full py-2.5 md:py-2 text-[10px] font-bold text-zinc-400 hover:text-zinc-600 bg-zinc-50/50 hover:bg-zinc-50 transition-colors uppercase tracking-widest border-t border-zinc-100 flex items-center justify-center gap-2">{expandRead ? <>Sembunyikan <ChevronUp size={12} /></> : <>Lihat {notifications.filter(n => n.is_read).length - 3} Lainnya <ChevronDown size={12} /></>}</button>
                                                                 )}
                                                             </div>
                                                         )}
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="px-4 py-2.5 md:py-2 bg-zinc-50/50 border-t border-zinc-400">
+                                            <div className="px-4 py-2.5 md:py-2 bg-zinc-50/50 border-t border-zinc-300">
                                                 <button onClick={() => setNotifications([])} className="w-full text-xs md:text-[11px] font-bold text-zinc-400 hover:text-zinc-600 uppercase py-2 transition-all cursor-pointer active:scale-95 text-center">Bersihkan Notifikasi</button>
                                             </div>
                                         </motion.div>

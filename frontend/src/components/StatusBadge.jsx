@@ -1,4 +1,5 @@
 import React from 'react';
+import { ShieldAlert, AlertTriangle } from 'lucide-react';
 
 import { cn } from '@/utils/utils';
 
@@ -29,11 +30,11 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
         text = "Administrator"; colorClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
     } else if (type === 'violation-indicator') {
         if (status === 'cheated') {
-            text = "Diskualifikasi"; 
-            colorClass = "bg-red-600 text-white border-red-600 shadow-sm";
+            text = <ShieldAlert size={13} strokeWidth={2.5} className="fill-current" />; 
+            colorClass = "bg-red-600 text-white border-red-600 shadow-sm"; 
         } else {
-            text = "Pelanggar"; 
-            colorClass = "bg-red-50 text-red-700 border-red-100";
+            text = <AlertTriangle size={13} strokeWidth={2.5} />; 
+            colorClass = "bg-red-50 text-red-500 border-red-100"; 
         }
     } else if (type === 'questions') {
         text = category || "-";
@@ -48,23 +49,32 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
                 break;
             case 'window_blur':
             case 'window_blur_start':
-                text = "Buka App Lain"; colorClass = "bg-amber-50 text-amber-700 border-amber-200";
+            case 'Meninggalkan Tab':
+                text = "Buka Aplikasi Lain"; colorClass = "bg-amber-50 text-amber-700 border-amber-200";
                 break;
             case 'window_blur_end':
-                text = "Kembali Fokus"; colorClass = "bg-green-50 text-green-700 border-green-200";
+            case 'window_blur_return':
+            case 'Kembali ke Tab':
+                text = "Kembali ke Ujian"; colorClass = "bg-green-50 text-green-700 border-green-200";
                 break;
             case 'periodic_snapshot':
-                text = "Snapshot Rutin"; colorClass = "bg-blue-50 text-blue-700 border-blue-200";
+                text = "Snapshot Kamera"; colorClass = "bg-blue-50 text-blue-700 border-blue-200";
+                break;
+            case 'copy_paste_detected':
+                text = "Copy-Paste"; colorClass = "bg-zinc-100 text-zinc-700 border-zinc-200";
                 break;
             default:
-                text = status?.replace(/_/g, ' ') || "Kejadian";
+                // Fallback cerdas: Kapitalisasi huruf pertama
+                const rawText = status?.replace(/_/g, ' ') || "Kejadian";
+                text = rawText.charAt(0).toUpperCase() + rawText.slice(1);
                 colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
         }
     }
 
     return (
         <span className={cn(
-            "inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap", 
+            "inline-flex items-center justify-center font-semibold whitespace-nowrap transition-all", 
+            type === 'violation-indicator' ? "p-1.5 rounded-full border" : "px-2.5 py-0.5 rounded-full border text-xs",
             colorClass
         )}>
             {text}

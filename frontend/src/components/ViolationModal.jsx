@@ -96,7 +96,7 @@ const ViolationModal = ({
                                         onClick={onAcknowledge}
                                         variant={(violationCount >= 2 || isDisqualified || absentSeconds > 2) ? "destructive" : "default"}
                                         className={cn(
-                                            "min-w-[120px] font-semibold shadow-sm",
+                                            "min-w-[120px] font-semibold shadow-sm h-10 text-xs",
                                             !(violationCount >= 2 || isDisqualified || absentSeconds > 2) && "bg-slate-900 hover:bg-slate-800 text-white"
                                         )}
                                     >

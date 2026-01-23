@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 
 const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
     const contentRef = useRef(null);
+    const [expandedLogId, setExpandedLogId] = React.useState(null);
 
     useEffect(() => {
         if (isOpen && selectedItem && contentRef.current) {
@@ -59,7 +60,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                 <div className="bg-zinc-50 p-5 rounded-xl border border-zinc-100">
                                     <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Isi Pertanyaan</p>
                                     <div 
-                                        className="text-sm font-bold text-zinc-800 leading-relaxed ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
+                                        className="text-sm font-medium text-zinc-800 leading-relaxed ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
                                         dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedItem.question_text) }} 
                                     />
                                     <div className="mt-4 flex items-center gap-2">
@@ -73,7 +74,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                         <div key={i} className={cn("p-4 rounded-xl border flex items-center gap-4 transition-all", opt.is_correct ? "bg-emerald-50/50 border-emerald-200 text-emerald-900 shadow-sm" : "bg-white border-zinc-100 text-zinc-600")}>
                                             <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black border shrink-0", opt.is_correct ? "bg-emerald-600 border-emerald-600 text-white" : "bg-zinc-50 border-zinc-200 text-zinc-400")}>{String.fromCharCode(65+i)}</div>
                                             <div 
-                                                className="text-sm font-bold ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
+                                                className="text-sm font-medium ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
                                                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(opt.option_text) }} 
                                             />
                                             {opt.is_correct && <CheckCircle2 size={18} className="ml-auto text-emerald-600" />}
@@ -88,7 +89,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                             <div className="space-y-6">
                                 <div className="bg-zinc-50 p-6 rounded-xl border border-zinc-100 text-center">
                                     <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Nama Kategori</p>
-                                    <h4 className="text-lg font-bold text-zinc-900">{selectedItem.name}</h4>
+                                    <h4 className="text-lg font-semibold text-zinc-900">{selectedItem.name}</h4>
                                     <p className="text-xs text-zinc-500 font-medium mt-1">Tersedia {selectedItem.questions_count || 0} Pertanyaan</p>
                                 </div>
                                 <div className="space-y-2">
@@ -98,7 +99,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                             <div key={q.id} className="p-4 bg-white rounded-xl border border-zinc-100 flex gap-4 items-start">
                                                 <span className="text-xs font-bold text-zinc-300 mt-0.5">{idx + 1}</span>
                                                 <div 
-                                                    className="text-xs font-bold text-zinc-700 leading-relaxed ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
+                                                    className="text-xs font-medium text-zinc-700 leading-relaxed ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
                                                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.question_text) }} 
                                                 />
                                             </div>
@@ -115,7 +116,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                     <div className="w-12 h-12 rounded-xl bg-white border border-zinc-200 flex items-center justify-center text-zinc-400 shrink-0 shadow-sm"><User size={24} /></div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2">
-                                            <h4 className="text-sm font-bold text-zinc-900 truncate">{(selectedItem.name || selectedItem.user?.name) || 'Peserta'}</h4>
+                                            <h4 className="text-sm font-medium text-zinc-900 truncate">{(selectedItem.name || selectedItem.user?.name) || 'Peserta'}</h4>
                                             <StatusBadge type="violation-indicator" status={selectedItem.latest_exam_attempt?.status === 'cheated' || selectedItem.status === 'cheated' ? 'cheated' : (selectedItem.violations_count > 0 ? 'violation' : 'clean')} />
                                         </div>
                                         <p className="text-xs font-medium text-zinc-500 truncate mt-0.5">{isSuperAdmin ? (selectedItem.email || selectedItem.user?.email) : maskEmail(selectedItem.email || selectedItem.user?.email)}</p>
@@ -126,19 +127,19 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                     <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-2 text-zinc-400"><Trophy size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Skor Akhir</span></div>
-                                            <p className="text-sm font-bold text-zinc-900">{selectedItem.latest_exam_attempt?.score || selectedItem.score || 0} <span className="text-[10px] text-zinc-400 ml-0.5 font-bold">POIN</span></p>
+                                            <p className="text-sm font-medium text-zinc-900">{selectedItem.latest_exam_attempt?.score || selectedItem.score || 0} <span className="text-[10px] text-zinc-400 ml-0.5 font-bold">POIN</span></p>
                                         </div>
                                         <div className="space-y-1 text-right sm:text-left">
                                             <div className="flex items-center justify-end sm:justify-start gap-2 text-zinc-400"><Clock size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Durasi</span></div>
-                                            <p className="text-sm font-bold text-zinc-800">{calculateDuration(selectedItem.latest_exam_attempt?.started_at || selectedItem.started_at, selectedItem.latest_exam_attempt?.submitted_at || selectedItem.submitted_at) || (selectedItem.duration_minutes ? `${selectedItem.duration_minutes}m` : "-")}</p>
+                                            <p className="text-sm font-medium text-zinc-800">{calculateDuration(selectedItem.latest_exam_attempt?.started_at || selectedItem.started_at, selectedItem.latest_exam_attempt?.submitted_at || selectedItem.submitted_at) || (selectedItem.duration_minutes ? `${selectedItem.duration_minutes}m` : "-")}</p>
                                         </div>
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-2 text-zinc-400"><Target size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Jawaban Benar</span></div>
-                                            <p className="text-sm font-bold text-zinc-800">{selectedItem.latest_exam_attempt?.correct_answers_count || selectedItem.correct_count || 0} Soal</p>
+                                            <p className="text-sm font-medium text-zinc-800">{selectedItem.latest_exam_attempt?.correct_answers_count || selectedItem.correct_count || 0} Soal</p>
                                         </div>
                                         <div className="space-y-1 text-right sm:text-left">
                                             <div className="flex items-center justify-end sm:justify-start gap-2 text-zinc-400"><Monitor size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Perangkat</span></div>
-                                            <p className="text-sm font-bold text-zinc-800 capitalize truncate">{selectedItem.latest_exam_attempt?.device_type || selectedItem.device_type || 'Personal Computer'}</p>
+                                            <p className="text-sm font-medium text-zinc-800 capitalize truncate">{selectedItem.latest_exam_attempt?.device_type || selectedItem.device_type || 'Personal Computer'}</p>
                                         </div>
                                     </div>
                                     
@@ -166,42 +167,53 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                     )}
                                 </div>
 
-                                {/* Detailed Device/Log Metadata Addition */}
-                                {(selectedItem.latest_exam_attempt?.proctoring_logs?.[0]?.details || selectedItem.proctoring_logs?.[0]?.details) && (
-                                    <div className="bg-white border border-zinc-100 rounded-xl p-5 space-y-3">
-                                        <div className="flex items-center gap-2 text-zinc-400"><Activity size={14} /><span className="text-[10px] font-bold uppercase tracking-wider">Metrik Sistem & Koneksi</span></div>
-                                        <div className="grid gap-2.5">
-                                            <div className="flex justify-between items-center bg-zinc-50 px-3 py-2 rounded-lg">
-                                                <span className="text-[10px] font-bold text-zinc-400 uppercase">Browser / OS</span>
-                                                <span className="text-[10px] font-black text-zinc-700 truncate max-w-[180px]">
-                                                    {(() => {
-                                                        const log = selectedItem.latest_exam_attempt?.proctoring_logs?.[0] || selectedItem.proctoring_logs?.[0];
-                                                        const details = typeof log.details === 'string' ? JSON.parse(log.details) : log.details;
-                                                        return details?.userAgent || details?.browser || "Tidak Terdeteksi";
-                                                    })()}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between items-center bg-zinc-50 px-3 py-2 rounded-lg">
-                                                <span className="text-[10px] font-bold text-zinc-400 uppercase">IP Address</span>
-                                                <span className="text-[10px] font-black text-zinc-700 font-mono">
-                                                    {(() => {
-                                                        const log = selectedItem.latest_exam_attempt?.proctoring_logs?.[0] || selectedItem.proctoring_logs?.[0];
-                                                        const details = typeof log.details === 'string' ? JSON.parse(log.details) : log.details;
-                                                        return details?.ip || details?.ip_address || "192.168.***.***";
-                                                    })()}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-
                                 <div className="bg-zinc-50 border border-zinc-100 rounded-xl p-5">
                                     <div className="flex items-center justify-between mb-4">
                                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Log Integritas</p>
                                         <div className="flex items-center gap-1.5 text-zinc-900 font-bold text-xs"><ShieldAlert size={14} className="text-red-500" /><span>{selectedItem.latest_exam_attempt?.violations_count || selectedItem.violations_count || 0} Kejadian</span></div>
                                     </div>
                                     {(selectedItem.latest_exam_attempt?.proctoring_logs?.length > 0 || selectedItem.proctoring_logs?.length > 0) ? (
-                                        <div className="space-y-2">{(selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs).map((log, i) => (<div key={i} className="bg-white px-3 py-2.5 rounded-lg border border-zinc-200/60 flex justify-between items-center group"><div className="flex items-center gap-3"><span className="text-[10px] font-bold text-zinc-300">{i+1}</span><span className="text-xs font-bold text-zinc-700">{translateViolation(log.event_type)}</span></div><span className="text-[10px] font-medium text-zinc-400 group-hover:text-zinc-600 transition-colors">{new Date(log.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span></div>))}</div>
+                                        <div className="space-y-2">
+                                            {(selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs).map((log, i) => {
+                                                const hasMedia = log.media?.length > 0 || log.media_path;
+                                                const mediaUrl = log.media_path ? `${import.meta.env.VITE_API_URL}/storage/${log.media_path}` : (log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].file_path}` : null);
+                                                const isExpanded = expandedLogId === log.id;
+
+                                                return (
+                                                    <div key={i} className="bg-white px-3 py-2.5 rounded-lg border border-zinc-200/60 group">
+                                                        <div className="flex justify-between items-center">
+                                                            <div className="flex items-center gap-3">
+                                                                <span className="text-[10px] font-bold text-zinc-300">{i+1}</span>
+                                                                <span className="text-xs font-bold text-zinc-700">{translateViolation(log.event_type)}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-3">
+                                                                <span className="text-[10px] font-medium text-zinc-400">{new Date(log.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                                                                {hasMedia && (
+                                                                    <button 
+                                                                        onClick={() => setExpandedLogId(isExpanded ? null : log.id)} 
+                                                                        className={cn("text-[9px] font-bold uppercase px-2 py-1 rounded transition-colors", isExpanded ? "bg-blue-100 text-blue-700" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700")}
+                                                                    >
+                                                                        {isExpanded ? 'Tutup Bukti' : 'Lihat Bukti'}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        {isExpanded && mediaUrl && (
+                                                            <div className="mt-3 pt-3 border-t border-zinc-100 animate-in slide-in-from-top-2 duration-200">
+                                                                {log.media_type === 'video' || (log.media?.[0]?.media_type === 'video') ? (
+                                                                    <video src={mediaUrl} controls className="w-full rounded-lg border border-zinc-200 shadow-sm" />
+                                                                ) : (
+                                                                    <img src={mediaUrl} alt="Bukti Pelanggaran" className="w-full rounded-lg border border-zinc-200 shadow-sm object-contain max-h-[300px] bg-zinc-900" />
+                                                                )}
+                                                                <div className="mt-2 text-center">
+                                                                    <a href={mediaUrl} download={`bukti_pelanggaran_${log.id}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold text-blue-600 hover:underline">Download File Asli</a>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     ) : (<div className="py-2 text-center"><p className="text-[11px] font-bold text-zinc-400 italic">Bersih dari aktivitas mencurigakan</p></div>)}
                                 </div>
                             </div>
@@ -210,7 +222,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                 </div>
 
                 <div className="p-6 border-t border-zinc-100 bg-white shrink-0">
-                    <Button onClick={onClose} className="w-full bg-zinc-950 text-white rounded-xl h-12 font-bold shadow-none hover:bg-zinc-900 transition-all cursor-pointer text-xs uppercase tracking-[0.15em]">Tutup Inspeksi</Button>
+                    <Button onClick={onClose} className="w-full bg-zinc-950 text-white rounded-xl h-12 font-bold shadow-none hover:bg-zinc-900 transition-all cursor-pointer text-xs uppercase tracking-[0.1em]">Tutup Inspeksi</Button>
                 </div>
             </Card>
         </div>

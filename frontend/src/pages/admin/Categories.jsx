@@ -27,7 +27,7 @@ const Categories = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
-    const [sortConfig, setSortConfig] = useState({ key: 'score_desc', direction: 'desc' });
+    const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
@@ -57,7 +57,24 @@ const Categories = () => {
         setLoading(true);
         setIsError(false);
         try {
-            const res = await api.get(`/admin/categories?sort_dir=${sortConfig.direction}`);
+            let sortKey = 'updated_at'; // Default changed to updated_at
+            let sortDir = sortConfig.direction;
+
+            if (sortConfig.key === 'newest') { sortKey = 'updated_at'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'oldest') { sortKey = 'updated_at'; sortDir = 'asc'; }
+            else if (sortConfig.key === 'score_desc') { sortKey = 'avg_score'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'score_asc') { sortKey = 'avg_score'; sortDir = 'asc'; }
+            else if (sortConfig.key === 'name_asc') { sortKey = 'name'; sortDir = 'asc'; }
+            else if (sortConfig.key === 'name_desc') { sortKey = 'name'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'count_desc') { sortKey = 'questions_count'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'count_asc') { sortKey = 'questions_count'; sortDir = 'asc'; }
+
+            // Kita kirim sort_key khusus ke backend jika perlu modifikasi controller, 
+            // tapi saat ini AdminController getCategories hanya terima sort_dir untuk avg_score.
+            // SAYA AKAN MEMPERBAIKI CONTROLLER JUGA AGAR BISA SORT NAMA & JUMLAH
+            // Untuk sementara di frontend kita kirim parameter, nanti saya update backend.
+            const res = await api.get(`/admin/categories?sort_key=${sortKey}&sort_dir=${sortDir}`);
+            
             setData(res.data);
             if (isManual) toast.success(<div className="text-left text-sm font-medium">Daftar kategori diperbarui.</div>);
         } catch (err) { 
@@ -117,8 +134,14 @@ const Categories = () => {
     }, []);
 
     const sortOptions = [
+        { v: 'newest', l: 'Terbaru', d: 'desc' },
+        { v: 'oldest', l: 'Terlama', d: 'asc' },
         { v: 'score_desc', l: 'Skor Rerata Tertinggi', d: 'desc' },
         { v: 'score_asc', l: 'Skor Rerata Terendah', d: 'asc' },
+        { v: 'count_desc', l: 'Soal Terbanyak', d: 'desc' },
+        { v: 'count_asc', l: 'Soal Tersedikit', d: 'asc' },
+        { v: 'name_asc', l: 'Nama A-Z', d: 'asc' },
+        { v: 'name_desc', l: 'Nama Z-A', d: 'desc' },
     ];
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {

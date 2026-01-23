@@ -2,7 +2,6 @@ import axios from 'axios';
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
-    withCredentials: true,
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -23,11 +22,8 @@ api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
-            // Kita tidak melakukan window.location.href di sini karena akan menyebabkan loop.
-            // Cukup hapus token, dan biarkan aplikasi merespon perubahan state user menjadi null.
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            localStorage.removeItem('exam_attempt');
+            // Dispatch event agar AuthContext bisa menangkap dan menampilkan Modal
+            window.dispatchEvent(new CustomEvent('session-expired'));
         }
         return Promise.reject(error);
     }

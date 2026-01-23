@@ -89,7 +89,7 @@
             font-size: 120px;
             font-weight: bold;
             z-index: -1;
-            color: #000;
+            color: #18181b;
         }
     </style>
 </head>

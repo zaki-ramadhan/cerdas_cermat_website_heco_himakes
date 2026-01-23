@@ -1,7 +1,8 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronLeft, ChevronRight, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import { Button } from '@/components/ui';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const Pagination = ({ 
     currentPage, 
@@ -12,33 +13,82 @@ const Pagination = ({
     totalItems,
     onPageChange 
 }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
     const handlePageChange = (newPage) => {
         setCurrentPage(newPage);
         if (onPageChange) onPageChange(newPage);
     };
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     // Sembunyikan pagination jika tidak ada data sama sekali
     if (!totalItems || totalItems === 0) return null;
+
+    const options = [5, 10, 20, 25, 50];
 
     return (
         <div className="flex flex-col lg:flex-row items-center justify-between py-6 px-4 gap-6 bg-zinc-50/50 border-t border-zinc-100 rounded-b-xl">
             <div className="text-sm text-zinc-500 font-medium order-2 lg:order-1 text-center lg:text-left">
-                Menampilkan <span className="text-zinc-900 font-bold">{(currentPage - 1) * itemsPerPage + 1}</span> - <span className="text-zinc-900 font-bold">{Math.min(currentPage * itemsPerPage, totalItems)}</span> dari <span className="text-zinc-900 font-bold">{totalItems}</span> data
+                Menampilkan <span className="text-zinc-900 font-semibold">{(currentPage - 1) * itemsPerPage + 1}</span> - <span className="text-zinc-900 font-semibold">{Math.min(currentPage * itemsPerPage, totalItems)}</span> dari <span className="text-zinc-900 font-semibold">{totalItems}</span> data
             </div>
 
             <div className="flex items-center gap-3 order-1 lg:order-2">
-                <div className="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-xl border border-zinc-200 shadow-sm group hover:border-zinc-300 transition-all">
-                    <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Baris:</p>
-                    <div className="relative flex items-center">
-                        <select 
-                            value={itemsPerPage} 
-                            onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }} 
-                            className="appearance-none bg-transparent text-zinc-900 text-xs font-black outline-none cursor-pointer pr-5 z-10"
-                        >
-                            {[5, 10, 20, 25, 50].map(num => <option key={num} value={num}>{num}</option>)}
-                        </select>
-                        <ChevronDown size={12} className="absolute right-0 text-zinc-400 group-hover:text-zinc-900 transition-colors pointer-events-none" />
-                    </div>
+                <div className="relative" ref={dropdownRef}>
+                    <button 
+                        onClick={() => setIsOpen(!isOpen)}
+                        className={cn(
+                            "flex items-center gap-3 bg-white px-3 py-1.5 rounded-lg border shadow-sm transition-all cursor-pointer active:scale-95 group",
+                            isOpen ? "border-zinc-400 ring-2 ring-zinc-100" : "border-zinc-200 hover:border-zinc-300"
+                        )}
+                    >
+                        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Baris:</span>
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-zinc-900 min-w-[16px] text-left">{itemsPerPage}</span>
+                            <ChevronDown size={12} className={cn("text-zinc-400 transition-transform duration-200", isOpen && "rotate-180 text-zinc-600")} />
+                        </div>
+                    </button>
+
+                    <AnimatePresence>
+                        {isOpen && (
+                            <motion.div 
+                                initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                                transition={{ duration: 0.15, ease: "easeOut" }}
+                                className="absolute bottom-full left-0 mb-2 w-full min-w-[100px] bg-white border border-zinc-200 rounded-xl shadow-xl overflow-hidden z-50 p-1"
+                            >
+                                {options.map(num => (
+                                    <button
+                                        key={num}
+                                        onClick={() => {
+                                            setItemsPerPage(num);
+                                            setCurrentPage(1);
+                                            setIsOpen(false);
+                                        }}
+                                        className={cn(
+                                            "w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer text-left",
+                                            itemsPerPage === num 
+                                                ? "bg-zinc-100 text-zinc-900" 
+                                                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                                        )}
+                                    >
+                                        {num}
+                                        {itemsPerPage === num && <Check size={12} className="text-zinc-900" />}
+                                    </button>
+                                ))}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
             </div>
 
@@ -78,7 +128,7 @@ const Pagination = ({
                                 key={`pagination-page-${page}`} 
                                 onClick={() => handlePageChange(page)} 
                                 className={cn(
-                                    "h-9 w-9 rounded-lg text-sm font-bold transition-all border shadow-sm cursor-pointer active:scale-90", 
+                                    "h-9 w-9 rounded-lg text-sm font-semibold transition-all border shadow-sm cursor-pointer active:scale-90", 
                                     currentPage === page 
                                         ? "bg-zinc-900 text-white border-zinc-900" 
                                         : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400"

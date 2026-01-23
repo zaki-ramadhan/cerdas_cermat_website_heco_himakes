@@ -29,7 +29,7 @@ const Results = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
-    const [sortConfig, setSortConfig] = useState({ key: 'score', direction: 'desc' });
+    const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
@@ -55,12 +55,18 @@ const Results = () => {
         setLoading(true);
         setIsError(false);
         try {
+            let sortKey = sortConfig.key;
+            let sortDir = sortConfig.direction;
+
+            if (sortConfig.key === 'newest') { sortKey = 'submitted_at'; sortDir = 'desc'; }
+            else if (sortConfig.key === 'oldest') { sortKey = 'submitted_at'; sortDir = 'asc'; }
+
             const params = new URLSearchParams({
                 page: currentPage,
                 per_page: itemsPerPage,
                 status: filterStatus,
-                sort_key: sortConfig.key,
-                sort_dir: sortConfig.direction
+                sort_key: sortKey,
+                sort_dir: sortDir
             });
             if (debouncedSearch) params.append('search', debouncedSearch);
 
@@ -194,10 +200,14 @@ const Results = () => {
     ];
 
     const sortOptions = [
+        { v: 'newest', l: 'Terbaru', d: 'desc' },
+        { v: 'oldest', l: 'Terlama', d: 'asc' },
         { v: 'score', l: 'Skor Tertinggi', d: 'desc' },
         { v: 'score', l: 'Skor Terendah', d: 'asc' },
         { v: 'duration', l: 'Tercepat', d: 'asc' },
+        { v: 'duration', l: 'Terlama', d: 'desc' },
         { v: 'name', l: 'Nama A-Z', d: 'asc' },
+        { v: 'name', l: 'Nama Z-A', d: 'desc' },
     ];
 
     return (

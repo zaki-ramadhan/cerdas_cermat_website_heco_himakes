@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-    <h1 style="font-weight: bold; font-size: 20px; color: #000;">Hasil Resmi & Laporan Akhir Nilai Ujian HECO by Himakes</h1>
+    <h1 style="font-weight: bold; font-size: 20px; color: #18181b;">Hasil Resmi & Laporan Akhir Nilai Ujian HECO by Himakes</h1>
     <h2 style="font-weight: bold; font-size: 18px;">Halo {{ $data['name'] }}!</h2>
 
     @if($data['category_type'] === 'top_performer')

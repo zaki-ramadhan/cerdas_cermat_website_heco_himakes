@@ -73,7 +73,7 @@ const MathGuide = ({ onCopy }) => {
             <div className="bg-zinc-50 px-5 py-4 border-b border-zinc-200">
                 <div onClick={handleToggle} className="flex items-center justify-between cursor-pointer select-none mb-3">
                     <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-bold text-zinc-900">Bantuan Penulisan Rumus</h4>
+                        <h4 className="text-sm font-medium text-zinc-900">Bantuan Penulisan Rumus</h4>
                         <span className="text-[10px] bg-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded font-bold">{isOpen ? 'Sembunyikan' : 'Tampilkan'}</span>
                     </div>
                     <div className="text-zinc-400">
@@ -127,7 +127,7 @@ const MathGuide = ({ onCopy }) => {
                                 >
                                     <div className="flex flex-col gap-1.5">
                                         <span className={cn(
-                                            "text-[13px] font-bold transition-colors",
+                                            "text-[13px] font-medium transition-colors",
                                             isCopied ? "text-green-700" : "text-zinc-700"
                                         )}>
                                             {item.label}
