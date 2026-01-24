@@ -259,10 +259,14 @@ class ExamController extends Controller
             ->where('event_type', '!=', 'periodic_snapshot')
             ->count();
 
+        // Calculate current absent duration if any (Poin 1: Integritas)
+        $absentSeconds = $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0;
+
         return response()->json([
             'questions' => $questions,
             'answered_data' => $answeredIds,
             'violation_count' => $violationCount,
+            'absent_seconds' => $absentSeconds,
             'ends_at' => $attempt->ends_at
         ]);
     }

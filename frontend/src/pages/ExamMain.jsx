@@ -72,6 +72,7 @@ const ExamMain = () => {
     const [syncStatus, setSyncStatus] = useState('synced');
     const [fetchingQuestion, setFetchingQuestion] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [isSavingAnswer, setIsSavingAnswer] = useState(false); // State baru untuk Answer Lock
     const [isDisqualified, setIsDisqualified] = useState(false);
     const [isExamComplete, setIsExamComplete] = useState(false);
     const [disqualifiedExitTimer, setDisqualifiedExitTimer] = useState(15);
@@ -245,6 +246,12 @@ const ExamMain = () => {
                 
                 setAnswers(response.data.answered_data || {});
                 setInitialViolationCount(response.data.violation_count || 0);
+                
+                // Sinkronisasi timer absen jika sedang melanggar saat refresh
+                if (response.data.absent_seconds > 0) {
+                    syncAbsentSeconds(response.data.absent_seconds);
+                }
+
                 const endsAt = new Date(response.data.ends_at).getTime();
                 const diff = Math.floor((endsAt - Date.now()) / 1000);
                 setInitialTime(diff > 0 ? diff : 0);
@@ -358,21 +365,22 @@ const ExamMain = () => {
         };
     }, []);
 
-    const handleOptionSelect = (qId, optId) => {
-        setAnswers(prev => ({ ...prev, [qId]: optId }));
+    const handleSaveAnswer = async (questionId, optionId) => {
+        if (isSavingAnswer) return; // Kunci jika sedang proses simpan sebelumnya
+
+        setAnswers(prev => ({ ...prev, [questionId]: optionId }));
         setSyncStatus('saving');
-        
-        if (saveAnswerDebounceRef.current[qId]) clearTimeout(saveAnswerDebounceRef.current[qId]);
-        saveAnswerDebounceRef.current[qId] = setTimeout(async () => {
-            try { 
-                await api.post('/exam/submit-answer', { question_id: qId, option_id: optId }); 
-                setSyncStatus('synced');
-            } catch (e) { 
-                setSyncStatus('error');
-                toast.error(<div className="text-left text-sm font-medium">Gagal sinkronisasi jawaban.<br/>Cek koneksi internet Anda.</div>, { toastId: 'sync-error' });
-            }
-            finally { delete saveAnswerDebounceRef.current[qId]; }
-        }, 500); 
+        setIsSavingAnswer(true);
+
+        try {
+            await api.post('/exam/submit-answer', { question_id: questionId, option_id: optionId });
+            setSyncStatus('synced');
+        } catch (err) {
+            setSyncStatus('error');
+            toast.error("Gagal menyimpan jawaban. Cek koneksi internet Anda.");
+        } finally {
+            setIsSavingAnswer(false); // Buka kunci
+        }
     };
 
     const handleToggleFlag = () => {
@@ -506,9 +514,21 @@ const ExamMain = () => {
                                         {currentQuestion.options.map((opt, idx) => {
                                             const isSelected = answers[currentQuestion.id] === opt.id;
                                             return (
-                                                <div key={opt.id} onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} className={cn("group p-4 rounded-xl border cursor-pointer transition-all", isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50")}>
+                                                <div 
+                                                    key={opt.id} 
+                                                    onClick={() => !isSavingAnswer && handleOptionSelect(currentQuestion.id, opt.id)} 
+                                                    className={cn(
+                                                        "group p-4 rounded-xl border transition-all", 
+                                                        isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50",
+                                                        isSavingAnswer ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
+                                                    )}
+                                                >
                                                     <div className="flex items-center gap-4">
-                                                        <div className={cn("w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400")}>{String.fromCharCode(65 + idx)}</div>
+                                                        <div className={cn(
+                                                            "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", 
+                                                            isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400",
+                                                            isSavingAnswer && isSelected && "animate-pulse"
+                                                        )}>{String.fromCharCode(65 + idx)}</div>
                                                         <OptionRenderer htmlContent={opt.option_text} isSelected={isSelected} />
                                                     </div>
                                                 </div>
