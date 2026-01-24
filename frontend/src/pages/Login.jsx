@@ -57,9 +57,11 @@ const Login = () => {
                 setError(data.message);
                 toast.warning(<div className="text-left text-sm font-medium">Verifikasi email diperlukan.<br/>Silakan cek kotak masuk Anda.</div>);
             } else if (status === 404) {
+                // Email tidak terdaftar
                 setFieldErrors({ email: [data.message] });
             } else if (status === 401) {
-                setFieldErrors({ password: [data.message] });
+                // Kredensial salah - Kembalikan ke field password
+                setFieldErrors({ password: [data.message || "Password yang Anda masukkan salah."] });
             } else if (data?.errors) {
                 setFieldErrors(data.errors);
             } else {

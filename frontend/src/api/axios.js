@@ -21,7 +21,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        // Abaikan 401 jika terjadi saat login (karena itu berarti salah password, bukan sesi habis)
+        if (error.response?.status === 401 && !error.config.url.includes('/login')) {
             // Dispatch event agar AuthContext bisa menangkap dan menampilkan Modal
             window.dispatchEvent(new CustomEvent('session-expired'));
         }

@@ -43,9 +43,12 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        // Security: Gunakan pesan error generik untuk mencegah User Enumeration (Cek apakah email ada/tidak)
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Email atau password salah.'], 401);
+        if (!$user) {
+            return response()->json(['message' => 'Email ini belum terdaftar.'], 404);
+        }
+
+        if (!Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Password yang Anda masukkan salah.'], 401);
         }
 
         if (!$user->hasVerifiedEmail()) {

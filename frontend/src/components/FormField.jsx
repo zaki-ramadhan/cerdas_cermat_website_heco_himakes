@@ -28,7 +28,7 @@ export const FormField = ({
     return (
         <div className="space-y-1 w-full">
             {label && (
-                <Label className={cn("transition-colors", error ? "text-red-600 font-bold" : "")}>
+                <Label className={cn("transition-colors", error ? "text-red-600" : "")}>
                     {label}
                 </Label>
             )}
@@ -62,7 +62,6 @@ export const FormField = ({
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        tabIndex="-1"
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:text-zinc-900 outline-none p-1 rounded-md transition-all cursor-pointer hover:bg-zinc-100 focus:ring-1 focus:ring-zinc-300 focus:bg-zinc-100"
                     >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -70,7 +69,7 @@ export const FormField = ({
                 )}
             </div>
             {error && (
-                <p className="text-[11px] text-red-600 font-bold flex items-center gap-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                <p className="text-[11px] text-red-600 flex items-center gap-1 animate-in fade-in slide-in-from-top-1 duration-200">
                     <span className="w-1 h-1 bg-red-600 rounded-full" /> {Array.isArray(error) ? error[0] : error}
                 </p>
             )}

@@ -2,22 +2,19 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { 
-    ChevronLeft, ChevronRight, Clock, Send, ShieldAlert, AlertCircle, 
-    CheckCircle2, Menu, X, Monitor, Smartphone, LayoutGrid, List,
-    Maximize, Flag, WifiOff, CloudOff, Loader2, Check, Inbox
+    Clock, Inbox, Loader2, Check, Maximize, Flag, WifiOff, CloudOff
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Webcam from 'react-webcam';
-import RecordRTC from 'recordrtc';
-import fixWebmDuration from 'fix-webm-duration';
 import 'katex/dist/katex.min.css';
 
 import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
 import { cn, renderMath, sanitizeHtml } from '@/utils/utils';
-import { Card, Button, Badge } from '@/components/ui';
+import { Card, Button } from '@/components/ui';
 import { useExamTimer } from '@/hooks/useExamTimer';
 import { useProctoring } from '@/hooks/useProctoring';
+import { useMediaRecorder } from '@/hooks/useMediaRecorder';
 import ConfirmModal from '@/components/ConfirmModal';
 import ViolationModal from '@/components/ViolationModal';
 
@@ -27,7 +24,6 @@ const QuestionRenderer = React.memo(({ htmlContent }) => {
 
     useEffect(() => {
         if (containerRef.current) {
-            // Render MathJax hanya saat htmlContent berubah
             renderMath(containerRef.current);
         }
     }, [htmlContent]);
@@ -49,7 +45,7 @@ const OptionRenderer = React.memo(({ htmlContent, isSelected }) => {
         if (containerRef.current) {
             renderMath(containerRef.current);
         }
-    }, [htmlContent]); // Re-render math only if content changes
+    }, [htmlContent]);
 
     return (
         <div 
@@ -73,11 +69,11 @@ const ExamMain = () => {
     const [initialTime, setInitialTime] = useState(3600);
     const [loading, setLoading] = useState(true);
     const [isOffline, setIsOffline] = useState(!navigator.onLine);
-    const [syncStatus, setSyncStatus] = useState('synced'); // 'synced', 'saving', 'error'
+    const [syncStatus, setSyncStatus] = useState('synced');
     const [fetchingQuestion, setFetchingQuestion] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [isDisqualified, setIsDisqualified] = useState(false);
-    const [isExamComplete, setIsExamComplete] = useState(false); // New State: Matikan semua proctoring jika true
+    const [isExamComplete, setIsExamComplete] = useState(false);
     const [disqualifiedExitTimer, setDisqualifiedExitTimer] = useState(15);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [confirmMessage, setConfirmMessage] = useState("");
@@ -90,41 +86,24 @@ const ExamMain = () => {
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
 
     // Refs
-    const webcamRef = useRef(null);
     const saveAnswerDebounceRef = useRef({});
-    const recordRTCRef = useRef(null); // Ganti mainRecorderRef
-    const startTimeRef = useRef(null); // Untuk menghitung durasi video
     const snapshotIntervalRef = useRef(null);
     const heartbeatIntervalRef = useRef(null);
-    const toastIdRef = useRef(null); // Ref untuk menyimpan ID toast diskualifikasi
+    const toastIdRef = useRef(null);
 
-    // Helper untuk upload bukti (hanya dipanggil saat DQ)
-    const uploadEvidence = async (blob) => {
-        if (!blob) return;
-        const duration = Date.now() - (startTimeRef.current || Date.now());
-        
-        return new Promise((resolve) => {
-            fixWebmDuration(blob, duration, async (fixedBlob) => {
-                const formData = new FormData();
-                formData.append('video', fixedBlob, 'evidence_dq.webm');
-                try {
-                    await api.post('/exam/upload-recording', formData, {
-                        headers: { 'Content-Type': 'multipart/form-data' }
-                    });
-                    resolve(true);
-                } catch (e) {
-                    console.error("Upload failed", e);
-                    resolve(false);
-                }
-            });
-        });
-    };
+    // CUSTOM HOOKS
+    const { 
+        webcamRef, 
+        startRecording, 
+        stopRecording, 
+        captureSnapshot, 
+        uploadEvidence, 
+        downloadRecording 
+    } = useMediaRecorder(user);
 
     useEffect(() => {
         return () => {
-            if (toastIdRef.current) {
-                toast.dismiss(toastIdRef.current);
-            }
+            if (toastIdRef.current) toast.dismiss(toastIdRef.current);
         };
     }, []);
 
@@ -132,17 +111,14 @@ const ExamMain = () => {
     const handleDisqualified = useCallback(async () => {
         if (isDisqualified || submitting || isExamComplete) return;
         
-        // 1. Lock State
         setIsDisqualified(true);
         setIsExamComplete(true);
         setIsViolationModalOpen(false); 
 
-        // Prevent double toast
         if (!toastIdRef.current) {
             toastIdRef.current = toast.loading(<div className="text-left text-sm font-medium">DISKUALIFIKASI!<br/>Mengamankan bukti rekaman...</div>, { autoClose: false });
         }
 
-        // 2. Stop Recording & Upload
         const finalize = async () => {
             try { 
                 await api.post('/exam/finish', { status: 'cheated' }); 
@@ -152,25 +128,15 @@ const ExamMain = () => {
             } catch (e) { /* ignore */ }
         };
 
-        if (recordRTCRef.current) {
-            recordRTCRef.current.stopRecording(async () => {
-                const blob = recordRTCRef.current.getBlob();
-                await uploadEvidence(blob);
-                await finalize();
-            });
-        } else {
-            await finalize();
-        }
-    }, [isDisqualified, submitting, isExamComplete]);
+        const blob = await stopRecording();
+        await uploadEvidence(blob);
+        await finalize();
 
-    // Violation Handler passed to hook
+    }, [isDisqualified, submitting, isExamComplete, stopRecording, uploadEvidence]);
+
     const handleViolation = useCallback((msg, count) => {
-        // Anti-Stacking: Tutup modal lain DULUAN
         setIsConfirmOpen(false);
         setIsDownloadModalOpen(false);
-        
-        // Beri jeda sejenak agar modal konfirmasi sempat tertutup (unmount) secara visual
-        // sebelum modal pelanggaran menghantam layar. Ini mencegah glitch animasi.
         setTimeout(() => {
             setViolationMessage(msg);
             setViolationCountDisplay(count);
@@ -182,47 +148,34 @@ const ExamMain = () => {
         if(submitting || isExamComplete) return;
         setSubmitting(true);
         
-        // Hentikan semua aktivitas latar belakang segera
         if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
         if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
         snapshotIntervalRef.current = null;
         heartbeatIntervalRef.current = null;
 
-        if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
-        }
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 
         try {
             await api.post('/exam/finish');
             setIsExamComplete(true);
             
-            // Logic Upload dihapus untuk submit normal (hemat server).
-            // Peserta normal bisa download manual jika mau.
-            if (recordRTCRef.current) {
-                recordRTCRef.current.stopRecording(() => {
-                    const blob = recordRTCRef.current.getBlob();
-                    if (blob) {
-                         setDownloadUrl(URL.createObjectURL(blob));
-                    }
-                });
-            }
-            setIsDownloadModalOpen(true);
+            await stopRecording(); // Stop recording silently
+            setIsDownloadModalOpen(true); // Offer download
 
         } catch (e) {
             if (e.response?.status !== 403) toast.error("Gagal mengakhiri ujian.");
             setSubmitting(false);
             navigate('/exam/finished');
         } 
-    }, [submitting, isExamComplete, navigate]);
+    }, [submitting, isExamComplete, navigate, stopRecording]);
 
     // Hooks Usage
-    // Tambahkan !isExamComplete agar proctoring mati total setelah selesai
     const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds } = useProctoring(
         !loading && !submitting && !isDisqualified && !isExamComplete,
         handleDisqualified,
         handleViolation,
         initialViolationCount,
-        captureWebcamSnapshot // Arguments ke-5: Fungsi ambil bukti visual
+        captureSnapshot
     );
 
     const { timeLeft, formatTime } = useExamTimer(
@@ -269,26 +222,14 @@ const ExamMain = () => {
                         const res = await api.post('/exam/ping');
                         if (res.data.status === 'expired') handleAutoSubmit();
                     } catch (e) { 
-                        console.error("Ping failed", e);
-                        if (e.response?.status === 401 || e.response?.status === 403) {
-                            // Session problem, stop ping
-                            clearInterval(heartbeatIntervalRef.current);
-                        }
+                        if (e.response?.status === 401 || e.response?.status === 403) clearInterval(heartbeatIntervalRef.current);
                     }
                 }, 30000);
 
                 // 2. SETUP SNAPSHOT (2m)
                 snapshotIntervalRef.current = setInterval(async () => {
-                    if (webcamRef.current) {
-                        const imageSrc = webcamRef.current.getScreenshot();
-                        if (imageSrc) {
-                            try {
-                                const blob = await (await fetch(imageSrc)).blob();
-                                const file = new File([blob], "snapshot.jpg", { type: "image/jpeg" });
-                                logEventWithMedia('periodic_snapshot', 'low', { message: 'Auto snapshot' }, file, 'image');
-                            } catch (e) { console.error("Snapshot failed", e); }
-                        }
-                    }
+                    const file = await captureSnapshot();
+                    if (file) logEventWithMedia('periodic_snapshot', 'low', { message: 'Auto snapshot' }, file, 'image');
                 }, 120000);
 
             } catch (error) {
@@ -306,16 +247,11 @@ const ExamMain = () => {
 
         initExam();
 
-        // CLEANUP
         return () => { 
             isMounted = false;
             if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current); 
             if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
-            // Cleanup RecordRTC
-            if (recordRTCRef.current) {
-                recordRTCRef.current.destroy();
-                recordRTCRef.current = null;
-            }
+            stopRecording(); // Ensure cleanup
         };
     }, []);
 
@@ -326,23 +262,16 @@ const ExamMain = () => {
         }
     }, [currentIdx, questions]);
 
-    // Cleanup Toast saat unmount
-
-    // KEYBOARD SHORTCUTS
     useEffect(() => {
         const handleKeyDown = (e) => {
-            // Disable shortcuts if modals are open or system is busy
             if (loading || submitting || isDisqualified || isConfirmOpen || isViolationModalOpen || isDownloadModalOpen) return;
-
             const key = e.key.toLowerCase();
 
-            // 1. Navigation & Submit (Arrow & Enter)
             if (key === 'arrowright' || key === 'enter') {
                 e.preventDefault();
                 if (currentIdx < questions.length - 1) {
                     setCurrentIdx(prev => prev + 1);
                 } else if (key === 'enter') {
-                    // Trigger finish modal if on last question and Enter is pressed
                     handleManualSubmit();
                 }
             } else if (key === 'arrowleft') {
@@ -350,38 +279,18 @@ const ExamMain = () => {
                 if (currentIdx > 0) {
                     setCurrentIdx(prev => prev - 1);
                 }
-            } 
-            // 2. Flagging (Space)
-            else if (key === ' ') {
+            } else if (key === ' ') {
                 e.preventDefault();
                 handleToggleFlag();
-            }
-            // 3. Answer Selection (A, B, C, D)
-            else if (['a', 'b', 'c', 'd'].includes(key) && currentQuestion?.options) {
+            } else if (['a', 'b', 'c', 'd'].includes(key) && currentQuestion?.options) {
                 const mapKeyToIdx = { 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
                 const optIdx = mapKeyToIdx[key];
-                
-                if (currentQuestion.options[optIdx]) {
-                    handleOptionSelect(currentQuestion.id, currentQuestion.options[optIdx].id);
-                }
+                if (currentQuestion.options[optIdx]) handleOptionSelect(currentQuestion.id, currentQuestion.options[optIdx].id);
             }
         };
-
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [
-        currentIdx, 
-        questions, 
-        currentQuestion, 
-        loading, 
-        submitting, 
-        isDisqualified, 
-        isConfirmOpen, 
-        isViolationModalOpen, 
-        isDownloadModalOpen,
-        answers, // Needed for internal logic if used inside handleToggleFlag/Select, but here we call functions that use refs or state
-        flagged
-    ]);
+    }, [currentIdx, questions, currentQuestion, loading, submitting, isDisqualified, isConfirmOpen, isViolationModalOpen, isDownloadModalOpen, answers, flagged]);
 
     useEffect(() => {
         let interval;
@@ -407,7 +316,6 @@ const ExamMain = () => {
         };
     }, []);
 
-    // Local Handlers
     const handleOptionSelect = (qId, optId) => {
         setAnswers(prev => ({ ...prev, [qId]: optId }));
         setSyncStatus('saving');
@@ -451,86 +359,12 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     };
 
-    // IMPLEMENTASI BARU: RecordRTC + Duration Fix + Optimization
-    const handleUserMedia = useCallback((stream) => {
-        if (!recordRTCRef.current) {
-            startTimeRef.current = Date.now(); // Catat waktu mulai
-            
-            const recorder = new RecordRTC(stream, {
-                type: 'video',
-                mimeType: 'video/webm;codecs=vp8',
-                
-                // --- OPTIMASI UKURAN FILE ---
-                // Bitrate 300 kbps: Cukup jelas untuk wajah, file sangat ringan (~3MB/menit)
-                bitsPerSecond: 300000, 
-                
-                // 15 FPS: Gerakan cukup halus untuk CCTV/Exam, menghemat size separuh dari 30fps
-                frameRate: 15,
-                
-                // Memastikan resolusi yang direkam sesuai constraint
-                video: {
-                    width: 480,
-                    height: 360
-                },
-                canvas: {
-                    width: 480,
-                    height: 360
-                }
-            });
-            recorder.startRecording();
-            recordRTCRef.current = recorder;
+    const handleActualDownload = async () => {
+        const blob = await stopRecording();
+        if (blob) {
+            downloadRecording(blob);
         }
-    }, []);
-
-    // Helper: Ambil snapshot untuk bukti pelanggaran
-    const captureWebcamSnapshot = useCallback(async () => {
-        if (webcamRef.current) {
-            const imageSrc = webcamRef.current.getScreenshot();
-            if (imageSrc) {
-                try {
-                    const blob = await (await fetch(imageSrc)).blob();
-                    return new File([blob], "evidence_violation.jpg", { type: "image/jpeg" });
-                } catch (e) {
-                    console.error("Failed to create snapshot blob", e);
-                }
-            }
-        }
-        return null;
-    }, []);
-
-    const handleActualDownload = () => {
-        if (recordRTCRef.current) {
-            const blob = recordRTCRef.current.getBlob();
-            
-            if (blob) {
-                // Hitung durasi rekaman dalam milidetik
-                const duration = Date.now() - (startTimeRef.current || Date.now());
-
-                // Injeksi Metadata Durasi
-                fixWebmDuration(blob, duration, (fixedBlob) => {
-                    const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
-                    const now = new Date();
-                    const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
-                    const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
-                    const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
-                    
-                    const url = URL.createObjectURL(fixedBlob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = fileName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    window.URL.revokeObjectURL(url);
-                    
-                    navigate('/exam/finished');
-                });
-            } else {
-                navigate('/exam/finished');
-            }
-        } else {
-            navigate('/exam/finished');
-        }
+        navigate('/exam/finished');
     };
 
     if (loading) return (
@@ -546,11 +380,7 @@ const ExamMain = () => {
                 isOpen={isViolationModalOpen || isDisqualified || absentSeconds > 0} 
                 violationCount={isDisqualified ? 3 : violationCountDisplay} 
                 message={isDisqualified ? "Sesi ujian Anda telah dihentikan otomatis karena pelanggaran serius terhadap tata tertib." : violationMessage} 
-                onAcknowledge={isDisqualified ? () => navigate('/exam/finished') : () => {
-                    setIsViolationModalOpen(false);
-                    // Picu kembali fullscreen saat menutup modal peringatan
-                    requestFullscreen();
-                }} 
+                onAcknowledge={isDisqualified ? () => navigate('/exam/finished') : () => { setIsViolationModalOpen(false); requestFullscreen(); }} 
                 isDisqualified={isDisqualified}
                 redirectTimer={disqualifiedExitTimer}
                 absentSeconds={absentSeconds}
@@ -575,7 +405,6 @@ const ExamMain = () => {
                 cancelText="Lewati" 
                 type="info" 
             />
-
 
             <header className="h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
@@ -682,7 +511,7 @@ const ExamMain = () => {
                                 audio={true} 
                                 ref={webcamRef} 
                                 mirrored={true} 
-                                onUserMedia={handleUserMedia} 
+                                onUserMedia={startRecording} 
                                 className="w-full h-full object-cover opacity-90" 
                                 screenshotFormat="image/jpeg"
                                 videoConstraints={{

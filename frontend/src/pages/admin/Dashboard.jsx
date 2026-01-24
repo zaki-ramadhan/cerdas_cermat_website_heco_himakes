@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useOutletContext, useNavigate } from 'react-router';
 import {
     Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes,
-    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList, Send
+    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList, Send,
+    Settings, Shield, FileText, SquareArrowOutUpRight
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -28,31 +29,6 @@ const Dashboard = () => {
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
 
-    const handleSendResults = () => {
-        askConfirmation(async () => {
-            try {
-                await api.post('/admin/participants/send-results');
-                toast.success(
-                    <div className="text-left text-sm font-medium">
-                        Proses pengiriman dimulai!<br />
-                        Laporan dikirim di latar belakang.
-                    </div>
-                );
-            } catch (err) {
-                toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
-            }
-        }, {
-            title: 'Kirim Hasil Ujian?',
-            message: (
-                <>
-                    Hasil ujian dan sertifikat akan dikirimkan ke <span className="font-medium text-zinc-900">email seluruh peserta</span> yang lolos verifikasi. Pastikan <span className="font-medium text-blue-600">data nilai dan ranking</span> sudah benar sebelum melanjutkan.
-                </>
-            ),
-            type: 'info',
-            confirmText: 'Ya, Kirim Sekarang'
-        });
-    };
-
     const fetchData = useCallback(async (isManual = false) => {
         setLoading(true);
         setIsError(false);
@@ -74,6 +50,31 @@ const Dashboard = () => {
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
     const { deleteItem } = useAdminActions(fetchData);
+
+    const handleSendResults = () => {
+        askConfirmation(async () => {
+            try {
+                await api.post('/admin/participants/send-results');
+                toast.success(
+                    <div className="text-left text-sm font-medium">
+                        Proses pengiriman dimulai!<br />
+                        Laporan dikirim di latar belakang.
+                    </div>
+                );
+            } catch (err) {
+                toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
+            }
+        }, {
+            title: 'Kirim Hasil Ujian?',
+            message: (
+                <>
+                    Hasil ujian dan sertifikat akan dikirimkan ke <span className="font-semibold text-zinc-900">email seluruh peserta</span> yang lolos verifikasi. Pastikan <span className="font-semibold text-blue-600">data nilai dan ranking</span> sudah benar sebelum melanjutkan.
+                </>
+            ),
+            type: 'info',
+            confirmText: 'Ya, Kirim Sekarang'
+        });
+    };
 
     const handleExportCSV = async () => {
         try {
@@ -110,6 +111,24 @@ const Dashboard = () => {
         }
     };
 
+    // --- RENDER HELPERS FOR GUIDE ---
+    
+    const PageLink = ({ label, to }) => (
+        <button 
+            onClick={() => navigate(to)} 
+            className="group inline-flex items-center gap-0.5 text-zinc-900 font-semibold hover:underline underline-offset-4 decoration-zinc-900 cursor-pointer"
+        >
+            Halaman {label}
+            <SquareArrowOutUpRight size={11} className="text-zinc-400 group-hover:text-zinc-900 transition-colors ml-0.5" />
+        </button>
+    );
+
+    const UIButton = ({ children, className }) => (
+        <span className={cn("inline-flex items-center px-1.5 py-0.5 bg-zinc-100 border border-zinc-200 rounded text-[11px] font-semibold text-zinc-700 uppercase tracking-tight mx-0.5 shadow-sm whitespace-nowrap", className)}>
+            {children}
+        </span>
+    );
+
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
@@ -119,7 +138,7 @@ const Dashboard = () => {
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
@@ -192,6 +211,98 @@ const Dashboard = () => {
                     onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
                     onCopy={(text) => handleCopy(text, 'Kode Akses')}
                 />
+            </div>
+
+            {/* PUSAT BANTUAN ADMIN - TIMELINE STYLE */}
+            <div className="space-y-4 pt-4">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-xl font-semibold text-zinc-900">Alur Kerja Admin</h2>
+                    <p className="text-sm text-zinc-500">Ikuti tahapan berikut untuk menjalankan kuis dengan lancar.</p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden p-6 sm:p-8">
+                    <div className="relative">
+                        <div className="hidden md:block absolute top-6 left-[16.66%] right-[16.66%] h-0.5 bg-zinc-100 -z-0 rounded-full">
+                            <div className="h-full w-full bg-gradient-to-r from-blue-200 via-amber-200 to-emerald-200"></div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
+                            
+                            {/* STAGE 1: PERSIAPAN (BLUE) */}
+                            <div className="relative flex flex-col gap-4">
+                                <div className="w-12 h-12 aspect-square mx-auto rounded-full bg-blue-50 border-4 border-white ring-2 ring-blue-100 text-blue-600 flex items-center justify-center z-10 shadow-sm">
+                                    <Settings size={20} />
+                                </div>
+                                <div className="flex flex-col h-full">
+                                    <h3 className="font-semibold text-zinc-800 text-base mb-4 flex items-center justify-center text-center">1. Tahap Persiapan</h3>
+                                    <ul className="text-sm text-zinc-600 space-y-4 leading-loose text-left">
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-blue-500 font-semibold mt-1">•</span>
+                                            <span>Buka <PageLink label="Pengaturan" to="/admin/settings" /> dan nyalakan opsi tombol <UIButton>Ujian Aktif</UIButton>.</span>
+                                        </li>
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-blue-500 font-semibold mt-1">•</span>
+                                            <span>Siapkan kategori & soal ujian di menu <PageLink label="Bank Soal" to="/admin/questions" />.</span>
+                                        </li>
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-blue-500 font-semibold mt-1">•</span>
+                                            <span>Buat kode akses di <PageLink label="Kode Akses" to="/admin/access-codes" />.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            {/* STAGE 2: LIVE (AMBER) */}
+                            <div className="relative flex flex-col gap-4">
+                                <div className="w-12 h-12 aspect-square mx-auto rounded-full bg-amber-50 border-4 border-white ring-2 ring-amber-100 text-amber-600 flex items-center justify-center z-10 shadow-sm">
+                                    <Shield size={20} />
+                                </div>
+                                <div className="flex flex-col h-full">
+                                    <h3 className="font-semibold text-zinc-800 text-base mb-4 flex items-center justify-center text-center">2. Pengawasan Live</h3>
+                                    <ul className="text-sm text-zinc-600 space-y-4 leading-loose text-left">
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-amber-500 font-semibold mt-1">•</span>
+                                            <span>Pantau peserta di <PageLink label="Pelanggaran" to="/admin/violations" /> & aktifkan tombol <UIButton className="bg-red-50 border-red-200 text-red-600">WATCH LIVE</UIButton>.</span>
+                                        </li>
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-amber-500 font-semibold mt-1">•</span>
+                                            <span>Gunakan filter tombol <UIButton>Log Kejadian</UIButton> & klik tombol <UIButton>Lihat Bukti</UIButton> untuk cek foto.</span>
+                                        </li>
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-amber-500 font-semibold mt-1">•</span>
+                                            <span>Jika perlu, gunakan tombol <UIButton className="bg-zinc-800 text-white border-zinc-900">Reset</UIButton> untuk mengulang sesi.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            {/* STAGE 3: SELESAI (EMERALD) */}
+                            <div className="relative flex flex-col gap-4">
+                                <div className="w-12 h-12 aspect-square mx-auto rounded-full bg-emerald-50 border-4 border-white ring-2 ring-emerald-100 text-emerald-600 flex items-center justify-center z-10 shadow-sm">
+                                    <FileText size={20} />
+                                </div>
+                                <div className="flex flex-col h-full">
+                                    <h3 className="font-semibold text-zinc-800 text-base mb-4 flex items-center justify-center text-center">3. Hasil & Laporan</h3>
+                                    <ul className="text-sm text-zinc-600 space-y-4 leading-loose text-left">
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-emerald-500 font-semibold mt-1">•</span>
+                                            <span>Tinjau skor pada tabel ringkasan di bawah atau detail lengkapnya di <PageLink label="Hasil Ujian" to="/admin/results" />.</span>
+                                        </li>
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-emerald-500 font-semibold mt-1">•</span>
+                                            <span>Unduh arsip data melalui tombol <UIButton className="bg-emerald-50 border-emerald-200 text-emerald-700">Ekspor Excel</UIButton> di pojok kanan atas halaman ini.</span>
+                                        </li>
+                                        <li className="flex gap-3 items-start">
+                                            <span className="text-emerald-500 font-semibold mt-1">•</span>
+                                            <span>Kirim hasil massal ke email peserta melalui tombol <UIButton className="bg-blue-600 text-white border-blue-700">Kirim</UIButton> di barisan menu atas.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

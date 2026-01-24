@@ -376,14 +376,10 @@ class ExamController extends Controller
         }
 
         // --- SECURITY PATCH: RATE LIMITING ---
-        // Mencegah spam upload (DoS) jika peserta mengirim log bertubi-tubi
-        $cacheKey = 'log_upload_' . $attempt->id;
         if ($request->hasFile('media')) {
-            if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            if ($this->checkUploadRateLimit($attempt->id)) {
                 return response()->json(['message' => 'Terlalu banyak permintaan.'], 429);
             }
-            // Kunci upload selama 3 detik
-            \Illuminate\Support\Facades\Cache::put($cacheKey, true, 3);
         }
         // -------------------------------------
 
@@ -504,5 +500,19 @@ class ExamController extends Controller
 
             $attempt->update(['score' => $totalScore]);
         });
+    }
+
+    private function checkUploadRateLimit($attemptId)
+    {
+        $cacheKey = 'log_upload_' . $attemptId;
+        
+        if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            return true;
+        }
+
+        // Lock upload for 3 seconds
+        \Illuminate\Support\Facades\Cache::put($cacheKey, true, 3);
+        
+        return false;
     }
 }

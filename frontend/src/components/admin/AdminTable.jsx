@@ -26,6 +26,8 @@ const AdminTable = React.memo(({
     onDelete,
     onToggleActive
 }) => {
+    const [previewMedia, setPreviewMedia] = React.useState(null); // State untuk modal preview bukti
+
     const safeData = Array.isArray(data) ? data : [];
     const tableRef = useRef(null);
 
@@ -45,6 +47,15 @@ const AdminTable = React.memo(({
         const doc = new DOMParser().parseFromString(html, 'text/html');
         return doc.body.textContent || "";
     };
+
+    // Close preview on escape
+    useEffect(() => {
+        const handleEsc = (e) => {
+            if (e.key === 'Escape') setPreviewMedia(null);
+        };
+        window.addEventListener('keydown', handleEsc);
+        return () => window.removeEventListener('keydown', handleEsc);
+    }, []);
 
     const renderHeaders = () => {
         const noHeader = <th className="px-2 py-4 w-12 text-center text-zinc-400 font-semibold">No</th>;
@@ -68,7 +79,9 @@ const AdminTable = React.memo(({
                     <th className="px-6 py-4 min-w-[200px] font-semibold text-zinc-500 text-left">Email</th>
                     <th className="px-6 py-4 min-w-[120px] font-semibold text-zinc-500 text-left">Kode Akses</th>
                     <th className="px-6 py-4 min-w-[150px] font-semibold text-zinc-500 text-left">Status</th>
+                    <th className="px-6 py-4 w-[120px] font-semibold text-center text-zinc-500">Pelanggaran</th>
                     <th className="px-6 py-4 w-[120px] font-semibold text-center text-zinc-500">Skor</th>
+                    <th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Waktu Selesai</th>
                     <th className="px-6 py-4 w-[140px] text-right font-semibold text-zinc-500">Aksi</th>
                 </tr>
             );
@@ -205,7 +218,20 @@ const AdminTable = React.memo(({
                         ) : "-"}
                     </td>
                     <td className="px-6 py-4"><StatusBadge type="participants" status={item.latest_exam_attempt?.status} /></td>
+                    <td className="px-6 py-4 text-center">
+                        <span className={cn(
+                            "text-xs font-semibold",
+                            (item.latest_exam_attempt?.violations_count || 0) > 0 ? "text-red-600" : "text-zinc-400"
+                        )}>
+                            {item.latest_exam_attempt?.violations_count || 0}
+                        </span>
+                    </td>
                     <td className="px-6 py-4 text-zinc-900 font-semibold text-xs text-center">{item.latest_exam_attempt?.score || 0} Poin</td>
+                    <td className="px-6 py-4 text-xs text-zinc-500 font-medium">
+                        {item.latest_exam_attempt?.submitted_at 
+                            ? new Date(item.latest_exam_attempt.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+                            : "-"}
+                    </td>
                     <td className="px-6 py-4 text-right" onClick={stopProp}>
                         <div className="flex justify-end gap-1.5">
                             <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg hover:text-zinc-900 cursor-pointer active:scale-95"><Eye size={16} /></button>
@@ -346,7 +372,19 @@ const AdminTable = React.memo(({
                         </div>
                     </td><td className="px-4 py-4 text-sm text-zinc-500 truncate max-w-[200px]">
                         {user?.role === 'superadmin' ? item.email : maskEmail(item.email)}
-                    </td><td className="px-4 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-4 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td><td className="px-4 py-4 text-center">{item.media_url ? <button onClick={() => onDetail?.(item)} className="text-blue-600 hover:underline text-xs font-semibold cursor-pointer">Lihat Bukti</button> : <span className="text-zinc-400 text-xs font-medium">-</span>}</td><td className="px-4 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                    </td><td className="px-4 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-4 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td>
+                    <td className="px-4 py-4 text-center">
+                        {item.media_url ? (
+                            <button onClick={(e) => { e.stopPropagation(); setPreviewMedia({ url: item.media_url, type: item.media_type }); }} className="flex items-center justify-center w-full group cursor-pointer">
+                                <div className="p-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md transition-colors text-blue-600">
+                                    <Image size={16} />
+                                </div>
+                            </button>
+                        ) : (
+                            <span className="text-zinc-300">-</span>
+                        )}
+                    </td>
+                    <td className="px-4 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg cursor-pointer active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
             );
         }
 
@@ -476,18 +514,45 @@ const AdminTable = React.memo(({
     // --- RENDER TABLE ONLY IF DATA EXISTS ---
 
     return (
-        <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-            <div className="w-full custom-scrollbar-x">
-                <table className="w-full text-left border-collapse min-w-[800px] md:min-w-full">
-                    <thead className="border-b border-zinc-200">
-                        {renderHeaders()}
-                    </thead>
-                    <tbody ref={tableRef} className="text-sm divide-y divide-zinc-100">
-                        {safeData.map((item, idx) => item ? renderRow(item, idx) : null)}
-                    </tbody>
-                </table>
+        <>
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                <div className="w-full custom-scrollbar-x">
+                    <table className="w-full text-left border-collapse min-w-[800px] md:min-w-full">
+                        <thead className="border-b border-zinc-200">
+                            {renderHeaders()}
+                        </thead>
+                        <tbody ref={tableRef} className="text-sm divide-y divide-zinc-100">
+                            {safeData.map((item, idx) => item ? renderRow(item, idx) : null)}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+
+            {/* FULLSCREEN MEDIA PREVIEW MODAL */}
+            {previewMedia && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => setPreviewMedia(null)}>
+                    <div className="relative max-w-5xl max-h-[90vh] flex flex-col items-center gap-4" onClick={e => e.stopPropagation()}>
+                        <button 
+                            onClick={() => setPreviewMedia(null)} 
+                            className="absolute -top-12 right-0 text-white/70 hover:text-white transition-colors"
+                        >
+                            <Trash2 className="hidden" /> {/* Dummy to keep import valid */}
+                            <span className="text-sm font-medium flex items-center gap-2"><span className="px-2 py-0.5 border border-white/30 rounded text-xs">ESC</span> Tutup</span>
+                        </button>
+                        
+                        {previewMedia.type === 'video' ? (
+                            <video src={previewMedia.url} controls autoPlay className="max-w-full max-h-[85vh] rounded-lg shadow-2xl border border-white/10 bg-black" />
+                        ) : (
+                            <img src={previewMedia.url} alt="Bukti Pelanggaran" className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border border-white/10" />
+                        )}
+                        
+                        <div className="text-white/60 text-xs font-mono">
+                            Klik di luar gambar untuk menutup
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 });
 
