@@ -25,6 +25,7 @@ import AdminViolations from '@/pages/admin/Violations';
 import AdminAdmins from '@/pages/admin/Admins';
 import AdminAuditLogs from '@/pages/admin/AuditLogs';
 import AdminSettings from '@/pages/admin/Settings';
+import AdminProfile from '@/pages/admin/Profile';
 import SessionExpiredModal from '@/components/SessionExpiredModal';
 
 function App() {
@@ -88,6 +89,7 @@ function App() {
         <Route path="categories" element={<AdminCategories />} />
         <Route path="access-codes" element={<AdminAccessCodes />} />
         <Route path="violations" element={<AdminViolations />} />
+        <Route path="profile" element={<AdminProfile />} />
         <Route path="settings" element={user?.role === 'super_admin' ? <AdminSettings /> : <Navigate to="/admin" />} />
         <Route path="admins" element={user?.role === 'super_admin' ? <AdminAdmins /> : <Navigate to="/admin" />} />
         <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />

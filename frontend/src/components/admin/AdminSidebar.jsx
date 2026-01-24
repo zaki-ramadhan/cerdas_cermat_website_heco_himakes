@@ -127,12 +127,17 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'categories'} label="Kategori Soal" icon={Shapes} onClick={() => handleMenuClick('categories')} />
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => handleMenuClick('access-codes')} />
                     
+                    {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Akun</div>}
+                    <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
+                        <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'profile'} label="Profil Saya" icon={UserCheck} onClick={() => handleMenuClick('profile')} />
+                    </div>
+
                     {user?.role === 'super_admin' && (
                         <>
                             {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
                             <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
                                 <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'settings'} label="Pengaturan" icon={Settings} onClick={() => handleMenuClick('settings')} />
-                                <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'admins'} label="Kelola Admin" icon={UserCheck} onClick={() => handleMenuClick('admins')} />
+                                <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'admins'} label="Kelola Admin" icon={Users} onClick={() => handleMenuClick('admins')} />
                                 <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'audit-logs'} label="Audit Log" icon={ClipboardList} onClick={() => handleMenuClick('audit-logs')} />
                             </div>
                         </>
