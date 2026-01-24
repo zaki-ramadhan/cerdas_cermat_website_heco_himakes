@@ -9,7 +9,11 @@ class ProctoringMedia extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['proctoring_log_id', 'media_url', 'media_type'];
+    protected $fillable = [
+        'proctoring_log_id', 
+        'media_url', 
+        'media_type'
+    ];
 
     public function log()
     {

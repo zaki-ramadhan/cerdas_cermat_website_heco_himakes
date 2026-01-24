@@ -49,6 +49,7 @@ const AdminLayout = () => {
     const [expandUnread, setExpandUnread] = useState(false);
     const [expandRead, setExpandRead] = useState(false);
     const notifRef = useRef(null);
+    const lastNotifiedIdRef = useRef(null); // Melacak ID notifikasi terakhir yang dimunculkan toast
 
     const activeTab = location.pathname.split('/').pop() || 'dashboard';
 
@@ -63,10 +64,39 @@ const AdminLayout = () => {
     const fetchNotifications = useCallback(async () => {
         try {
             const res = await api.get('/admin/notifications');
-            setNotifications(res.data.items || []);
+            const newItems = res.data.items || [];
+            setNotifications(newItems);
             setUnreadCount(res.data.unread_count || 0);
+
+            // LOGIKA REAL-TIME TOAST ALERT
+            if (newItems.length > 0) {
+                const latest = newItems[0];
+                
+                // Hanya munculkan toast jika:
+                // 1. Ini adalah notifikasi baru (ID berbeda dengan sebelumnya)
+                // 2. Belum dibaca (is_read: false)
+                // 3. Tipe-nya adalah 'violation' (pelanggaran peserta)
+                if (latest.id !== lastNotifiedIdRef.current && !latest.is_read && latest.type === 'violation') {
+                    toast.error(
+                        <div className="text-left cursor-pointer" onClick={() => { navigate(latest.url); toast.dismiss(); }}>
+                            <p className="font-bold text-[10px] uppercase tracking-wider mb-1 text-red-600 flex items-center gap-1.5">
+                                <ShieldAlert size={12} /> Pelanggaran Baru!
+                            </p>
+                            <div className="text-xs font-medium text-zinc-800 leading-snug" dangerouslySetInnerHTML={{ __html: latest.message }} />
+                            <p className="text-[9px] text-zinc-400 mt-1 font-bold uppercase tracking-tighter">Klik untuk periksa detail</p>
+                        </div>,
+                        { 
+                            position: "bottom-right", // Muncul di pojok agar tidak mengganggu pandangan utama
+                            autoClose: 8000, 
+                            icon: false,
+                            className: "border-l-4 border-red-600 shadow-xl"
+                        }
+                    );
+                }
+                lastNotifiedIdRef.current = latest.id;
+            }
         } catch (err) { console.error("Failed to fetch notifications"); }
-    }, []);
+    }, [navigate]);
 
     const markAllAsRead = async () => {
         try {
@@ -78,7 +108,8 @@ const AdminLayout = () => {
     useEffect(() => {
         if (user) {
             fetchNotifications();
-            const interval = setInterval(fetchNotifications, 60000); // Polling every minute
+            // Polling dipercepat ke 15 detik untuk sensasi real-time tanpa membebani server
+            const interval = setInterval(fetchNotifications, 15000); 
             return () => clearInterval(interval);
         }
     }, [user, fetchNotifications]);

@@ -262,11 +262,18 @@ const ExamMain = () => {
                 setInitialTime(diff > 0 ? diff : 0);
 
                 // 1. SETUP HEARTBEAT (30s)
+                if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
                 heartbeatIntervalRef.current = setInterval(async () => {
                     try { 
                         const res = await api.post('/exam/ping');
                         if (res.data.status === 'expired') handleAutoSubmit();
-                    } catch (e) { console.error("Ping failed", e); }
+                    } catch (e) { 
+                        console.error("Ping failed", e);
+                        if (e.response?.status === 401 || e.response?.status === 403) {
+                            // Session problem, stop ping
+                            clearInterval(heartbeatIntervalRef.current);
+                        }
+                    }
                 }, 30000);
 
                 // 2. SETUP SNAPSHOT (2m)

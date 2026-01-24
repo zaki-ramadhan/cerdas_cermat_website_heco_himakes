@@ -204,15 +204,15 @@ class ExamController extends Controller
             $now = now();
             $endsAt = $now->copy()->addMinutes($durationMinutes);
 
-            $attempt = ExamAttempt::create([
-                'user_id' => $user->id,
-                'access_code_id' => $accessCode->id,
-                'started_at' => $now,
-                'ends_at' => $endsAt,
-                'status' => 'in_progress',
-                'device_type' => $request->device_type,
-            ]);
-
+                    $attempt = ExamAttempt::create([
+                        'user_id' => $user->id,
+                        'access_code_id' => $accessCode->id,
+                        'started_at' => $now,
+                        'ends_at' => $endsAt,
+                        'status' => 'in_progress',
+                        'device_type' => $request->device_type,
+                        'last_heartbeat_at' => $now,
+                    ]);
             // Increment usage count (safe because of lock)
             $accessCode->increment('usage_count');
 
@@ -332,6 +332,8 @@ class ExamController extends Controller
             ]
         );
 
+        $attempt->update(['last_heartbeat_at' => now()]);
+
         return response()->json(['message' => 'Jawaban berhasil disimpan.']);
     }
 
@@ -380,7 +382,7 @@ class ExamController extends Controller
             $mediaPath = $request->file('media')->store($folder, 'public');
         }
 
-        ProctoringLog::create([
+        $log = ProctoringLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => $request->event_type,
             'severity' => $request->severity,
@@ -390,6 +392,14 @@ class ExamController extends Controller
             'media_type' => $request->media_type,
             'timestamp' => now(),
         ]);
+
+        if ($mediaPath) {
+            \App\Models\ProctoringMedia::create([
+                'proctoring_log_id' => $log->id,
+                'media_url' => $mediaPath,
+                'media_type' => $request->media_type ?? 'image',
+            ]);
+        }
 
         // CHECK VIOLATION LIMIT
         if ($request->event_type !== 'periodic_snapshot') {
@@ -425,7 +435,7 @@ class ExamController extends Controller
         $path = $request->file('video')->store('proctoring/recordings', 'public');
 
         // Log as special evidence
-        ProctoringLog::create([
+        $log = ProctoringLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => 'full_recording_evidence',
             'severity' => 'high',
@@ -433,6 +443,12 @@ class ExamController extends Controller
             'media_path' => $path,
             'media_type' => 'video',
             'timestamp' => now(),
+        ]);
+
+        \App\Models\ProctoringMedia::create([
+            'proctoring_log_id' => $log->id,
+            'media_url' => $path,
+            'media_type' => 'video',
         ]);
 
         return response()->json(['message' => 'Bukti rekaman berhasil diunggah.']);

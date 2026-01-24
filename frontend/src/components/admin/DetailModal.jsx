@@ -90,6 +90,9 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                 <div className="bg-zinc-50 p-6 rounded-xl border border-zinc-100 text-center">
                                     <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Nama Kategori</p>
                                     <h4 className="text-lg font-semibold text-zinc-900">{selectedItem.name}</h4>
+                                    {selectedItem.description && (
+                                        <p className="text-xs text-zinc-600 mt-2 italic leading-relaxed">"{selectedItem.description}"</p>
+                                    )}
                                     <p className="text-xs text-zinc-500 font-medium mt-1">Tersedia {selectedItem.questions_count || 0} Pertanyaan</p>
                                 </div>
                                 <div className="space-y-2">
