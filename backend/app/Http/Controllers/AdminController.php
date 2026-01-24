@@ -315,7 +315,55 @@ class AdminController extends Controller
 
     public function storeAdmin(Request $request) {
         $request->validate(['name' => 'required', 'email' => 'required|email|unique:users', 'password' => 'required|min:8']);
-        return response()->json(User::create(['name'=>$request->name, 'email'=>$request->email, 'password'=>bcrypt($request->password), 'role'=>'admin', 'email_verified_at'=>now()]), 201);
+        $admin = User::create(['name'=>$request->name, 'email'=>$request->email, 'password'=>bcrypt($request->password), 'role'=>'admin', 'email_verified_at'=>now()]);
+        $this->logActivity('CREATE', 'Admin', "Created admin account for '{$admin->name}'");
+        return response()->json($admin, 201);
+    }
+
+    public function updateAdmin(Request $request, $id) {
+        $admin = User::where('role', 'admin')->findOrFail($id);
+        
+        $request->validate([
+            'name' => 'required',
+            'email' => 'required|email|unique:users,email,'.$id,
+            'password' => 'nullable|min:8'
+        ]);
+
+        $shouldRevoke = false;
+        
+        // Jika email diubah, cabut sesi
+        if ($admin->email !== $request->email) {
+            $shouldRevoke = true;
+        }
+
+        // Jika password diisi (diubah), cabut sesi
+        if ($request->filled('password')) {
+            $shouldRevoke = true;
+            $admin->password = bcrypt($request->password);
+        }
+
+        $admin->name = $request->name;
+        $admin->email = $request->email;
+        $admin->save();
+
+        if ($shouldRevoke) {
+            // Hapus semua token aktif admin ini agar force logout
+            $admin->tokens()->delete();
+            $this->logActivity('UPDATE', 'Admin', "Updated credentials for '{$admin->name}' and revoked active sessions.");
+        } else {
+            $this->logActivity('UPDATE', 'Admin', "Updated info for '{$admin->name}'");
+        }
+
+        return response()->json($admin);
+    }
+
+    public function deleteAdmin($id) { 
+        $admin = User::where('role', 'admin')->findOrFail($id);
+        $name = $admin->name;
+        $admin->tokens()->delete();
+        $admin->delete(); 
+        $this->logActivity('DELETE', 'Admin', "Deleted admin account '{$name}'");
+        return response()->json(['message' => 'Dihapus.']); 
     }
 
     public function bulkAction(Request $request) {

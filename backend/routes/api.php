@@ -75,6 +75,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         // Super Admin Only
         Route::get('/admins', [AdminController::class, 'getAdmins']);
         Route::post('/admins', [AdminController::class, 'storeAdmin']);
+        Route::put('/admins/{id}', [AdminController::class, 'updateAdmin']);
         Route::delete('/admins/{id}', [AdminController::class, 'deleteAdmin']);
         Route::get('/audit-logs', [AdminController::class, 'getAuditLogs']);
     });
