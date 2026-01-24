@@ -18,6 +18,7 @@ class ExamAttempt extends Model
         'status', 
         'device_type', 
         'last_heartbeat_at',
+        'violation_started_at',
         'score'
     ];
 
@@ -26,6 +27,7 @@ class ExamAttempt extends Model
         'ends_at' => 'datetime',
         'submitted_at' => 'datetime',
         'last_heartbeat_at' => 'datetime',
+        'violation_started_at' => 'datetime',
     ];
 
     public function user()

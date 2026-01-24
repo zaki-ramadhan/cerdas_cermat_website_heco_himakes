@@ -298,8 +298,36 @@ class ExamController extends Controller
                 $this->forceSubmit($attempt);
                 return response()->json(['status' => 'expired'], 403);
             }
-            $attempt->update(['last_heartbeat_at' => now()]);
-            return response()->json(['status' => 'alive', 'ends_at' => $attempt->ends_at]);
+
+            $updateData = ['last_heartbeat_at' => now()];
+            
+            // Check if client is currently in violation mode (leaving tab/window)
+            if ($request->input('is_violating')) {
+                if (!$attempt->violation_started_at) {
+                    $updateData['violation_started_at'] = now();
+                } else {
+                    // Check if violation has lasted too long
+                    $duration = now()->diffInSeconds($attempt->violation_started_at);
+                    if ($duration >= 12) {
+                        $attempt->update([
+                            'status' => 'cheated',
+                            'submitted_at' => now()
+                        ]);
+                        return response()->json(['status' => 'disqualified', 'message' => 'Batas waktu absen terlampaui.'], 403);
+                    }
+                }
+            } else {
+                // If not violating, reset the start timestamp
+                $updateData['violation_started_at'] = null;
+            }
+
+            $attempt->update($updateData);
+            
+            return response()->json([
+                'status' => 'alive', 
+                'ends_at' => $attempt->ends_at,
+                'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0
+            ]);
         }
         return response()->json(['status' => 'no_session'], 404);
     }
@@ -510,8 +538,8 @@ class ExamController extends Controller
             return true;
         }
 
-        // Lock upload for 3 seconds
-        \Illuminate\Support\Facades\Cache::put($cacheKey, true, 3);
+        // Lock upload for 10 seconds
+        \Illuminate\Support\Facades\Cache::put($cacheKey, true, 10);
         
         return false;
     }

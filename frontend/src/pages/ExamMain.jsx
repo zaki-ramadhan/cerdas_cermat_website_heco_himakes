@@ -90,6 +90,41 @@ const ExamMain = () => {
     const snapshotIntervalRef = useRef(null);
     const heartbeatIntervalRef = useRef(null);
     const toastIdRef = useRef(null);
+    const channelRef = useRef(null);
+
+    // MULTI-TAB PROTECTION
+    useEffect(() => {
+        const channelName = `exam_session_${user?.id}`;
+        channelRef.current = new BroadcastChannel(channelName);
+
+        // Kirim sinyal bahwa tab ini baru dibuka
+        channelRef.current.postMessage({ type: 'NEW_TAB_OPENED', timestamp: Date.now() });
+
+        channelRef.current.onmessage = (event) => {
+            if (event.data.type === 'NEW_TAB_OPENED') {
+                // Jika ada tab baru dibuka, beritahu tab tersebut bahwa tab ini sudah ada
+                channelRef.current.postMessage({ type: 'EXISTING_TAB_SIGNAL', timestamp: Date.now() });
+            } else if (event.data.type === 'EXISTING_TAB_SIGNAL' || event.data.type === 'FORCE_CLOSE') {
+                // Jika menerima sinyal bahwa sudah ada tab lain yang aktif, atau paksa tutup
+                toast.error("Ujian hanya boleh dibuka di satu tab browser!", {
+                    position: "top-center",
+                    autoClose: false,
+                    closeOnClick: false,
+                    draggable: false
+                });
+                // Alihkan ke beranda untuk mematikan tab ini
+                setTimeout(() => {
+                    navigate('/');
+                }, 2000);
+            }
+        };
+
+        return () => {
+            if (channelRef.current) {
+                channelRef.current.close();
+            }
+        };
+    }, [user, navigate]);
 
     // CUSTOM HOOKS
     const { 
@@ -175,7 +210,7 @@ const ExamMain = () => {
     }, [submitting, isExamComplete, navigate, stopRecording]);
 
     // Hooks Usage
-    const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds } = useProctoring(
+    const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds, syncAbsentSeconds } = useProctoring(
         !loading && !submitting && !isDisqualified && !isExamComplete,
         handleDisqualified,
         handleViolation,
@@ -203,15 +238,9 @@ const ExamMain = () => {
                 
                 if (loadedQuestions.length > 0) {
                     const hasAnswers = Object.keys(response.data.answered_data || {}).length > 0;
-                    let validIdx = 0;
-                    if (hasAnswers) {
-                        const savedIdx = parseInt(localStorage.getItem('last_question_idx') || '0', 10);
-                        validIdx = (savedIdx >= 0 && savedIdx < loadedQuestions.length) ? savedIdx : 0;
-                    } else {
-                        localStorage.removeItem('last_question_idx');
+                    if (!hasAnswers) {
+                        toast.success("Lembar ujian berhasil dimuat.");
                     }
-                    setCurrentIdx(validIdx);
-                    setCurrentQuestion(loadedQuestions[validIdx]);
                 }
                 
                 setAnswers(response.data.answered_data || {});
@@ -220,22 +249,30 @@ const ExamMain = () => {
                 const diff = Math.floor((endsAt - Date.now()) / 1000);
                 setInitialTime(diff > 0 ? diff : 0);
 
-                // 1. SETUP HEARTBEAT (30s)
+                // 1. SETUP HEARTBEAT (10s) - Updated for security
                 if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
                 heartbeatIntervalRef.current = setInterval(async () => {
                     try { 
-                        const res = await api.post('/exam/ping');
+                        // Cek status violation saat ini (jika modal terbuka atau timer jalan)
+                        const isViolating = isViolationModalOpen || absentSeconds > 0;
+                        const res = await api.post('/exam/ping', { is_violating: isViolating });
+                        
                         if (res.data.status === 'expired') handleAutoSubmit();
+                        
+                        // SINKRONISASI DARI SERVER (Poin 1: Integritas)
+                        if (res.data.absent_seconds !== undefined) {
+                            syncAbsentSeconds(res.data.absent_seconds);
+                        }
                     } catch (e) { 
+                        if (e.response?.status === 403 && e.response.data.status === 'disqualified') {
+                            handleDisqualified();
+                        }
                         if (e.response?.status === 401 || e.response?.status === 403) clearInterval(heartbeatIntervalRef.current);
                     }
-                }, 30000);
+                }, 10000);
 
                 // 2. SETUP SNAPSHOT (2m)
-                snapshotIntervalRef.current = setInterval(async () => {
-                    const file = await captureSnapshot();
-                    if (file) logEventWithMedia('periodic_snapshot', 'low', { message: 'Auto snapshot' }, file, 'image');
-                }, 120000);
+
 
             } catch (error) {
                 if (!isMounted) return;

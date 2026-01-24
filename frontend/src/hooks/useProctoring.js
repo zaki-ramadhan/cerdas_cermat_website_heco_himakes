@@ -190,11 +190,18 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         return () => clearInterval(interval);
     }, [isExamActive, onDisqualified]);
 
+    const syncAbsentSeconds = useCallback((seconds) => {
+        if (seconds !== undefined) {
+            setAbsentSeconds(seconds);
+        }
+    }, []);
+
     return {
         isFullScreen,
         violationCount,
         requestFullscreen,
         logEventWithMedia,
-        absentSeconds
+        absentSeconds,
+        syncAbsentSeconds
     };
 };
