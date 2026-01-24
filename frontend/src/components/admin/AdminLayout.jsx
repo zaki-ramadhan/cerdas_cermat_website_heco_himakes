@@ -279,8 +279,8 @@ const AdminLayout = () => {
                                     placeholder="Cari peserta atau soal..." 
                                     className="w-full bg-white border border-zinc-300 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/5 rounded-xl py-2.5 pl-10 pr-12 text-xs font-medium outline-none transition-all shadow-sm"
                                     value={searchQuery}
-                                    onChange={(e) => setSearchSearchQuery(e.target.value)}
-                                    onFocus={() => searchQuery.length >= 3 && setShowSearchResults(true)}
+                                    onChange={(e) => { setSearchSearchQuery(e.target.value); if (e.target.value.length > 0) setShowSearchResults(true); }}
+                                    onFocus={() => searchQuery.length > 0 && setShowSearchResults(true)}
                                 />
                                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
                                     {isSearching ? (
@@ -302,12 +302,12 @@ const AdminLayout = () => {
                                 {showSearchResults && searchQuery.length > 0 && (
                                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="absolute top-full left-0 mt-2 w-full bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden py-2 z-50 max-h-[60vh] overflow-y-auto custom-scrollbar">
                                         {searchQuery.length < 3 ? (
-                                            <div className="px-4 py-6 text-center">
-                                                <div className="w-10 h-10 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-2 text-zinc-400">
-                                                    <Search size={18} />
+                                            <div className="px-4 py-8 text-center">
+                                                <div className="w-14 h-14 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-4 text-zinc-400 border border-zinc-200/50">
+                                                    <Search size={24} />
                                                 </div>
-                                                <p className="text-xs font-bold text-zinc-600">Lanjutkan Mengetik...</p>
-                                                <p className="text-[10px] text-zinc-400">Masukkan minimal 3 karakter untuk mencari.</p>
+                                                <p className="text-sm font-bold text-zinc-700">Lanjutkan Mengetik...</p>
+                                                <p className="text-xs text-zinc-500 mt-1.5">Masukkan minimal 3 karakter untuk mencari.</p>
                                             </div>
                                         ) : !searchResults ? (
                                             <div className="py-8 flex justify-center">

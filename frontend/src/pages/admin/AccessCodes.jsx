@@ -265,7 +265,7 @@ const AccessCodes = () => {
                     <Tooltip content="Refresh Data" side="bottom">
                         <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kode</Button>
+                    <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kode</Button>
                 </div>
             </div>
 
@@ -278,7 +278,7 @@ const AccessCodes = () => {
                             <p className="text-xs text-red-600 font-medium mt-0.5">Sistem belum memiliki kode akses.</p>
                         </div>
                     </div>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] uppercase h-10 px-6 rounded-lg shadow-none active:scale-95 shrink-0 border-0">Buat Kode Pertama</Button>
+                    <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] uppercase h-10 px-6 rounded-lg shadow-none active:scale-95 shrink-0 border-0">Buat Kode Pertama</Button>
                 </motion.div>
             )}
 

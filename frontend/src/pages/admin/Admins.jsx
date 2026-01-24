@@ -195,7 +195,13 @@ const Admins = () => {
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Admin</Button>
+                    <Button 
+                        onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} 
+                        disabled={loading}
+                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                    >
+                        <Plus size={18} className="mr-2" /> Tambah Admin
+                    </Button>
                 </div>
             </div>
 

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { X } from 'lucide-react';
 
+import { cn } from '@/utils/utils';
 import { Card, Button } from '@/components/ui';
 import { AdminForm, CategoryForm, QuestionForm, AccessCodeForm } from '@/components/admin/AdminForms';
 
@@ -15,7 +16,32 @@ const FormModal = ({
     categories, 
     onSubmit 
 }) => {
+    const canCloseRef = useRef(false);
+
     if (!isOpen) return null;
+
+    const handleBackdropMouseDown = (e) => {
+        if (e.target !== e.currentTarget) {
+            canCloseRef.current = false;
+            return;
+        }
+
+        const activeElement = document.activeElement;
+        const isInputActive = activeElement && (
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeElement.tagName) ||
+            activeElement.isContentEditable ||
+            activeElement.closest('.ql-editor')
+        );
+
+        canCloseRef.current = !isInputActive;
+    };
+
+    const handleBackdropMouseUp = (e) => {
+        if (e.target === e.currentTarget && canCloseRef.current) {
+            onClose();
+        }
+        canCloseRef.current = false;
+    };
 
     const renderForm = () => {
         switch (activeTab) {
@@ -33,8 +59,15 @@ const FormModal = ({
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 bg-zinc-950/20 backdrop-blur-sm animate-in fade-in duration-200">
-            <Card className="relative w-full max-w-full md:max-w-4xl bg-white shadow-xl rounded-xl border border-zinc-200 animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <div 
+            className="fixed inset-0 z-[150] flex items-center justify-center p-4 md:p-6 bg-zinc-950/20 backdrop-blur-sm animate-in fade-in duration-200 cursor-default"
+            onMouseDown={handleBackdropMouseDown}
+            onMouseUp={handleBackdropMouseUp}
+        >
+            <Card className={cn(
+                "relative w-full bg-white shadow-xl rounded-xl border border-zinc-200 animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh] cursor-default",
+                activeTab === 'questions' ? "md:max-w-3xl" : "md:max-w-lg"
+            )} onClick={(e) => e.stopPropagation()}>
                 <div className="px-6 py-4 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/30 shrink-0">
                     <h3 className="text-sm font-semibold text-zinc-900 uppercase tracking-wide">
                         {editMode ? 'Perbarui' : 'Tambah'} {

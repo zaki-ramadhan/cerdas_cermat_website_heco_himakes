@@ -158,7 +158,11 @@ const Dashboard = () => {
                         </Button>
                     </Tooltip>
                     <Tooltip content="Ekspor Data Peserta ke Excel" side="bottom">
-                        <button onClick={handleExportCSV} className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700">
+                        <button 
+                            disabled={loading}
+                            onClick={handleExportCSV} 
+                            className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
                             <FileDown size={18} />
                         </button>
                     </Tooltip>
@@ -185,7 +189,7 @@ const Dashboard = () => {
                 <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => navigate('/admin/participants?status=in_progress')} info="Peserta sedang ujian saat ini." />
                 <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => navigate('/admin/participants?status=submitted')} info="Peserta yang sudah kirim jawaban." />
                 <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/violations')} info="Peserta yang terdeteksi curang." />
-                <StatCard label="Skor Rata-rata" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rerata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
+                <StatCard label="Skor Rata-rata" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rata-rata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
                 <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
 
                 {user?.role === 'super_admin' && (

@@ -136,8 +136,8 @@ const Categories = () => {
     const sortOptions = [
         { v: 'newest', l: 'Terbaru', d: 'desc' },
         { v: 'oldest', l: 'Terlama', d: 'asc' },
-        { v: 'score_desc', l: 'Skor Rerata Tertinggi', d: 'desc' },
-        { v: 'score_asc', l: 'Skor Rerata Terendah', d: 'asc' },
+        { v: 'score_desc', l: 'Skor Rata-rata Tertinggi', d: 'desc' },
+        { v: 'score_asc', l: 'Skor Rata-rata Terendah', d: 'asc' },
         { v: 'count_desc', l: 'Soal Terbanyak', d: 'desc' },
         { v: 'count_asc', l: 'Soal Tersedikit', d: 'asc' },
         { v: 'name_asc', l: 'Nama A-Z', d: 'asc' },
@@ -206,7 +206,7 @@ const Categories = () => {
                     <Tooltip content="Refresh Data" side="bottom">
                         <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
-                    <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
+                    <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
                 </div>
             </div>
 
@@ -225,7 +225,7 @@ const Categories = () => {
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
                                 {sortOptions.map(opt => (
-                                    <button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: opt.d}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.direction === opt.d ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.direction === opt.d && <Check size={14} />}</button>
+                                    <button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: opt.d}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>
                                 ))}
                             </div>
                         )}
@@ -280,9 +280,16 @@ const Categories = () => {
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(processedData.length / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={processedData.length} />
             </div>
 
-            <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editMode ? 'Edit Kategori' : 'Tambah Kategori'} onSubmit={handleAction}>
-                <CategoryForm formData={formData} setFormData={setFormData} errors={formErrors} />
-            </FormModal>
+            <FormModal 
+                isOpen={isModalOpen} 
+                onClose={() => setIsModalOpen(false)} 
+                activeTab="categories"
+                editMode={editMode}
+                formData={formData} 
+                setFormData={setFormData} 
+                errors={formErrors} 
+                onSubmit={handleAction} 
+            />
 
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="categories" selectedItem={selectedItem} />
         </div>

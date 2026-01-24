@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
 
@@ -16,7 +16,32 @@ const ConfirmModal = ({
     type = "warning",
     footerNote = null
 }) => {
+    const canCloseRef = useRef(false);
+
     if (!isOpen) return null;
+
+    const handleBackdropMouseDown = (e) => {
+        if (e.target !== e.currentTarget) {
+            canCloseRef.current = false;
+            return;
+        }
+
+        const activeElement = document.activeElement;
+        const isInputActive = activeElement && (
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeElement.tagName) ||
+            activeElement.isContentEditable ||
+            activeElement.closest('.ql-editor')
+        );
+
+        canCloseRef.current = !isInputActive;
+    };
+
+    const handleBackdropMouseUp = (e) => {
+        if (e.target === e.currentTarget && canCloseRef.current) {
+            onClose();
+        }
+        canCloseRef.current = false;
+    };
 
     return (
         <AnimatePresence>
@@ -27,8 +52,9 @@ const ConfirmModal = ({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        onClick={onClose}
-                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4"
+                        onMouseDown={handleBackdropMouseDown}
+                        onMouseUp={handleBackdropMouseUp}
+                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4 cursor-default"
                     >
                         {/* Modal Content */}
                         <motion.div
@@ -36,7 +62,7 @@ const ConfirmModal = ({
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.95, opacity: 0, y: 10 }}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
+                            className="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden cursor-default"
                         >
                             {/* Header */}
                             <div className="flex justify-between items-start p-6 pb-4">

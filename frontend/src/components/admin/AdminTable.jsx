@@ -77,8 +77,8 @@ const AdminTable = React.memo(({
                 <tr className="text-xs">
                     {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[200px] font-semibold text-zinc-500 text-left">Peserta</th>
                     <th className="px-6 py-4 min-w-[200px] font-semibold text-zinc-500 text-left">Email</th>
-                    <th className="px-6 py-4 min-w-[120px] font-semibold text-zinc-500 text-left">Kode Akses</th>
-                    <th className="px-6 py-4 min-w-[150px] font-semibold text-zinc-500 text-left">Status</th>
+                    <th className="px-6 py-4 min-w-[120px] font-semibold text-zinc-500 text-center">Kode Akses</th>
+                    <th className="px-6 py-4 min-w-[150px] font-semibold text-zinc-500 text-center">Status</th>
                     <th className="px-6 py-4 w-[120px] font-semibold text-center text-zinc-500">Pelanggaran</th>
                     <th className="px-6 py-4 w-[120px] font-semibold text-center text-zinc-500">Skor</th>
                     <th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Waktu Selesai</th>
@@ -91,7 +91,7 @@ const AdminTable = React.memo(({
                 <tr className="text-xs">
                     {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[200px] font-semibold text-zinc-500 text-left">Administrator</th>
                     <th className="px-6 py-4 min-w-[250px] font-semibold text-zinc-500 text-left">Email</th>
-                    <th className="px-6 py-4 w-[150px] font-semibold text-zinc-500 text-left">Peran</th>
+                    <th className="px-6 py-4 w-[150px] font-semibold text-zinc-500 text-center">Peran</th>
                     <th className="px-6 py-4 w-[140px] text-right font-semibold text-zinc-500">Aksi</th>
                 </tr>
             );
@@ -115,7 +115,7 @@ const AdminTable = React.memo(({
             return (
                 <tr className="text-xs">
                     {checkHeader}{noHeader}<th className="px-4 py-4 min-w-[300px] font-semibold text-zinc-500 text-left">Pertanyaan</th>
-                    <th className="px-4 py-4 w-[180px] font-semibold text-zinc-500 text-left">Kategori</th>
+                    <th className="px-4 py-4 w-[180px] font-semibold text-zinc-500 text-center">Kategori</th>
                     <th className="px-4 py-4 w-[120px] font-semibold text-center text-zinc-500 whitespace-nowrap">Poin</th>
                     <th className="px-4 py-4 w-[140px] text-right font-semibold text-zinc-500">Aksi</th>
                 </tr>
@@ -126,7 +126,7 @@ const AdminTable = React.memo(({
                 <tr className="text-xs">
                     {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[250px] font-semibold text-zinc-500 text-left">Nama Kategori</th>
                     <th className="px-6 py-4 w-[150px] font-semibold text-center text-zinc-500">Total Soal</th>
-                    <th className="px-6 py-4 w-[150px] font-semibold text-center text-zinc-500">Rerata</th>
+                    <th className="px-6 py-4 w-[150px] font-semibold text-center text-zinc-500">Rata-rata</th>
                     <th className="px-6 py-4 w-[150px] text-right font-semibold text-zinc-500">Aksi</th>
                 </tr>
             );
@@ -148,8 +148,8 @@ const AdminTable = React.memo(({
                 <tr className="text-xs">
                     {checkHeader}{noHeader}<th className="px-4 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Nama Peserta</th>
                     <th className="px-4 py-4 min-w-[200px] font-semibold text-zinc-500 text-left">Email</th>
-                    <th className="px-4 py-4 w-[150px] font-semibold text-zinc-500 text-left">Jenis</th>
-                    <th className="px-4 py-4 w-[120px] font-semibold text-zinc-500 text-left">Waktu</th>
+                    <th className="px-4 py-4 w-[150px] font-semibold text-zinc-500 text-center">Jenis</th>
+                    <th className="px-4 py-4 w-[120px] font-semibold text-zinc-500 text-center">Waktu</th>
                     <th className="px-4 py-4 w-[80px] font-semibold text-center text-zinc-500">Bukti</th>
                     <th className="px-4 py-4 w-[100px] text-right font-semibold text-zinc-500">Aksi</th>
                 </tr>
@@ -158,8 +158,8 @@ const AdminTable = React.memo(({
         return (
             <tr className="text-xs">
                 {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Kode Akses</th>
-                <th className="px-6 py-4 w-[120px] font-semibold text-zinc-500 text-left">Durasi</th>
-                <th className="px-6 py-4 w-[150px] font-semibold text-zinc-500 text-left group cursor-help">
+                <th className="px-6 py-4 w-[120px] font-semibold text-zinc-500 text-center">Durasi</th>
+                <th className="px-6 py-4 w-[150px] font-semibold text-zinc-500 text-center group cursor-help">
                     <Tooltip content="Status berdasarkan masa berlaku & kuota penggunaan" side="top">
                         <span className="border-b border-dashed border-zinc-400">Validitas</span>
                     </Tooltip>
@@ -209,15 +209,17 @@ const AdminTable = React.memo(({
                     <td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-48">
                         {user?.role === 'superadmin' ? item.email : maskEmail(item.email)}
                     </td>
-                    <td className="px-6 py-4">
-                        {item.latest_exam_attempt?.access_code ? (
-                            <button onClick={(e) => { stopProp(e); onCopy?.(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-1.5 font-mono text-xs text-zinc-500 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200 px-2 py-1 rounded border border-zinc-200 transition-all cursor-pointer">
-                                {item.latest_exam_attempt.access_code.code}
-                                <Copy size={10} className="opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 group-hover:text-zinc-600" />
-                            </button>
-                        ) : "-"}
+                    <td className="px-6 py-4 text-center">
+                        <div className="flex justify-center">
+                            {item.latest_exam_attempt?.access_code ? (
+                                <button onClick={(e) => { stopProp(e); onCopy?.(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-1.5 font-mono text-xs text-zinc-500 hover:text-zinc-900 bg-zinc-100 hover:bg-zinc-200 px-2 py-1 rounded border border-zinc-200 transition-all cursor-pointer">
+                                    {item.latest_exam_attempt.access_code.code}
+                                    <Copy size={10} className="opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 group-hover:text-zinc-600" />
+                                </button>
+                            ) : "-"}
+                        </div>
                     </td>
-                    <td className="px-6 py-4"><StatusBadge type="participants" status={item.latest_exam_attempt?.status} /></td>
+                    <td className="px-6 py-4"><div className="flex justify-center"><StatusBadge type="participants" status={item.latest_exam_attempt?.status} /></div></td>
                     <td className="px-6 py-4 text-center">
                         <span className={cn(
                             "text-xs font-semibold",
@@ -246,7 +248,7 @@ const AdminTable = React.memo(({
 
         if (activeTab === 'admins') {
             return (
-                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-semibold text-zinc-900 text-sm">{item.name}</p></td><td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-56">{item.email}</td><td className="px-6 py-4"><StatusBadge type="admins" /></td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg hover:bg-blue-100 cursor-pointer active:scale-95"><Edit2 size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-semibold text-zinc-900 text-sm">{item.name}</p></td><td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-56">{item.email}</td><td className="px-6 py-4"><div className="flex justify-center"><StatusBadge type="admins" /></div></td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg hover:bg-blue-100 cursor-pointer active:scale-95"><Edit2 size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg hover:bg-red-100 cursor-pointer active:scale-95"><Trash2 size={16} /></button></div></td></tr>
             );
         }
 
@@ -345,10 +347,10 @@ const AdminTable = React.memo(({
                             </span>
                         </td>
                         <td className="px-4 py-4 text-center">
-                            <StatusBadge type="participants" status={item.status} />
+                            <div className="flex justify-center"><StatusBadge type="participants" status={item.status} /></div>
                         </td>
                         <td className="px-4 py-4 text-xs font-medium text-zinc-500">
-                            {new Date(item.last_violation).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
+                            {new Date(item.last_violation).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) || "-"}
                         </td>
                         <td className="px-4 py-4 text-right" onClick={stopProp}>
                             <div className="flex justify-end gap-1.5">
@@ -372,7 +374,7 @@ const AdminTable = React.memo(({
                         </div>
                     </td><td className="px-4 py-4 text-sm text-zinc-500 truncate max-w-[200px]">
                         {user?.role === 'superadmin' ? item.email : maskEmail(item.email)}
-                    </td><td className="px-4 py-4"><StatusBadge type="violations" status={item.event_type} /></td><td className="px-4 py-4 text-xs text-zinc-500">{new Date(item.created_at).toLocaleTimeString()}</td>
+                    </td><td className="px-4 py-4"><div className="flex justify-center"><StatusBadge type="violations" status={item.event_type} /></div></td><td className="px-4 py-4 text-xs text-zinc-500 text-center">{new Date(item.created_at).toLocaleTimeString()}</td>
                     <td className="px-4 py-4 text-center">
                         {item.media_url ? (
                             <button onClick={(e) => { e.stopPropagation(); setPreviewMedia({ url: item.media_url, type: item.media_type }); }} className="flex items-center justify-center w-full group cursor-pointer">
@@ -420,13 +422,15 @@ const AdminTable = React.memo(({
                     )}
                 </td>
                 {activeTab === 'access-codes' && (
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 text-center">
                         <span className="text-sm font-medium text-zinc-600">{item.duration} Menit</span>
                     </td>
                 )}
                 {activeTab !== 'categories' && (
                     <td className="px-6 py-4">
-                        <StatusBadge type={activeTab} category={item.category?.name} usage={item.usage_count} limit={item.usage_limit} />
+                        <div className="flex justify-center">
+                            <StatusBadge type={activeTab} category={item.category?.name} usage={item.usage_count} limit={item.usage_limit} />
+                        </div>
                     </td>
                 )}
                 <td className="px-6 py-4 text-center font-semibold text-xs text-zinc-900">
