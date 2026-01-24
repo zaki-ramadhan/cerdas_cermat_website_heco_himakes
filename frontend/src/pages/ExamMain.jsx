@@ -215,9 +215,11 @@ const ExamMain = () => {
         } 
     }, [submitting, isExamComplete, navigate, stopRecording]);
 
+    const isAdministrativeRole = user?.role === 'admin' || user?.role === 'super_admin';
+
     // Hooks Usage
     const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds, syncAbsentSeconds } = useProctoring(
-        !loading && !submitting && !isDisqualified && !isExamComplete,
+        !loading && !submitting && !isDisqualified && !isExamComplete && !isAdministrativeRole,
         handleDisqualified,
         handleViolation,
         initialViolationCount,

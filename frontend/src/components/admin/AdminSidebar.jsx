@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
     LayoutDashboard, Users, BookOpen, Key, Settings,
-    Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy, ClipboardList, X
+    Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy, ClipboardList, X, User
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 

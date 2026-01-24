@@ -517,8 +517,9 @@ class AdminController extends Controller
             'periodic_snapshot' => 'snapshot rutin'
         ];
 
-        // Ambil 10 pelanggaran terbaru
+        // Ambil 10 pelanggaran terbaru (HANYA dari role 'user')
         $violations = ProctoringLog::with('attempt.user')
+            ->whereHas('attempt.user', fn($q) => $q->where('role', 'user'))
             ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
             ->orderBy('created_at', 'desc')
             ->take(10)
