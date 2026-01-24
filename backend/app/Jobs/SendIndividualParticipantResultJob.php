@@ -37,8 +37,8 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            $pdfContent = \Illuminate\Support\Facades\Storage::get($this->pdfPath);
-            $excelContent = \Illuminate\Support\Facades\Storage::get($this->excelPath);
+            $pdfContent = $this->pdfPath ? \Illuminate\Support\Facades\Storage::get($this->pdfPath) : null;
+            $excelContent = $this->excelPath ? \Illuminate\Support\Facades\Storage::get($this->excelPath) : null;
 
             \Illuminate\Support\Facades\Mail::to($this->item['email'])->send(new \App\Mail\ExamResultMail(
                 $this->item, 

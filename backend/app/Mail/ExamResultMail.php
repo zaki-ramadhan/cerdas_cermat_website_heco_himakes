@@ -28,8 +28,14 @@ class ExamResultMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $subject = 'Hasil Resmi & Laporan Akhir Nilai Ujian HECO by Himakes - ' . $this->data['name'];
+        
+        if (isset($this->data['status']) && $this->data['status'] === 'cheated') {
+            $subject = 'PEMBERITAHUAN DISKUALIFIKASI UJIAN HECO - ' . $this->data['name'];
+        }
+
         return new Envelope(
-            subject: 'Hasil Resmi & Laporan Akhir Nilai Ujian HECO by Himakes - ' . $this->data['name'],
+            subject: $subject,
         );
     }
 

@@ -616,7 +616,8 @@ class AdminController extends Controller
                 'G1' => 'Copy-Paste',
                 'H1' => 'Status Akhir',
                 'I1' => 'Perangkat',
-                'J1' => 'Waktu Selesai'
+                'J1' => 'Waktu Selesai',
+                'K1' => 'Bukti Utama (Link)' // Kolom Baru
             ];
 
             $headerStyle = [
@@ -638,7 +639,8 @@ class AdminController extends Controller
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 })
                 ->with(['user', 'proctoringLogs' => function($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
+                      ->with('media'); // Load media relationship
                 }])
                 ->get();
 
@@ -659,6 +661,15 @@ class AdminController extends Controller
                     default            => $at->status
                 };
 
+                // Cari bukti visual pertama yang signifikan
+                $evidenceLink = '-';
+                $evidenceLog = $logs->where('media_path', '!=', null)->first();
+                if ($evidenceLog) {
+                    // Generate full URL (assuming using standard storage link)
+                    // Pastikan APP_URL di .env sudah benar (misal: https://api.heco.com)
+                    $evidenceLink = asset('storage/' . $evidenceLog->media_path);
+                }
+
                 $sheet->setCellValue('A' . $row, $at->user->name);
                 $sheet->setCellValue('B' . $row, $at->user->email);
                 $sheet->setCellValue('C' . $row, $logs->count());
@@ -670,10 +681,19 @@ class AdminController extends Controller
                 $sheet->setCellValue('I' . $row, $at->device_type);
                 $sheet->setCellValue('J' . $row, $at->submitted_at?->format('d/m/Y H:i') ?? 'N/A');
                 
+                if ($evidenceLink !== '-') {
+                    $sheet->setCellValue('K' . $row, 'Lihat Bukti');
+                    $sheet->getCell('K' . $row)->getHyperlink()->setUrl($evidenceLink);
+                    $sheet->getStyle('K' . $row)->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_BLUE);
+                    $sheet->getStyle('K' . $row)->getFont()->setUnderline(true);
+                } else {
+                    $sheet->setCellValue('K' . $row, '-');
+                }
+                
                 $row++;
             }
 
-            foreach (range('A', 'J') as $col) {
+            foreach (range('A', 'K') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
 

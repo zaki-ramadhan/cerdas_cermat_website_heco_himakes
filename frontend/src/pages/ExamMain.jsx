@@ -221,7 +221,8 @@ const ExamMain = () => {
         !loading && !submitting && !isDisqualified && !isExamComplete,
         handleDisqualified,
         handleViolation,
-        initialViolationCount
+        initialViolationCount,
+        captureWebcamSnapshot // Arguments ke-5: Fungsi ambil bukti visual
     );
 
     const { timeLeft, formatTime } = useExamTimer(
@@ -479,6 +480,22 @@ const ExamMain = () => {
             recorder.startRecording();
             recordRTCRef.current = recorder;
         }
+    }, []);
+
+    // Helper: Ambil snapshot untuk bukti pelanggaran
+    const captureWebcamSnapshot = useCallback(async () => {
+        if (webcamRef.current) {
+            const imageSrc = webcamRef.current.getScreenshot();
+            if (imageSrc) {
+                try {
+                    const blob = await (await fetch(imageSrc)).blob();
+                    return new File([blob], "evidence_violation.jpg", { type: "image/jpeg" });
+                } catch (e) {
+                    console.error("Failed to create snapshot blob", e);
+                }
+            }
+        }
+        return null;
     }, []);
 
     const handleActualDownload = () => {

@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
 
-export const useProctoring = (isExamActive, onDisqualified, onViolation, initialViolationCount = 0) => {
+export const useProctoring = (isExamActive, onDisqualified, onViolation, initialViolationCount = 0, captureSnapshot = null) => {
     const [isFullScreen, setIsFullScreen] = useState(true);
     const [violationCount, setViolationCount] = useState(initialViolationCount);
     const [isWindowFocused, setIsWindowFocused] = useState(true);
@@ -58,7 +58,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     useEffect(() => {
         if (!isExamActive) return;
 
-        const handleStartViolation = (msg, severity) => {
+        const handleStartViolation = async (msg, severity) => {
             // Prevent double counting
             if (violationStartRef.current) return;
 
@@ -73,7 +73,19 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             triggerViolationUI(msg, true); 
             // FIXED: Send technical codes 'fullscreen_exit' or 'tab_switch' instead of raw messages
             const eventCode = msg === 'Mode Fullscreen wajib aktif!' ? 'fullscreen_exit' : 'tab_switch';
-            logEventWithMedia(eventCode, severity, { message: msg });
+            
+            // --- BUKTI VISUAL OTOMATIS ---
+            // Ambil snapshot wajah saat pelanggaran terjadi (jika webcam tersedia)
+            let evidenceFile = null;
+            if (captureSnapshot) {
+                try {
+                    evidenceFile = await captureSnapshot();
+                } catch (e) {
+                    console.error("Gagal mengambil bukti visual:", e);
+                }
+            }
+            
+            logEventWithMedia(eventCode, severity, { message: msg }, evidenceFile, 'image');
             setIsWindowFocused(false);
         };
 

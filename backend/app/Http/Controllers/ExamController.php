@@ -375,6 +375,18 @@ class ExamController extends Controller
             return response()->json(['message' => 'Sesi ujian tidak aktif.'], 403);
         }
 
+        // --- SECURITY PATCH: RATE LIMITING ---
+        // Mencegah spam upload (DoS) jika peserta mengirim log bertubi-tubi
+        $cacheKey = 'log_upload_' . $attempt->id;
+        if ($request->hasFile('media')) {
+            if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+                return response()->json(['message' => 'Terlalu banyak permintaan.'], 429);
+            }
+            // Kunci upload selama 3 detik
+            \Illuminate\Support\Facades\Cache::put($cacheKey, true, 3);
+        }
+        // -------------------------------------
+
         $mediaPath = null;
         if ($request->hasFile('media')) {
             $folder = $request->media_type === 'video' ? 'proctoring/videos' : 'proctoring/snapshots';

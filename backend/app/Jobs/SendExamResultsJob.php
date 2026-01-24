@@ -137,8 +137,33 @@ class SendExamResultsJob implements ShouldQueue
 
         // 4. Dispatch Individual Jobs per Peserta
         foreach ($processedData as $item) {
-            $cert = null; 
-            SendIndividualParticipantResultJob::dispatch($item, $cert, $pdfPath, $excelPath);
+            $certContent = null;
+
+            // GENERATE CERTIFICATE LOGIC (Hanya untuk yang TIDAK curang)
+            if ($item['status'] !== 'cheated') {
+                try {
+                    // Tentukan template sertifikat berdasarkan ranking/score
+                    // Default: Partisipasi. Top 10: Prestasi.
+                    $certType = ($item['rank'] && $item['rank'] <= 10) ? 'certificate_merit' : 'certificate_participation';
+                    
+                    // Kita asumsikan ada view 'reports.certificate' yang menerima data
+                    // Jika view belum ada, pastikan untuk membuatnya atau gunakan placeholder
+                    // Di sini saya gunakan view generik 'reports.certificate'
+                    if (view()->exists('reports.certificate')) {
+                        $pdf = Pdf::loadView('reports.certificate', ['data' => $item])->setPaper('a4', 'landscape');
+                        $certContent = $pdf->output();
+                    }
+                } catch (\Exception $e) {
+                    Log::error("Cert Gen Failed for {$item['email']}: " . $e->getMessage());
+                }
+            }
+
+            // Jika CHEATED, jangan kirim lampiran laporan transparansi (PDF/Excel)
+            // Biarkan mereka hanya menerima email teks pemberitahuan diskualifikasi
+            $finalPdfPath = ($item['status'] === 'cheated') ? null : $pdfPath;
+            $finalExcelPath = ($item['status'] === 'cheated') ? null : $excelPath;
+
+            SendIndividualParticipantResultJob::dispatch($item, $certContent, $finalPdfPath, $finalExcelPath);
         }
     }
 
