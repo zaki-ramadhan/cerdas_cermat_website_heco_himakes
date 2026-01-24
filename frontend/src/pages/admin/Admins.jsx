@@ -81,12 +81,16 @@ const Admins = () => {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
-        setFormErrors({}); // Reset errors
+        setFormErrors({});
         const result = await createOrUpdate('admins', editMode, selectedItem?.id, formData);
         if (result.success) {
             setIsModalOpen(false);
+            toast.success(<div className="text-left text-sm font-medium">Data administrator berhasil {editMode ? 'diperbarui' : 'ditambahkan'}.</div>);
         } else if (result.errors) {
             setFormErrors(result.errors);
+            toast.error(<div className="text-left text-sm font-medium">Mohon periksa kembali input Anda.</div>);
+        } else {
+            toast.error(<div className="text-left text-sm font-medium">Terjadi kesalahan saat menyimpan data.</div>);
         }
     };
 
@@ -115,10 +119,15 @@ const Admins = () => {
             const loadToast = toast.loading(`Menghapus ${selectedIds.length} admin...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'admins', ids: selectedIds });
-                toast.update(loadToast, { render: `Berhasil dihapus`, type: "success", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { 
+                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} admin telah dihapus.</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: err.response?.data?.message || `Gagal`, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">{err.response?.data?.message || "Gagal memproses aksi masal."}</div>, type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
             title: `Hapus Masal Admin?`, 

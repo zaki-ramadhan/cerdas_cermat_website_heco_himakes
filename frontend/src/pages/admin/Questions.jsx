@@ -180,8 +180,10 @@ const Questions = () => {
         const result = await createOrUpdate('questions', editMode, selectedItem?.id, formData);
         if (result.success) {
             setIsModalOpen(false);
+            toast.success(<div className="text-left text-sm font-medium">Pertanyaan berhasil {editMode ? 'diperbarui' : 'ditambahkan'}.</div>);
         } else if (result.errors) {
             setFormErrors(result.errors);
+            toast.error(<div className="text-left text-sm font-medium">Mohon periksa kembali input Anda.</div>);
         }
     };
 

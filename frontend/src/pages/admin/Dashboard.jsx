@@ -129,6 +129,32 @@ const Dashboard = () => {
         </span>
     );
 
+    if (loading && safeData.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[400px] animate-pulse">
+                <RefreshCw size={32} className="animate-spin text-zinc-400" />
+                <p className="mt-4 text-zinc-500 font-medium">Memuat data dashboard...</p>
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[400px] border-2 border-dashed border-zinc-200 rounded-2xl bg-zinc-50/50 p-8">
+                <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4 text-red-500">
+                    <AlertCircle size={32} />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-900">Gagal Memuat Dashboard</h3>
+                <p className="text-sm text-zinc-500 text-center max-w-xs mt-2 mb-6">
+                    Terjadi kendala saat menghubungi server. Pastikan koneksi internet Anda stabil.
+                </p>
+                <Button onClick={() => fetchData(true)} className="bg-zinc-900 text-white px-6">
+                    Coba Lagi
+                </Button>
+            </div>
+        );
+    }
+
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">

@@ -95,8 +95,10 @@ const Categories = () => {
         if (result.success) {
             setIsModalOpen(false);
             setFormData({});
+            toast.success(<div className="text-left text-sm font-medium">Kategori berhasil {editMode ? 'diperbarui' : 'ditambahkan'}.</div>);
         } else if (result.errors) {
             setErrors(result.errors);
+            toast.error(<div className="text-left text-sm font-medium">Mohon periksa kembali input Anda.</div>);
         }
     };
 
