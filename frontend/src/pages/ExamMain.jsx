@@ -122,10 +122,13 @@ const ExamMain = () => {
         const finalize = async () => {
             try { 
                 await api.post('/exam/finish', { status: 'cheated' }); 
+                localStorage.removeItem('exam_attempt'); // Release session lock
                 if (toastIdRef.current) {
                     toast.update(toastIdRef.current, { render: <div className="text-left text-sm font-medium">Sesi ujian telah dihentikan secara paksa.</div>, type: "error", isLoading: false, autoClose: 3000 });
                 }
-            } catch (e) { /* ignore */ }
+            } catch (e) { 
+                localStorage.removeItem('exam_attempt');
+            }
         };
 
         const blob = await stopRecording();
@@ -158,6 +161,7 @@ const ExamMain = () => {
         try {
             await api.post('/exam/finish');
             setIsExamComplete(true);
+            localStorage.removeItem('exam_attempt'); // Release session lock
             
             await stopRecording(); // Stop recording silently
             setIsDownloadModalOpen(true); // Offer download
@@ -165,6 +169,7 @@ const ExamMain = () => {
         } catch (e) {
             if (e.response?.status !== 403) toast.error("Gagal mengakhiri ujian.");
             setSubmitting(false);
+            localStorage.removeItem('exam_attempt'); // Release session lock even on error
             navigate('/exam/finished');
         } 
     }, [submitting, isExamComplete, navigate, stopRecording]);

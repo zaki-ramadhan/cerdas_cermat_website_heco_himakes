@@ -12,6 +12,7 @@ const ExamFinished = () => {
     const seconds = useRedirectTimer(15, '/');
 
     useEffect(() => {
+        localStorage.removeItem('exam_attempt');
         // Exit fullscreen only once when the component mounts
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(() => {});
