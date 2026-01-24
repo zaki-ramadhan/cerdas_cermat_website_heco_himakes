@@ -79,11 +79,11 @@ const AdminLayout = () => {
                 if (latest.id !== lastNotifiedIdRef.current && !latest.is_read && latest.type === 'violation') {
                     toast.error(
                         <div className="text-left cursor-pointer" onClick={() => { navigate(latest.url); toast.dismiss(); }}>
-                            <p className="font-bold text-[10px] uppercase tracking-wider mb-1 text-red-600 flex items-center gap-1.5">
+                            <p className="font-bold text-xs uppercase tracking-wider mb-1 text-red-600 flex items-center gap-1.5">
                                 <ShieldAlert size={12} /> Pelanggaran Baru!
                             </p>
-                            <div className="text-xs font-medium text-zinc-800 leading-snug" dangerouslySetInnerHTML={{ __html: latest.message }} />
-                            <p className="text-[9px] text-zinc-400 mt-1 font-bold uppercase tracking-tighter">Klik untuk periksa detail</p>
+                            <div className="text-sm font-medium text-zinc-800 leading-snug" dangerouslySetInnerHTML={{ __html: latest.message }} />
+                            <p className="text-[10px] text-zinc-400 mt-1 font-bold uppercase tracking-tighter">Klik untuk periksa detail</p>
                         </div>,
                         { 
                             position: "bottom-right", // Muncul di pojok agar tidak mengganggu pandangan utama
@@ -95,7 +95,10 @@ const AdminLayout = () => {
                 }
                 lastNotifiedIdRef.current = latest.id;
             }
-        } catch (err) { console.error("Failed to fetch notifications"); }
+        } catch (err) { 
+            console.error("Failed to fetch notifications");
+            // Jika 401, biarkan interceptor global yang menangani redirect/modal
+        }
     }, [navigate]);
 
     const markAllAsRead = async () => {
@@ -109,7 +112,13 @@ const AdminLayout = () => {
         if (user) {
             fetchNotifications();
             // Polling dipercepat ke 15 detik untuk sensasi real-time tanpa membebani server
-            const interval = setInterval(fetchNotifications, 15000); 
+            const interval = setInterval(() => {
+                if (localStorage.getItem('token')) {
+                    fetchNotifications();
+                } else {
+                    clearInterval(interval);
+                }
+            }, 15000); 
             return () => clearInterval(interval);
         }
     }, [user, fetchNotifications]);

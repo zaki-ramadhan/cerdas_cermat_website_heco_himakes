@@ -117,7 +117,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                 </div>
 
                 <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
-                    {!shouldCollapse && <div className="mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
+                    {!shouldCollapse && <div className="mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
                     
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => handleMenuClick('dashboard')} />
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => handleMenuClick('participants')} />
@@ -127,14 +127,14 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'categories'} label="Kategori Soal" icon={Shapes} onClick={() => handleMenuClick('categories')} />
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => handleMenuClick('access-codes')} />
                     
-                    {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Akun</div>}
+                    {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Akun</div>}
                     <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
                         <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'profile'} label="Profil Saya" icon={UserCheck} onClick={() => handleMenuClick('profile')} />
                     </div>
 
                     {user?.role === 'super_admin' && (
                         <>
-                            {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-xs font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
+                            {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
                             <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
                                 <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'settings'} label="Pengaturan" icon={Settings} onClick={() => handleMenuClick('settings')} />
                                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'admins'} label="Kelola Admin" icon={Users} onClick={() => handleMenuClick('admins')} />
@@ -163,7 +163,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                             <p className="text-sm font-bold text-zinc-900 truncate leading-none">
                                 {user?.name}
                             </p>
-                            <p className="text-[10px] font-bold text-zinc-400 truncate mt-1.5 uppercase tracking-widest">
+                            <p className="text-xs font-bold text-zinc-400 truncate mt-1.5 uppercase tracking-widest">
                                 {user?.role?.replace('_', ' ')}
                             </p>
                         </div>

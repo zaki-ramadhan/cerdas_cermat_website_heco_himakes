@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useOutletContext } from 'react-router';
+import { useOutletContext, useLocation } from 'react-router';
 import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -124,7 +124,7 @@ const AuditLogs = () => {
                 <div className="border border-zinc-200 rounded-xl bg-white shadow-sm overflow-hidden">
                     <div className="w-full custom-scrollbar-x">
                         <table className="w-full text-left min-w-[800px]">
-                            <thead className="bg-zinc-50/50 border-b border-zinc-200 text-zinc-500 text-[10px] font-black uppercase tracking-wider">
+                            <thead className="bg-zinc-50/50 border-b border-zinc-200 text-zinc-500 text-xs font-bold uppercase tracking-wider">
                                 <tr className="text-xs">
                                     <th className="px-6 py-4 w-[180px] font-bold text-zinc-500 text-left">Waktu</th>
                                     <th className="px-6 py-4 min-w-[150px] font-bold text-zinc-500 text-left">Admin</th>

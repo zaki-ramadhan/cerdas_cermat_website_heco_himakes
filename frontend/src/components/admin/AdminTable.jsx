@@ -58,7 +58,7 @@ const AdminTable = React.memo(({
     }, []);
 
     const renderHeaders = () => {
-        const noHeader = <th className="px-2 py-4 w-12 text-center text-zinc-400 font-semibold">No</th>;
+        const noHeader = <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold text-sm">No</th>;
         const checkHeader = isBulkMode ? (
             <th className="w-14 pl-4 pr-2 py-4 text-center">
                 <div className="flex items-center justify-center">
@@ -174,7 +174,7 @@ const AdminTable = React.memo(({
         const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
         const isSelected = selectedIds.includes(item.id);
         const uniqueKey = `${item.id}-${index}`;
-        const noCell = <td className="px-2 py-4 text-center text-xs text-zinc-400 font-medium w-12">{rowNumber}</td>;
+        const noCell = <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>;
         const checkCell = isBulkMode ? (
             <td className="w-14 pl-4 pr-2 py-4 text-center">
                 <input type="checkbox" checked={isSelected} readOnly className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer" />
