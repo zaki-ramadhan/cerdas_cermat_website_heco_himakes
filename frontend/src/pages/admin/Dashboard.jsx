@@ -35,7 +35,8 @@ const Dashboard = () => {
         try {
             const res = await api.get('/admin/stats');
             setStats(res.data);
-            const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=created_at&sort_dir=desc`);
+            // Urutkan berdasarkan updated_at agar mencerminkan aktivitas terbaru (daftar, mengerjakan, atau selesai)
+            const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=updated_at&sort_dir=desc`);
             setData(studentsRes.data.data);
             if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Ringkasan data diperbarui.</div>);
         } catch (err) {
@@ -129,31 +130,7 @@ const Dashboard = () => {
         </span>
     );
 
-    if (loading && safeData.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] animate-pulse">
-                <RefreshCw size={32} className="animate-spin text-zinc-400" />
-                <p className="mt-4 text-zinc-500 font-medium">Memuat data dashboard...</p>
-            </div>
-        );
-    }
-
-    if (isError) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] border-2 border-dashed border-zinc-200 rounded-2xl bg-zinc-50/50 p-8">
-                <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4 text-red-500">
-                    <AlertCircle size={32} />
-                </div>
-                <h3 className="text-lg font-bold text-zinc-900">Gagal Memuat Dashboard</h3>
-                <p className="text-sm text-zinc-500 text-center max-w-xs mt-2 mb-6">
-                    Terjadi kendala saat menghubungi server. Pastikan koneksi internet Anda stabil.
-                </p>
-                <Button onClick={() => fetchData(true)} className="bg-zinc-900 text-white px-6">
-                    Coba Lagi
-                </Button>
-            </div>
-        );
-    }
+    const safeData = Array.isArray(data) ? data : [];
 
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
@@ -228,7 +205,7 @@ const Dashboard = () => {
 
             <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-zinc-900">Peserta Terbaru</h2>
+                    <h2 className="text-lg font-bold text-zinc-900">Aktivitas Peserta Terbaru</h2>
                     <Button variant="ghost" size="sm" onClick={() => navigate('/admin/participants')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
                 </div>
                 <AdminTable

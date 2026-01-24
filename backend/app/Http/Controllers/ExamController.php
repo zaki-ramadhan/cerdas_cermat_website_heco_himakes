@@ -377,17 +377,23 @@ class ExamController extends Controller
             return response()->json(['message' => 'Sesi ujian tidak ditemukan.'], 403);
         }
 
-        $status = $request->input('status', 'submitted');
+        if ($attempt->status !== 'in_progress') {
+            return response()->json(['message' => 'Ujian sudah diselesaikan sebelumnya.'], 422);
+        }
 
-        $attempt->update([
-            'submitted_at' => now(),
-            'status' => $status
-        ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($attempt, $request) {
+            $status = $request->input('status', 'submitted');
 
-        // Calculate score (optional here or on-demand)
-        $this->calculateScore($attempt);
+            $attempt->update([
+                'submitted_at' => now(),
+                'status' => $status
+            ]);
 
-        return response()->json(['message' => 'Ujian berhasil diselesaikan.', 'score' => $attempt->score]);
+            // Calculate score inside the same transaction
+            $this->calculateScore($attempt);
+
+            return response()->json(['message' => 'Ujian berhasil diselesaikan.', 'score' => $attempt->score]);
+        });
     }
 
     public function logProctoringEvent(Request $request)

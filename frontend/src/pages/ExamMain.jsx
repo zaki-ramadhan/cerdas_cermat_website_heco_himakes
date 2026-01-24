@@ -86,12 +86,17 @@ const ExamMain = () => {
     const [violationMessage, setViolationMessage] = useState("");
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
 
-    // Refs
-    const saveAnswerDebounceRef = useRef({});
-    const snapshotIntervalRef = useRef(null);
-    const heartbeatIntervalRef = useRef(null);
-    const toastIdRef = useRef(null);
-    const channelRef = useRef(null);
+    // Prevent closing tab during critical operations
+    useEffect(() => {
+        const handleBeforeUnload = (e) => {
+            if (isSavingAnswer || submitting) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isSavingAnswer, submitting]);
 
     // MULTI-TAB PROTECTION
     useEffect(() => {
