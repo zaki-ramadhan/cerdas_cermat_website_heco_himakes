@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
-import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc, HelpCircle } from 'lucide-react';
+import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc, HelpCircle, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
