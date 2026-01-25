@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useOutletContext } from 'react-router';
 import {
     Plus, RefreshCw, Search, ChevronDown, ChevronLeft, ChevronRight,
-    Filter, Check, SortAsc, CheckSquare, X, Radio, Video, Trash2
+    Filter, Check, SortAsc, CheckSquare, X, Radio, Video, Trash2, Loader2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -89,7 +89,8 @@ const Questions = () => {
         const startTime = Date.now();
 
         try {
-            const res = await api.get('/admin/questions');
+            // Gunakan debouncedSearch dalam request ke backend
+            const res = await api.get(`/admin/questions?search=${debouncedSearch}`);
 
             // Jeda tambahan jika terlalu cepat dan bukan background process
             if (!isBackground) {
@@ -120,7 +121,7 @@ const Questions = () => {
             if (!isBackground) setLoading(false);
             isFetching.current = false;
         }
-    }, [isInitialized]);
+    }, [isInitialized, debouncedSearch]);
 
     // Gunakan true agar tabel tidak nge-blur saat update data setelah aksi CRUD
     const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData(true));
@@ -289,10 +290,6 @@ const Questions = () => {
 
     const processedData = useMemo(() => {
         let result = [...data];
-        if (searchTerm) {
-            const s = searchTerm.toLowerCase();
-            result = result.filter(item => item.question_text?.toLowerCase().includes(s));
-        }
         if (filterStatus !== 'all') {
             result = result.filter(item => item.category_id.toString() === filterStatus);
         }
@@ -313,7 +310,7 @@ const Questions = () => {
             });
         }
         return result;
-    }, [data, searchTerm, filterStatus, sortConfig]);
+    }, [data, debouncedSearch, filterStatus, sortConfig]);
 
     const paginatedData = useMemo(() => {
         return processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -343,8 +340,16 @@ const Questions = () => {
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen pertanyaan kuis</p>
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
-                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>
+                        <button 
+                            onClick={toggleAutoRefresh} 
+                            disabled={loading}
+                            className={cn(
+                                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:cursor-wait", 
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                !loading && "enabled:cursor-pointer"
+                            )}
+                        >
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
@@ -358,15 +363,15 @@ const Questions = () => {
                             )}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed")}>
+                    <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
+                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm enabled:active:scale-95 disabled:cursor-wait">
                             <RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} />
                         </Button>
                     </Tooltip>
                     <Button
                         onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }}
                         disabled={loading}
-                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold enabled:hover:bg-zinc-800 shadow-sm enabled:active:scale-95 disabled:cursor-wait whitespace-nowrap"
                     >
                         <Plus size={18} className="mr-2" /> Tambah Soal
                     </Button>
@@ -403,8 +408,23 @@ const Questions = () => {
 
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari pertanyaan..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-500 transition-all"><X size={12} /></button>}
+                        <input 
+                            type="text" 
+                            placeholder="Cari pertanyaan..." 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            value={searchTerm} 
+                            onChange={(e) => setSearchTerm(e.target.value)} 
+                            disabled={loading}
+                        />
+                        {searchTerm && (
+                            <button 
+                                onClick={() => setSearchTerm('')} 
+                                disabled={loading}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full enabled:hover:bg-zinc-200 text-zinc-500 transition-all disabled:cursor-wait"
+                            >
+                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -417,9 +437,9 @@ const Questions = () => {
                                     <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => handleBulkAction('delete')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
-                                    <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
-                                    <span className="text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                <button onClick={() => handleBulkAction('delete')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 enabled:hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95">
+                                    <Trash2 size={16} className="md:w-[18px] enabled:group-hover:text-red-400 transition-colors" />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider enabled:group-hover:text-red-400 transition-colors">Hapus</span>
                                 </button>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
                                 <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">

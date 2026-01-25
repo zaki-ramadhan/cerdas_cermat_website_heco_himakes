@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useOutletContext } from 'react-router';
-import { Plus, RefreshCw, Search, CheckSquare, X, Trash2, Video, Radio, ChevronDown, Check, SortAsc } from 'lucide-react';
+import { Plus, RefreshCw, Search, CheckSquare, X, Trash2, Video, Radio, ChevronDown, Check, SortAsc, UserCheck, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -85,7 +85,7 @@ const Admins = () => {
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [isInitialized]);
+    }, [isInitialized, debouncedSearch]);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
@@ -220,8 +220,16 @@ const Admins = () => {
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Kelola hak akses administrator sistem</p>
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
-                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>
+                        <button 
+                            onClick={toggleAutoRefresh} 
+                            disabled={loading}
+                            className={cn(
+                                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                !loading && "enabled:cursor-pointer"
+                            )}
+                        >
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
@@ -235,15 +243,15 @@ const Admins = () => {
                             )}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
                     <Button 
                         onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} 
                         disabled={loading}
-                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold enabled:hover:bg-zinc-800 shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait whitespace-nowrap"
                     >
                         <Plus size={18} className="mr-2" /> Tambah Admin
                     </Button>
@@ -269,8 +277,23 @@ const Admins = () => {
 
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari nama atau email..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
+                        <input 
+                            type="text" 
+                            placeholder="Cari admin..." 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            value={searchTerm} 
+                            onChange={(e) => setSearchTerm(e.target.value)} 
+                            disabled={loading}
+                        />
+                        {searchTerm && (
+                            <button 
+                                onClick={() => setSearchTerm('')} 
+                                disabled={loading}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
+                            >
+                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -284,13 +307,13 @@ const Admins = () => {
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
                                 <div className="flex gap-2 md:gap-3">
-                                    <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 cursor-pointer active:scale-95">
-                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
-                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
+                                    <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2.5 px-4 bg-white/5 enabled:hover:bg-red-500/20 rounded-lg transition-all group min-w-[70px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95">
+                                        <Trash2 size={16} className="md:w-[18px] enabled:group-hover:text-red-400 transition-colors" />
+                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider enabled:group-hover:text-red-400 transition-colors">Hapus</span>
                                     </button>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 enabled:hover:bg-white/10 rounded-full transition-all text-zinc-400 enabled:hover:text-white">
                                     <X size={18} className="md:w-5 md:h-5" />
                                 </button>
                             </div>
@@ -313,16 +336,16 @@ const Admins = () => {
                     onDelete={handleDelete} 
                 />
 
-                {processedData.length === 0 && !loading && !isError && (
+                {data.length === 0 && !loading && !isError && !searchTerm && (
                     <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
                         <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-zinc-100 shadow-sm">
                             <UserCheck size={32} className="text-zinc-300" />
                         </div>
                         <h3 className="text-lg font-bold text-zinc-900">Belum Ada Admin</h3>
-                        <p className="text-sm text-zinc-500 max-w-xs mx-auto mt-2 mb-6">
+                        <p className="text-sm text-zinc-500 max-w-xs mx-auto mt-2 mb-6 leading-relaxed">
                             Tambahkan administrator baru untuk membantu manajemen sistem ujian.
                         </p>
-                        <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="bg-zinc-900 text-white">
+                        <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="bg-zinc-900 text-white px-6">
                             <Plus size={18} className="mr-2" /> Tambah Admin Pertama
                         </Button>
                     </div>

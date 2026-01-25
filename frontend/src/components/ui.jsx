@@ -32,11 +32,11 @@ export const CardFooter = ({ children, className, ...props }) => (
 // Button Component
 export const Button = ({ children, className, variant = 'primary', size = 'default', disabled, ...props }) => {
     const variants = {
-        primary: "bg-zinc-950 text-white hover:bg-zinc-900 shadow-sm",
-        secondary: "bg-white text-zinc-950 border border-zinc-200 hover:bg-zinc-50 shadow-sm",
-        danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
-        ghost: "hover:bg-zinc-100 text-zinc-600",
-        outline: "border-2 border-zinc-200 hover:border-zinc-300 text-zinc-700 bg-transparent"
+        primary: "bg-zinc-950 text-white enabled:hover:bg-zinc-900 shadow-sm",
+        secondary: "bg-white text-zinc-950 border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm",
+        danger: "bg-red-600 text-white enabled:hover:bg-red-700 shadow-sm",
+        ghost: "enabled:hover:bg-zinc-100 text-zinc-600",
+        outline: "border-2 border-zinc-200 enabled:hover:border-zinc-300 text-zinc-700 bg-transparent"
     };
 
     const sizes = {
@@ -50,7 +50,7 @@ export const Button = ({ children, className, variant = 'primary', size = 'defau
         <button 
             disabled={disabled}
             className={cn(
-                "inline-flex items-center justify-center rounded-md font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]",
+                "inline-flex items-center justify-center rounded-md font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:pointer-events-auto disabled:opacity-50 enabled:cursor-pointer enabled:active:scale-[0.98]",
                 variants[variant],
                 sizes[size],
                 className
@@ -99,7 +99,7 @@ export const Badge = ({ children, variant = 'default', className }) => {
 };
 
 // Tooltip Component
-export const Tooltip = ({ content, children, className, triggerClassName, side = 'top' }) => {
+export const Tooltip = ({ content, children, className, triggerClassName, side = 'top', disabled = false }) => {
     const [isVisible, setIsVisible] = useState(false);
     const [coords, setCoords] = useState({ top: 0, left: 0 });
     const triggerRef = useRef(null);
@@ -136,13 +136,13 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
     };
 
     const handleMouseEnter = () => {
-        if (isTouchDevice) return;
+        if (isTouchDevice || disabled) return;
         updatePosition();
         setIsVisible(true);
     };
 
     const handleToggle = (e) => {
-        if (!isTouchDevice) return;
+        if (!isTouchDevice || disabled) return;
         e.stopPropagation();
         updatePosition();
         setIsVisible(!isVisible);

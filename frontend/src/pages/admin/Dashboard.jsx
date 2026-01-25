@@ -231,8 +231,16 @@ const Dashboard = () => {
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Sistem Kontrol & Manajemen HECO by Himakes</p>
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
-                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600 cursor-pointer")}>
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>
+                        <button 
+                            onClick={toggleAutoRefresh} 
+                            disabled={loading}
+                            className={cn(
+                                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                !loading && "enabled:cursor-pointer"
+                            )}
+                        >
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
@@ -246,35 +254,33 @@ const Dashboard = () => {
                             )}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Refresh Data" side="bottom">
+                    <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
                         <Button 
                             variant="secondary" 
                             onClick={() => fetchData(true)} 
                             disabled={loading} 
-                            className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-10 w-10 p-0 bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm enabled:active:scale-95 disabled:cursor-wait"
                         >
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
-                    <Tooltip content="Ekspor Data Peserta ke Excel" side="bottom">
+                    <Tooltip content="Ekspor Data Peserta ke Excel" side="bottom" disabled={loading}>
                         <button 
                             disabled={loading}
                             onClick={handleExportCSV} 
-                            className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-95 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm enabled:cursor-pointer enabled:active:scale-95 enabled:hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-wait"
                         >
                             <FileDown size={18} />
                         </button>
                     </Tooltip>
-                    <Tooltip content={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"} side="bottom">
+                    <Tooltip content={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"} side="bottom" disabled={hasActiveTask || loading}>
                         <button 
                             onClick={handleSendResults} 
                             disabled={hasActiveTask || loading}
                             className={cn(
-                                "h-10 w-10 flex items-center justify-center rounded-lg transition-all border shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed",
-                                !(hasActiveTask || loading) && "cursor-pointer",
-                                hasActiveTask 
-                                    ? "bg-zinc-100 text-zinc-400 border-zinc-200" 
-                                    : "bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
+                                "h-10 w-10 flex items-center justify-center rounded-lg transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait",
+                                "bg-blue-600 text-white border-blue-600 enabled:hover:bg-blue-700",
+                                !(hasActiveTask || loading) && "enabled:cursor-pointer"
                             )}
                         >
                             <Send size={18} />
@@ -304,7 +310,7 @@ const Dashboard = () => {
                     <h2 className="text-lg font-bold text-zinc-900">Aktivitas Peserta Terbaru</h2>
                     <Button variant="ghost" size="sm" onClick={() => navigate('/admin/participants')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
                 </div>
-                {data.length > 0 ? (
+                {data.length > 0 || loading ? (
                     <AdminTable
                         activeTab="dashboard"
                         loading={loading}

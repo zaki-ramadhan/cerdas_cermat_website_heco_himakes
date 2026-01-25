@@ -86,18 +86,18 @@ const Settings = () => {
 
             <div className="grid gap-6">
                 <Card className="border-zinc-200 overflow-hidden shadow-sm">
-                    <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3">
-                        <div className="p-2 bg-blue-100 text-blue-600 rounded-lg"><Power size={20} /></div>
+                    <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3 py-4">
+                        <div className="p-2.5 bg-blue-100 text-blue-600 rounded-lg"><Power size={22} /></div>
                         <div>
-                            <h2 className="text-sm font-black text-zinc-900 uppercase tracking-wider">Kontrol Akses Ujian</h2>
-                            <p className="text-[11px] text-zinc-500 font-medium uppercase tracking-widest mt-0.5">Saklar Utama Aktivitas Peserta</p>
+                            <h2 className="text-sm sm:text-base font-black text-zinc-900 uppercase tracking-wider">Kontrol Akses Ujian</h2>
+                            <p className="text-[11px] sm:text-xs text-zinc-500 font-semibold uppercase tracking-widest mt-0.5">Saklar Utama Aktivitas Peserta</p>
                         </div>
                     </CardHeader>
                     <CardContent className="p-6">
-                        <div className="flex items-center justify-between gap-8">
-                            <div className="flex-1 space-y-1">
-                                <p className="text-sm font-bold text-zinc-900">Status Aktif Ujian</p>
-                                <p className="text-xs text-zinc-500 leading-relaxed max-w-md">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
+                            <div className="flex-1 space-y-1.5">
+                                <p className="text-base font-bold text-zinc-900">Status Aktif Ujian</p>
+                                <p className="text-sm text-zinc-500 leading-relaxed max-w-md">
                                     Jika dinonaktifkan, seluruh peserta tidak akan bisa login atau memulai ujian. Admin tetap bisa mengakses dashboard.
                                 </p>
                             </div>
@@ -105,31 +105,31 @@ const Settings = () => {
                                 onClick={() => !loading && setSettings(prev => ({ ...prev, is_exam_active: !prev.is_exam_active }))}
                                 disabled={loading}
                                 className={cn(
-                                    "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
+                                    "relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
                                     settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200",
                                     loading && "opacity-50 cursor-wait"
                                 )}
                             >
                                 <span className={cn(
-                                    "pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform",
-                                    settings.is_exam_active ? "translate-x-6" : "translate-x-1"
+                                    "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
+                                    settings.is_exam_active ? "translate-x-7" : "translate-x-1"
                                 )} />
                             </button>
                         </div>
                     </CardContent>
-                    <CardFooter className="bg-zinc-50/30 p-4 border-t border-zinc-100 flex items-start gap-3">
-                        <Info size={16} className="text-zinc-400 mt-0.5 shrink-0" />
-                        <p className="text-[11px] text-zinc-500 font-medium italic">
+                    <CardFooter className="bg-zinc-50/30 p-4 sm:p-5 border-t border-zinc-100 flex items-start gap-3">
+                        <Info size={18} className="text-zinc-400 mt-0.5 shrink-0" />
+                        <p className="text-xs sm:text-sm text-zinc-500 font-medium italic">
                             Gunakan ini untuk menutup akses ujian secara total saat sesi belum dimulai atau terjadi kendala darurat.
                         </p>
                     </CardFooter>
                 </Card>
 
                 <div className="flex justify-end gap-3 pt-4">
-                    <Button variant="secondary" onClick={fetchSettings} disabled={saving} className="disabled:cursor-not-allowed">
+                    <Button variant="secondary" onClick={fetchSettings} disabled={saving} className="disabled:opacity-50 disabled:cursor-wait">
                         Batal
                     </Button>
-                    <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 hover:bg-zinc-800 text-white min-w-[120px] disabled:cursor-not-allowed">
+                    <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 enabled:hover:bg-zinc-800 text-white min-w-[120px] disabled:opacity-50 disabled:cursor-wait">
                         {saving ? <RefreshCw size={16} className="animate-spin mr-2" /> : <Save size={16} className="mr-2" />}
                         Simpan Perubahan
                     </Button>

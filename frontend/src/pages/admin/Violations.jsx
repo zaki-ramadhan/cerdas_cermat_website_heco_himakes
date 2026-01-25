@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
 import { 
     RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video,
-    LayoutDashboard, ListOrdered, FileDown
+    LayoutDashboard, ListOrdered, FileDown, Loader2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -335,19 +335,27 @@ const Violations = () => {
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Monitoring aktivitas mencurigakan peserta</p>
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
-                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>
+                        <button 
+                            onClick={toggleAutoRefresh} 
+                            disabled={loading}
+                            className={cn(
+                                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                !loading && "enabled:cursor-pointer"
+                            )}
+                        >
                             {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span className="whitespace-nowrap">WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                    <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
-                    <Tooltip content="Ekspor Data Pelanggaran ke Excel" side="bottom">
+                    <Tooltip content="Ekspor Data Pelanggaran ke Excel" side="bottom" disabled={loading}>
                         <button 
                             disabled={loading}
                             onClick={handleExportViolations} 
-                            className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm cursor-pointer active:scale-90 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm enabled:cursor-pointer enabled:active:scale-90 enabled:hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-wait"
                         >
                             <FileDown size={18} />
                         </button>
@@ -358,14 +366,14 @@ const Violations = () => {
             <div className="space-y-4">
                 <div className="flex flex-row flex-wrap justify-start items-center gap-2 sm:gap-3">
                     <div ref={viewModeRef} className="relative w-fit">
-                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600")}>
+                        <button onClick={() => setIsViewModeOpen(!isViewModeOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isViewModeOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600")}>
                             <div className="flex items-center gap-2.5">{React.createElement(viewOptions.find(o => o.value === viewMode)?.icon, { size: 16, className: "text-zinc-400" })}<span className="whitespace-nowrap">{viewOptions.find(o => o.value === viewMode)?.label}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isViewModeOpen && "rotate-180")} />
                         </button>
                         {isViewModeOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1">
                                                             {viewOptions.map(opt => (
-                                                                <button key={opt.value} onClick={() => { setViewMode(opt.value); setIsViewModeOpen(false); setCurrentPage(1); setSelectedIds([]); setIsBulkMode(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", viewMode === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>                                        <div className="flex items-center gap-2.5">
+                                                                <button key={opt.value} onClick={() => { setViewMode(opt.value); setIsViewModeOpen(false); setCurrentPage(1); setSelectedIds([]); setIsBulkMode(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", viewMode === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>                                        <div className="flex items-center gap-2.5">
                                             <opt.icon size={16} className="text-zinc-400" />
                                             <span>{opt.label}</span>
                                         </div>
@@ -376,21 +384,21 @@ const Violations = () => {
                         )}
                     </div>
 
-                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                    <button onClick={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }} className={cn("flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between enabled:cursor-pointer enabled:active:scale-95", isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                         <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
                         <span className="whitespace-nowrap">Pilih Banyak</span>
                     </button>
 
                     {viewMode === 'logs' && (
                         <div ref={filterRef} className="relative w-fit">
-                            <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                            <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                                 <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
                                 <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                             </button>
                             {isFilterOpen && (
                                 <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
                                     {filterOptions.map(opt => (
-                                        <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
+                                        <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
                                     ))}
                                 </div>
                             )}
@@ -398,21 +406,36 @@ const Violations = () => {
                     )}
 
                     <div ref={sortRef} className="relative w-fit">
-                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-fit enabled:cursor-pointer enabled:active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
-                                {sortOptions.map(opt => (<button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>))}
+                                {sortOptions.map(opt => (<button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>))}
                             </div>
                         )}
                     </div>
 
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder={viewMode === 'summary' ? "Cari nama pelanggar..." : "Cari kejadian..."} className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
+                        <input 
+                            type="text" 
+                            placeholder={viewMode === 'summary' ? "Cari nama pelanggar..." : "Cari kejadian..."} 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:opacity-50 disabled:cursor-wait" 
+                            value={searchTerm} 
+                            onChange={(e) => setSearchTerm(e.target.value)} 
+                            disabled={loading}
+                        />
+                        {searchTerm && (
+                            <button 
+                                onClick={() => setSearchTerm('')} 
+                                disabled={loading}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                            >
+                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -425,16 +448,18 @@ const Violations = () => {
                                     <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => handleBulkAction()} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-3 md:px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
-                                    <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
-                                    <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors whitespace-nowrap">{viewMode === 'summary' ? 'Reset' : 'Hapus'}</span>
+                                <button onClick={() => handleBulkAction()} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-3 md:px-4 bg-white/5 enabled:hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95">
+                                    <Trash2 size={16} className="md:w-[18px] enabled:group-hover:text-red-400 transition-colors" />
+                                    <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider enabled:group-hover:text-red-400 transition-colors whitespace-nowrap">{viewMode === 'summary' ? 'Reset' : 'Hapus'}</span>
                                 </button>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 enabled:hover:bg-white/10 rounded-full transition-all text-zinc-400 enabled:hover:text-white">
                                     <X size={18} className="md:w-5 md:h-5" />
                                 </button>
                             </div>
                         </motion.div>
+                    )}
+                </AnimatePresence>
                     )}
                 </AnimatePresence>
 

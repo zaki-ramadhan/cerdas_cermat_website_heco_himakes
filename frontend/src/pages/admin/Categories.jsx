@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOutletContext } from 'react-router';
 import { 
-    Plus, RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video
+    Plus, RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, CheckSquare, X, Trash2, Radio, Video, Loader2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -85,11 +85,8 @@ const Categories = () => {
             else if (sortConfig.key === 'count_desc') { sortKey = 'questions_count'; sortDir = 'desc'; }
             else if (sortConfig.key === 'count_asc') { sortKey = 'questions_count'; sortDir = 'asc'; }
 
-            // Kita kirim sort_key khusus ke backend jika perlu modifikasi controller, 
-            // tapi saat ini AdminController getCategories hanya terima sort_dir untuk avg_score.
-            // SAYA AKAN MEMPERBAIKI CONTROLLER JUGA AGAR BISA SORT NAMA & JUMLAH
-            // Untuk sementara di frontend kita kirim parameter, nanti saya update backend.
-            const res = await api.get(`/admin/categories?sort_key=${sortKey}&sort_dir=${sortDir}`);
+            // Gunakan debouncedSearch dalam request ke backend
+            const res = await api.get(`/admin/categories?sort_key=${sortKey}&sort_dir=${sortDir}&search=${debouncedSearch}`);
             
             setData(res.data);
             if (isManual || (!isInitialized && !isAuto)) {
@@ -113,7 +110,7 @@ const Categories = () => {
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [sortConfig, isInitialized]);
+    }, [sortConfig, isInitialized, debouncedSearch]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -149,12 +146,8 @@ const Categories = () => {
 
     const processedData = useMemo(() => {
         let result = [...data];
-        if (debouncedSearch) {
-            const s = debouncedSearch.toLowerCase();
-            result = result.filter(item => item.name?.toLowerCase().includes(s));
-        }
         return result;
-    }, [data, debouncedSearch]);
+    }, [data]);
 
     const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
 
@@ -232,15 +225,31 @@ const Categories = () => {
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Manajemen pengelompokan pertanyaan kuis</p>
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
-                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>
+                        <button 
+                            onClick={toggleAutoRefresh} 
+                            disabled={loading}
+                            className={cn(
+                                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:cursor-wait", 
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                !loading && "cursor-pointer"
+                            )}
+                        >
                             {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span className="whitespace-nowrap">WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                    <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm enabled:active:scale-95 disabled:cursor-wait">
+                            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+                        </Button>
                     </Tooltip>
-                    <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
+                    <Button
+                        onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }}
+                        disabled={loading}
+                        className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold enabled:hover:bg-zinc-800 shadow-sm enabled:active:scale-[0.98] disabled:cursor-wait whitespace-nowrap"
+                    >
+                        <Plus size={18} className="mr-2" /> Tambah Kategori
+                    </Button>
                 </div>
             </div>
 
@@ -267,8 +276,23 @@ const Categories = () => {
 
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari kategori..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
+                        <input 
+                            type="text" 
+                            placeholder="Cari kategori..." 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            value={searchTerm} 
+                            onChange={(e) => setSearchTerm(e.target.value)} 
+                            disabled={loading}
+                        />
+                        {searchTerm && (
+                            <button 
+                                onClick={() => setSearchTerm('')} 
+                                disabled={loading}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
+                            >
+                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -281,14 +305,12 @@ const Categories = () => {
                                     <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap">Terpilih</span>
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <div className="flex gap-2 md:gap-3">
-                                    <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 cursor-pointer active:scale-95">
-                                        <Trash2 size={16} className="md:w-[18px] group-hover:text-red-400 transition-colors" />
-                                        <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider group-hover:text-red-400 transition-colors">Hapus</span>
-                                    </button>
-                                </div>
+                                <button onClick={handleBulkAction} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 enabled:hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95">
+                                    <Trash2 size={16} className="md:w-[18px] enabled:group-hover:text-red-400 transition-colors" />
+                                    <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider enabled:group-hover:text-red-400 transition-colors whitespace-nowrap">Hapus</span>
+                                </button>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
-                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 hover:bg-white/10 rounded-full transition-all text-zinc-400 hover:text-white">
+                                <button onClick={() => setSelectedIds([])} className="p-1.5 md:p-2 enabled:hover:bg-white/10 rounded-full transition-all text-zinc-400 enabled:hover:text-white">
                                     <X size={18} className="md:w-5 md:h-5" />
                                 </button>
                             </div>

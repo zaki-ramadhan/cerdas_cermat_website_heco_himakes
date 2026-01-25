@@ -16,6 +16,7 @@ const AuditLogs = () => {
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 20);
     const [totalItems, setTotalItems] = useState(0);
@@ -26,6 +27,11 @@ const AuditLogs = () => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
     const location = useLocation();
+
+    useEffect(() => {
+        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
+        return () => clearTimeout(handler);
+    }, [searchTerm]);
 
     const fetchData = useCallback(async (isManual = false, isAuto = false) => {
         if (isFetching.current) return;
@@ -48,7 +54,7 @@ const AuditLogs = () => {
             const sortDir = sortConfig.direction;
             const sortKey = sortConfig.key;
             
-            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${searchTerm}&sort_key=${sortKey}&sort_dir=${sortDir}`);
+            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&sort_key=${sortKey}&sort_dir=${sortDir}`);
             setData(res.data.data);
             setTotalItems(res.data.total);
             
@@ -73,7 +79,7 @@ const AuditLogs = () => {
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [currentPage, itemsPerPage, searchTerm, sortConfig, isInitialized]);
+    }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, isInitialized]);
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
 
@@ -147,8 +153,16 @@ const AuditLogs = () => {
                     <p className="text-sm text-zinc-500 mt-1 font-medium">Rekaman jejak digital aksi administrator</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                    <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>
+                        <button 
+                            onClick={toggleAutoRefresh} 
+                            disabled={loading}
+                            className={cn(
+                                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                !loading && "enabled:cursor-pointer"
+                            )}
+                        >
                             {isAutoRefresh ? (
                                 <>
                                     <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
@@ -159,12 +173,12 @@ const AuditLogs = () => {
                             )}
                         </button>
                     </Tooltip>
-                    <Tooltip content="Refresh Data" side="bottom">
+                    <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
                         <Button 
                             variant="secondary" 
                             onClick={() => fetchData(true)} 
                             disabled={loading} 
-                            className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="h-10 w-10 p-0 bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait"
                         >
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
@@ -175,7 +189,7 @@ const AuditLogs = () => {
             <div className="space-y-4">
                 <div className="flex flex-row flex-wrap justify-start items-center gap-2 sm:gap-3">
                     <div ref={sortRef} className="relative w-fit">
-                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} /><span className="whitespace-nowrap">{sortOptions.find(o => o.value === sortConfig.key && o.dir === sortConfig.direction)?.label || 'Sortir'}</span></div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
@@ -184,7 +198,7 @@ const AuditLogs = () => {
                                     <button 
                                         key={`${opt.value}-${opt.dir}`} 
                                         onClick={() => { setSortConfig({ key: opt.value, direction: opt.dir }); setIsSortOpen(false); }} 
-                                        className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value && sortConfig.direction === opt.dir ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}
+                                        className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.value && sortConfig.direction === opt.dir ? "text-blue-600 bg-blue-50/50" : "text-zinc-700")}
                                     >
                                         {opt.label}{sortConfig.key === opt.value && sortConfig.direction === opt.dir && <Check size={14} />}
                                     </button>
@@ -195,8 +209,23 @@ const AuditLogs = () => {
 
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                        <input type="text" placeholder="Cari aksi, target, atau admin..." className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all"><X size={12} /></button>}
+                        <input 
+                            type="text" 
+                            placeholder="Cari aksi, target, atau admin..." 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            value={searchTerm} 
+                            onChange={(e) => setSearchTerm(e.target.value)} 
+                            disabled={loading}
+                        />
+                        {searchTerm && (
+                            <button 
+                                onClick={() => setSearchTerm('')} 
+                                disabled={loading}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
+                            >
+                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -227,11 +256,9 @@ const AuditLogs = () => {
                                 </tr>
                             </thead>
                             <tbody className="text-sm divide-y divide-zinc-100">
-                                {loading ? (
-                                    <tr><td colSpan="5" className="p-20 text-center"><div className="flex flex-col items-center gap-3 text-blue-600"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat log...</p></div></td></tr>
-                                ) : data.length === 0 ? (
-                                    <tr><td colSpan="5" className="p-20 text-center"><div className="flex flex-col items-center gap-3 text-zinc-300"><Inbox size={32} /><p className="text-zinc-400 font-bold">Tidak ada aktivitas terekam</p></div></td></tr>
-                                ) : data.map((log) => (
+                                {loading && data.length === 0 ? (
+                                    <tr><td colSpan="5" className="p-20 text-center"><div className="flex flex-col items-center gap-3 text-blue-600 animate-pulse"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat log...</p></div></td></tr>
+                                ) : data.length > 0 ? data.map((log) => (
                                     <tr key={log.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700">
                                         <td className="px-6 py-4 text-xs text-zinc-500 font-medium">
                                             {new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -254,11 +281,35 @@ const AuditLogs = () => {
                                         </td>
                                         <td className="px-6 py-4 text-sm text-zinc-600 truncate max-w-xs" title={log.details}>{log.details}</td>
                                     </tr>
-                                ))}
+                                )) : searchTerm ? (
+                                    <tr>
+                                        <td colSpan="5" className="p-20 text-center">
+                                            <div className="flex flex-col items-center gap-3">
+                                                <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mb-1">
+                                                    <Search size={24} className="text-zinc-300" />
+                                                </div>
+                                                <p className="text-zinc-900 font-bold text-sm">Pencarian Tidak Ditemukan</p>
+                                                <p className="text-zinc-500 text-xs">Tidak ada log yang cocok dengan kata kunci "{searchTerm}".</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : null}
                             </tbody>
                         </table>
                     </div>
                 </div>
+
+                {!loading && data.length === 0 && !searchTerm && (
+                    <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
+                        <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-zinc-100 shadow-sm">
+                            <Inbox size={32} className="text-zinc-300" />
+                        </div>
+                        <h3 className="text-lg font-bold text-zinc-900">Belum Ada Aktivitas</h3>
+                        <p className="text-sm text-zinc-500 max-w-xs mx-auto mt-2 leading-relaxed">
+                            Setiap tindakan yang dilakukan administrator akan tercatat di sini secara otomatis.
+                        </p>
+                    </div>
+                )}
 
                 <Pagination 
                     currentPage={currentPage}

@@ -135,7 +135,7 @@ const Profile = () => {
                         <Button 
                             type="submit" 
                             disabled={loading} 
-                            className="bg-zinc-950 hover:bg-zinc-900 text-white min-w-[140px] shadow-sm active:scale-95"
+                            className="bg-zinc-950 enabled:hover:bg-zinc-900 text-white min-w-[140px] shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait"
                         >
                             {loading ? <RefreshCw size={16} className="animate-spin mr-2" /> : <Save size={16} className="mr-2" />}
                             Simpan Perubahan

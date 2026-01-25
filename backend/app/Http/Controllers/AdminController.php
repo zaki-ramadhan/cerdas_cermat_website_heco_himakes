@@ -254,10 +254,15 @@ class AdminController extends Controller
         public function getCategories(Request $request) {
         $sortKey = $request->query('sort_key', 'avg_score');
         $sortDir = $request->query('sort_dir', 'desc');
+        $search  = $request->query('search');
         
         $query = Category::withCount('questions')
             ->with(['questions' => fn($q) => $q->select('id', 'category_id', 'question_text')])
             ->withAvg(['questions as avg_score' => fn($q) => $q->join('exam_answers', 'questions.id', '=', 'exam_answers.question_id')->where('exam_answers.is_correct', true)->select(DB::raw('COALESCE(AVG(points), 0)'))], 'points');
+
+        if ($search) {
+            $query->where('name', 'like', "%{$search}%");
+        }
 
         if ($sortKey === 'name') {
             $query->orderBy('name', $sortDir);
@@ -297,7 +302,7 @@ class AdminController extends Controller
             $query->where('question_text', 'like', "%{$search}%");
         }
         
-        return response()->json($query->take(20)->get());
+        return response()->json($query->get());
     }
 
     public function storeQuestion(Request $request) {
@@ -316,7 +321,16 @@ class AdminController extends Controller
 
     public function deleteQuestion($id) { Question::findOrFail($id)->delete(); return response()->json(['message' => 'Dihapus.']); }
 
-    public function getAccessCodes() { return response()->json(AccessCode::orderBy('created_at', 'desc')->get()); }
+    public function getAccessCodes(Request $request) { 
+        $search = $request->query('search');
+        $query = AccessCode::query();
+
+        if ($search) {
+            $query->where('code', 'like', "%{$search}%");
+        }
+
+        return response()->json($query->orderBy('created_at', 'desc')->get()); 
+    }
 
     public function storeAccessCode(Request $request) { return response()->json(AccessCode::create($request->all()), 201); }
 
@@ -333,7 +347,16 @@ class AdminController extends Controller
         $c->delete(); return response()->json(['message' => 'Dihapus.']); 
     }
 
-    public function getAdmins() { return response()->json(User::where('role', 'admin')->get()); }
+    public function getAdmins(Request $request) { 
+        $search = $request->query('search');
+        $query = User::where('role', 'admin');
+
+        if ($search) {
+            $query->where(fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+        }
+
+        return response()->json($query->get()); 
+    }
 
     public function getAuditLogs(Request $request)
     {
