@@ -65,8 +65,20 @@ const Violations = () => {
         setIsInitialized(true);
     }, [location.search]);
 
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
         if (!isInitialized && !isManual) return;
+        
+        const toastId = "violations-fetch";
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (loading && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui data pelanggaran..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         setIsError(false);
         try {
@@ -102,8 +114,24 @@ const Violations = () => {
 
             setData(formatted);
             setTotalServerItems(res.data.total);
-            if (isManual) toast.success(<div className="text-left text-sm font-medium">Log pelanggaran diperbarui.</div>);
-        } catch (err) { setIsError(true); toast.error(<div className="text-left text-sm font-medium">Gagal memuat data pelanggaran.</div>); }
+            
+            if (isManual || (loading && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Data pelanggaran diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+        } catch (err) { 
+            setIsError(true); 
+            const errorMsg = "Gagal memuat data pelanggaran.";
+            if (isManual || (loading && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
+        }
         finally { setLoading(false); }
     }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, viewMode, sortConfig, isInitialized]);
 
@@ -114,7 +142,7 @@ const Violations = () => {
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    const { toggleAutoRefresh, countdown, isAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { toggleAutoRefresh, countdown, isAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
 
     const handleExportViolations = async () => {
@@ -313,7 +341,7 @@ const Violations = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                     <Tooltip content="Ekspor Data Pelanggaran ke Excel" side="bottom">
                         <button 

@@ -27,6 +27,8 @@ const Admins = () => {
     const [formErrors, setFormErrors] = useState({});
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
@@ -40,19 +42,53 @@ const Admins = () => {
         return () => clearTimeout(handler);
     }, [searchTerm]);
 
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "admins-fetch";
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui data admin..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         setIsError(false);
         try {
             const res = await api.get('/admin/admins');
             setData(res.data);
-            if (isManual === true) toast.success('Daftar administrator diperbarui');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat daftar admin'); }
-        finally { setLoading(false); }
-    }, []);
+            
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Daftar administrator diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
+        } catch (err) { 
+            setIsError(true); 
+            const errorMsg = "Gagal memuat daftar admin.";
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId }); 
+            }
+        }
+        finally { 
+            setLoading(false); 
+            isFetching.current = false;
+        }
+    }, [isInitialized]);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {
         if (shouldSelect) {
@@ -200,7 +236,7 @@ const Admins = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
@@ -276,6 +312,21 @@ const Admins = () => {
                     onEdit={openEditModal} 
                     onDelete={handleDelete} 
                 />
+
+                {processedData.length === 0 && !loading && !isError && (
+                    <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
+                        <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-zinc-100 shadow-sm">
+                            <UserCheck size={32} className="text-zinc-300" />
+                        </div>
+                        <h3 className="text-lg font-bold text-zinc-900">Belum Ada Admin</h3>
+                        <p className="text-sm text-zinc-500 max-w-xs mx-auto mt-2 mb-6">
+                            Tambahkan administrator baru untuk membantu manajemen sistem ujian.
+                        </p>
+                        <Button onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="bg-zinc-900 text-white">
+                            <Plus size={18} className="mr-2" /> Tambah Admin Pertama
+                        </Button>
+                    </div>
+                )}
 
                 <Pagination 
                     currentPage={currentPage}

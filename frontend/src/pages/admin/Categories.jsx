@@ -42,6 +42,8 @@ const Categories = () => {
 
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
     const filterRef = useRef(null);
     const sortRef = useRef(null);
@@ -53,7 +55,21 @@ const Categories = () => {
         return () => clearTimeout(handler);
     }, [searchTerm]);
 
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "categories-fetch";
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui kategori..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         setIsError(false);
         try {
@@ -76,16 +92,32 @@ const Categories = () => {
             const res = await api.get(`/admin/categories?sort_key=${sortKey}&sort_dir=${sortDir}`);
             
             setData(res.data);
-            if (isManual) toast.success(<div className="text-left text-sm font-medium">Daftar kategori diperbarui.</div>);
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Daftar kategori diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
         } catch (err) { 
             setIsError(true);
-            toast.error(<div className="text-left text-sm font-medium">Gagal memuat daftar kategori.</div>); 
-        } finally { setLoading(false); }
-    }, [sortConfig]);
+            const errorMsg = "Gagal memuat daftar kategori.";
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
+        } finally { 
+            setLoading(false); 
+            isFetching.current = false;
+        }
+    }, [sortConfig, isInitialized]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
 
     const handleAction = async (e) => {
@@ -206,7 +238,7 @@ const Categories = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                     <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kategori</Button>
                 </div>

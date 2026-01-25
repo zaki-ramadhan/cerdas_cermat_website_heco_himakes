@@ -16,21 +16,53 @@ const Settings = () => {
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
-    const fetchSettings = useCallback(async () => {
+    const fetchSettings = useCallback(async (isManual = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "settings-fetch";
+        // Munculkan loading toast jika manual refresh ATAU loading awal
+        if (isManual === true || (loading && !isInitialized)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual === true ? "Memperbarui pengaturan..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         try {
             const res = await api.get('/admin/settings');
             setSettings(res.data);
+            
+            if (isManual === true || (loading && !isInitialized)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual === true ? "Pengaturan diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
         } catch (err) {
-            toast.error('Gagal memuat pengaturan.');
+            const errorMsg = "Gagal memuat pengaturan.";
+            if (isManual === true || (loading && !isInitialized)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
         } finally {
             setLoading(false);
+            isFetching.current = false;
         }
-    }, []);
+    }, [isInitialized]);
 
     useEffect(() => {
-        fetchSettings();
+        fetchSettings(false);
     }, [fetchSettings]);
 
     const handleSave = async () => {
@@ -44,15 +76,6 @@ const Settings = () => {
             setSaving(false);
         }
     };
-
-    if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] animate-pulse">
-                <RefreshCw size={32} className="animate-spin text-zinc-400" />
-                <p className="mt-4 text-zinc-500 font-medium">Memuat Pengaturan...</p>
-            </div>
-        );
-    }
 
     return (
         <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
@@ -79,10 +102,12 @@ const Settings = () => {
                                 </p>
                             </div>
                             <button 
-                                onClick={() => setSettings(prev => ({ ...prev, is_exam_active: !prev.is_exam_active }))}
+                                onClick={() => !loading && setSettings(prev => ({ ...prev, is_exam_active: !prev.is_exam_active }))}
+                                disabled={loading}
                                 className={cn(
                                     "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
-                                    settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200"
+                                    settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200",
+                                    loading && "opacity-50 cursor-wait"
                                 )}
                             >
                                 <span className={cn(
@@ -101,10 +126,10 @@ const Settings = () => {
                 </Card>
 
                 <div className="flex justify-end gap-3 pt-4">
-                    <Button variant="secondary" onClick={fetchSettings} disabled={saving}>
-                        <RefreshCw size={16} className="mr-2" /> Batal
+                    <Button variant="secondary" onClick={fetchSettings} disabled={saving} className="disabled:cursor-not-allowed">
+                        Batal
                     </Button>
-                    <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 hover:bg-zinc-800 text-white min-w-[120px]">
+                    <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 hover:bg-zinc-800 text-white min-w-[120px] disabled:cursor-not-allowed">
                         {saving ? <RefreshCw size={16} className="animate-spin mr-2" /> : <Save size={16} className="mr-2" />}
                         Simpan Perubahan
                     </Button>

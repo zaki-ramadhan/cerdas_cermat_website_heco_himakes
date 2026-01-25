@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import {
-    Eye, Trash2, Edit2, Hash, Copy, Inbox, Loader2, AlertCircle, Image, Send, Zap, ZapOff, Filter
+    Eye, Trash2, Edit2, Hash, Copy, Inbox, Loader2, AlertCircle, Image, Send, Zap, ZapOff, Filter, RefreshCw as LucideRefreshCw
 } from 'lucide-react';
 
-import { Badge, Tooltip } from '@/components/ui';
+import { Badge, Tooltip, Button as UIButton } from '@/components/ui';
 import { cn, maskEmail, renderMath, sanitizeHtml } from '@/utils/utils';
 import { StatusBadge } from '@/components/StatusBadge';
 
@@ -485,10 +485,25 @@ const AdminTable = React.memo(({
 
     if (error) {
         return (
-            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
-                <div className="flex flex-col items-center gap-3">
-                    <AlertCircle size={32} className="text-red-500" />
-                    <p className="text-zinc-900 font-semibold">Gagal Memuat Data</p>
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-16 md:p-24 text-center">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-2 border border-red-100 shadow-sm">
+                        <AlertCircle size={32} className="text-red-500" />
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-zinc-900 font-bold text-lg">Gagal Memuat Data</h3>
+                        <p className="text-zinc-500 text-sm max-w-xs mx-auto leading-relaxed">
+                            Terjadi kendala saat menghubungi server atau koneksi internet Anda terganggu.
+                        </p>
+                        <div className="pt-4">
+                            <UIButton 
+                                onClick={() => window.location.reload()} 
+                                className="bg-zinc-900 text-white px-6 h-10 text-xs font-bold uppercase tracking-widest"
+                            >
+                                <LucideRefreshCw size={14} className="mr-2" /> Muat Ulang Halaman
+                            </UIButton>
+                        </div>
+                    </div>
                 </div>
             </div>
         );
@@ -501,14 +516,19 @@ const AdminTable = React.memo(({
                     <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-2 border border-zinc-100 shadow-sm">
                         <Filter size={32} className="text-zinc-300" />
                     </div>
-                    <div className="space-y-1">
-                        <p className="text-zinc-900 font-semibold text-base whitespace-nowrap">Data Tidak Ditemukan</p>
-                        <p className="text-zinc-500 text-xs max-w-[280px] mx-auto leading-relaxed">
-                            Tidak ada data yang cocok dengan filter atau pencarian Anda saat ini.
+                    <div className="space-y-2">
+                        <h3 className="text-zinc-900 font-bold text-lg">Data Tidak Ditemukan</h3>
+                        <p className="text-zinc-500 text-sm max-w-xs mx-auto leading-relaxed">
+                            Tidak ada data yang cocok dengan filter atau kata kunci pencarian Anda saat ini.
                         </p>
-                        <button onClick={() => window.location.reload()} className="text-blue-600 hover:text-blue-700 text-xs font-semibold mt-4 cursor-pointer">
-                            Muat Ulang Halaman
-                        </button>
+                        <div className="pt-4">
+                            <button 
+                                onClick={() => window.location.reload()} 
+                                className="text-blue-600 hover:text-blue-700 text-xs font-bold uppercase tracking-widest hover:underline cursor-pointer"
+                            >
+                                Bersihkan Filter & Cari Lagi
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

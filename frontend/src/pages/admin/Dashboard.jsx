@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useNavigate } from 'react-router';
-import {
-    Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes,
-    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList, Send,
-    Settings, Shield, FileText, SquareArrowOutUpRight
+import { 
+    Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes, 
+    RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList, Send, 
+    Settings, Shield, FileText, SquareArrowOutUpRight, HelpCircle, ChevronUp as LucideChevronUp 
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { motion, AnimatePresence as FramerAnimatePresence } from 'framer-motion';
 
 import api from '@/api/axios';
 import { cn } from '@/utils/utils';
@@ -17,7 +18,7 @@ import StatCard from '@/components/admin/StatCard';
 import AdminTable from '@/components/admin/AdminTable';
 
 const Dashboard = () => {
-    const { askConfirmation, handleCopy, hasActiveTask } = useOutletContext();
+    const { askConfirmation, handleCopy, showProcessInfo, hasActiveTask } = useOutletContext();
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -28,28 +29,88 @@ const Dashboard = () => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
+    const [showScrollTop, setShowScrollTop] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "dashboard-fetch";
+        
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui ringkasan data..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         setIsError(false);
         try {
-            const res = await api.get('/admin/stats');
-            setStats(res.data);
-            // Urutkan berdasarkan updated_at agar mencerminkan aktivitas terbaru (daftar, mengerjakan, atau selesai)
-            const studentsRes = await api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=updated_at&sort_dir=desc`);
+            // Ambil statistik dan data peserta secara PARALEL untuk kecepatan maksimal
+            const [statsRes, studentsRes] = await Promise.all([
+                api.get('/admin/stats'),
+                api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=updated_at&sort_dir=desc&simple=true`)
+            ]);
+
+            setStats(statsRes.data);
             setData(studentsRes.data.data);
-            if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Ringkasan data diperbarui.</div>);
+            
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Ringkasan data diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                }); 
+            }
+            setIsInitialized(true);
         } catch (err) {
             setIsError(true);
-            toast.error(<div className="text-left text-sm font-medium">Gagal memuat data ringkasan.</div>);
-        } finally { setLoading(false); }
-    }, []);
+            const errorMsg = "Gagal memuat data ringkasan.";
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
+        } finally { 
+            setLoading(false); 
+            isFetching.current = false;
+        }
+    }, [isInitialized]);
 
     useEffect(() => {
         fetchData();
     }, [fetchData]);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    // Handle Scroll for Back to Top
+    useEffect(() => {
+        const handleScroll = () => {
+            const scrollContainer = document.querySelector('main');
+            if (scrollContainer) {
+                setShowScrollTop(scrollContainer.scrollTop > 400);
+            }
+        };
+        const scrollContainer = document.querySelector('main');
+        if (scrollContainer) {
+            scrollContainer.addEventListener('scroll', handleScroll);
+        }
+        return () => scrollContainer?.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    const scrollToTop = () => {
+        const scrollContainer = document.querySelector('main');
+        if (scrollContainer) {
+            scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
 
     const handleSendResults = () => {
@@ -132,6 +193,36 @@ const Dashboard = () => {
 
     const safeData = Array.isArray(data) ? data : [];
 
+    // Helper Translasi Istilah Teknis
+    const translateAction = (action) => {
+        const map = {
+            'CREATE': 'Menambah',
+            'UPDATE': 'Mengubah',
+            'DELETE': 'Menghapus',
+            'LOGIN': 'Masuk Akun',
+            'LOGOUT': 'Keluar Akun',
+            'RESET': 'Mereset Data',
+            'SEND': 'Mengirim',
+            'EXPORT': 'Ekspor Data',
+            'TOGGLE': 'Ubah Status'
+        };
+        return map[action] || action;
+    };
+
+    const translateTarget = (target) => {
+        const map = {
+            'Category': 'Kategori',
+            'Question': 'Soal',
+            'AccessCode': 'Kode Akses',
+            'Participant': 'Peserta',
+            'Admin': 'Admin',
+            'Settings': 'Pengaturan',
+            'ExamResults': 'Hasil Ujian',
+            'Violation': 'Pelanggaran'
+        };
+        return map[target] || target;
+    };
+
     return (
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
@@ -141,7 +232,7 @@ const Dashboard = () => {
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom">
-                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600")}>
+                        <button onClick={toggleAutoRefresh} className={cn("flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm cursor-pointer active:scale-95", isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600 cursor-pointer")}>
                             {isAutoRefresh ? (
                                 <>
                                     <Radio size={16} className="animate-pulse" />
@@ -156,7 +247,12 @@ const Dashboard = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50">
+                        <Button 
+                            variant="secondary" 
+                            onClick={() => fetchData(true)} 
+                            disabled={loading} 
+                            className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
                             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
                         </Button>
                     </Tooltip>
@@ -208,17 +304,91 @@ const Dashboard = () => {
                     <h2 className="text-lg font-bold text-zinc-900">Aktivitas Peserta Terbaru</h2>
                     <Button variant="ghost" size="sm" onClick={() => navigate('/admin/participants')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
                 </div>
-                <AdminTable
-                    activeTab="dashboard"
-                    loading={loading}
-                    error={isError}
-                    data={data}
-                    currentPage={1}
-                    itemsPerPage={5}
-                    onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
-                    onCopy={(text) => handleCopy(text, 'Kode Akses')}
-                />
+                {data.length > 0 ? (
+                    <AdminTable
+                        activeTab="dashboard"
+                        loading={loading}
+                        error={isError}
+                        data={data}
+                        currentPage={1}
+                        itemsPerPage={5}
+                        onDetail={(item) => navigate('/admin/participants', { state: { selectedItem: item } })}
+                        onCopy={(text) => handleCopy(text, 'Kode Akses')}
+                    />
+                ) : (
+                    <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-12 text-center">
+                        <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-zinc-100">
+                            <Users className="w-6 h-6 text-zinc-300" />
+                        </div>
+                        <p className="text-sm font-bold text-zinc-900">Belum Ada Aktivitas Peserta</p>
+                        <p className="text-xs text-zinc-500 mt-1">Aktivitas pengerjaan ujian akan muncul di sini.</p>
+                    </div>
+                )}
             </div>
+
+            {/* NEW SECTION: ADMIN ACTIVITY (SUPER ADMIN ONLY) */}
+            {user?.role === 'super_admin' && (
+                <div className="space-y-4 pt-4">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-bold text-zinc-900">Aktivitas Administrator Terbaru</h2>
+                        <Button variant="ghost" size="sm" onClick={() => navigate('/admin/audit-logs')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
+                    </div>
+                    {stats.recent_logs?.length > 0 ? (
+                        <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                            <div className="w-full overflow-x-auto custom-scrollbar-x">
+                                <table className="w-full text-left">
+                                    <thead className="bg-zinc-50/50 border-b border-zinc-200 text-zinc-500 text-xs font-bold tracking-wider">
+                                        <tr>
+                                            <th className="px-6 py-4">Waktu</th>
+                                            <th className="px-6 py-4">Admin</th>
+                                            <th className="px-6 py-4 text-center">
+                                                <div className="flex items-center justify-center gap-1.5">
+                                                    Aksi
+                                                    <Tooltip content="Jenis tindakan yang dilakukan" side="top">
+                                                        <HelpCircle size={12} className="text-zinc-400 cursor-help" />
+                                                    </Tooltip>
+                                                </div>
+                                            </th>
+                                            <th className="px-6 py-4">Detail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="text-sm divide-y divide-zinc-100">
+                                        {stats.recent_logs.map((log) => (
+                                            <tr key={log.id} className="hover:bg-zinc-50/50 transition-colors">
+                                                <td className="px-6 py-4 text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                                    {new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
+                                                </td>
+                                                <td className="px-6 py-4 font-bold text-zinc-900 whitespace-nowrap">{log.user?.name || 'Sistem'}</td>
+                                                <td className="px-6 py-4 text-center">
+                                                    <span className={cn(
+                                                        "inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border",
+                                                        log.action === 'DELETE' ? "bg-red-50 text-red-600 border-red-100" : 
+                                                        log.action === 'CREATE' ? "bg-green-50 text-green-600 border-green-100" : "bg-blue-50 text-blue-600 border-blue-100"
+                                                    )}>
+                                                        {translateAction(log.action)}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-[200px]">
+                                                    <span className="font-bold text-zinc-400 mr-1">{translateTarget(log.target)}:</span>
+                                                    {log.details}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-12 text-center">
+                            <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-zinc-100">
+                                <ClipboardList className="w-6 h-6 text-zinc-300" />
+                            </div>
+                            <p className="text-sm font-bold text-zinc-900">Log Aktivitas Kosong</p>
+                            <p className="text-xs text-zinc-500 mt-1">Setiap tindakan admin akan tercatat di sini secara otomatis.</p>
+                        </div>
+                    )}
+                </div>
+            )}
 
             {/* PUSAT BANTUAN ADMIN - TIMELINE STYLE */}
             <div className="space-y-4 pt-4">
@@ -245,7 +415,7 @@ const Dashboard = () => {
                                     <ul className="text-sm text-zinc-600 space-y-4 leading-loose text-left">
                                         <li className="flex gap-3 items-start">
                                             <span className="text-blue-500 font-semibold mt-1">•</span>
-                                            <span>Buka <PageLink label="Pengaturan" to="/admin/settings" /> dan nyalakan opsi tombol <UIButton>Ujian Aktif</UIButton>.</span>
+                                            <span>Buka <PageLink label="Pengaturan" to="/admin/settings" /> and nyalakan opsi tombol <UIButton>Ujian Aktif</UIButton>.</span>
                                         </li>
                                         <li className="flex gap-3 items-start">
                                             <span className="text-blue-500 font-semibold mt-1">•</span>
@@ -311,6 +481,21 @@ const Dashboard = () => {
                     </div>
                 </div>
             </div>
+
+            {/* FLOATING BACK TO TOP */}
+            <FramerAnimatePresence>
+                {showScrollTop && (
+                    <motion.button
+                        initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.8, y: 20 }}
+                        onClick={scrollToTop}
+                        className="fixed bottom-8 right-8 z-[100] w-12 h-12 bg-zinc-900 text-white rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:bg-zinc-800 active:scale-95 transition-all"
+                    >
+                        <LucideChevronUp size={24} />
+                    </motion.button>
+                )}
+            </FramerAnimatePresence>
         </div>
     );
 };

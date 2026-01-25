@@ -37,6 +37,8 @@ const Participants = () => {
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
     const filterRef = useRef(null);
     const sortRef = useRef(null);
@@ -48,19 +50,27 @@ const Participants = () => {
         return () => clearTimeout(handler);
     }, [searchTerm]);
 
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "participants-fetch";
+        
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui data peserta..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+        
         setLoading(true);
         setIsError(false);
         try {
-            let sortKey = 'created_at';
-            let sortDir = 'desc';
-
-            if (sortConfig.key === 'newest') { sortKey = 'created_at'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'oldest') { sortKey = 'created_at'; sortDir = 'asc'; }
-            else if (sortConfig.key === 'az') { sortKey = 'name'; sortDir = 'asc'; }
-            else if (sortConfig.key === 'za') { sortKey = 'name'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'score_desc') { sortKey = 'score'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'score_asc') { sortKey = 'score'; sortDir = 'asc'; }
+            const sortKey = sortConfig.key === 'az' || sortConfig.key === 'za' ? 'name' : (sortConfig.key.includes('score') ? 'score' : 'created_at');
+            const sortDir = sortConfig.key === 'oldest' || sortConfig.key === 'az' || sortConfig.key === 'score_asc' ? 'asc' : 'desc';
 
             const params = new URLSearchParams({
                 page: currentPage,
@@ -73,14 +83,34 @@ const Participants = () => {
             const res = await api.get(`/admin/participants?${params.toString()}`);
             setData(res.data.data || []);
             setTotalServerItems(res.data.total || 0);
-            if (isManual) toast.success('Data peserta berhasil diperbarui');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat data'); }
-        finally { setLoading(false); }
-    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
+            
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Data peserta diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
+        } catch (err) { 
+            setIsError(true); 
+            const errorMsg = "Gagal memuat data peserta.";
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
+        }
+        finally { 
+            setLoading(false); 
+            isFetching.current = false;
+        }
+    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig, isInitialized]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
 
     useEffect(() => {
@@ -205,7 +235,7 @@ const Participants = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed", !loading && "cursor-pointer")}><RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed")}><RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} /></Button>
                     </Tooltip>
                 </div>
             </div>

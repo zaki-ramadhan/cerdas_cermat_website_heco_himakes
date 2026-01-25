@@ -96,8 +96,10 @@ const AdminLayout = () => {
                 lastNotifiedIdRef.current = latest.id;
             }
         } catch (err) { 
-            console.error("Failed to fetch notifications");
-            // Jika 401, biarkan interceptor global yang menangani redirect/modal
+            // Silent fail for 401/403 as interceptor handles it
+            if (err.response?.status !== 401 && err.response?.status !== 403) {
+                console.error("Failed to fetch notifications");
+            }
         }
     }, [navigate]);
 
@@ -219,7 +221,11 @@ const AdminLayout = () => {
             }
             setHasActiveTask(isActive);
             setActiveJobsCount(res.data.active_jobs);
-        } catch (err) { console.error(err); }
+        } catch (err) { 
+            if (err.response?.status !== 401 && err.response?.status !== 403) {
+                console.error("Failed to fetch queue status");
+            }
+        }
     }, [hasActiveTask]);
 
     const showProcessInfo = (msg) => {

@@ -21,85 +21,107 @@ class AdminController extends Controller
 
     public function getDashboardStats(Request $request)
     {
-        $stats = [
-            'total_participants' => User::where('role', 'user')->count(),
-            'active_exams'       => ExamAttempt::where('status', 'in_progress')->count(),
-            'completed_exams'    => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
-            'total_questions'    => Question::count(),
-            'violation_count'    => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']))->count(),
-            'average_score'      => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
-        ];
+        try {
+            $stats = [
+                'total_participants' => User::where('role', 'user')->count(),
+                'active_exams'       => ExamAttempt::where('status', 'in_progress')->count(),
+                'completed_exams'    => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
+                'total_questions'    => Question::count(),
+                'violation_count'    => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']))->count(),
+                'average_score'      => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
+            ];
 
-        if ($request->user()->role === 'super_admin') {
-            $stats['total_admins'] = User::where('role', 'admin')->count();
-            $stats['total_logs']   = \App\Models\ActivityLog::count();
+            if ($request->user()->role === 'super_admin') {
+                $stats['total_admins'] = User::where('role', 'admin')->count();
+                $stats['total_logs']   = \App\Models\ActivityLog::count();
+                $stats['recent_logs']  = \App\Models\ActivityLog::with('user')->latest()->take(5)->get();
+            }
+
+            return response()->json($stats);
+        } catch (\Exception $e) {
+            \Log::error('getDashboardStats error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal memuat statistik: ' . $e->getMessage()], 500);
         }
-
-        return response()->json($stats);
     }
 
     public function getParticipants(Request $request)
     {
-        $perPage = $request->query('per_page', 10);
-        $search  = $request->query('search');
-        $status  = $request->query('status', 'all');
-        $sortKey = $request->query('sort_key', 'created_at');
-        $sortDir = $request->query('sort_dir', 'desc');
-        
-        $query = User::where('users.role', 'user');
+        try {
+            $perPage = $request->query('per_page', 10);
+            $search  = $request->query('search');
+            $status  = $request->query('status', 'all');
+            $sortKey = $request->query('sort_key', 'created_at');
+            $sortDir = $request->query('sort_dir', 'desc');
+            
+            $query = User::where('users.role', 'user');
 
-        $query->leftJoin('exam_attempts', function($join) {
-            $join->on('users.id', '=', 'exam_attempts.user_id')
-                 ->whereRaw('exam_attempts.id = (SELECT MAX(id) FROM exam_attempts WHERE user_id = users.id)');
-        });
+            $query->leftJoin('exam_attempts', function($join) {
+                $join->on('users.id', '=', 'exam_attempts.user_id')
+                    ->whereRaw('exam_attempts.id = (SELECT MAX(id) FROM exam_attempts WHERE user_id = users.id)');
+            });
 
-        if ($search) {
-            $query->where(fn($q) => $q->where('users.name', 'like', "%{$search}%")->orWhere('users.email', 'like', "%{$search}%"));
-        }
-
-        if ($status !== 'all') {
-            match ($status) {
-                'in_progress' => $query->where('exam_attempts.status', 'in_progress'),
-                'submitted'   => $query->whereIn('exam_attempts.status', ['submitted', 'forced_submitted', 'cheated']),
-                'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])),
-                'idle'        => $query->whereNull('exam_attempts.id'),
-                default       => null
-            };
-        }
-
-        $query->orderBy($sortKey === 'score' ? 'exam_attempts.score' : 'users.'.$sortKey, $sortDir);
-
-        $participants = $query->select(['users.id', 'users.name', 'users.email', 'users.created_at', 'exam_attempts.id as attempt_id'])
-            ->with(['latestExamAttempt' => function($q) {
-                $q->with(['accessCode', 'answers.question.category'])
-                  ->withCount(['proctoringLogs as violations_count' => fn($q2) => $q2->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])])
-                  ->with(['proctoringLogs' => fn($q3) => $q3->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])->orderBy('created_at', 'desc')]);
-            }])
-            ->paginate($perPage);
-        
-        // Add category analysis to each participant's latest attempt
-        $participants->getCollection()->transform(function ($user) {
-            if ($user->latestExamAttempt) {
-                $analysis = [];
-                $answers = $user->latestExamAttempt->answers;
-                
-                foreach ($answers as $ans) {
-                    $catName = $ans->question->category->name ?? 'Tanpa Kategori';
-                    if (!isset($analysis[$catName])) {
-                        $analysis[$catName] = ['correct' => 0, 'total' => 0];
-                    }
-                    $analysis[$catName]['total']++;
-                    if ($ans->is_correct) $analysis[$catName]['correct']++;
-                }
-                
-                $user->latestExamAttempt->category_analysis = $analysis;
-                // Clean up sensitive/heavy relation data before sending
-                unset($user->latestExamAttempt->answers);
+            if ($search) {
+                $query->where(fn($q) => $q->where('users.name', 'like', "%{$search}%")->orWhere('users.email', 'like', "%{$search}%"));
             }
-            return $user;
-        });
-        
-        return response()->json($participants);
+
+            if ($status !== 'all') {
+                match ($status) {
+                    'in_progress' => $query->where('exam_attempts.status', 'in_progress'),
+                    'submitted'   => $query->whereIn('exam_attempts.status', ['submitted', 'forced_submitted', 'cheated']),
+                    'violation'   => $query->whereExists(fn($sub) => $sub->select(DB::raw(1))->from('proctoring_logs')->whereRaw('proctoring_logs.exam_attempt_id = exam_attempts.id')->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])),
+                    'idle'        => $query->whereNull('exam_attempts.id'),
+                    default       => null
+                };
+            }
+
+            $query->orderBy($sortKey === 'score' ? 'exam_attempts.score' : 'users.'.$sortKey, $sortDir);
+
+            // Optimization: Conditional Eager Loading
+            $withRelations = [
+                'latestExamAttempt' => function($q) {
+                    $q->with(['accessCode'])
+                    ->withCount(['proctoringLogs as violations_count' => fn($q2) => $q2->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])])
+                    ->with(['proctoringLogs' => fn($q3) => $q3->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])->orderBy('created_at', 'desc')]);
+                }
+            ];
+
+            // Only load heavy answer data if NOT in simple mode
+            if (!$request->query('simple')) {
+                $withRelations['latestExamAttempt'] = function($q) {
+                    $q->with(['accessCode', 'answers.question.category', 'proctoringLogs' => fn($q3) => $q3->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])->orderBy('created_at', 'desc')])
+                    ->withCount(['proctoringLogs as violations_count' => fn($q2) => $q2->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])]);
+                };
+            }
+
+            $participants = $query->select(['users.id', 'users.name', 'users.email', 'users.created_at', 'exam_attempts.id as attempt_id'])
+                ->with($withRelations)
+                ->paginate($perPage);
+            
+            // Add category analysis only if needed
+            if (!$request->query('simple')) {
+                $participants->getCollection()->transform(function ($user) {
+                    if ($user->latestExamAttempt && $user->latestExamAttempt->relationLoaded('answers')) {
+                        $analysis = [];
+                        foreach ($user->latestExamAttempt->answers as $ans) {
+                            $catName = $ans->question->category->name ?? 'Tanpa Kategori';
+                            if (!isset($analysis[$catName])) {
+                                $analysis[$catName] = ['correct' => 0, 'total' => 0];
+                            }
+                            $analysis[$catName]['total']++;
+                            if ($ans->is_correct) $analysis[$catName]['correct']++;
+                        }
+                        $user->latestExamAttempt->category_analysis = $analysis;
+                        unset($user->latestExamAttempt->answers);
+                    }
+                    return $user;
+                });
+            }
+            
+            return response()->json($participants);
+        } catch (\Exception $e) {
+            \Log::error('getParticipants error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal memuat peserta: ' . $e->getMessage()], 500);
+        }
     }
 
     public function getProctoringLogs(Request $request) {
@@ -312,6 +334,36 @@ class AdminController extends Controller
     }
 
     public function getAdmins() { return response()->json(User::where('role', 'admin')->get()); }
+
+    public function getAuditLogs(Request $request)
+    {
+        $perPage = $request->query('per_page', 20);
+        $search = $request->query('search');
+        $sortKey = $request->query('sort_key', 'created_at');
+        $sortDir = $request->query('sort_dir', 'desc');
+
+        $query = \App\Models\ActivityLog::with('user');
+
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('action', 'like', "%{$search}%")
+                  ->orWhere('target', 'like', "%{$search}%")
+                  ->orWhere('details', 'like', "%{$search}%")
+                  ->orWhereHas('user', fn($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        // Sorting logic
+        if ($sortKey === 'user_name') {
+            $query->join('users', 'activity_logs.user_id', '=', 'users.id')
+                  ->select('activity_logs.*')
+                  ->orderBy('users.name', $sortDir);
+        } else {
+            $query->orderBy($sortKey, $sortDir);
+        }
+
+        return response()->json($query->paginate($perPage));
+    }
 
     public function storeAdmin(Request $request) {
         $request->validate(['name' => 'required', 'email' => 'required|email|unique:users', 'password' => 'required|min:8']);

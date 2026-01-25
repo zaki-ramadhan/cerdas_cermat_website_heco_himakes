@@ -49,7 +49,7 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
                                 onClick={(e) => {
                                     e.stopPropagation(); // Sangat penting: jangan picu onClick card utama
                                 }}
-                                className="cursor-help text-zinc-300 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40 hidden sm:block"
+                                className="cursor-help text-zinc-400 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40"
                             >
                                 <HelpCircle size={16} className="md:w-[18px] md:h-[18px]" />
                             </button>

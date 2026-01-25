@@ -29,6 +29,8 @@ const AccessCodes = () => {
     const [formErrors, setFormErrors] = useState({});
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
     const [filterStatus, setFilterStatus] = useState('all');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -43,19 +45,53 @@ const AccessCodes = () => {
         return () => clearTimeout(handler);
     }, [searchTerm]);
 
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "access-codes-fetch";
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui kode akses..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         setIsError(false);
         try {
             const res = await api.get('/admin/access-codes');
             setData(res.data);
-            if (isManual === true) toast.success(<div className="text-left text-sm font-medium">Daftar kode akses diperbarui.</div>);
-        } catch (err) { setIsError(true); toast.error(<div className="text-left text-sm font-medium">Gagal memuat kode akses.</div>); }
-        finally { setLoading(false); }
+            
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Daftar kode akses diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
+        } catch (err) { 
+            setIsError(true); 
+            const errorMsg = "Gagal memuat kode akses.";
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId }); 
+            }
+        }
+        finally { 
+            setLoading(false); 
+            isFetching.current = false;
+        }
     }, []);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {
         if (shouldSelect) {
@@ -263,7 +299,7 @@ const AccessCodes = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"><RefreshCw size={18} className={loading ? "animate-spin" : ""} /></Button>
                     </Tooltip>
                     <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} className="h-10 pl-3 pr-5 bg-zinc-900 text-white rounded-lg font-semibold hover:bg-zinc-800 shadow-sm active:scale-95 whitespace-nowrap"><Plus size={18} className="mr-2" /> Tambah Kode</Button>
                 </div>

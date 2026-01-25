@@ -141,9 +141,20 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
         setIsVisible(true);
     };
 
-    const handleMouseLeave = () => {
-        setIsVisible(false);
+    const handleToggle = (e) => {
+        if (!isTouchDevice) return;
+        e.stopPropagation();
+        updatePosition();
+        setIsVisible(!isVisible);
     };
+
+    useEffect(() => {
+        const handleClickOutside = () => {
+            if (isVisible && isTouchDevice) setIsVisible(false);
+        };
+        window.addEventListener('click', handleClickOutside);
+        return () => window.removeEventListener('click', handleClickOutside);
+    }, [isVisible, isTouchDevice]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -194,6 +205,7 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                 className={cn("relative inline-flex items-center", triggerClassName)}
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={() => setIsVisible(false)}
+                onClick={handleToggle}
             >
                 {children}
             </div>
@@ -216,7 +228,6 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                                 "px-3 py-1.5 pointer-events-none",
                                 "bg-zinc-900 text-white text-xs font-medium leading-relaxed rounded-lg shadow-xl",
                                 "max-w-48 whitespace-normal text-center",
-                                "hidden md:block", // SEMBUNYIKAN DI MOBILE & TABLET
                                 className
                             )}
                         >

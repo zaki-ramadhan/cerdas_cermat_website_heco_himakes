@@ -38,6 +38,8 @@ const Results = () => {
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
     const filterRef = useRef(null); 
     const sortRef = useRef(null);
@@ -51,7 +53,21 @@ const Results = () => {
     }, [searchTerm]);
 
     // -- LOGIC: FETCH DATA --
-    const fetchData = useCallback(async (isManual = false) => {
+    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "results-fetch";
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui papan skor..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
+
         setLoading(true);
         setIsError(false);
         try {
@@ -73,14 +89,34 @@ const Results = () => {
             const res = await api.get(`/admin/exam-results?${params.toString()}`);
             setData(res.data.data || []);
             setTotalServerItems(res.data.total || 0);
-            if (isManual) toast.success('Papan skor diperbarui.');
-        } catch (err) { setIsError(true); toast.error('Gagal memuat hasil kuis.'); }
-        finally { setLoading(false); }
-    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
+            
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Papan skor diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
+        } catch (err) { 
+            setIsError(true); 
+            const errorMsg = "Gagal memuat hasil kuis.";
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
+        }
+        finally { 
+            setLoading(false); 
+            isFetching.current = false;
+        }
+    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig, isInitialized]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false));
+    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {
@@ -234,7 +270,7 @@ const Results = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed", !loading && "cursor-pointer")}>
+                        <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed")}>
                             <RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} />
                         </Button>
                     </Tooltip>

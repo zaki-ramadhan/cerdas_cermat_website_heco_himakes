@@ -47,6 +47,8 @@ const Questions = () => {
 
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const isFetching = useRef(false);
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
@@ -64,6 +66,21 @@ const Questions = () => {
         // mode: false (initial), 'manual' (button), true (background)
         const isBackground = mode === true;
         const isManual = mode === 'manual';
+        
+        if (isFetching.current) return;
+        isFetching.current = true;
+
+        const toastId = "questions-fetch";
+
+        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        if (isManual || (!isInitialized && !isBackground)) {
+            toast.loading(
+                <div className="text-left text-sm font-medium">
+                    {isManual ? "Memperbarui bank soal..." : "Sedang memuat data halaman..."}
+                </div>, 
+                { toastId }
+            );
+        }
 
         if (!isBackground) setLoading(true);
         setIsError(false);
@@ -81,14 +98,29 @@ const Questions = () => {
             }
 
             setData(res.data);
-            if (isManual) toast.success('Bank soal berhasil diperbarui.');
+            
+            if (isManual || (!isInitialized && !isBackground)) {
+                toast.update(toastId, { 
+                    render: <div className="text-left text-sm font-medium">{isManual ? "Bank soal diperbarui." : "Data halaman berhasil dimuat."}</div>, 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 2000 
+                });
+            }
+            setIsInitialized(true);
         } catch (err) {
             setIsError(true);
-            toast.error('Gagal memuat daftar soal.');
+            const errorMsg = "Gagal memuat daftar soal.";
+            if (isManual || (!isInitialized && !isBackground)) {
+                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+            } else if (!isBackground) {
+                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            }
         } finally {
             if (!isBackground) setLoading(false);
+            isFetching.current = false;
         }
-    }, []);
+    }, [isInitialized]);
 
     // Gunakan true agar tabel tidak nge-blur saat update data setelah aksi CRUD
     const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData(true));
@@ -327,7 +359,7 @@ const Questions = () => {
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom">
-                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed", !loading && "cursor-pointer")}>
+                        <Button variant="secondary" onClick={() => fetchData('manual')} disabled={loading} className={cn("h-10 w-10 p-0 bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed")}>
                             <RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} />
                         </Button>
                     </Tooltip>
