@@ -44,9 +44,9 @@ const Dashboard = () => {
             setLoading(true);
         }
 
-        // Toast hanya untuk manual refresh
-        if (isManual) {
-            toast.loading("Memperbarui ringkasan...", { toastId });
+        // Toast untuk manual refresh ATAU loading pertama kali (bukan auto-refresh background)
+        if (isManual || (!isInitialized && !isAuto)) {
+            toast.loading("Memuat ringkasan data...", { toastId });
         }
 
         setIsError(false);
@@ -60,14 +60,14 @@ const Dashboard = () => {
             setStats(statsRes.data);
             setData(studentsRes.data.data);
             
-            if (isManual) {
-                toast.update(toastId, { render: "Ringkasan data diperbarui.", type: "success", isLoading: false, autoClose: 2000 }); 
+            if (isManual || (!isInitialized && !isAuto)) {
+                toast.update(toastId, { render: "Ringkasan data berhasil dimuat.", type: "success", isLoading: false, autoClose: 2000 }); 
             }
             setIsInitialized(true);
         } catch (err) {
             setIsError(true);
             const errorMsg = "Gagal memuat data ringkasan.";
-            if (isManual) {
+            if (isManual || (!isInitialized && !isAuto)) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else if (!isAuto) {
                 toast.error(errorMsg, { toastId });
@@ -78,7 +78,7 @@ const Dashboard = () => {
             }
             isFetching.current = false;
         }
-    }, []);
+    }, [isInitialized]);
 
     useEffect(() => {
         fetchData();

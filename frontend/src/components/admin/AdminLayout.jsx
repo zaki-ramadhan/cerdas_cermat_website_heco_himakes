@@ -59,6 +59,13 @@ const AdminLayout = () => {
 
     const activeTab = location.pathname.split('/').pop() || 'dashboard';
 
+    // Bersihkan notifikasi (toast) saat MENINGGALKAN halaman/rute
+    useEffect(() => {
+        return () => {
+            toast.dismiss();
+        };
+    }, [location.pathname]);
+
     // Reset expand states when panel opens
     useEffect(() => {
         if (showNotifPanel) {

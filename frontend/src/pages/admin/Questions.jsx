@@ -49,6 +49,7 @@ const Questions = () => {
     const [isBulkMode, setIsBulkMode] = useState(false);
     const [isInitialized, setIsInitialized] = useState(false);
     const isFetching = useRef(false);
+    const abortControllerRef = useRef(null);
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
@@ -63,8 +64,13 @@ const Questions = () => {
     }, []);
 
     const fetchData = useCallback(async (mode = 'initial') => {
-        if (isFetching.current) return;
-        isFetching.current = true;
+        // Jika ada request yang sedang berjalan, batalkan dulu agar tidak tumpang tindih
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+
+        // Buat controller baru untuk request ini
+        abortControllerRef.current = new AbortController();
 
         const isManual = mode === 'manual';
         const isAuto = mode === 'auto';
@@ -79,7 +85,9 @@ const Questions = () => {
         
         setIsError(false);
         try {
-            const res = await api.get(`/admin/questions?search=${debouncedSearch}`);
+            const res = await api.get(`/admin/questions?search=${debouncedSearch}`, {
+                signal: abortControllerRef.current.signal
+            });
             setData(res.data);
             
             if (isManual || (!isInitialized && !isAuto)) {
@@ -87,6 +95,11 @@ const Questions = () => {
             }
             setIsInitialized(true);
         } catch (err) { 
+            // Jangan tampilkan error jika request dibatalkan dengan sengaja
+            if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+                return;
+            }
+
             setIsError(true);
             const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
@@ -96,7 +109,6 @@ const Questions = () => {
             }
         } finally { 
             setLoading(false); 
-            isFetching.current = false;
         }
     }, [isInitialized, debouncedSearch]);
 
@@ -106,6 +118,13 @@ const Questions = () => {
     useEffect(() => {
         fetchCategories();
         fetchData('initial');
+
+        // Cleanup: Batalkan request saat pindah halaman
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
     }, [fetchCategories, fetchData]);
 
     useEffect(() => {
