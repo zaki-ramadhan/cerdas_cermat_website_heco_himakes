@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useOutletContext } from 'react-router';
 import {
     Plus, RefreshCw, Search, ChevronDown, ChevronLeft, ChevronRight,
-    Filter, Check, SortAsc, CheckSquare, X, Radio, Video, Trash2, Loader2
+    Filter, Check, SortAsc, CheckSquare, X, Radio, Video, Trash2, Loader2, ClipboardList
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -74,14 +74,17 @@ const Questions = () => {
 
         const isManual = mode === 'manual';
         const isAuto = mode === 'auto';
+        const isSilent = mode === 'silent';
         const toastId = "questions-fetch";
         const subject = "Soal";
 
-        if (isManual || (!isInitialized && !isAuto)) {
+        // Tampilkan toast loading HANYA untuk manual refresh (tombol) atau load awal
+        if (isManual || (!isInitialized && !isAuto && !isSilent)) {
             toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
-        if (!isAuto) setLoading(true);
+        // Aktifkan spinner utama HANYA jika bukan mode auto-refresh atau silent
+        if (!isAuto && !isSilent) setLoading(true);
         
         setIsError(false);
         try {
@@ -90,7 +93,8 @@ const Questions = () => {
             });
             setData(res.data);
             
-            if (isManual || (!isInitialized && !isAuto)) {
+            // Update toast sukses HANYA jika sebelumnya menampilkan toast loading
+            if (isManual || (!isInitialized && !isAuto && !isSilent)) {
                 toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
@@ -102,25 +106,30 @@ const Questions = () => {
 
             setIsError(true);
             const errorMsg = `Gagal memuat ${subject}.`;
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitialized && !isAuto && !isSilent)) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
-            } else {
+            } else if (!isAuto && !isSilent) {
                 toast.error(errorMsg, { toastId });
             }
         } finally { 
-            setLoading(false); 
+            if (!isAuto && !isSilent) setLoading(false); 
         }
     }, [isInitialized, debouncedSearch]);
 
-    const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData('manual'));
+    const { deleteItem, createOrUpdate } = useAdminActions(() => fetchData('silent'));
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData('auto'));
 
     useEffect(() => {
         fetchCategories();
-        fetchData('initial');
+        
+        // Berikan jeda sangat singkat agar ToastContainer siap
+        const timer = setTimeout(() => {
+            fetchData('initial');
+        }, 100);
 
         // Cleanup: Batalkan request saat pindah halaman
         return () => {
+            clearTimeout(timer);
             if (abortControllerRef.current) {
                 abortControllerRef.current.abort();
             }

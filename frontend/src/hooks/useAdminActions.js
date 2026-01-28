@@ -12,12 +12,13 @@ export const useAdminActions = (fetchData) => {
             'access-codes': 'kode akses',
             'categories': 'kategori',
             'admins': 'admin',
-            'participants': 'peserta'
+            'participants': 'peserta',
+            'results': 'hasil ujian'
         };
         return subjects[activeTab] || 'data';
     };
 
-    const deleteItem = async (activeTab, id) => {
+    const deleteItem = async (activeTab, id, localUpdater = null) => {
         const subject = getSubject(activeTab);
         const loadToast = toast.loading(`Sedang menghapus ${subject}...`);
         try {
@@ -25,15 +26,26 @@ export const useAdminActions = (fetchData) => {
                         activeTab === 'access-codes' ? `/admin/access-codes/${id}` : 
                         activeTab === 'categories' ? `/admin/categories/${id}` :
                         activeTab === 'admins' ? `/admin/admins/${id}` :
+                        activeTab === 'results' ? `/admin/participants/reset/${id}` :
+                        activeTab === 'participants' ? `/admin/participants/${id}` :
                         `/admin/participants/reset/${id}`;
+            
             await api.delete(url);
+            
+            // OPTIMISTIC UPDATE: Jika ada fungsi updater lokal, hapus data INSTAN dari UI
+            if (localUpdater && typeof localUpdater === 'function') {
+                localUpdater(id);
+            }
+
+            // Tetap panggil fetchData untuk sinkronisasi final dengan server
+            fetchData();
+
             toast.update(loadToast, { 
                 render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil dihapus.`, 
                 type: "success", 
                 isLoading: false, 
                 autoClose: 3000 
             });
-            fetchData();
             return true;
         } catch (err) { 
             toast.update(loadToast, { 
@@ -55,6 +67,7 @@ export const useAdminActions = (fetchData) => {
             
             if (editMode) {
                 await api.put(`${url}/${selectedItemId}`, payload);
+                fetchData();
                 toast.update(loadToast, { 
                     render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil diperbarui.`, 
                     type: "success", 
@@ -63,6 +76,7 @@ export const useAdminActions = (fetchData) => {
                 });
             } else {
                 await api.post(url, payload);
+                fetchData();
                 toast.update(loadToast, { 
                     render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} baru berhasil ditambahkan.`, 
                     type: "success", 
@@ -70,7 +84,6 @@ export const useAdminActions = (fetchData) => {
                     autoClose: 3000 
                 });
             }
-            fetchData();
             return { success: true };
         } catch (err) { 
             const message = err.response?.data?.message || `Gagal memproses ${subject}.`;

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
 import { 
     RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, Mail,
-    Trash2, RotateCcw, CheckSquare, X, Radio, Video, Loader2
+    Trash2, RotateCcw, CheckSquare, X, Radio, Video, Loader2, ClipboardList
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -99,6 +99,10 @@ const Participants = () => {
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
 
+    const handleLocalUpdate = useCallback((id) => {
+        setData(prev => prev.filter(item => item.id !== id));
+    }, []);
+
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         const status = params.get('status');
@@ -191,7 +195,7 @@ const Participants = () => {
 
     const handleDelete = (id) => {
         const item = data.find(p => p.id === id);
-        askConfirmation(() => deleteItem('participants', id), {
+        askConfirmation(() => deleteItem('participants', id, handleLocalUpdate), {
             title: 'Hapus Peserta Ini?',
             message: (
                 <>

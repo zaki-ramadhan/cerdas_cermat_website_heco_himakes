@@ -81,6 +81,12 @@ const AdminLayout = () => {
             setNotifications(newItems);
             setUnreadCount(res.data.unread_count || 0);
 
+            // HEARTBEAT: Sekaligus memperbarui masa berlaku sesi di server
+            // Setiap kali notifikasi diambil (15 detik sekali), sesi otomatis diperpanjang
+            if (localStorage.getItem('token')) {
+                api.post('/admin/ping').catch(() => {});
+            }
+
             // LOGIKA REAL-TIME TOAST ALERT
             if (newItems.length > 0) {
                 const latest = newItems[0];

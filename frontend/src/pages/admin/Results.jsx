@@ -98,6 +98,10 @@ const Results = () => {
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
 
+    const handleLocalUpdate = useCallback((id) => {
+        setData(prev => prev.filter(item => item.id !== id));
+    }, []);
+
     const handleSelectAll = async (currentPageIds, shouldSelect) => {
         if (shouldSelect) {
             const loadToast = toast.loading("Memilih seluruh data dari server...");
@@ -117,18 +121,7 @@ const Results = () => {
         const item = data.find(d => d.id === id);
         const name = item?.user?.name || 'peserta';
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Sedang menghapus hasil ujian ${name}...`);
-            try {
-                await api.post('/admin/bulk-action', { 
-                    type: 'reset', 
-                    target: 'participants', 
-                    ids: [item?.user_id] 
-                });
-                toast.update(loadToast, { render: 'Hasil ujian berhasil dihapus.', type: 'success', isLoading: false, autoClose: 3000 });
-                fetchData();
-            } catch (err) {
-                toast.update(loadToast, { render: 'Gagal menghapus hasil.', type: 'error', isLoading: false, autoClose: 3000 });
-            }
+            await deleteItem('results', id, handleLocalUpdate);
         }, {
             title: 'Hapus Hasil Ujian?',
             message: (

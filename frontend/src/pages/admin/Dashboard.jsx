@@ -33,19 +33,19 @@ const Dashboard = () => {
     const [isInitialized, setIsInitialized] = useState(false);
     const isFetching = useRef(false);
 
-    const fetchData = useCallback(async (isManual = false, isAuto = false) => {
-        if (isFetching.current) return;
+    const fetchData = useCallback(async (isManual = false, isAuto = false, isSilent = false) => {
+        if (isFetching.current && !isSilent) return; // Silent update tetap boleh tembus
         isFetching.current = true;
 
         const toastId = "dashboard-fetch";
         
-        // Hanya tampilkan loading spinner global jika ini bukan auto-refresh background
-        if (!isAuto) {
+        // Aktifkan spinner utama HANYA jika bukan mode auto-refresh atau silent
+        if (!isAuto && !isSilent) {
             setLoading(true);
         }
 
-        // Toast untuk manual refresh ATAU loading pertama kali (bukan auto-refresh background)
-        if (isManual || (!isInitialized && !isAuto)) {
+        // Toast untuk manual refresh ATAU loading pertama kali (bukan auto-refresh/silent)
+        if (isManual || (!isInitialized && !isAuto && !isSilent)) {
             toast.loading("Memuat ringkasan data...", { toastId });
         }
 
@@ -60,20 +60,20 @@ const Dashboard = () => {
             setStats(statsRes.data);
             setData(studentsRes.data.data);
             
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitialized && !isAuto && !isSilent)) {
                 toast.update(toastId, { render: "Ringkasan data berhasil dimuat.", type: "success", isLoading: false, autoClose: 2000 }); 
             }
             setIsInitialized(true);
         } catch (err) {
             setIsError(true);
             const errorMsg = "Gagal memuat data ringkasan.";
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitialized && !isAuto && !isSilent)) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
-            } else if (!isAuto) {
+            } else if (!isAuto && !isSilent) {
                 toast.error(errorMsg, { toastId });
             }
         } finally { 
-            if (!isAuto) {
+            if (!isAuto && !isSilent) {
                 setLoading(false);
             }
             isFetching.current = false;
@@ -81,7 +81,11 @@ const Dashboard = () => {
     }, [isInitialized]);
 
     useEffect(() => {
-        fetchData();
+        // Berikan jeda sangat singkat agar ToastContainer siap (terutama setelah login)
+        const timer = setTimeout(() => {
+            fetchData();
+        }, 100);
+        return () => clearTimeout(timer);
     }, [fetchData]);
 
     // Handle Scroll for Back to Top
@@ -107,7 +111,7 @@ const Dashboard = () => {
     };
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
-    const { deleteItem } = useAdminActions(fetchData);
+    const { deleteItem } = useAdminActions(() => fetchData(false, false, true));
 
     const handleSendResults = () => {
         askConfirmation(async () => {
