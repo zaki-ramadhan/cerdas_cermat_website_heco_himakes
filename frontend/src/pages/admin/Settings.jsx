@@ -26,12 +26,7 @@ const Settings = () => {
         const toastId = "settings-fetch";
         // Munculkan loading toast jika manual refresh ATAU loading awal
         if (isManual === true || (loading && !isInitialized)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual === true ? "Memperbarui pengaturan..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(isManual === true ? "Memperbarui pengaturan..." : "Sedang memuat data halaman...", { toastId });
         }
 
         setLoading(true);
@@ -40,20 +35,15 @@ const Settings = () => {
             setSettings(res.data);
             
             if (isManual === true || (loading && !isInitialized)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual === true ? "Pengaturan diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: isManual === true ? "Pengaturan diperbarui." : "Data halaman berhasil dimuat.", type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) {
             const errorMsg = "Gagal memuat pengaturan.";
             if (isManual === true || (loading && !isInitialized)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+                toast.error(errorMsg, { toastId });
             }
         } finally {
             setLoading(false);
@@ -77,6 +67,42 @@ const Settings = () => {
         }
     };
 
+    const handleToggleExam = () => {
+        if (loading) return;
+        
+        const nextState = !settings.is_exam_active;
+        
+        if (nextState) {
+            // Jika mengaktifkan (Info/Success style)
+            askConfirmation(() => {
+                setSettings(prev => ({ ...prev, is_exam_active: nextState }));
+            }, {
+                title: 'Aktifkan Akses Ujian?',
+                message: (
+                    <>
+                        Anda akan <strong>membuka kembali</strong> akses login dan pengerjaan ujian untuk seluruh peserta.
+                    </>
+                ),
+                confirmText: 'Ya, Aktifkan',
+                type: 'info'
+            });
+        } else {
+            // Jika menonaktifkan (Danger style - Dominan Merah)
+            askConfirmation(() => {
+                setSettings(prev => ({ ...prev, is_exam_active: nextState }));
+            }, {
+                title: 'Matikan Akses Ujian?',
+                message: (
+                    <>
+                        Tindakan ini akan <strong>memutus paksa</strong> pengerjaan ujian yang sedang berlangsung. Seluruh peserta <strong>tidak akan bisa login</strong> atau memulai ujian baru sampai diaktifkan kembali.
+                    </>
+                ),
+                confirmText: 'Ya, Matikan Sekarang',
+                type: 'danger'
+            });
+        }
+    };
+
     return (
         <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
             <div>
@@ -89,8 +115,8 @@ const Settings = () => {
                     <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3 py-4">
                         <div className="p-2.5 bg-blue-100 text-blue-600 rounded-lg"><Power size={22} /></div>
                         <div>
-                            <h2 className="text-sm sm:text-base font-black text-zinc-900 uppercase tracking-wider">Kontrol Akses Ujian</h2>
-                            <p className="text-[11px] sm:text-xs text-zinc-500 font-semibold uppercase tracking-widest mt-0.5">Saklar Utama Aktivitas Peserta</p>
+                            <h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Kontrol Akses Ujian</h2>
+                            <p className="text-[11px] sm:text-xs text-zinc-500 font-medium capitalize mt-0.5">Saklar Utama Aktivitas Peserta</p>
                         </div>
                     </CardHeader>
                     <CardContent className="p-6">
@@ -102,10 +128,10 @@ const Settings = () => {
                                 </p>
                             </div>
                             <button 
-                                onClick={() => !loading && setSettings(prev => ({ ...prev, is_exam_active: !prev.is_exam_active }))}
+                                onClick={handleToggleExam}
                                 disabled={loading}
                                 className={cn(
-                                    "relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
+                                    "relative inline-flex h-8 w-14 shrink-0 enabled:cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
                                     settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200",
                                     loading && "opacity-50 cursor-wait"
                                 )}
@@ -126,7 +152,7 @@ const Settings = () => {
                 </Card>
 
                 <div className="flex justify-end gap-3 pt-4">
-                    <Button variant="secondary" onClick={fetchSettings} disabled={saving} className="disabled:opacity-50 disabled:cursor-wait">
+                    <Button variant="secondary" onClick={fetchSettings} disabled={saving} className="disabled:opacity-50 disabled:cursor-wait min-w-[100px]">
                         Batal
                     </Button>
                     <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 enabled:hover:bg-zinc-800 text-white min-w-[120px] disabled:opacity-50 disabled:cursor-wait">

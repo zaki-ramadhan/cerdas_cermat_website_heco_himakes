@@ -157,7 +157,7 @@ const ExamMain = () => {
         setIsViolationModalOpen(false); 
 
         if (!toastIdRef.current) {
-            toastIdRef.current = toast.loading(<div className="text-left text-sm font-medium">DISKUALIFIKASI!<br/>Mengamankan bukti rekaman...</div>, { autoClose: false });
+            toastIdRef.current = toast.loading("DISKUALIFIKASI! Mengamankan bukti rekaman...", { autoClose: false });
         }
 
         const finalize = async () => {
@@ -165,7 +165,7 @@ const ExamMain = () => {
                 await api.post('/exam/finish', { status: 'cheated' }); 
                 localStorage.removeItem('exam_attempt'); // Release session lock
                 if (toastIdRef.current) {
-                    toast.update(toastIdRef.current, { render: <div className="text-left text-sm font-medium">Sesi ujian telah dihentikan secara paksa.</div>, type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(toastIdRef.current, { render: "Sesi ujian telah dihentikan secara paksa.", type: "error", isLoading: false, autoClose: 3000 });
                 }
             } catch (e) { 
                 localStorage.removeItem('exam_attempt');
@@ -393,7 +393,7 @@ const ExamMain = () => {
     const handleToggleFlag = () => {
         if (!currentQuestion) return;
         if (!answers[currentQuestion.id]) {
-            toast.warn(<div className="text-left text-sm font-medium">Pilih jawaban terlebih dahulu!</div>, { position: "top-center", autoClose: 3000 });
+            toast.warn("Pilih jawaban terlebih dahulu!", { position: "top-center", autoClose: 3000 });
             return;
         }
         setFlagged(prev => ({ ...prev, [currentQuestion.id]: !prev[currentQuestion.id] }));

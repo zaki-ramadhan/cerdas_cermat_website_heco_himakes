@@ -26,7 +26,7 @@ const Profile = () => {
 
         try {
             const res = await api.post('/me/update', formData);
-            toast.success(<div className="text-left text-sm font-medium">{res.data.message}</div>);
+            toast.success(res.data.message);
             
             // Clear password fields
             setFormData(prev => ({
@@ -42,10 +42,10 @@ const Profile = () => {
             if (err.response?.status === 422) {
                 setErrors(err.response.data.errors || {});
                 if (err.response.data.message) {
-                    toast.error(<div className="text-left text-sm font-medium">{err.response.data.message}</div>);
+                    toast.error(err.response.data.message);
                 }
             } else {
-                toast.error(<div className="text-left text-sm font-medium">Gagal memperbarui profil.</div>);
+                toast.error("Gagal memperbarui profil.");
             }
         } finally {
             setLoading(false);
@@ -63,8 +63,8 @@ const Profile = () => {
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3">
                     <div className="p-2 bg-blue-100 text-blue-600 rounded-lg"><User size={20} /></div>
                     <div>
-                        <h2 className="text-sm font-black text-zinc-900 uppercase tracking-wider">Informasi Dasar</h2>
-                        <p className="text-[10px] text-zinc-500 font-medium uppercase tracking-widest mt-0.5">Identitas utama Anda di sistem</p>
+                        <h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Informasi Dasar</h2>
+                        <p className="text-[11px] sm:text-xs text-zinc-500 font-medium capitalize mt-0.5">Identitas Utama Akun Administrator</p>
                     </div>
                 </CardHeader>
                 <form onSubmit={handleUpdateProfile}>

@@ -47,45 +47,35 @@ const Admins = () => {
         isFetching.current = true;
 
         const toastId = "admins-fetch";
-        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
+        const subject = "Administrator";
+
         if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui data admin..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
-        setLoading(true);
+        if (isManual || !isAuto) setLoading(true);
         setIsError(false);
         try {
-            const res = await api.get('/admin/admins');
+            const res = await api.get(`/admin/admins?search=${debouncedSearch}`);
             setData(res.data);
             
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Daftar administrator diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) { 
             setIsError(true); 
-            const errorMsg = "Gagal memuat daftar admin.";
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId }); 
+                toast.error(errorMsg, { toastId }); 
             }
-        }
-        finally { 
+        } finally { 
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [isInitialized, debouncedSearch]);
+    }, [debouncedSearch, isInitialized]);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
@@ -118,66 +108,74 @@ const Admins = () => {
     const handleFormSubmit = async (e) => {
         e.preventDefault();
         setFormErrors({});
+        const toastId = toast.loading(editMode ? "Sedang memperbarui admin..." : "Sedang mendaftarkan admin...");
         const result = await createOrUpdate('admins', editMode, selectedItem?.id, formData);
         if (result.success) {
             setIsModalOpen(false);
-            toast.success(<div className="text-left text-sm font-medium">Data administrator berhasil {editMode ? 'diperbarui' : 'ditambahkan'}.</div>);
+            toast.update(toastId, { render: `Admin berhasil ${editMode ? 'diperbarui' : 'didaftarkan'}.`, type: "success", isLoading: false, autoClose: 3000 });
         } else if (result.errors) {
             setFormErrors(result.errors);
-            toast.error(<div className="text-left text-sm font-medium">Mohon periksa kembali input Anda.</div>);
-        } else {
-            toast.error(<div className="text-left text-sm font-medium">Terjadi kesalahan saat menyimpan data.</div>);
+            toast.update(toastId, { render: "Mohon periksa kembali input Anda.", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 
     const openEditModal = (item) => {
         setSelectedItem(item);
         setEditMode(true);
-        setFormData({ name: item.name, email: item.email, password: '' });
+        setFormData({ id: item.id, name: item.name, email: item.email, password: '' });
         setFormErrors({});
         setIsModalOpen(true);
     };
 
     const handleDelete = (id) => {
-        askConfirmation(async () => { await deleteItem('admins', id); }, {
-            title: 'Hapus Admin?', 
+        const item = data.find(a => a.id === id);
+        askConfirmation(async () => { 
+            const toastId = toast.loading("Sedang menghapus akun admin...");
+            try {
+                await deleteItem('admins', id); 
+                toast.update(toastId, { render: "Akun admin berhasil dihapus.", type: "success", isLoading: false, autoClose: 3000 });
+            } catch (error) {
+                toast.update(toastId, { render: "Gagal menghapus admin.", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        }, {
+            title: 'Hapus Administrator?', 
             message: (
                 <>
-                    Hapus akun administrator ini? Pengguna tersebut akan <span className="font-medium text-red-600">kehilangan seluruh akses</span> ke dashboard admin.
+                    Akun admin <strong>{item?.name}</strong> akan dihapus permanen. Pengguna ini akan <strong>kehilangan seluruh hak akses</strong> ke dashboard manajemen sistem.
                 </>
             ),
+            confirmText: 'Ya, Cabut Akses',
             type: 'danger'
         });
     };
 
     const handleBulkAction = async () => {
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Menghapus ${selectedIds.length} admin...`);
+            const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} admin...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'admins', ids: selectedIds });
                 toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} admin telah dihapus.</div>, 
+                    render: `Berhasil menghapus ${selectedIds.length} akun administrator terpilih.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
                 });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">{err.response?.data?.message || "Gagal memproses aksi masal."}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
-            title: `Hapus Masal Admin?`, 
+            title: `Hapus ${selectedIds.length} Admin Sekaligus?`, 
             message: (
-                <>Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} administrator</span> sekaligus. Seluruh <span className="font-medium text-red-600">hak akses sistem</span> mereka akan dicabut permanen.</>
+                <>Anda akan menghapus <strong>{selectedIds.length} administrator</strong> terpilih secara massal. Seluruh <strong>hak akses sistem</strong> mereka akan dicabut permanen dan tidak dapat dipulihkan.</>
             ), 
-            type: 'danger',
-            confirmText: 'Ya, Hapus Semua'
+            confirmText: 'Ya, Cabut Semua Akses',
+            type: 'danger'
         });
     };
 
     const processedData = useMemo(() => {
         let result = [...data];
-        if (searchTerm) result = result.filter(item => item.name?.toLowerCase().includes(searchTerm.toLowerCase()) || item.email?.toLowerCase().includes(searchTerm.toLowerCase()));
         
         if (sortConfig.key) {
             result.sort((a, b) => {
@@ -198,14 +196,14 @@ const Admins = () => {
         }
         
         return result;
-    }, [data, searchTerm, sortConfig]);
+    }, [data, sortConfig]);
 
     const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
     const totalPages = Math.max(1, Math.ceil(processedData.length / itemsPerPage));
 
     const sortOptions = [
-        { value: 'newest', label: 'Terbaru' },
-        { value: 'oldest', label: 'Terlama' },
+        { value: 'newest', label: 'Data Terbaru' },
+        { value: 'oldest', label: 'Data Terlama' },
         { value: 'az', label: 'Nama A-Z' },
         { value: 'za', label: 'Nama Z-A' },
         { value: 'email_asc', label: 'Email A-Z' },
@@ -226,7 +224,7 @@ const Admins = () => {
                             disabled={loading}
                             className={cn(
                                 "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
-                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
                                 !loading && "enabled:cursor-pointer"
                             )}
                         >
@@ -280,20 +278,22 @@ const Admins = () => {
                         <input 
                             type="text" 
                             placeholder="Cari admin..." 
-                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
-                            disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -325,6 +325,7 @@ const Admins = () => {
                     activeTab="admins" 
                     loading={loading} 
                     error={isError} 
+                    loadingText="Administrator"
                     data={paginatedData} 
                     currentPage={currentPage} 
                     itemsPerPage={itemsPerPage} 
@@ -336,7 +337,7 @@ const Admins = () => {
                     onDelete={handleDelete} 
                 />
 
-                {data.length === 0 && !loading && !isError && !searchTerm && (
+                {data.length === 0 && !loading && isInitialized && debouncedSearch === '' && (
                     <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
                         <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-zinc-100 shadow-sm">
                             <UserCheck size={32} className="text-zinc-300" />

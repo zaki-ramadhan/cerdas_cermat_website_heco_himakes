@@ -25,7 +25,7 @@ export const maskEmail = (email) => {
 export const sanitizeHtml = (html) => {
     if (!html) return "";
     return DOMPurify.sanitize(html, {
-        ADD_TAGS: ['iframe', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub'], // Izinkan tag math jika ada
+        ADD_TAGS: ['iframe', 'span', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub'], // Izinkan span untuk formula
         ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'target', 'data-value', 'class'], // PENTING: data-value untuk formula
     });
 };
@@ -40,21 +40,24 @@ export const renderMath = (element) => {
     
     // 1. Konversi elemen formula Quill (.ql-formula) menjadi format yang bisa dibaca MathJax
     const formulas = element.querySelectorAll('.ql-formula');
+    let hasNewFormula = false;
+
     formulas.forEach(el => {
+        // Cek apakah elemen ini sudah diproses MathJax (biasanya ditandai dengan adanya elemen MathJax di dalamnya)
+        if (el.querySelector('.mjx-container')) return;
+
         const tex = el.getAttribute('data-value');
         if (tex) {
             // Ubah menjadi format inline math MathJax: $rumus$ jika belum ada
             if (!el.textContent.includes('$')) {
                 el.textContent = `$${tex}$`;
+                hasNewFormula = true;
             }
         }
     });
 
-    // 2. Panggil MathJax untuk merender ulang elemen tersebut
-    if (window.MathJax && window.MathJax.typesetPromise) {
-        // Reset typeset sebelumnya jika ada (opsional, untuk mencegah double render yang aneh)
-        // window.MathJax.typesetClear([element]); 
-        
+    // 2. Panggil MathJax untuk merender ulang elemen tersebut jika ada formula baru
+    if (hasNewFormula && window.MathJax && window.MathJax.typesetPromise) {
         window.MathJax.typesetPromise([element])
             .catch((err) => console.warn("MathJax Typeset Error:", err));
     }

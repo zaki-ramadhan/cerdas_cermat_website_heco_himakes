@@ -58,61 +58,40 @@ const Results = () => {
         isFetching.current = true;
 
         const toastId = "results-fetch";
+        const subject = "Hasil Ujian";
+
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui papan skor..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
-        setLoading(true);
+        if (isManual || !isAuto) setLoading(true);
         setIsError(false);
         try {
-            let sortKey = sortConfig.key;
-            let sortDir = sortConfig.direction;
-
-            if (sortConfig.key === 'newest') { sortKey = 'submitted_at'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'oldest') { sortKey = 'submitted_at'; sortDir = 'asc'; }
-
-            const params = new URLSearchParams({
-                page: currentPage,
-                per_page: itemsPerPage,
-                status: filterStatus,
-                sort_key: sortKey,
-                sort_dir: sortDir
-            });
-            if (debouncedSearch) params.append('search', debouncedSearch);
-
-            const res = await api.get(`/admin/exam-results?${params.toString()}`);
-            setData(res.data.data || []);
-            setTotalServerItems(res.data.total || 0);
+            const sortDir = sortConfig.direction;
+            const sortKey = sortConfig.key;
+            
+            const res = await api.get(`/admin/exam-results?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&sort_key=${sortKey}&sort_dir=${sortDir}`);
+            setData(res.data.data);
+            setTotalServerItems(res.data.total);
             
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Papan skor diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) { 
             setIsError(true); 
-            const errorMsg = "Gagal memuat hasil kuis.";
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+                toast.error(errorMsg, { toastId });
             }
-        }
-        finally { 
+        } finally { 
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig, isInitialized]);
+    }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, isInitialized]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -135,25 +114,29 @@ const Results = () => {
     };
 
     const handleDelete = (id) => {
+        const item = data.find(d => d.id === id);
+        const name = item?.user?.name || 'peserta';
         askConfirmation(async () => {
+            const loadToast = toast.loading(`Sedang menghapus hasil ujian ${name}...`);
             try {
                 await api.post('/admin/bulk-action', { 
                     type: 'reset', 
                     target: 'participants', 
-                    ids: [data.find(d => d.id === id)?.user_id] 
+                    ids: [item?.user_id] 
                 });
-                toast.success('Hasil ujian berhasil dihapus.');
+                toast.update(loadToast, { render: 'Hasil ujian berhasil dihapus.', type: 'success', isLoading: false, autoClose: 3000 });
                 fetchData();
             } catch (err) {
-                toast.error('Gagal menghapus hasil.');
+                toast.update(loadToast, { render: 'Gagal menghapus hasil.', type: 'error', isLoading: false, autoClose: 3000 });
             }
         }, {
             title: 'Hapus Hasil Ujian?',
             message: (
                 <>
-                    Tindakan ini akan menghapus riwayat nilai peserta ini secara <span className="font-medium text-red-600">permanen</span>. Peserta dapat <span className="font-medium text-zinc-900">melakukan ujian ulang</span> jika kode akses masih aktif.
+                    Tindakan ini akan <strong>menghapus permanen</strong> riwayat nilai dan jawaban milik <strong>{name}</strong>. Data ini <strong>tidak dapat dipulihkan</strong>. Peserta dapat memulai ujian baru jika akses masih dibuka.
                 </>
             ),
+            confirmText: 'Ya, Hapus Hasil',
             type: 'danger'
         });
     };
@@ -162,7 +145,7 @@ const Results = () => {
         if (selectedIds.length === 0) return;
         
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Menghapus ${selectedIds.length} hasil...`);
+            const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} data hasil pengerjaan...`);
             try {
                 const userIds = data.filter(d => selectedIds.includes(d.id)).map(d => d.user_id);
                 await api.post('/admin/bulk-action', { 
@@ -171,7 +154,7 @@ const Results = () => {
                     ids: userIds 
                 });
                 toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} riwayat hasil telah dihapus.</div>, 
+                    render: `Berhasil menghapus ${selectedIds.length} data hasil ujian.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
@@ -181,10 +164,11 @@ const Results = () => {
                 toast.update(loadToast, { render: 'Gagal menghapus data masal.', type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
-            title: `Hapus Masal?`, 
+            title: `Hapus ${selectedIds.length} Hasil Sekaligus?`, 
             message: (
-                <>Hapus <span className="font-medium text-zinc-900">{selectedIds.length} riwayat hasil ujian</span> terpilih? Peserta yang bersangkutan akan <span className="font-medium text-red-600">kehilangan nilainya</span>.</>
+                <>Anda akan <strong>menghapus massal</strong> data nilai pengerjaan terpilih. Seluruh skor dan catatan ujian mereka akan <strong>hilang permanen</strong> dari database.</>
             ), 
+            confirmText: 'Ya, Hapus Semua',
             type: 'danger' 
         });
     };
@@ -204,6 +188,13 @@ const Results = () => {
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
+    // Reset pilihan jika filter/pencarian berubah untuk menghindari salah aksi pada data yang tersembunyi
+    useEffect(() => {
+        if (selectedIds.length > 0) {
+            setSelectedIds([]);
+        }
+    }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
+
     const handleSendResults = () => {
         askConfirmation(async () => {
             try {
@@ -218,10 +209,10 @@ const Results = () => {
                 toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
             }
         }, {
-            title: 'Kirim Hasil Ujian?',
+            title: 'Kirim Hasil & Sertifikat?',
             message: (
                 <>
-                    Hasil ujian dan sertifikat akan dikirimkan ke <span className="font-medium text-zinc-900">email seluruh peserta</span> yang lolos verifikasi. Pastikan <span className="font-medium text-blue-600">data nilai dan ranking</span> sudah benar sebelum melanjutkan.
+                    Laporan hasil dan sertifikat akan dikirimkan ke <strong>seluruh email peserta</strong>. Pastikan data ranking dan skor sudah <strong>final dan akurat</strong> karena email yang sudah terkirim tidak dapat ditarik kembali.
                 </>
             ),
             type: 'info',
@@ -236,12 +227,12 @@ const Results = () => {
     ];
 
     const sortOptions = [
-        { v: 'newest', l: 'Terbaru', d: 'desc' },
-        { v: 'oldest', l: 'Terlama', d: 'asc' },
+        { v: 'newest', l: 'Waktu Selesai Terbaru', d: 'desc' },
+        { v: 'oldest', l: 'Waktu Selesai Terlama', d: 'asc' },
         { v: 'score', l: 'Skor Tertinggi', d: 'desc' },
         { v: 'score', l: 'Skor Terendah', d: 'asc' },
-        { v: 'duration', l: 'Tercepat', d: 'asc' },
-        { v: 'duration', l: 'Terlama', d: 'desc' },
+        { v: 'duration', l: 'Durasi Tercepat', d: 'asc' },
+        { v: 'duration', l: 'Durasi Terlama', d: 'desc' },
         { v: 'name', l: 'Nama A-Z', d: 'asc' },
         { v: 'name', l: 'Nama Z-A', d: 'desc' },
     ];
@@ -333,7 +324,7 @@ const Results = () => {
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>
                         {isFilterOpen && (
-                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                 {filterOptions.map(opt => (
                                     <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
                                         {opt.label}{filterStatus === opt.value && <Check size={14} />}
@@ -348,20 +339,22 @@ const Results = () => {
                         <input 
                             type="text" 
                             placeholder="Cari nama peserta..." 
-                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
-                            disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -389,22 +382,22 @@ const Results = () => {
                     )}
                 </AnimatePresence>
 
-                <AdminTable 
-                    activeTab="results" 
-                    user={user} 
-                    loading={loading} 
-                    error={isError} 
-                    data={data} 
-                    currentPage={currentPage} 
-                    itemsPerPage={itemsPerPage} 
-                    isBulkMode={isBulkMode}
-                    selectedIds={selectedIds}
-                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-                    onSelectAll={handleSelectAll}
-                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
-                    onDelete={handleDelete}
-                />
-                <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
+                                <AdminTable 
+                                    activeTab="results" 
+                                    user={user} 
+                                    loading={loading} 
+                                    error={isError} 
+                                    loadingText="Hasil Ujian"
+                                    data={data} 
+                                    currentPage={currentPage} 
+                                    itemsPerPage={itemsPerPage} 
+                                    isBulkMode={isBulkMode} 
+                                    selectedIds={selectedIds} 
+                                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
+                                    onSelectAll={handleSelectAll}
+                                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
+                                    onDelete={handleDelete}
+                                />                <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="results" user={user} selectedItem={selectedItem} />
         </div>

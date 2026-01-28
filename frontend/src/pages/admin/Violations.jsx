@@ -69,14 +69,11 @@ const Violations = () => {
         if (!isInitialized && !isManual) return;
         
         const toastId = "violations-fetch";
+        const subject = "Pelanggaran";
+
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (loading && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui data pelanggaran..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
         setLoading(true);
@@ -110,26 +107,21 @@ const Violations = () => {
             
             const formatted = viewMode === 'summary' 
                 ? res.data.data.map(item => ({ ...item, id: item.id, user_id: item.user_id, attempt_id: item.id, name: item.user?.name || 'Unknown', email: item.user?.email || '-', violations_count: item.violations_count, status: item.status, last_violation: item.updated_at }))
-                : res.data.data.map(log => ({ id: log.id, name: log.attempt?.user?.name ?? 'Unknown', email: log.attempt?.user?.email ?? '-', status: log.attempt?.status ?? null, event_type: log.event_type, severity: log.severity, details: log.details, media_url: log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].file_path}` : null, media_type: log.media?.[0]?.media_type, created_at: log.created_at }));
+                : res.data.data.map(log => ({ id: log.id, name: log.attempt?.user?.name ?? 'Unknown', email: log.attempt?.user?.email ?? '-', status: log.attempt?.status ?? null, event_type: log.event_type, severity: log.severity, details: log.details, media_url: log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].media_url}` : null, media_type: log.media?.[0]?.media_type, created_at: log.created_at }));
 
             setData(formatted);
             setTotalServerItems(res.data.total);
             
             if (isManual || (loading && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Data pelanggaran diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
         } catch (err) { 
             setIsError(true); 
-            const errorMsg = "Gagal memuat data pelanggaran.";
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (loading && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+                toast.error(errorMsg, { toastId });
             }
         }
         finally { setLoading(false); }
@@ -147,7 +139,7 @@ const Violations = () => {
 
     const handleExportViolations = async () => {
         try {
-            toast.info(<div className="text-left text-sm font-medium">Sedang menyiapkan data pelanggaran...<br/>Mohon tunggu sejenak.</div>);
+            toast.info("Sedang menyiapkan data pelanggaran...");
             const response = await api.get('/admin/proctoring/export', { 
                 responseType: 'blob',
                 headers: {
@@ -173,10 +165,10 @@ const Violations = () => {
                 window.URL.revokeObjectURL(url);
             }, 100);
             
-            toast.success(<div className="text-left text-sm font-medium">Data pelanggaran berhasil diekspor.</div>);
+            toast.success("Data pelanggaran berhasil diekspor.");
         } catch (err) {
             console.error('Export error:', err);
-            toast.error(<div className="text-left text-sm font-medium">{err.message || "Gagal mengekspor data pelanggaran."}</div>);
+            toast.error(err.message || "Gagal mengekspor data pelanggaran.");
         }
     };
 
@@ -190,37 +182,40 @@ const Violations = () => {
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
+    // Reset pilihan jika filter/pencarian berubah untuk menghindari salah aksi pada data yang tersembunyi
+    useEffect(() => {
+        if (selectedIds.length > 0) {
+            setSelectedIds([]);
+        }
+    }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction, viewMode]);
+
     const handleDelete = (id) => {
         const item = data.find(d => d.id === id);
         const name = item ? (item.name || 'Peserta') : 'Peserta';
 
-        const actionLabel = viewMode === 'summary' ? `Reset Ujian ${name}?` : 'Hapus Log Pelanggaran?';
-        const targetType = viewMode === 'summary' ? 'proctoring-summary' : 'violations';
+        const isSummary = viewMode === 'summary';
+        const targetType = isSummary ? 'proctoring-summary' : 'violations';
         
         askConfirmation(async () => { 
-            const type = viewMode === 'summary' ? 'reset' : 'delete';
-            await api.post('/admin/bulk-action', { type, target: targetType, ids: [id] });
-            
-            // Remove from selection if it was selected
-            setSelectedIds(prev => prev.filter(i => i !== id));
-            
-            toast.success(viewMode === 'summary' ? "Riwayat peserta berhasil direset." : "Log pelanggaran berhasil dihapus.");
-            fetchData();
+            const toastId = toast.loading(isSummary ? "Sedang mereset riwayat peserta..." : "Sedang menghapus log pelanggaran...");
+            try {
+                const type = isSummary ? 'reset' : 'delete';
+                await api.post('/admin/bulk-action', { type, target: targetType, ids: [id] });
+                
+                setSelectedIds(prev => prev.filter(i => i !== id));
+                toast.update(toastId, { render: isSummary ? "Riwayat peserta berhasil dibersihkan." : "Log pelanggaran berhasil dihapus.", type: "success", isLoading: false, autoClose: 3000 });
+                fetchData();
+            } catch (error) {
+                toast.update(toastId, { render: "Gagal memproses permintaan.", type: "error", isLoading: false, autoClose: 3000 });
+            }
         }, {
-            title: actionLabel, 
-            message: viewMode === 'summary' 
-                ? (
-                    <>
-                        Anda akan menghapus seluruh data ujian milik <span className="font-medium text-zinc-900">{name}</span>. 
-                        Peserta dapat <span className="font-medium text-blue-600">login kembali</span> untuk ujian ulang, namun nilai dan bukti pelanggaran sebelumnya akan <span className="font-medium text-red-600">dihapus permanen</span>.
-                    </>
-                )
-                : (
-                    <>
-                        Apakah Anda yakin ingin menghapus <span className="font-medium text-zinc-900">satu data log</span> ini? 
-                        Bukti pelanggaran akan <span className="font-medium text-red-600">hilang permanen</span> dari sistem dan tidak dapat dikembalikan.
-                    </>
-                ), 
+            title: isSummary ? `Reset Ujian ${name}?` : 'Hapus Log Pelanggaran?', 
+            message: isSummary ? (
+                <>Tindakan ini akan <strong>melenyapkan seluruh progres, skor, dan bukti kecurangan</strong> milik <strong>{name}</strong> secara permanen. Peserta harus <strong>mengulang ujian dari awal</strong>.</>
+            ) : (
+                <>Apakah Anda yakin ingin menghapus log pelanggaran ini? Bukti kecurangan akan <strong>dihapus permanen</strong> dari sistem dan tidak dapat dipulihkan.</>
+            ),
+            confirmText: isSummary ? 'Ya, Reset Sekarang' : 'Ya, Hapus Log',
             type: 'danger'
         });
     };
@@ -255,7 +250,7 @@ const Violations = () => {
         const isSummary = viewMode === 'summary';
         
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Memproses ${selectedIds.length} data...`);
+            const loadToast = toast.loading(isSummary ? `Sedang mereset ${selectedIds.length} data peserta...` : `Sedang menghapus ${selectedIds.length} log kejadian...`);
             try {
                 // For summary (reset), use 'proctoring-summary' target to delete by Attempt ID.
                 const target = isSummary ? 'proctoring-summary' : 'violations';
@@ -264,12 +259,7 @@ const Violations = () => {
                 await api.post('/admin/bulk-action', { type, target, ids: selectedIds });
                 
                 toast.update(loadToast, { 
-                    render: (
-                        <div className="text-left text-sm font-medium">
-                            Aksi masal berhasil!<br />
-                            {selectedIds.length} data telah diproses.
-                        </div>
-                    ), 
+                    render: isSummary ? `Berhasil mereset ${selectedIds.length} riwayat peserta.` : `Berhasil menghapus ${selectedIds.length} log pelanggaran.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
@@ -279,20 +269,18 @@ const Violations = () => {
                 toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
-            title: isSummary ? `Reset ${selectedIds.length} Peserta?` : `Hapus ${selectedIds.length} Log?`, 
+            title: isSummary ? `Reset ${selectedIds.length} Peserta?` : `Hapus ${selectedIds.length} Log Kejadian?`, 
             message: isSummary ? (
                 <>
-                    Anda akan mereset ujian untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span> terpilih. 
-                    Seluruh riwayat nilai dan pelanggaran mereka akan <span className="font-medium text-red-600">dihapus</span> dan mereka wajib <span className="font-medium text-amber-600">mengulang ujian</span> dari awal.
+                    Anda akan <strong>mereset riwayat pengerjaan</strong> untuk <span className="font-bold text-zinc-900">{selectedIds.length} peserta</span> terpilih. Seluruh progres, skor, dan bukti pelanggaran mereka akan <strong>dihapus permanen</strong>. Peserta wajib <strong>mengulang ujian dari nol</strong>.
                 </>
             ) : (
                 <>
-                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} log pelanggaran</span> secara permanen. 
-                    Data yang dihapus <span className="font-medium text-red-600">tidak dapat dikembalikan</span>.
+                    Anda akan <strong>menghapus massal</strong> bukti log pelanggaran terpilih. Tindakan ini akan <strong>melenyapkan catatan kecurangan</strong> serta bukti media (foto/video) dari database secara permanen.
                 </>
             ),
             type: 'danger',
-            confirmText: isSummary ? 'Ya, Reset Semua' : 'Ya, Hapus Semua'
+            confirmText: isSummary ? 'Ya, Reset Sekarang' : 'Ya, Hapus Log'
         });
     };
 
@@ -312,15 +300,15 @@ const Violations = () => {
     ];
 
     const sortOptions = viewMode === 'summary' ? [
-        { v: 'newest', l: 'Terbaru' },
-        { v: 'oldest', l: 'Terlama' },
-        { v: 'violations_desc', l: 'Terbanyak' },
-        { v: 'violations_asc', l: 'Tersedikit' },
+        { v: 'newest', l: 'Data Terbaru' },
+        { v: 'oldest', l: 'Data Terlama' },
+        { v: 'violations_desc', l: 'Pelanggaran Terbanyak' },
+        { v: 'violations_asc', l: 'Pelanggaran Tersedikit' },
         { v: 'name_asc', l: 'Nama A-Z' },
         { v: 'name_desc', l: 'Nama Z-A' }
     ] : [
-        { v: 'newest', l: 'Terbaru' },
-        { v: 'oldest', l: 'Terlama' },
+        { v: 'newest', l: 'Data Terbaru' },
+        { v: 'oldest', l: 'Data Terlama' },
         { v: 'type_asc', l: 'Jenis A-Z' },
         { v: 'type_desc', l: 'Jenis Z-A' },
         { v: 'name_asc', l: 'Nama A-Z' },
@@ -396,7 +384,7 @@ const Violations = () => {
                                 <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                             </button>
                             {isFilterOpen && (
-                                <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                                <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                     {filterOptions.map(opt => (
                                         <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
                                     ))}
@@ -411,7 +399,7 @@ const Violations = () => {
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
-                            <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                 {sortOptions.map(opt => (<button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>))}
                             </div>
                         )}
@@ -422,20 +410,22 @@ const Violations = () => {
                         <input 
                             type="text" 
                             placeholder={viewMode === 'summary' ? "Cari nama pelanggar..." : "Cari kejadian..."} 
-                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:opacity-50 disabled:cursor-wait" 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
-                            disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:opacity-50 disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -460,8 +450,6 @@ const Violations = () => {
                         </motion.div>
                     )}
                 </AnimatePresence>
-                    )}
-                </AnimatePresence>
 
                 <AdminTable 
                     activeTab="violations" 
@@ -469,6 +457,7 @@ const Violations = () => {
                     user={user} 
                     loading={loading} 
                     error={isError} 
+                    loadingText="Pelanggaran"
                     data={data} 
                     currentPage={currentPage} 
                     itemsPerPage={itemsPerPage} 

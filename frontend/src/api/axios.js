@@ -17,16 +17,29 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// Variable to throttle session-expired events
+let isSessionExpiredDispatched = false;
+
 // Add a response interceptor to handle auth errors
 api.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        // Reset flag on successful response (optional, but helps if user logs back in)
+        if (response.config.url.includes('/login')) isSessionExpiredDispatched = false;
+        return response;
+    },
     (error) => {
         // Abaikan 401 jika terjadi saat login (salah password) atau logout (sudah keluar)
-        const isAuthEndpoint = error.config.url.includes('/login') || error.config.url.includes('/logout');
+        const isAuthEndpoint = error.config?.url?.includes('/login') || error.config?.url?.includes('/logout');
         
         if (error.response?.status === 401 && !isAuthEndpoint) {
-            // Dispatch event agar AuthContext bisa menangkap dan menampilkan Modal
-            window.dispatchEvent(new CustomEvent('session-expired'));
+            if (!isSessionExpiredDispatched) {
+                isSessionExpiredDispatched = true;
+                // Dispatch event agar AuthContext bisa menangkap dan menampilkan Modal
+                window.dispatchEvent(new CustomEvent('session-expired'));
+                
+                // Reset flag after some time if not redirected (failsafe)
+                setTimeout(() => { isSessionExpiredDispatched = false; }, 10000);
+            }
         }
         return Promise.reject(error);
     }

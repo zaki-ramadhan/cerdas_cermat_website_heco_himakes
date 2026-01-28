@@ -6,8 +6,20 @@ import api from '@/api/axios';
 export const useAdminActions = (fetchData) => {
     const [loading, setLoading] = useState(false);
 
+    const getSubject = (activeTab) => {
+        const subjects = {
+            'questions': 'soal',
+            'access-codes': 'kode akses',
+            'categories': 'kategori',
+            'admins': 'admin',
+            'participants': 'peserta'
+        };
+        return subjects[activeTab] || 'data';
+    };
+
     const deleteItem = async (activeTab, id) => {
-        const loadToast = toast.loading("Memproses data...");
+        const subject = getSubject(activeTab);
+        const loadToast = toast.loading(`Sedang menghapus ${subject}...`);
         try {
             const url = activeTab === 'questions' ? `/admin/questions/${id}` : 
                         activeTab === 'access-codes' ? `/admin/access-codes/${id}` : 
@@ -16,7 +28,7 @@ export const useAdminActions = (fetchData) => {
                         `/admin/participants/reset/${id}`;
             await api.delete(url);
             toast.update(loadToast, { 
-                render: "Data berhasil dihapus dari sistem.", 
+                render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil dihapus.`, 
                 type: "success", 
                 isLoading: false, 
                 autoClose: 3000 
@@ -25,7 +37,7 @@ export const useAdminActions = (fetchData) => {
             return true;
         } catch (err) { 
             toast.update(loadToast, { 
-                render: "Gagal menghapus data.\n" + (err.response?.data?.message || "Terjadi kesalahan sistem."), 
+                render: `Gagal menghapus ${subject}. ` + (err.response?.data?.message || ""), 
                 type: "error", 
                 isLoading: false, 
                 autoClose: 3000 
@@ -35,7 +47,8 @@ export const useAdminActions = (fetchData) => {
     };
 
     const createOrUpdate = async (activeTab, editMode, selectedItemId, formData) => {
-        const loadToast = toast.loading("Memproses data...");
+        const subject = getSubject(activeTab);
+        const loadToast = toast.loading(editMode ? `Sedang memperbarui ${subject}...` : `Sedang menambahkan ${subject}...`);
         try {
             let url = `/admin/${activeTab === 'access-codes' ? 'access-codes' : activeTab}`;
             const payload = { ...formData };
@@ -43,7 +56,7 @@ export const useAdminActions = (fetchData) => {
             if (editMode) {
                 await api.put(`${url}/${selectedItemId}`, payload);
                 toast.update(loadToast, { 
-                    render: "Data berhasil diperbarui.", 
+                    render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil diperbarui.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
@@ -51,7 +64,7 @@ export const useAdminActions = (fetchData) => {
             } else {
                 await api.post(url, payload);
                 toast.update(loadToast, { 
-                    render: "Data baru berhasil ditambahkan.", 
+                    render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} baru berhasil ditambahkan.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
@@ -60,7 +73,7 @@ export const useAdminActions = (fetchData) => {
             fetchData();
             return { success: true };
         } catch (err) { 
-            const message = err.response?.data?.message || "Gagal memproses data.";
+            const message = err.response?.data?.message || `Gagal memproses ${subject}.`;
             toast.update(loadToast, { 
                 render: message, 
                 type: "error", 

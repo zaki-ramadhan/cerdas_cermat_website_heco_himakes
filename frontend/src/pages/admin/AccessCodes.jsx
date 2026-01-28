@@ -14,7 +14,7 @@ import FormModal from '@/components/admin/FormModal';
 import Pagination from '@/components/admin/Pagination';
 
 const AccessCodes = () => {
-    const { askConfirmation, showProcessInfo, handleCopy } = useOutletContext();
+    const { askConfirmation, showProcessInfo, handleCopy, hasActiveTask } = useOutletContext();
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
@@ -50,46 +50,36 @@ const AccessCodes = () => {
         isFetching.current = true;
 
         const toastId = "access-codes-fetch";
+        const subject = "Kode Akses";
+
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui kode akses..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
-        setLoading(true);
+        if (isManual || !isAuto) setLoading(true);
         setIsError(false);
         try {
-            // Gunakan debouncedSearch dalam request ke backend
             const res = await api.get(`/admin/access-codes?search=${debouncedSearch}`);
             setData(res.data);
             
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Daftar kode akses diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) { 
-            setIsError(true); 
-            const errorMsg = "Gagal memuat kode akses.";
+            setIsError(true);
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId }); 
+                toast.error(errorMsg, { toastId });
             }
-        }
-        finally { 
+        } finally { 
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [isInitialized, debouncedSearch]);
+    }, [debouncedSearch, isInitialized]);
 
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
@@ -123,11 +113,14 @@ const AccessCodes = () => {
     const handleFormSubmit = async (e) => {
         e.preventDefault();
         setFormErrors({});
+        const toastId = toast.loading(editMode ? "Sedang memperbarui kode akses..." : "Sedang membuat kode akses...");
         const result = await createOrUpdate('access-codes', editMode, selectedItem?.id, formData);
         if (result.success) {
             setIsModalOpen(false);
+            toast.update(toastId, { render: `Kode akses berhasil ${editMode ? 'diperbarui' : 'dibuat'}.`, type: "success", isLoading: false, autoClose: 3000 });
         } else if (result.errors) {
             setFormErrors(result.errors);
+            toast.update(toastId, { render: "Mohon periksa kembali input Anda.", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 
@@ -135,31 +128,35 @@ const AccessCodes = () => {
         setSelectedItem(item);
         setEditMode(true);
         const formatForInput = (isoString) => isoString ? new Date(isoString).toISOString().slice(0, 16) : '';
-        setFormData({ code: item.code, duration: item.duration, usage_limit: item.usage_limit, start_at: formatForInput(item.start_at), expires_at: formatForInput(item.expires_at) });
+        setFormData({ id: item.id, code: item.code, duration: item.duration, usage_limit: item.usage_limit, start_at: formatForInput(item.start_at), expires_at: formatForInput(item.expires_at) });
         setFormErrors({});
         setIsModalOpen(true);
     };
 
     const handleToggleActive = async (id) => {
+        const toastId = toast.loading("Sedang mengubah status kode...");
         try {
             const res = await api.patch(`/admin/access-codes/toggle/${id}`);
-            toast.success(<div className="text-left text-sm font-medium">{res.data.message}</div>);
+            toast.update(toastId, { render: res.data.message, type: "success", isLoading: false, autoClose: 3000 });
             fetchData();
-        } catch (err) { toast.error(<div className="text-left text-sm font-medium">{err.response?.data?.message || "Gagal mengubah status kode."}</div>); }
+        } catch (err) { 
+            toast.update(toastId, { render: err.response?.data?.message || "Gagal mengubah status kode.", type: "error", isLoading: false, autoClose: 3000 });
+        }
     };
 
     const handleSendAccessCode = (code) => {
-        if (hasActiveTask) return; // Guard extra
+        if (hasActiveTask) return; 
 
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Menyiapkan...`);
+            const loadToast = toast.loading(`Sedang menyiapkan pengiriman kode ${code.code}...`);
             try {
                 const res = await api.post('/admin/access-codes/send', { access_code_id: code.id });
                 toast.dismiss(loadToast);
                 showProcessInfo(res.data.message);
             } catch (err) {
+                const errorMsg = err.response?.data?.message || "Gagal mengirim kode akses.";
                 toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Gagal mengirim kode akses.</div>, 
+                    render: errorMsg, 
                     type: "error", 
                     isLoading: false, 
                     autoClose: 5000 
@@ -169,51 +166,55 @@ const AccessCodes = () => {
     };
 
     const handleDelete = (id) => {
-        askConfirmation(async () => { await deleteItem('access-codes', id); }, {
-            title: 'Konfirmasi Hapus', 
+        const item = data.find(c => c.id === id);
+        askConfirmation(async () => { 
+            const toastId = toast.loading("Sedang menghapus kode akses...");
+            try {
+                await deleteItem('access-codes', id); 
+                toast.update(toastId, { render: "Kode akses berhasil dihapus.", type: "success", isLoading: false, autoClose: 3000 });
+            } catch (error) {
+                toast.update(toastId, { render: "Gagal menghapus kode akses.", type: "error", isLoading: false, autoClose: 3000 });
+            }
+        }, {
+            title: 'Hapus Kode Akses?', 
             message: (
                 <>
-                    Hapus kode akses ini? Peserta yang sedang atau belum menggunakan kode ini <span className="font-medium text-red-600">tidak akan bisa masuk ujian</span>.
+                    Menghapus kode <strong>{item?.code}</strong> akan menghentikan seluruh akses login menggunakan token ini. Peserta yang belum masuk <strong>tidak akan bisa memulai ujian</strong> menggunakan kode ini lagi.
                 </>
             ),
+            confirmText: 'Ya, Hapus Kode',
             type: 'danger'
         });
     };
 
     const handleBulkAction = async () => {
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Menghapus ${selectedIds.length} kode...`);
+            const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} kode akses...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'access-codes', ids: selectedIds });
                 toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} kode akses telah dihapus.</div>, 
+                    render: `Berhasil menghapus ${selectedIds.length} kode akses terpilih.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
                 });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Gagal menghapus data masal.</div>, 
-                    type: "error", 
-                    isLoading: false, 
-                    autoClose: 3000 
-                });
+                toast.update(loadToast, { render: "Gagal menghapus data masal.", type: "error", isLoading: false, autoClose: 3000 });
             }
         }, { 
-            title: `Hapus Masal Kode?`, 
+            title: `Hapus ${selectedIds.length} Kode Sekaligus?`, 
             message: (
-                <>Hapus <span className="font-medium text-zinc-900">{selectedIds.length} kode akses</span> sekaligus? Peserta yang belum menggunakan kode ini <span className="font-medium text-red-600">tidak akan bisa masuk</span> ke ujian.</>
+                <>Tindakan ini akan <strong>menghapus massal</strong> token terpilih. Seluruh calon peserta yang memegang kode ini <strong>tidak akan memiliki akses</strong> masuk ke pengerjaan kuis.</>
             ), 
-            type: 'danger',
-            confirmText: 'Ya, Hapus Kode'
+            confirmText: 'Ya, Hapus Semua Token',
+            type: 'danger'
         });
     };
 
     const processedData = useMemo(() => {
         let result = [...data];
         
-        // Filtering
         if (filterStatus !== 'all') {
             const now = new Date();
             if (filterStatus === 'active') {
@@ -227,7 +228,6 @@ const AccessCodes = () => {
             }
         }
 
-        // Sorting
         if (sortConfig.key) {
             result.sort((a, b) => {
                 let aVal, bVal;
@@ -251,17 +251,17 @@ const AccessCodes = () => {
             });
         }
         return result;
-    }, [data, searchTerm, filterStatus, sortConfig]);
+    }, [data, filterStatus, sortConfig]);
 
     const sortOptions = [
-        { value: 'newest', label: 'Terbaru' },
-        { value: 'oldest', label: 'Terlama' },
+        { value: 'newest', label: 'Data Terbaru' },
+        { value: 'oldest', label: 'Data Terlama' },
         { value: 'az', label: 'Kode A-Z' },
         { value: 'za', label: 'Kode Z-A' },
         { value: 'usage_desc', label: 'Terpakai Banyak' },
         { value: 'usage_asc', label: 'Terpakai Sedikit' },
-        { value: 'duration_desc', label: 'Durasi Lama' },
-        { value: 'duration_asc', label: 'Durasi Cepat' },
+        { value: 'duration_desc', label: 'Durasi Terlama' },
+        { value: 'duration_asc', label: 'Durasi Tercepat' },
     ];
 
     const filterOptions = [
@@ -289,21 +289,11 @@ const AccessCodes = () => {
                             disabled={loading}
                             className={cn(
                                 "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
-                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600",
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600 animate-pulse" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600",
                                 !loading && "enabled:cursor-pointer"
                             )}
                         >
-                            {isAutoRefresh ? (
-                                <>
-                                    <Radio size={16} className="animate-pulse" />
-                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Video size={16} />
-                                    <span className="whitespace-nowrap">WATCH LIVE</span>
-                                </>
-                            )}
+                            {isAutoRefresh ? <><Radio size={16} className="animate-pulse" /><span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span></> : <><Video size={16} /><span className="whitespace-nowrap">WATCH LIVE</span></>}
                         </button>
                     </Tooltip>
                     <Tooltip content="Refresh Data" side="bottom" disabled={loading}>
@@ -313,7 +303,7 @@ const AccessCodes = () => {
                 </div>
             </div>
 
-            {data.length === 0 && !loading && isInitialized && (
+            {data.length === 0 && !loading && isInitialized && debouncedSearch === '' && filterStatus === 'all' && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-red-50 border border-red-100 p-5 rounded-xl flex flex-col sm:flex-row sm:items-center gap-5">
                     <div className="flex items-center gap-4 flex-1">
                         <div className="bg-red-100 p-2.5 rounded-lg text-red-600 shrink-0"><ShieldAlert size={22} /></div>
@@ -322,7 +312,15 @@ const AccessCodes = () => {
                             <p className="text-xs text-red-600 font-medium mt-0.5">Sistem belum memiliki kode akses.</p>
                         </div>
                     </div>
-                    <Button disabled={loading} onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} size="sm" className="bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] uppercase h-10 px-6 rounded-lg shadow-none active:scale-95 shrink-0 border-0">Buat Kode Pertama</Button>
+                    <Button 
+                        variant="danger"
+                        disabled={loading} 
+                        onClick={() => { setEditMode(false); setFormData({}); setIsModalOpen(true); }} 
+                        size="sm" 
+                        className="font-bold text-[10px] uppercase h-10 px-6 rounded-lg shadow-none enabled:active:scale-95 shrink-0 border-0"
+                    >
+                        Buat Kode Pertama
+                    </Button>
                 </motion.div>
             )}
 
@@ -331,7 +329,7 @@ const AccessCodes = () => {
                 const notExpired = !c.expires_at || new Date(c.expires_at) > new Date();
                 const notFull = c.usage_limit === 0 || c.usage_count < c.usage_limit;
                 return isActive && notExpired && notFull;
-            }) && !loading && isInitialized && (
+            }) && !loading && isInitialized && debouncedSearch === '' && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-amber-50 border border-amber-100 p-5 rounded-xl flex flex-col sm:flex-row sm:items-center gap-5">
                     <div className="flex items-center gap-4 flex-1">
                         <div className="bg-amber-100 p-2.5 rounded-lg text-amber-600 shrink-0"><Zap size={22} fill="currentColor" /></div>
@@ -354,7 +352,7 @@ const AccessCodes = () => {
                     </button>
                     
                     <div ref={sortRef} className="relative w-fit">
-                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
+                        <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} /> <span className="whitespace-nowrap">{sortOptions.find(o => o.value === sortConfig.key)?.label || 'Sortir'}</span></div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
@@ -380,20 +378,22 @@ const AccessCodes = () => {
                         <input 
                             type="text" 
                             placeholder="Cari kode..." 
-                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
-                            disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -421,22 +421,22 @@ const AccessCodes = () => {
                     )}
                 </AnimatePresence>
 
-                                <AdminTable 
+                <AdminTable 
                     activeTab="access-codes" 
                     loading={loading} 
                     error={isError} 
+                    loadingText="Kode Akses"
                     data={paginatedData} 
                     currentPage={currentPage} 
                     itemsPerPage={itemsPerPage} 
                     isBulkMode={isBulkMode} 
                     selectedIds={selectedIds} 
                     onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
-                    onSelectAll={handleSelectAll} 
-                    onCopy={(text) => handleCopy(text, 'Kode Akses')} 
-                    onDetail={handleSendAccessCode} 
-                    onEdit={openEditModal} 
-                    onDelete={handleDelete} 
-                    onToggleActive={handleToggleActive} 
+                    onSelectAll={handleSelectAll}
+                    onCopy={(text) => handleCopy(text, 'Kode Akses')}
+                    onSend={handleSendAccessCode}
+                    onDelete={handleDelete}
+                    onToggleActive={handleToggleActive}
                 />
 
                 <Pagination 

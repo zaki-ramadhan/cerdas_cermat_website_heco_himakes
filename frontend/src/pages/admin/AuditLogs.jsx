@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
-import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc, HelpCircle, X } from 'lucide-react';
+import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc, HelpCircle, X, Radio, Video } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
@@ -38,17 +38,14 @@ const AuditLogs = () => {
         isFetching.current = true;
 
         const toastId = "audit-logs-fetch";
+        const subject = "Log Aktivitas";
+
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui log aktivitas..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
-        if (isManual === true) setLoading(true);
+        if (isManual || !isAuto) setLoading(true);
         setIsError(false);
         try {
             const sortDir = sortConfig.direction;
@@ -59,21 +56,16 @@ const AuditLogs = () => {
             setTotalItems(res.data.total);
             
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Log aktivitas diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) { 
             setIsError(true); 
-            const errorMsg = "Gagal memuat log aktivitas.";
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId }); 
+                toast.error(errorMsg, { toastId }); 
             }
         } finally { 
             setLoading(false); 
@@ -159,17 +151,20 @@ const AuditLogs = () => {
                             disabled={loading}
                             className={cn(
                                 "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait", 
-                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
+                                isAutoRefresh ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-400 border-zinc-200 hover:text-zinc-600",
                                 !loading && "enabled:cursor-pointer"
                             )}
                         >
                             {isAutoRefresh ? (
                                 <>
-                                    <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                                    <span className="whitespace-nowrap">LIVE ({countdown}s)</span>
+                                    <Radio size={16} className="animate-pulse" />
+                                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
                                 </>
                             ) : (
-                                <span className="whitespace-nowrap">WATCH LIVE</span>
+                                <>
+                                    <Video size={16} />
+                                    <span className="whitespace-nowrap">WATCH LIVE</span>
+                                </>
                             )}
                         </button>
                     </Tooltip>
@@ -212,20 +207,22 @@ const AuditLogs = () => {
                         <input 
                             type="text" 
                             placeholder="Cari aksi, target, atau admin..." 
-                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
-                            disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -257,16 +254,16 @@ const AuditLogs = () => {
                             </thead>
                             <tbody className="text-sm divide-y divide-zinc-100">
                                 {loading && data.length === 0 ? (
-                                    <tr><td colSpan="5" className="p-20 text-center"><div className="flex flex-col items-center gap-3 text-blue-600 animate-pulse"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat log...</p></div></td></tr>
+                                    <tr><td colSpan="5" className="p-24 text-center"><div className="flex flex-col items-center gap-4 text-blue-600 animate-pulse"><Loader2 size={32} className="animate-spin" /><p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">Memuat data Log Aktivitas...</p></div></td></tr>
                                 ) : data.length > 0 ? data.map((log) => (
                                     <tr key={log.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700">
                                         <td className="px-6 py-4 text-xs text-zinc-500 font-medium">
                                             {new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                                         </td>
-                                        <td className="px-6 py-4 font-bold text-sm text-zinc-900">{log.user?.name || 'Unknown'}</td>
+                                        <td className="px-6 py-4 font-semibold text-sm text-zinc-900">{log.user?.name || 'Unknown'}</td>
                                         <td className="px-6 py-4 text-center">
                                             <span className={cn(
-                                                "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border",
+                                                "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border capitalize",
                                                 log.action.includes('DELETE') ? "bg-red-50 text-red-700 border-red-100" :
                                                 log.action.includes('CREATE') ? "bg-green-50 text-green-700 border-green-100" :
                                                 "bg-blue-50 text-blue-700 border-blue-100"
@@ -275,41 +272,33 @@ const AuditLogs = () => {
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-center">
-                                            <span className="bg-zinc-100 text-zinc-600 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide">
+                                            <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold capitalize">
                                                 {translateTarget(log.target)}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-zinc-600 truncate max-w-xs" title={log.details}>{log.details}</td>
+                                        <td className="px-6 py-4 text-xs text-zinc-600 truncate max-w-xs" title={log.details}>{log.details}</td>
                                     </tr>
-                                )) : searchTerm ? (
+                                )) : (
                                     <tr>
                                         <td colSpan="5" className="p-20 text-center">
-                                            <div className="flex flex-col items-center gap-3">
-                                                <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mb-1">
-                                                    <Search size={24} className="text-zinc-300" />
+                                            <div className="flex flex-col items-center gap-4">
+                                                <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center border border-zinc-100 shadow-sm">
+                                                    {searchTerm ? <Search size={32} className="text-zinc-300" /> : <Inbox size={32} className="text-zinc-300" />}
                                                 </div>
-                                                <p className="text-zinc-900 font-bold text-sm">Pencarian Tidak Ditemukan</p>
-                                                <p className="text-zinc-500 text-xs">Tidak ada log yang cocok dengan kata kunci "{searchTerm}".</p>
+                                                <div className="space-y-1">
+                                                    <h3 className="text-zinc-900 font-bold text-base">{searchTerm ? 'Pencarian Tidak Ditemukan' : 'Belum Ada Aktivitas'}</h3>
+                                                    <p className="text-zinc-500 text-sm max-w-xs mx-auto leading-relaxed">
+                                                        {searchTerm ? `Tidak ada log yang cocok dengan kata kunci "${searchTerm}".` : 'Setiap tindakan administrator akan tercatat di sini secara otomatis.'}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>
-                                ) : null}
+                                )}
                             </tbody>
                         </table>
                     </div>
                 </div>
-
-                {!loading && data.length === 0 && !searchTerm && (
-                    <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-20 text-center">
-                        <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-zinc-100 shadow-sm">
-                            <Inbox size={32} className="text-zinc-300" />
-                        </div>
-                        <h3 className="text-lg font-bold text-zinc-900">Belum Ada Aktivitas</h3>
-                        <p className="text-sm text-zinc-500 max-w-xs mx-auto mt-2 leading-relaxed">
-                            Setiap tindakan yang dilakukan administrator akan tercatat di sini secara otomatis.
-                        </p>
-                    </div>
-                )}
 
                 <Pagination 
                     currentPage={currentPage}

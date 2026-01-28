@@ -55,51 +55,37 @@ const Participants = () => {
         isFetching.current = true;
 
         const toastId = "participants-fetch";
-        
+        const subject = "Peserta";
+
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui data peserta..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
+
+        // Trigger loading state for UI indicators (like search spinner)
+        // Set loading to true if manual refresh, initial load, or if triggered by search/filter (not auto-refresh)
+        if (isManual || (!isAuto)) setLoading(true);
         
-        setLoading(true);
         setIsError(false);
         try {
-            const sortKey = sortConfig.key === 'az' || sortConfig.key === 'za' ? 'name' : (sortConfig.key.includes('score') ? 'score' : 'created_at');
-            const sortDir = sortConfig.key === 'oldest' || sortConfig.key === 'az' || sortConfig.key === 'score_asc' ? 'asc' : 'desc';
-
-            const params = new URLSearchParams({
-                page: currentPage,
-                per_page: itemsPerPage,
-                status: filterStatus,
-                sort_key: sortKey,
-                sort_dir: sortDir
-            });
-            if (debouncedSearch) params.append('search', debouncedSearch);
-            const res = await api.get(`/admin/participants?${params.toString()}`);
-            setData(res.data.data || []);
-            setTotalServerItems(res.data.total || 0);
+            const sortDir = sortConfig.direction || 'desc';
+            const sortKey = sortConfig.key || 'newest';
+            
+            const res = await api.get(`/admin/participants?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${sortKey}&sort_dir=${sortDir}`);
+            setData(res.data.data);
+            setTotalServerItems(res.data.total);
             
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Data peserta diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) { 
             setIsError(true); 
-            const errorMsg = "Gagal memuat data peserta.";
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+                toast.error(errorMsg, { toastId });
             }
         }
         finally { 
@@ -128,6 +114,13 @@ const Participants = () => {
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
+    // Reset pilihan jika filter/pencarian berubah untuk menghindari salah aksi pada data yang tersembunyi
+    useEffect(() => {
+        if (selectedIds.length > 0) {
+            setSelectedIds([]);
+        }
+    }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
+
     const filterOptions = [
         { value: 'all', label: 'Semua Status' },
         { value: 'in_progress', label: 'Mengerjakan' },
@@ -137,8 +130,8 @@ const Participants = () => {
     ];
 
     const sortOptions = [
-        { v: 'newest', l: 'Terbaru' },
-        { v: 'oldest', l: 'Terlama' },
+        { v: 'newest', l: 'Data Terbaru' },
+        { v: 'oldest', l: 'Data Terlama' },
         { v: 'az', l: 'Nama A-Z' },
         { v: 'za', l: 'Nama Z-A' },
         { v: 'score_desc', l: 'Skor Tertinggi' },
@@ -171,12 +164,7 @@ const Participants = () => {
             try {
                 await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
                 toast.update(loadToast, { 
-                    render: (
-                        <div className="text-left text-sm font-medium">
-                            Aksi masal berhasil!<br />
-                            {selectedIds.length} data telah di-{isDelete ? 'hapus' : 'reset'}.
-                        </div>
-                    ), 
+                    render: `Aksi masal berhasil! ${selectedIds.length} data telah di-${isDelete ? 'hapus' : 'reset'}.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
@@ -189,34 +177,28 @@ const Participants = () => {
             title: isDelete ? `Hapus ${selectedIds.length} Peserta?` : `Reset ${selectedIds.length} Peserta?`, 
             message: isDelete ? (
                 <>
-                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span> terpilih. 
-                    Akun dan seluruh riwayat ujian mereka akan <span className="font-medium text-red-600">dihapus permanen</span> dari sistem.
+                    Tindakan ini akan <strong>menghapus permanen</strong> akun dan seluruh riwayat ujian dari <span className="font-bold text-zinc-900">{selectedIds.length} peserta</span> terpilih. Data yang dihapus <strong>tidak dapat dipulihkan</strong> kembali.
                 </>
             ) : (
                 <>
-                    Anda akan mereset riwayat ujian untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span>. 
-                    Peserta harus <span className="font-medium text-amber-600">mengulang ujian dari awal</span> dan nilai sebelumnya akan dihapus.
+                    Anda akan <strong>menghapus seluruh progres pengerjaan</strong> untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span>. Peserta terpilih akan dipaksa <strong>mengulang ujian dari awal</strong> dan nilai sebelumnya akan hilang.
                 </>
             ),
-            type: isDelete ? 'danger' : 'warning',
-            confirmText: isDelete ? 'Ya, Hapus Semua' : 'Ya, Reset Semua'
+            confirmText: isDelete ? 'Ya, Hapus Permanen' : 'Ya, Reset Progres',
+            type: isDelete ? 'danger' : 'warning'
         });
     };
 
     const handleDelete = (id) => {
-        const item = data.find(d => d.id === id);
-        const name = item ? (item.name || 'Peserta') : 'Peserta';
-        
-        askConfirmation(async () => {
-            await deleteItem('participants', id);
-        }, {
-            title: 'Hapus Peserta?', 
+        const item = data.find(p => p.id === id);
+        askConfirmation(() => deleteItem('participants', id), {
+            title: 'Hapus Peserta Ini?',
             message: (
                 <>
-                    Anda akan menghapus data <span className="font-medium text-zinc-900">{name}</span> beserta <span className="font-medium text-red-600">seluruh riwayat ujian dan nilainya</span>. 
-                    Tindakan ini <span className="font-medium text-red-600">permanen</span> dan akun tidak dapat dipulihkan.
+                    Menghapus peserta <strong>{item?.name}</strong> akan melenyapkan seluruh data akun, profil, dan <strong>riwayat skor ujian</strong> mereka dari database secara permanen.
                 </>
-            ), 
+            ),
+            confirmText: 'Ya, Hapus Permanen',
             type: 'danger'
         });
     };
@@ -277,7 +259,7 @@ const Participants = () => {
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>
                         {isFilterOpen && (
-                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                 {filterOptions.map(opt => (
                                     <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
                                 ))}
@@ -290,20 +272,22 @@ const Participants = () => {
                         <input 
                             type="text" 
                             placeholder="Cari peserta..." 
-                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors disabled:cursor-wait" 
+                            className="bg-white border border-zinc-200 rounded-xl py-2.5 pl-10 pr-10 text-sm w-full outline-none font-medium shadow-sm focus:border-zinc-400 transition-colors" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
-                            disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -344,6 +328,8 @@ const Participants = () => {
                                                     loading={loading} 
 
                                                     error={isError} 
+
+                                                    loadingText="Peserta"
 
                                                     data={data} 
 

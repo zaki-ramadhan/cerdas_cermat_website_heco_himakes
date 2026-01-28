@@ -3,7 +3,7 @@ import { useOutletContext, useNavigate } from 'react-router';
 import { 
     Users, Activity, CheckCircle2, ShieldAlert, Target, Shapes, 
     RefreshCw, Video, Radio, FileDown, UserCheck, ClipboardList, Send, 
-    Settings, Shield, FileText, SquareArrowOutUpRight, HelpCircle, ChevronUp as LucideChevronUp 
+    Settings, Shield, FileText, SquareArrowOutUpRight, HelpCircle, ChevronUp as LucideChevronUp, Loader2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence as FramerAnimatePresence } from 'framer-motion';
@@ -39,17 +39,16 @@ const Dashboard = () => {
 
         const toastId = "dashboard-fetch";
         
-        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
-        if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui ringkasan data..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+        // Hanya tampilkan loading spinner global jika ini bukan auto-refresh background
+        if (!isAuto) {
+            setLoading(true);
         }
 
-        setLoading(true);
+        // Toast hanya untuk manual refresh
+        if (isManual) {
+            toast.loading("Memperbarui ringkasan...", { toastId });
+        }
+
         setIsError(false);
         try {
             // Ambil statistik dan data peserta secara PARALEL untuk kecepatan maksimal
@@ -61,28 +60,25 @@ const Dashboard = () => {
             setStats(statsRes.data);
             setData(studentsRes.data.data);
             
-            if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Ringkasan data diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                }); 
+            if (isManual) {
+                toast.update(toastId, { render: "Ringkasan data diperbarui.", type: "success", isLoading: false, autoClose: 2000 }); 
             }
             setIsInitialized(true);
         } catch (err) {
             setIsError(true);
             const errorMsg = "Gagal memuat data ringkasan.";
-            if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
-            } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+            if (isManual) {
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
+            } else if (!isAuto) {
+                toast.error(errorMsg, { toastId });
             }
         } finally { 
-            setLoading(false); 
+            if (!isAuto) {
+                setLoading(false);
+            }
             isFetching.current = false;
         }
-    }, [isInitialized]);
+    }, []);
 
     useEffect(() => {
         fetchData();
@@ -117,12 +113,7 @@ const Dashboard = () => {
         askConfirmation(async () => {
             try {
                 await api.post('/admin/participants/send-results');
-                toast.success(
-                    <div className="text-left text-sm font-medium">
-                        Proses pengiriman dimulai!<br />
-                        Laporan dikirim di latar belakang.
-                    </div>
-                );
+                toast.success("Proses pengiriman dimulai! Laporan dikirim di latar belakang.");
             } catch (err) {
                 toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
             }
@@ -140,7 +131,7 @@ const Dashboard = () => {
 
     const handleExportCSV = async () => {
         try {
-            toast.info(<div className="text-left text-sm font-medium">Sedang menyiapkan data...<br/>Proses ini mungkin memakan waktu.</div>);
+            toast.info("Sedang menyiapkan data...");
             const response = await api.get('/admin/participants/export', { 
                 responseType: 'blob',
                 headers: {
@@ -166,10 +157,10 @@ const Dashboard = () => {
                 window.URL.revokeObjectURL(url);
             }, 100);
             
-            toast.success(<div className="text-left text-sm font-medium">Data berhasil diekspor.</div>);
+            toast.success("Data berhasil diekspor.");
         } catch (err) {
             console.error('Export error:', err);
-            toast.error(<div className="text-left text-sm font-medium">{err.message || "Gagal mengekspor data peserta."}</div>);
+            toast.error(err.message || "Gagal mengekspor data peserta.");
         }
     };
 
@@ -339,7 +330,7 @@ const Dashboard = () => {
                         <h2 className="text-lg font-bold text-zinc-900">Aktivitas Administrator Terbaru</h2>
                         <Button variant="ghost" size="sm" onClick={() => navigate('/admin/audit-logs')} className="text-blue-600 hover:text-blue-700 font-bold text-xs uppercase tracking-wider">Lihat Semua</Button>
                     </div>
-                    {stats.recent_logs?.length > 0 ? (
+                    {stats.recent_logs && stats.recent_logs.length > 0 ? (
                         <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
                             <div className="w-full overflow-x-auto custom-scrollbar-x">
                                 <table className="w-full text-left">
@@ -382,6 +373,15 @@ const Dashboard = () => {
                                         ))}
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                    ) : loading ? (
+                        <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-12 text-center">
+                            <div className="flex flex-col items-center gap-4 text-blue-600 animate-pulse">
+                                <Loader2 size={32} className="animate-spin" />
+                                <p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">
+                                    Sedang memuat aktivitas...
+                                </p>
                             </div>
                         </div>
                     ) : (

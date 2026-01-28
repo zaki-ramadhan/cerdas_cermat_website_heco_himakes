@@ -74,7 +74,21 @@ class AdminController extends Controller
                 };
             }
 
-            $query->orderBy($sortKey === 'score' ? 'exam_attempts.score' : 'users.'.$sortKey, $sortDir);
+            if ($sortKey === 'newest') {
+                $query->orderBy('users.created_at', 'desc');
+            } elseif ($sortKey === 'oldest') {
+                $query->orderBy('users.created_at', 'asc');
+            } elseif ($sortKey === 'score_desc') {
+                $query->orderBy('exam_attempts.score', 'desc');
+            } elseif ($sortKey === 'score_asc') {
+                $query->orderBy('exam_attempts.score', 'asc');
+            } elseif ($sortKey === 'az') {
+                $query->orderBy('users.name', 'asc');
+            } elseif ($sortKey === 'za') {
+                $query->orderBy('users.name', 'desc');
+            } else {
+                $query->orderBy('users.created_at', 'desc');
+            }
 
             // Optimization: Conditional Eager Loading
             $withRelations = [
@@ -230,6 +244,8 @@ class AdminController extends Controller
             $query->join('users', 'exam_attempts.user_id', '=', 'users.id')->select('exam_attempts.*')->orderBy('users.name', $sortDir);
         } elseif ($sortKey === 'duration') {
             $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $sortDir);
+        } elseif ($sortKey === 'newest' || $sortKey === 'oldest') {
+            $query->orderBy('submitted_at', $sortDir);
         } else {
             $query->orderBy($sortKey, $sortDir);
             // Tambahkan tie-breaker: Jika skor sama, urutkan berdasarkan waktu selesai tercepat (asc)
@@ -252,6 +268,10 @@ class AdminController extends Controller
 
     // --- CRUD ACTIONS ---
         public function getCategories(Request $request) {
+        if ($request->query('simple')) {
+            return response()->json(Category::select('id', 'name')->orderBy('name')->get());
+        }
+
         $sortKey = $request->query('sort_key', 'avg_score');
         $sortDir = $request->query('sort_dir', 'desc');
         $search  = $request->query('search');
@@ -347,6 +367,30 @@ class AdminController extends Controller
         $c->delete(); return response()->json(['message' => 'Dihapus.']); 
     }
 
+    public function sendAccessCode(Request $request) {
+        $request->validate(['access_code_id' => 'required|exists:access_codes,id']);
+        
+        $code = AccessCode::findOrFail($request->access_code_id);
+        
+        if (!$code->is_active) {
+            return response()->json(['message' => 'Kode akses tidak aktif. Harap aktifkan terlebih dahulu.'], 422);
+        }
+
+        // Cari user yang sudah verifikasi email
+        $eligibleUsers = User::where('role', 'user')
+            ->whereNotNull('email_verified_at')
+            ->pluck('id');
+
+        if ($eligibleUsers->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada peserta yang memenuhi syarat (email terverifikasi) untuk dikirimi kode.'], 422);
+        }
+
+        // Dispatch Job
+        \App\Jobs\SendAccessCodeJob::dispatch($code, $eligibleUsers->toArray());
+
+        return response()->json(['message' => "Proses pengiriman dimulai untuk {$eligibleUsers->count()} peserta."]);
+    }
+
     public function getAdmins(Request $request) { 
         $search = $request->query('search');
         $query = User::where('role', 'admin');
@@ -439,6 +483,62 @@ class AdminController extends Controller
         $admin->delete(); 
         $this->logActivity('DELETE', 'Admin', "Deleted admin account '{$name}'");
         return response()->json(['message' => 'Dihapus.']); 
+    }
+
+    public function resetAttempt($id)
+    {
+        try {
+            DB::beginTransaction();
+            $attempt = ExamAttempt::findOrFail($id);
+            $userName = $attempt->user->name ?? 'Peserta';
+            
+            // Hapus Log & Media secara manual untuk keamanan
+            foreach ($attempt->proctoringLogs as $log) {
+                foreach ($log->media as $media) {
+                    if ($media->file_path && \Storage::disk('public')->exists($media->file_path)) {
+                        \Storage::disk('public')->delete($media->file_path);
+                    }
+                    $media->delete();
+                }
+                $log->delete();
+            }
+
+            // Hapus jawaban
+            $attempt->answers()->delete();
+            
+            // Hapus attempt utama
+            $attempt->delete();
+
+            DB::commit();
+            $this->logActivity('RESET', 'Participant', "Reset exam attempt for '$userName'");
+            return response()->json(['message' => 'Sesi berhasil direset.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('resetAttempt error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mereset sesi: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function deleteParticipant($id)
+    {
+        try {
+            $user = User::where('role', 'user')->findOrFail($id);
+            $name = $user->name;
+
+            // Hapus semua data terkait jika belum cascade di DB
+            $user->tokens()->delete();
+            // ExamAttempts akan dihandle oleh DB Cascade jika ada, atau bisa dihapus manual seperti resetAttempt jika perlu
+            // Tapi User::delete() biasanya cukup jika foreign key cascade.
+            // Namun untuk amannya kita bisa hapus attempt dulu jika ada logic khusus.
+            
+            $user->delete();
+            
+            $this->logActivity('DELETE', 'Participant', "Deleted participant '$name'");
+            return response()->json(['message' => 'Peserta berhasil dihapus permanen.']);
+        } catch (\Exception $e) {
+            \Log::error('deleteParticipant error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal menghapus peserta: ' . $e->getMessage()], 500);
+        }
     }
 
     public function bulkAction(Request $request) {

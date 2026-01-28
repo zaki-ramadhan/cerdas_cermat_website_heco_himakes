@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import { 
     X, CheckCircle2, Smartphone, Monitor, Target, ShieldAlert, Inbox,
-    User, Mail, Calendar, Clock, Trophy, BarChart3, Activity
+    User, Mail, Calendar, Clock, Trophy, BarChart3, Activity, ChevronDown, Image as ImageIcon, Video as VideoIcon
 } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 
@@ -207,37 +207,67 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                         <div className="space-y-2">
                                             {(selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs).map((log, i) => {
                                                 const hasMedia = log.media?.length > 0 || log.media_path;
-                                                const mediaUrl = log.media_path ? `${import.meta.env.VITE_API_URL}/storage/${log.media_path}` : (log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].file_path}` : null);
+                                                const mediaUrl = log.media_path ? `${import.meta.env.VITE_API_URL}/storage/${log.media_path}` : (log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].media_url}` : null);
                                                 const isExpanded = expandedLogId === log.id;
 
                                                 return (
-                                                    <div key={i} className="bg-white px-3 py-2.5 rounded-lg border border-zinc-200/60 group">
-                                                        <div className="flex justify-between items-center">
+                                                    <div 
+                                                        key={i} 
+                                                        className={cn(
+                                                            "bg-white rounded-xl border transition-all duration-200 overflow-hidden",
+                                                            isExpanded ? "border-blue-200 ring-1 ring-blue-50 shadow-sm" : "border-zinc-200/60 hover:border-zinc-300",
+                                                            hasMedia && "cursor-pointer"
+                                                        )}
+                                                        onClick={() => hasMedia && setExpandedLogId(isExpanded ? null : log.id)}
+                                                    >
+                                                        <div className="px-4 py-3.5 flex justify-between items-center select-none">
                                                             <div className="flex items-center gap-3">
-                                                                <span className="text-[10px] font-bold text-zinc-300">{i+1}</span>
-                                                                <span className="text-xs font-bold text-zinc-700">{translateViolation(log.event_type)}</span>
+                                                                <div className={cn(
+                                                                    "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0",
+                                                                    isExpanded ? "bg-blue-600 text-white" : "bg-zinc-100 text-zinc-400"
+                                                                )}>
+                                                                    {i+1}
+                                                                </div>
+                                                                <div className="flex flex-col">
+                                                                    <span className="text-xs font-bold text-zinc-700">{translateViolation(log.event_type)}</span>
+                                                                    <span className="text-[10px] font-medium text-zinc-400">{new Date(log.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second: '2-digit'})}</span>
+                                                                </div>
                                                             </div>
-                                                            <div className="flex items-center gap-3">
-                                                                <span className="text-[10px] font-medium text-zinc-400">{new Date(log.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                                                                {hasMedia && (
-                                                                    <button 
-                                                                        onClick={() => setExpandedLogId(isExpanded ? null : log.id)} 
-                                                                        className={cn("text-[9px] font-bold uppercase px-2 py-1 rounded transition-colors", isExpanded ? "bg-blue-100 text-blue-700" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700")}
-                                                                    >
-                                                                        {isExpanded ? 'Tutup Bukti' : 'Lihat Bukti'}
-                                                                    </button>
-                                                                )}
-                                                            </div>
+                                                            
+                                                            {hasMedia && (
+                                                                <div className="flex items-center gap-2">
+                                                                    <div className={cn(
+                                                                        "p-1.5 rounded-lg transition-colors",
+                                                                        isExpanded ? "bg-blue-50 text-blue-600" : "bg-zinc-50 text-zinc-400"
+                                                                    )}>
+                                                                        {log.media_type === 'video' || (log.media?.[0]?.media_type === 'video') ? <VideoIcon size={14} /> : <ImageIcon size={14} />}
+                                                                    </div>
+                                                                    <ChevronDown size={16} className={cn("text-zinc-400 transition-transform duration-300", isExpanded && "rotate-180 text-blue-600")} />
+                                                                </div>
+                                                            )}
                                                         </div>
+
                                                         {isExpanded && mediaUrl && (
-                                                            <div className="mt-3 pt-3 border-t border-zinc-100 animate-in slide-in-from-top-2 duration-200">
-                                                                {log.media_type === 'video' || (log.media?.[0]?.media_type === 'video') ? (
-                                                                    <video src={mediaUrl} controls className="w-full rounded-lg border border-zinc-200 shadow-sm" />
-                                                                ) : (
-                                                                    <img src={mediaUrl} alt="Bukti Pelanggaran" className="w-full rounded-lg border border-zinc-200 shadow-sm object-contain max-h-[300px] bg-zinc-900" />
-                                                                )}
-                                                                <div className="mt-2 text-center">
-                                                                    <a href={mediaUrl} download={`bukti_pelanggaran_${log.id}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold text-blue-600 hover:underline">Download File Asli</a>
+                                                            <div className="px-4 pb-4 animate-in slide-in-from-top-2 duration-300">
+                                                                <div className="relative group/media overflow-hidden rounded-lg border border-zinc-100 bg-zinc-950">
+                                                                    {log.media_type === 'video' || (log.media?.[0]?.media_type === 'video') ? (
+                                                                        <video src={mediaUrl} controls className="w-full aspect-video shadow-sm" />
+                                                                    ) : (
+                                                                        <img src={mediaUrl} alt="Bukti Pelanggaran" className="w-full h-auto object-contain max-h-[350px] shadow-sm" />
+                                                                    )}
+                                                                    
+                                                                    <div className="absolute top-2 right-2 opacity-0 group-hover/media:opacity-100 transition-opacity">
+                                                                        <a 
+                                                                            href={mediaUrl} 
+                                                                            download 
+                                                                            target="_blank" 
+                                                                            rel="noreferrer" 
+                                                                            onClick={(e) => e.stopPropagation()}
+                                                                            className="bg-white/90 backdrop-blur px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-zinc-900 shadow-xl hover:bg-white transition-all flex items-center gap-1.5"
+                                                                        >
+                                                                            Download File
+                                                                        </a>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         )}
@@ -246,12 +276,16 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                             })}
                                         </div>
                                     ) : (
-                                        <div className="py-6 text-center flex flex-col items-center gap-2">
-                                            <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-500 mb-1">
-                                                <CheckCircle2 size={18} />
+                                        <div className="py-8 text-center flex flex-col items-center gap-3">
+                                            <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-500 mb-1">
+                                                <CheckCircle2 size={24} />
                                             </div>
-                                            <p className="text-xs font-bold text-zinc-800">Tidak Ada Pelanggaran</p>
-                                            <p className="text-[10px] font-medium text-zinc-400 max-w-[200px] leading-relaxed">Sistem tidak mendeteksi aktivitas mencurigakan selama ujian.</p>
+                                            <div className="space-y-1">
+                                                <p className="text-sm font-bold text-zinc-900 uppercase tracking-tight">Tidak Ada Pelanggaran</p>
+                                                <p className="text-xs font-medium text-zinc-500 max-w-[240px] leading-relaxed mx-auto">
+                                                    Sistem tidak mendeteksi aktivitas mencurigakan selama sesi ujian peserta ini berjalan.
+                                                </p>
+                                            </div>
                                         </div>
                                     )}
                                 </div>

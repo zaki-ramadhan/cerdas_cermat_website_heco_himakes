@@ -116,7 +116,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
+                <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1 scrollbar-thin scrollbar-thumb-zinc-200 hover:scrollbar-thumb-zinc-300">
                     {!shouldCollapse && <div className="mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
                     
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => handleMenuClick('dashboard')} />

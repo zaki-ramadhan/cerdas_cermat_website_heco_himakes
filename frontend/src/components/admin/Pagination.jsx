@@ -47,14 +47,14 @@ const Pagination = ({
                     <button 
                         onClick={() => setIsOpen(!isOpen)}
                         className={cn(
-                            "flex items-center gap-3 bg-white px-3 py-1.5 rounded-lg border shadow-sm transition-all cursor-pointer active:scale-95 group",
-                            isOpen ? "border-zinc-400 ring-2 ring-zinc-100" : "border-zinc-200 hover:border-zinc-300"
+                            "flex items-center gap-3 bg-white h-9 px-4 rounded-lg border shadow-sm transition-all cursor-pointer enabled:active:scale-95 group",
+                            isOpen ? "border-zinc-400 ring-4 ring-zinc-100" : "border-zinc-200 hover:border-zinc-300"
                         )}
                     >
-                        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Baris:</span>
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-semibold text-zinc-900 min-w-[16px] text-left">{itemsPerPage}</span>
-                            <ChevronDown size={12} className={cn("text-zinc-400 transition-transform duration-200", isOpen && "rotate-180 text-zinc-600")} />
+                        <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Baris:</span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-zinc-900 min-w-[20px] text-left">{itemsPerPage}</span>
+                            <ChevronDown size={14} className={cn("text-zinc-400 transition-transform duration-200", isOpen && "rotate-180 text-zinc-600")} />
                         </div>
                     </button>
 
@@ -76,10 +76,10 @@ const Pagination = ({
                                             setIsOpen(false);
                                         }}
                                         className={cn(
-                                            "w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer text-left",
+                                            "w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold rounded-lg transition-colors cursor-pointer text-left",
                                             itemsPerPage === num 
                                                 ? "bg-zinc-100 text-zinc-900" 
-                                                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
+                                                : "text-zinc-500 enabled:hover:bg-zinc-50 enabled:hover:text-zinc-900"
                                         )}
                                     >
                                         {num}

@@ -67,15 +67,15 @@ const ConfirmModal = ({
                             {/* Header */}
                             <div className="flex justify-between items-start p-6 pb-4">
                                 <div className="flex items-center gap-4">
-                                    <div className={`p-2.5 rounded-full ${type === 'danger' ? 'bg-red-50 text-red-600' : type === 'info' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'}`}>
+                                    <div className={`p-2.5 rounded-xl ${type === 'danger' ? 'bg-red-50 text-red-600' : type === 'info' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'}`}>
                                         <AlertTriangle className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <h3 className="text-lg font-bold text-slate-900 leading-tight">{title}</h3>
+                                        <h3 className="text-sm font-semibold text-zinc-900 uppercase tracking-wider leading-tight">{title}</h3>
                                     </div>
                                 </div>
                                 {onClose && cancelText && (
-                                    <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+                                    <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer">
                                         <X className="w-5 h-5" />
                                     </button>
                                 )}
@@ -84,9 +84,9 @@ const ConfirmModal = ({
                             {/* Body */}
                             <div className="px-6 py-2 mb-4">
                                 {typeof message === 'object' && message.list ? (
-                                    <div className="text-[15px] text-slate-600 leading-relaxed space-y-2">
+                                    <div className="text-[14px] text-zinc-600 leading-relaxed space-y-2">
                                         <p>{message.top}</p>
-                                        <ul className="list-disc list-inside pl-2 font-bold text-slate-800">
+                                        <ul className="list-disc list-inside pl-2 font-semibold text-zinc-800">
                                             {message.list.map((item, i) => (
                                                 <li key={i}>{item}</li>
                                             ))}
@@ -95,9 +95,9 @@ const ConfirmModal = ({
                                     </div>
                                 ) : (
                                     <p className={cn(
-                                        "text-slate-600 leading-relaxed text-[15px]",
+                                        "text-zinc-600 leading-relaxed text-[14px]",
                                         type === 'danger' ? "[&_strong]:text-red-600" : type === 'info' ? "[&_strong]:text-blue-600" : "[&_strong]:text-amber-600",
-                                        "[&_strong]:font-bold"
+                                        "[&_strong]:font-semibold"
                                     )}>
                                         {message}
                                     </p>
@@ -108,7 +108,7 @@ const ConfirmModal = ({
                                         <div className="p-1 bg-amber-100 rounded-md shrink-0">
                                             <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                                         </div>
-                                        <p className="text-xs text-amber-700 font-medium leading-normal italic">
+                                        <p className="text-xs text-amber-700 font-normal leading-normal italic">
                                             {footerNote}
                                         </p>
                                     </div>
@@ -116,20 +116,25 @@ const ConfirmModal = ({
                             </div>
 
                             {/* Footer */}
-                            <div className="p-6 pt-0 flex flex-col sm:flex-row items-center gap-3 justify-end">
+                            <div className="p-6 pt-2 flex flex-col sm:flex-row items-center gap-3 justify-end">
                                 <div className="flex gap-3 w-full sm:w-auto">
                                     {cancelText && (
                                         <Button 
+                                            variant="secondary"
                                             onClick={onClose}
-                                            className="flex-1 sm:flex-none bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold h-10 text-xs"
+                                            className="flex-1 sm:flex-none h-10 px-6 text-[10px] font-semibold uppercase tracking-widest min-w-[100px] border-zinc-200 text-zinc-500 hover:text-zinc-700"
                                         >
                                             {cancelText}
                                         </Button>
                                     )}
                                     {confirmText && (
                                         <Button 
+                                            variant={type === 'danger' ? 'danger' : 'primary'}
                                             onClick={() => { onConfirm(); }}
-                                            className={`flex-1 sm:flex-none ${type === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold h-10 text-xs`}
+                                            className={cn(
+                                                "flex-1 sm:flex-none h-10 px-6 text-[10px] font-semibold uppercase tracking-widest min-w-[120px] shadow-none",
+                                                type === 'info' && "bg-blue-600 enabled:hover:bg-blue-700 border-blue-600"
+                                            )}
                                         >
                                             {confirmText}
                                         </Button>

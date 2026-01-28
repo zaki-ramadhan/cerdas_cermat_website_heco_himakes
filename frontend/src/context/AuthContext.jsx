@@ -37,7 +37,7 @@ export const AuthProvider = ({ children }) => {
             localStorage.removeItem('exam_attempt');
             setUser(null);
             setIsSessionExpired(false);
-            toast.info(<div className="text-left text-sm font-medium">Anda telah keluar dari sistem.</div>);
+            toast.info("Anda telah keluar dari sistem.");
             setTimeout(() => { isLoggingOut.current = false; }, 500);
         }
     };

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
-    Eye, Trash2, Edit2, Hash, Copy, Inbox, Loader2, AlertCircle, Image, Send, Zap, ZapOff, Filter, RefreshCw as LucideRefreshCw
+    Eye, Trash2, Edit2, Hash, Copy, Inbox, Loader2, AlertCircle, Image, Send, Zap, ZapOff, Filter, RefreshCw as LucideRefreshCw, ClipboardList
 } from 'lucide-react';
 
 import { Badge, Tooltip, Button as UIButton } from '@/components/ui';
@@ -12,6 +12,7 @@ const AdminTable = React.memo(({
     user,
     loading, 
     error,
+    loadingText = "Data",
     violationViewMode = 'logs',
     data = [], 
     currentPage, 
@@ -23,6 +24,7 @@ const AdminTable = React.memo(({
     onCopy, 
     onDetail, 
     onEdit, 
+    onSend,
     onDelete,
     onToggleActive
 }) => {
@@ -212,9 +214,11 @@ const AdminTable = React.memo(({
                     <td className="px-6 py-4 text-center">
                         <div className="flex justify-center">
                             {item.latest_exam_attempt?.access_code ? (
-                                <button onClick={(e) => { stopProp(e); onCopy?.(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-1.5 font-mono text-xs text-zinc-500 enabled:hover:text-zinc-900 bg-zinc-100 enabled:hover:bg-zinc-200 px-2 py-1 rounded border border-zinc-200 transition-all enabled:cursor-pointer">
+                                <button onClick={(e) => { stopProp(e); onCopy?.(item.latest_exam_attempt.access_code.code, 'Kode'); }} className="group relative flex items-center gap-2 font-mono text-[11px] text-zinc-500 bg-zinc-100 px-2 py-1 rounded border border-zinc-200 transition-all enabled:cursor-pointer">
                                     {item.latest_exam_attempt.access_code.code}
-                                    <Copy size={10} className="opacity-0 enabled:group-hover:opacity-100 transition-opacity text-zinc-400 enabled:group-hover:text-zinc-600" />
+                                    <div className="w-4 h-4 flex items-center justify-center">
+                                        <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                    </div>
                                 </button>
                             ) : "-"}
                         </div>
@@ -248,7 +252,18 @@ const AdminTable = React.memo(({
 
         if (activeTab === 'admins') {
             return (
-                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>{checkCell}{noCell}<td className="px-6 py-4"><p className="font-semibold text-zinc-900 text-sm">{item.name}</p></td><td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-56">{item.email}</td><td className="px-6 py-4"><div className="flex justify-center"><StatusBadge type="admins" /></div></td><td className="px-6 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg enabled:hover:bg-blue-100 enabled:cursor-pointer enabled:active:scale-95"><Edit2 size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                <tr key={uniqueKey} onClick={handleRowClick} className={cn("transition-colors group text-zinc-700 border-b border-zinc-50", isBulkMode && "cursor-pointer", isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50")}>
+                    {checkCell}{noCell}
+                    <td className="px-6 py-4"><p className="font-semibold text-zinc-900 text-sm">{item.name}</p></td>
+                    <td className="px-6 py-4 text-xs text-zinc-500 truncate max-w-56">{item.email}</td>
+                    <td className="px-6 py-4"><div className="flex justify-center"><StatusBadge type="admins" /></div></td>
+                    <td className="px-6 py-4 text-right" onClick={stopProp}>
+                        <div className="flex justify-end gap-1.5">
+                            {onEdit && <button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg enabled:hover:bg-blue-100 enabled:cursor-pointer enabled:active:scale-95"><Edit2 size={16} /></button>}
+                            {onDelete && <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95"><Trash2 size={16} /></button>}
+                        </div>
+                    </td>
+                </tr>
             );
         }
 
@@ -309,12 +324,16 @@ const AdminTable = React.memo(({
                     </td>
                     <td className="px-6 py-4 text-right" onClick={stopProp}>
                         <div className="flex justify-end gap-1.5">
-                            <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:hover:text-zinc-900 enabled:cursor-pointer enabled:active:scale-95">
-                                <Eye size={16} />
-                            </button>
-                            <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95">
-                                <Trash2 size={16} />
-                            </button>
+                            {onDetail && (
+                                <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:hover:text-zinc-900 enabled:cursor-pointer enabled:active:scale-95">
+                                    <Eye size={16} />
+                                </button>
+                            )}
+                            {onDelete && (
+                                <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95">
+                                    <Trash2 size={16} />
+                                </button>
+                            )}
                         </div>
                     </td>
                 </tr>
@@ -354,8 +373,8 @@ const AdminTable = React.memo(({
                         </td>
                         <td className="px-4 py-4 text-right" onClick={stopProp}>
                             <div className="flex justify-end gap-1.5">
-                                <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:hover:text-zinc-900 enabled:cursor-pointer enabled:active:scale-95"><Eye size={16} /></button>
-                                <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95" title="Reset Pelanggaran"><Trash2 size={16} /></button>
+                                {onDetail && <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:hover:text-zinc-900 enabled:cursor-pointer enabled:active:scale-95"><Eye size={16} /></button>}
+                                {onDelete && <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95" title="Reset Pelanggaran"><Trash2 size={16} /></button>}
                             </div>
                         </td>
                     </tr>
@@ -386,7 +405,13 @@ const AdminTable = React.memo(({
                             <span className="text-zinc-300">-</span>
                         )}
                     </td>
-                    <td className="px-4 py-4 text-right" onClick={stopProp}><div className="flex justify-end gap-1.5"><button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Eye size={16} /></button><button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Trash2 size={16} /></button></div></td></tr>
+                    <td className="px-4 py-4 text-right" onClick={stopProp}>
+                        <div className="flex justify-end gap-1.5">
+                            {onDetail && <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Eye size={16} /></button>}
+                            {onDelete && <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Trash2 size={16} /></button>}
+                        </div>
+                    </td>
+                </tr>
             );
         }
 
@@ -397,9 +422,11 @@ const AdminTable = React.memo(({
                 <td className="px-6 py-4 text-sm">
                     {activeTab === 'access-codes' ? (
                         <div className="flex items-center gap-2">
-                            <button onClick={(e) => { e.stopPropagation(); onCopy(item.code, 'Kode Akses'); }} className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 enabled:hover:text-blue-600 enabled:cursor-pointer transition-colors text-left">
+                            <button onClick={(e) => { e.stopPropagation(); onCopy(item.code, 'Kode Akses'); }} className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-colors text-left enabled:cursor-pointer">
                                 {item.code}
-                                <Copy size={12} className="opacity-0 enabled:group-hover:opacity-100 transition-opacity text-zinc-400 enabled:hover:text-blue-600" />
+                                <div className="w-4 h-4 flex items-center justify-center">
+                                    <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                </div>
                             </button>
                             {item.is_active && (
                                 <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-[9px] px-1.5 py-0 h-4 font-semibold tracking-wide flex items-center gap-1 shrink-0">
@@ -455,15 +482,15 @@ const AdminTable = React.memo(({
                                     </button>
                                 </Tooltip>
                                 <Tooltip content="Kirim Kode ke Peserta Manual" side="bottom">
-                                    <button onClick={() => onDetail?.(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95">
+                                    <button onClick={() => onSend?.(item)} className="p-2 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95 enabled:hover:bg-emerald-100">
                                         <Send size={16} />
                                     </button>
                                 </Tooltip>
                             </>
                         )}
-                        {activeTab !== 'access-codes' && <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Eye size={16} /></button>}
-                        <button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Edit2 size={16} /></button>
-                        <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Trash2 size={16} /></button>
+                        {activeTab !== 'access-codes' && onDetail && <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg enabled:hover:text-zinc-900 enabled:cursor-pointer enabled:active:scale-95"><Eye size={16} /></button>}
+                        {onEdit && <button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg enabled:cursor-pointer enabled:active:scale-95"><Edit2 size={16} /></button>}
+                        {onDelete && <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg enabled:hover:bg-red-100 enabled:cursor-pointer enabled:active:scale-95"><Trash2 size={16} /></button>}
                     </div>
                 </td>
             </tr>
@@ -477,7 +504,9 @@ const AdminTable = React.memo(({
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-24 text-center">
                 <div className="flex flex-col items-center gap-4 text-blue-600 animate-pulse">
                     <Loader2 size={32} className="animate-spin" />
-                    <p className="font-semibold text-xs text-zinc-400 uppercase tracking-widest">Memuat Data...</p>
+                    <p className="font-bold text-xs text-zinc-400 uppercase tracking-widest">
+                        Memuat data {loadingText}...
+                    </p>
                 </div>
             </div>
         );

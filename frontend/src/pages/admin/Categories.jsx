@@ -60,51 +60,34 @@ const Categories = () => {
         isFetching.current = true;
 
         const toastId = "categories-fetch";
+        const subject = "Kategori";
+
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (!isInitialized && !isAuto)) {
-            toast.loading(
-                <div className="text-left text-sm font-medium">
-                    {isManual ? "Memperbarui kategori..." : "Sedang memuat data halaman..."}
-                </div>, 
-                { toastId }
-            );
+            toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
-        setLoading(true);
         setIsError(false);
+        // Ensure loading state is set for search indicators
+        if (isManual || (!isAuto)) setLoading(true);
+        
         try {
-            let sortKey = 'updated_at'; // Default changed to updated_at
-            let sortDir = sortConfig.direction;
-
-            if (sortConfig.key === 'newest') { sortKey = 'updated_at'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'oldest') { sortKey = 'updated_at'; sortDir = 'asc'; }
-            else if (sortConfig.key === 'score_desc') { sortKey = 'avg_score'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'score_asc') { sortKey = 'avg_score'; sortDir = 'asc'; }
-            else if (sortConfig.key === 'name_asc') { sortKey = 'name'; sortDir = 'asc'; }
-            else if (sortConfig.key === 'name_desc') { sortKey = 'name'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'count_desc') { sortKey = 'questions_count'; sortDir = 'desc'; }
-            else if (sortConfig.key === 'count_asc') { sortKey = 'questions_count'; sortDir = 'asc'; }
-
-            // Gunakan debouncedSearch dalam request ke backend
+            const sortKey = sortConfig.key;
+            const sortDir = sortConfig.direction;
             const res = await api.get(`/admin/categories?sort_key=${sortKey}&sort_dir=${sortDir}&search=${debouncedSearch}`);
-            
             setData(res.data);
+            
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { 
-                    render: <div className="text-left text-sm font-medium">{isManual ? "Daftar kategori diperbarui." : "Data halaman berhasil dimuat."}</div>, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 2000 
-                });
+                toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) { 
             setIsError(true);
-            const errorMsg = "Gagal memuat daftar kategori.";
+            const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (!isInitialized && !isAuto)) {
-                toast.update(toastId, { render: <div className="text-left text-sm font-medium">{errorMsg}</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
-                toast.error(<div className="text-left text-sm font-medium">{errorMsg}</div>, { toastId });
+                toast.error(errorMsg, { toastId });
             }
         } finally { 
             setLoading(false); 
@@ -124,22 +107,23 @@ const Categories = () => {
         if (result.success) {
             setIsModalOpen(false);
             setFormData({});
-            toast.success(<div className="text-left text-sm font-medium">Kategori berhasil {editMode ? 'diperbarui' : 'ditambahkan'}.</div>);
         } else if (result.errors) {
             setErrors(result.errors);
-            toast.error(<div className="text-left text-sm font-medium">Mohon periksa kembali input Anda.</div>);
         }
     };
 
     const handleDelete = (id) => {
-        askConfirmation(async () => await deleteItem('categories', id), {
-            title: 'Hapus Kategori?',
+        const item = data.find(c => c.id === id);
+        askConfirmation(async () => {
+            await deleteItem('categories', id);
+        }, {
+            title: 'HAPUS KATEGORI INI?',
             message: (
                 <>
-                    Anda akan menghapus kategori ini. 
-                    <span className="font-medium text-red-600">Seluruh soal</span> yang ada di dalam kategori ini juga akan <span className="font-medium text-red-600">dihapus permanen</span>.
+                    Menghapus kategori <strong>{item?.name}</strong> akan menyebabkan <strong>seluruh pertanyaan</strong> di dalamnya <strong>ikut terhapus permanen</strong> dari bank soal. Data ini tidak dapat dipulihkan.
                 </>
             ),
+            confirmText: 'YA, HAPUS PERMANEN',
             type: 'danger'
         });
     };
@@ -161,8 +145,8 @@ const Categories = () => {
     }, []);
 
     const sortOptions = [
-        { v: 'newest', l: 'Terbaru', d: 'desc' },
-        { v: 'oldest', l: 'Terlama', d: 'asc' },
+        { v: 'newest', l: 'Data Terbaru', d: 'desc' },
+        { v: 'oldest', l: 'Data Terlama', d: 'asc' },
         { v: 'score_desc', l: 'Skor Rata-rata Tertinggi', d: 'desc' },
         { v: 'score_asc', l: 'Skor Rata-rata Terendah', d: 'asc' },
         { v: 'count_desc', l: 'Soal Terbanyak', d: 'desc' },
@@ -191,29 +175,28 @@ const Categories = () => {
         if (selectedIds.length === 0) return;
 
         askConfirmation(async () => {
-            const loadToast = toast.loading(`Menghapus ${selectedIds.length} kategori...`);
+            const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} kategori...`);
             try {
                 await api.post('/admin/bulk-action', { type: 'delete', target: 'categories', ids: selectedIds });
                 toast.update(loadToast, { 
-                    render: <div className="text-left text-sm font-medium">Aksi masal berhasil!<br/>{selectedIds.length} kategori telah dihapus.</div>, 
+                    render: `Berhasil menghapus ${selectedIds.length} kategori terpilih.`, 
                     type: "success", 
                     isLoading: false, 
                     autoClose: 3000 
                 });
                 setSelectedIds([]); setIsBulkMode(false); fetchData();
             } catch (err) {
-                toast.update(loadToast, { render: <div className="text-left text-sm font-medium">Gagal memproses aksi masal.</div>, type: "error", isLoading: false, autoClose: 3000 });
+                toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
             }
         }, {
-            title: `Hapus ${selectedIds.length} Kategori?`,
+            title: `HAPUS ${selectedIds.length} KATEGORI?`,
             message: (
                 <>
-                    Anda akan menghapus <span className="font-medium text-zinc-900">{selectedIds.length} kategori</span> sekaligus. 
-                    Seluruh soal di dalam kategori tersebut <span className="font-medium text-red-600">juga akan ikut terhapus</span>.
+                    Anda akan <strong>menghapus massal</strong> <span className="font-semibold text-zinc-900">{selectedIds.length} kategori</span> terpilih. Seluruh soal di dalam kategori-kategori tersebut <strong>juga akan ikut terhapus permanen</strong>.
                 </>
             ),
             type: 'danger',
-            confirmText: 'Ya, Hapus Semua'
+            confirmText: 'YA, HAPUS SEMUANYA'
         });
     };
 
@@ -266,7 +249,7 @@ const Categories = () => {
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
-                            <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                 {sortOptions.map(opt => (
                                     <button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: opt.d}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>
                                 ))}
@@ -284,15 +267,18 @@ const Categories = () => {
                             onChange={(e) => setSearchTerm(e.target.value)} 
                             disabled={loading}
                         />
-                        {searchTerm && (
-                            <button 
-                                onClick={() => setSearchTerm('')} 
-                                disabled={loading}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer disabled:cursor-wait"
-                            >
-                                {loading ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                            </button>
-                        )}
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                            {loading ? (
+                                <Loader2 size={16} className="animate-spin text-blue-500" />
+                            ) : searchTerm ? (
+                                <button 
+                                    onClick={() => setSearchTerm('')} 
+                                    className="p-1 bg-zinc-100 rounded-full text-zinc-500 enabled:hover:bg-zinc-200 transition-all enabled:cursor-pointer"
+                                >
+                                    <X size={12} />
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
 
@@ -322,6 +308,7 @@ const Categories = () => {
                     activeTab="categories" 
                     loading={loading} 
                     error={isError} 
+                    loadingText="Kategori"
                     data={paginatedData} 
                     currentPage={currentPage} 
                     itemsPerPage={itemsPerPage} 
@@ -330,8 +317,8 @@ const Categories = () => {
                     onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
                     onSelectAll={handleSelectAll}
                     onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
-                    onEdit={(item) => { setFormData(item); setEditMode(true); setIsModalOpen(true); }} 
-                    onDelete={handleDelete} 
+                    onEdit={(item) => { setSelectedItem(item); setEditMode(true); setFormData({ id: item.id, name: item.name, description: item.description }); setErrors({}); setIsModalOpen(true); }}
+                    onDelete={handleDelete}
                 />
                 <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(processedData.length / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={processedData.length} />
             </div>

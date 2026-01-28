@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router';
-import { ToastContainer, Slide } from 'react-toastify';
+import { ToastContainer, Slide, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { useAuth } from '@/context/AuthContext';
@@ -112,7 +112,7 @@ const AuthCallback = () => {
     if (token) {
       localStorage.setItem('token', token);
       checkAuth().then(() => {
-        toast.success(<div className="text-left text-sm font-medium">Berhasil masuk!<br/>Selamat datang kembali.</div>);
+        toast.success("Berhasil masuk! Selamat datang kembali.");
         navigate('/');
       });
     } else {

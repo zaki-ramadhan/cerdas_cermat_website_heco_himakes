@@ -36,7 +36,7 @@ const Register = () => {
 
         try {
             await register(cleanedData);
-            toast.success(<div className="text-left text-sm font-medium">Pendaftaran berhasil!<br/>Silakan cek email Anda untuk verifikasi.</div>);
+            toast.success("Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi.");
             navigate('/login?message=Pendaftaran berhasil! Silakan cek email Anda untuk memverifikasi akun sebelum masuk.');
         } catch (err) {
             console.error("Registration error detail:", err.response?.data);
