@@ -123,7 +123,7 @@ const Questions = () => {
         }
     }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
 
-    const handleSelectAll = async (currentPageIds, shouldSelect) => {
+    const handleSelectAll = useCallback(async (currentPageIds, shouldSelect) => {
         if (shouldSelect) {
             const loadToast = toast.loading("Memilih seluruh data dari server...");
             try {
@@ -136,7 +136,7 @@ const Questions = () => {
         } else {
             setSelectedIds([]);
         }
-    };
+    }, [debouncedSearch, filterStatus]);
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
@@ -184,7 +184,7 @@ const Questions = () => {
         }
     };
 
-    const openEditModal = (item) => {
+    const openEditModal = useCallback((item) => {
         setSelectedItem(item);
         setEditMode(true);
         setFormData({
@@ -197,14 +197,14 @@ const Questions = () => {
         });
         setFormErrors({});
         setIsModalOpen(true);
-    };
+    }, [createOrUpdate]);
 
-    const openDetail = (item) => {
+    const openDetail = useCallback((item) => {
         setSelectedItem(item);
         setIsDetailModalOpen(true);
-    };
+    }, []);
 
-    const handleDelete = (id) => {
+    const handleDelete = useCallback((id) => {
         askConfirmation(async () => {
             await deleteItem('questions', id);
         }, {
@@ -217,13 +217,13 @@ const Questions = () => {
             confirmText: 'Ya, Hapus Sekarang',
             type: 'danger'
         });
-    };
+    }, [askConfirmation, deleteItem]);
 
-    const toggleSelect = (id) => {
+    const toggleSelect = useCallback((id) => {
         setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
-    };
+    }, []);
 
-    const handleBulkAction = async (type) => {
+    const handleBulkAction = useCallback(async (type) => {
         askConfirmation(async () => {
             const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} soal...`);
             try {
@@ -250,7 +250,7 @@ const Questions = () => {
             type: 'danger',
             confirmText: 'Ya, Hapus Semua'
         });
-    };
+    }, [askConfirmation, selectedIds, fetchData]);
 
     const processedData = useMemo(() => {
         let result = [...data];

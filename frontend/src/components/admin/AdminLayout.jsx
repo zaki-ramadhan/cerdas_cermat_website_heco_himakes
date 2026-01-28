@@ -9,7 +9,7 @@ import DOMPurify from 'dompurify';
 
 import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
-import { cn } from '@/utils/utils';
+import { cn, renderMath } from '@/utils/utils';
 import { Button, Tooltip } from '@/components/ui';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -50,6 +50,12 @@ const AdminLayout = () => {
     const [expandRead, setExpandRead] = useState(false);
     const notifRef = useRef(null);
     const lastNotifiedIdRef = useRef(null); // Melacak ID notifikasi terakhir yang dimunculkan toast
+
+    useEffect(() => {
+        if (showSearchResults && searchResults?.questions?.length > 0 && searchRef.current) {
+            renderMath(searchRef.current);
+        }
+    }, [showSearchResults, searchResults]);
 
     const activeTab = location.pathname.split('/').pop() || 'dashboard';
 

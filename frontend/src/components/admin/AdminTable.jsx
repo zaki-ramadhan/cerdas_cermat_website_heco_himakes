@@ -7,6 +7,27 @@ import { Badge, Tooltip, Button as UIButton } from '@/components/ui';
 import { cn, maskEmail, renderMath, sanitizeHtml } from '@/utils/utils';
 import { StatusBadge } from '@/components/StatusBadge';
 
+// KOMPONEN TERISOLASI UNTUK MERENDER KONTEN MATEMATIKA
+const MathContent = React.memo(({ content, className }) => {
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (containerRef.current) {
+            renderMath(containerRef.current);
+            const timer = setTimeout(() => renderMath(containerRef.current), 100);
+            return () => clearTimeout(timer);
+        }
+    }, [content]);
+
+    return (
+        <div 
+            ref={containerRef}
+            className={cn("[&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 !overflow-visible !min-h-0", className)}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
+        />
+    );
+});
+
 const AdminTable = React.memo(({ 
     activeTab, 
     user,
@@ -35,13 +56,6 @@ const AdminTable = React.memo(({
 
     // Cek apakah semua data di halaman ini sudah terpilih
     const isAllSelected = safeData.length > 0 && safeData.every(item => selectedIds.includes(item.id));
-
-    // Effect: Render MathJax setiap kali data berubah
-    useEffect(() => {
-        if (tableRef.current) {
-            renderMath(tableRef.current);
-        }
-    }, [safeData, activeTab]);
 
     // Helper untuk membersihkan tag HTML agar tidak bocor di tabel
     const stripHtml = (html) => {
@@ -439,10 +453,7 @@ const AdminTable = React.memo(({
                             {activeTab === 'questions' && item.image_url && <img src={item.image_url} className="w-8 h-8 rounded border object-cover" alt="Q" />}
                             <div className={cn("text-zinc-900 text-sm max-w-[400px] line-clamp-2", activeTab === 'categories' ? "font-semibold" : "font-semibold")}>
                                 {activeTab === 'categories' ? item.name : (
-                                    <div 
-                                        className="[&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
-                                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.question_text) }}
-                                    ></div>
+                                    <MathContent content={item.question_text} />
                                 )}
                             </div>
                         </div>

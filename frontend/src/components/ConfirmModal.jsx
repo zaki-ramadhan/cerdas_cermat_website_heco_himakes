@@ -84,7 +84,7 @@ const ConfirmModal = ({
                             {/* Body */}
                             <div className="px-6 py-2 mb-4">
                                 {typeof message === 'object' && message.list ? (
-                                    <div className="text-[14px] text-zinc-600 leading-relaxed space-y-2">
+                                    <div className="text-[14px] text-zinc-600 leading-relaxed space-y-2 break-words">
                                         <p>{message.top}</p>
                                         <ul className="list-disc list-inside pl-2 font-semibold text-zinc-800">
                                             {message.list.map((item, i) => (
@@ -95,7 +95,7 @@ const ConfirmModal = ({
                                     </div>
                                 ) : (
                                     <p className={cn(
-                                        "text-zinc-600 leading-relaxed text-[14px]",
+                                        "text-zinc-600 leading-relaxed text-[14px] break-words",
                                         type === 'danger' ? "[&_strong]:text-red-600" : type === 'info' ? "[&_strong]:text-blue-600" : "[&_strong]:text-amber-600",
                                         "[&_strong]:font-semibold"
                                     )}>

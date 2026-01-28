@@ -39,11 +39,11 @@ const ViolationModal = ({
                                 )}>
                                     {(violationCount >= 2 || isDisqualified || absentSeconds > 2) ? <ShieldAlert size={24} /> : <AlertTriangle size={24} />}
                                 </div>
-                                <div className="flex-1">
-                                    <h2 className="text-lg font-bold text-slate-900">
+                                <div className="flex-1 min-w-0">
+                                    <h2 className="text-lg font-bold text-slate-900 break-words">
                                         {isDisqualified ? 'Diskualifikasi Peserta' : (absentSeconds > 2) ? 'Peringatan Absensi' : 'Peringatan Sistem'}
                                     </h2>
-                                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">
+                                    <p className="text-sm text-slate-500 mt-1 leading-relaxed break-words">
                                         {(absentSeconds > 2 && !isDisqualified)
                                             ? "Sistem mendeteksi Anda meninggalkan halaman ujian. Mohon segera kembali."
                                             : message}

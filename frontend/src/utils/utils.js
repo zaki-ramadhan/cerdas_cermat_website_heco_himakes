@@ -25,8 +25,11 @@ export const maskEmail = (email) => {
 export const sanitizeHtml = (html) => {
     if (!html) return "";
     return DOMPurify.sanitize(html, {
-        ADD_TAGS: ['iframe', 'span', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub'], // Izinkan span untuk formula
-        ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'target', 'data-value', 'class'], // PENTING: data-value untuk formula
+        ADD_TAGS: [
+            'iframe', 'span', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 
+            'msqrt', 'mfrac', 'mfrac', 'annotation', 'mover', 'munder', 'munderover', 'mtable', 'mtr', 'mtd'
+        ], 
+        ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'target', 'data-value', 'class'],
     });
 };
 
@@ -40,25 +43,33 @@ export const renderMath = (element) => {
     
     // 1. Konversi elemen formula Quill (.ql-formula) menjadi format yang bisa dibaca MathJax
     const formulas = element.querySelectorAll('.ql-formula');
-    let hasNewFormula = false;
+    let hasMathContent = false;
 
     formulas.forEach(el => {
-        // Cek apakah elemen ini sudah diproses MathJax (biasanya ditandai dengan adanya elemen MathJax di dalamnya)
         if (el.querySelector('.mjx-container')) return;
-
         const tex = el.getAttribute('data-value');
         if (tex) {
-            // Ubah menjadi format inline math MathJax: $rumus$ jika belum ada
             if (!el.textContent.includes('$')) {
                 el.textContent = `$${tex}$`;
-                hasNewFormula = true;
+                hasMathContent = true;
             }
         }
     });
 
-    // 2. Panggil MathJax untuk merender ulang elemen tersebut jika ada formula baru
-    if (hasNewFormula && window.MathJax && window.MathJax.typesetPromise) {
-        window.MathJax.typesetPromise([element])
-            .catch((err) => console.warn("MathJax Typeset Error:", err));
+    // 2. Deteksi apakah ada rumus manual ($...$) yang perlu dirender
+    const textContent = element.textContent || "";
+    if (textContent.includes('$') || textContent.includes('\\(') || textContent.includes('\\[') || textContent.includes('\\begin{')) {
+        hasMathContent = true;
+    }
+
+    // 3. Panggil MathJax untuk merender ulang elemen tersebut
+    if (hasMathContent) {
+        if (window.MathJax && window.MathJax.typesetPromise) {
+            window.MathJax.typesetPromise([element])
+                .catch((err) => console.warn("MathJax Typeset Error:", err));
+        } else {
+            // Jika MathJax belum siap (sedang dimuat), coba lagi dalam 500ms
+            setTimeout(() => renderMath(element), 500);
+        }
     }
 };

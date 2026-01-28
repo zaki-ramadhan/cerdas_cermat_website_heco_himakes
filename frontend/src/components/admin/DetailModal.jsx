@@ -88,7 +88,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                 <div className="bg-zinc-50 p-5 rounded-xl border border-zinc-100">
                                     <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Isi Pertanyaan</p>
                                     <div 
-                                        className="text-sm font-medium text-zinc-800 leading-relaxed ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
+                                        className="text-sm font-medium text-zinc-800 leading-relaxed !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 !overflow-visible !min-h-0 break-words w-full" 
                                         dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedItem.question_text) }} 
                                     />
                                     <div className="mt-4 flex items-center gap-2">
@@ -102,10 +102,10 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                         <div key={i} className={cn("p-4 rounded-xl border flex items-center gap-4 transition-all", opt.is_correct ? "bg-emerald-50/50 border-emerald-200 text-emerald-900 shadow-sm" : "bg-white border-zinc-100 text-zinc-600")}>
                                             <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black border shrink-0", opt.is_correct ? "bg-emerald-600 border-emerald-600 text-white" : "bg-zinc-50 border-zinc-200 text-zinc-400")}>{String.fromCharCode(65+i)}</div>
                                             <div 
-                                                className="text-sm font-medium ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
+                                                className="text-sm font-medium !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 flex-1 min-w-0 break-words" 
                                                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(opt.option_text) }} 
                                             />
-                                            {opt.is_correct && <CheckCircle2 size={18} className="ml-auto text-emerald-600" />}
+                                            {opt.is_correct && <CheckCircle2 size={18} className="ml-auto text-emerald-600 shrink-0" />}
                                         </div>
                                     ))}
                                 </div>
@@ -117,9 +117,9 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                             <div className="space-y-6">
                                 <div className="bg-zinc-50 p-6 rounded-xl border border-zinc-100 text-center">
                                     <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Nama Kategori</p>
-                                    <h4 className="text-lg font-semibold text-zinc-900">{selectedItem.name}</h4>
+                                    <h4 className="text-lg font-semibold text-zinc-900 break-words">{selectedItem.name}</h4>
                                     {selectedItem.description && (
-                                        <p className="text-xs text-zinc-600 mt-2 italic leading-relaxed">"{selectedItem.description}"</p>
+                                        <p className="text-xs text-zinc-600 mt-2 italic leading-relaxed break-words">"{selectedItem.description}"</p>
                                     )}
                                     <p className="text-xs text-zinc-500 font-medium mt-1">Tersedia {selectedItem.questions_count || 0} Pertanyaan</p>
                                 </div>
@@ -128,9 +128,9 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                     <div className="space-y-2">
                                         {selectedItem.questions?.map((q, idx) => (
                                             <div key={q.id} className="p-4 bg-white rounded-xl border border-zinc-100 flex gap-4 items-start">
-                                                <span className="text-xs font-bold text-zinc-300 mt-0.5">{idx + 1}</span>
+                                                <span className="text-xs font-bold text-zinc-300 mt-0.5 shrink-0">{idx + 1}</span>
                                                 <div 
-                                                    className="text-xs font-medium text-zinc-700 leading-relaxed ql-editor !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4" 
+                                                    className="text-xs font-medium text-zinc-700 leading-relaxed !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 flex-1 min-w-0 break-words" 
                                                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.question_text) }} 
                                                 />
                                             </div>
