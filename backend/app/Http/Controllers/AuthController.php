@@ -63,10 +63,19 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
+        // --- AUTO SEND ACCESS CODE (If Active) ---
+        $activeCode = \App\Models\AccessCode::where('is_active', true)->first();
+        $codeSent = false;
+        if ($activeCode) {
+            \App\Jobs\SendAccessCodeJob::dispatch($activeCode, [$user->id]);
+            $codeSent = true;
+        }
+
         return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user
+            'user' => $user,
+            'access_code_sent' => $codeSent
         ]);
     }
 
@@ -129,8 +138,20 @@ class AuthController extends Controller
 
             $token = $user->createToken('auth_token')->plainTextToken;
 
+            // --- AUTO SEND ACCESS CODE (If Active) ---
+            // Cek apakah ada kode akses aktif, jika ya, kirimkan ke user ini (bahkan jika user lama login kembali)
+            $activeCode = \App\Models\AccessCode::where('is_active', true)->first();
+            $codeSent = false;
+            if ($activeCode) {
+                \App\Jobs\SendAccessCodeJob::dispatch($activeCode, [$user->id]);
+                $codeSent = true;
+            }
+
             // Redirect to frontend with token
-            return redirect()->away($frontendUrl . "/auth/callback?token=" . $token);
+            $redirectUrl = $frontendUrl . "/auth/callback?token=" . $token;
+            if ($codeSent) $redirectUrl .= "&code_sent=1";
+
+            return redirect()->away($redirectUrl);
 
         } catch (\Exception $e) {
             \Log::error('Google Auth Error: ' . $e->getMessage());

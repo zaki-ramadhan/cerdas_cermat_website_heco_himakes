@@ -89,7 +89,9 @@ class ExamController extends Controller
             return response()->json(['message' => 'Masa berlaku kode akses telah berakhir.'], 422);
         }
 
-        if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
+        $isAdmin = in_array($request->user()->role, ['admin', 'super_admin']);
+
+        if (!$isAdmin && $accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
             return response()->json(['message' => 'Kuota peserta untuk kode ini sudah penuh.'], 422);
         }
 
@@ -213,8 +215,11 @@ class ExamController extends Controller
                         'device_type' => $request->device_type,
                         'last_heartbeat_at' => $now,
                     ]);
-            // Increment usage count (safe because of lock)
-            $accessCode->increment('usage_count');
+            
+            // Increment usage count ONLY if NOT admin (safe because of lock)
+            if (!in_array($user->role, ['admin', 'super_admin'])) {
+                $accessCode->increment('usage_count');
+            }
 
             return response()->json([
                 'message' => 'Ujian dimulai.',

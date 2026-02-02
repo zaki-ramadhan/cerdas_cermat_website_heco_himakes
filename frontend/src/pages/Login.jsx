@@ -38,15 +38,24 @@ const Login = () => {
         setError('');
         setFieldErrors({});
         setIsLoading(true);
+        
+        const toastId = toast.loading("Sedang memproses login...");
+
         try {
             const data = await login(email.trim(), password);
             const userRole = data.user?.role;
+            const isAdmin = userRole === 'admin' || userRole === 'super_admin';
             
-            if (userRole === 'admin' || userRole === 'super_admin') {
-                toast.success("Berhasil masuk! Selamat datang di Dashboard Admin.");
-            } else {
-                toast.success("Berhasil masuk! Selamat mengikuti ujian.");
+            let successMsg = isAdmin 
+                ? "Berhasil masuk! Selamat datang di Dashboard Admin."
+                : "Berhasil masuk! Selamat mengikuti ujian.";
+
+            // Berikan info tambahan jika kode akses dikirim DAN bukan admin
+            if (data.access_code_sent && !isAdmin) {
+                successMsg = `Login berhasil! Kode akses kuis sedang dikirim ke email [${data.user.email}]. Silakan cek folder inbox atau spam Anda.`;
             }
+
+            toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 5000 });
             
             navigate('/');
         } catch (err) {
@@ -55,17 +64,20 @@ const Login = () => {
 
             if (status === 403 && data?.needs_verification) {
                 setError(data.message);
-                toast.warning("Verifikasi email diperlukan. Silakan cek kotak masuk Anda.");
+                toast.update(toastId, { render: "Verifikasi email diperlukan.", type: "warning", isLoading: false, autoClose: 4000 });
             } else if (status === 404) {
-                // Email tidak terdaftar
                 setFieldErrors({ email: [data.message] });
+                toast.dismiss(toastId);
             } else if (status === 401) {
-                // Kredensial salah - Kembalikan ke field password
                 setFieldErrors({ password: [data.message || "Password yang Anda masukkan salah."] });
+                toast.dismiss(toastId);
             } else if (data?.errors) {
                 setFieldErrors(data.errors);
+                toast.dismiss(toastId);
             } else {
-                setError(data?.message || 'Gagal masuk. Periksa kembali koneksi atau data Anda.');
+                const msg = data?.message || 'Gagal masuk. Periksa kembali koneksi atau data Anda.';
+                setError(msg);
+                toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
             }
         } finally {
             setIsLoading(false);

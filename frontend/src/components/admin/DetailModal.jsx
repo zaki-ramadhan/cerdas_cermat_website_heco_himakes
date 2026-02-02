@@ -198,6 +198,54 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                     )}
                                 </div>
 
+                                {/* Analisis Pola Perilaku (Smart Analysis) */}
+                                {(selectedItem.latest_exam_attempt?.proctoring_logs?.length > 0 || selectedItem.proctoring_logs?.length > 0) && (
+                                    <div className="bg-zinc-900 text-white rounded-xl p-5 space-y-4 shadow-lg border border-white/5">
+                                        <div className="flex items-center gap-2">
+                                            <div className="p-1.5 bg-blue-500/20 rounded-lg"><Activity size={16} className="text-blue-400" /></div>
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-400">Analisis Perilaku Cerdas</p>
+                                        </div>
+                                        
+                                        <div className="grid grid-cols-2 gap-4">
+                                            {(() => {
+                                                const logs = selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs || [];
+                                                const totalOutsideSec = logs.reduce((acc, curr) => acc + (parseInt(curr.duration) || 0), 0);
+                                                const tabSwitches = logs.filter(l => ['tab_switch', 'window_blur', 'Meninggalkan Tab'].includes(l.event_type)).length;
+                                                const formattedTime = totalOutsideSec > 60 
+                                                    ? `${Math.floor(totalOutsideSec / 60)}m ${totalOutsideSec % 60}s` 
+                                                    : `${totalOutsideSec} Detik`;
+                                                
+                                                return (
+                                                    <>
+                                                        <div className="space-y-1">
+                                                            <p className="text-[9px] font-bold text-zinc-500 uppercase">Waktu di Luar App</p>
+                                                            <p className={cn("text-base font-black", totalOutsideSec > 30 ? "text-red-400" : "text-emerald-400")}>
+                                                                {formattedTime}
+                                                            </p>
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <p className="text-[9px] font-bold text-zinc-500 uppercase">Frekuensi Keluar</p>
+                                                            <p className={cn("text-base font-black", tabSwitches > 3 ? "text-red-400" : "text-zinc-100")}>
+                                                                {tabSwitches} Kali
+                                                            </p>
+                                                        </div>
+                                                    </>
+                                                );
+                                            })()}
+                                        </div>
+                                        
+                                        <div className="pt-3 border-t border-white/10">
+                                            {(() => {
+                                                const logs = selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs || [];
+                                                const totalSec = logs.reduce((acc, curr) => acc + (parseInt(curr.duration) || 0), 0);
+                                                if (totalSec > 60) return <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">⚠️ Peserta menghabiskan cukup banyak waktu di luar aplikasi. Ini adalah indikator kuat pencarian jawaban di internet.</p>;
+                                                if (totalSec > 0) return <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">Peserta sempat keluar aplikasi namun dalam durasi singkat. Masih dalam batas toleransi wajar.</p>;
+                                                return <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">Tidak ada aktivitas keluar jendela aplikasi yang terdeteksi.</p>;
+                                            })()}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className="bg-zinc-50 border border-zinc-100 rounded-xl p-5">
                                     <div className="flex items-center justify-between mb-4">
                                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Log Integritas</p>
@@ -207,7 +255,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                         <div className="space-y-2">
                                             {(selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs).map((log, i) => {
                                                 const hasMedia = log.media?.length > 0 || log.media_path;
-                                                const mediaUrl = log.media_path ? `${import.meta.env.VITE_API_URL}/storage/${log.media_path}` : (log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].media_url}` : null);
+                                                const mediaUrl = log.media_path ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${log.media_path}` : (log.media?.[0] ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${log.media[0].media_url}` : null);
                                                 const isExpanded = expandedLogId === log.id;
 
                                                 return (

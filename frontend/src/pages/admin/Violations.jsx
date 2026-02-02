@@ -107,7 +107,18 @@ const Violations = () => {
             
             const formatted = viewMode === 'summary' 
                 ? res.data.data.map(item => ({ ...item, id: item.id, user_id: item.user_id, attempt_id: item.id, name: item.user?.name || 'Unknown', email: item.user?.email || '-', violations_count: item.violations_count, status: item.status, last_violation: item.updated_at }))
-                : res.data.data.map(log => ({ id: log.id, name: log.attempt?.user?.name ?? 'Unknown', email: log.attempt?.user?.email ?? '-', status: log.attempt?.status ?? null, event_type: log.event_type, severity: log.severity, details: log.details, media_url: log.media?.[0] ? `${import.meta.env.VITE_API_URL}/storage/${log.media[0].media_url}` : null, media_type: log.media?.[0]?.media_type, created_at: log.created_at }));
+                : res.data.data.map(log => ({ 
+                    id: log.id, 
+                    name: log.attempt?.user?.name ?? 'Unknown', 
+                    email: log.attempt?.user?.email ?? '-', 
+                    status: log.attempt?.status ?? null, 
+                    event_type: log.event_type, 
+                    severity: log.severity, 
+                    details: log.details, 
+                    media_url: log.media?.[0] ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${log.media[0].media_url}` : null, 
+                    media_type: log.media?.[0]?.media_type, 
+                    created_at: log.created_at 
+                }));
 
             setData(formatted);
             setTotalServerItems(res.data.total);

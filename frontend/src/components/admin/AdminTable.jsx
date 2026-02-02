@@ -578,7 +578,7 @@ const AdminTable = React.memo(({
 
             {/* FULLSCREEN MEDIA PREVIEW MODAL */}
             {previewMedia && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => setPreviewMedia(null)}>
+                <div className="fixed top-0 left-0 w-screen h-screen z-[150] flex items-center justify-center bg-zinc-950/95 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => setPreviewMedia(null)}>
                     <div className="relative max-w-5xl max-h-[90vh] flex flex-col items-center gap-4" onClick={e => e.stopPropagation()}>
                         <button 
                             onClick={() => setPreviewMedia(null)} 
@@ -589,7 +589,7 @@ const AdminTable = React.memo(({
                         </button>
                         
                         {previewMedia.type === 'video' ? (
-                            <video src={previewMedia.url} controls autoPlay className="max-w-full max-h-[85vh] rounded-lg shadow-2xl border border-white/10 bg-black" />
+                            <video src={previewMedia.url} controls autoPlay className="max-w-full max-h-[85vh] rounded-lg shadow-2xl border border-white/10 bg-zinc-950" />
                         ) : (
                             <img src={previewMedia.url} alt="Bukti Pelanggaran" className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border border-white/10" />
                         )}

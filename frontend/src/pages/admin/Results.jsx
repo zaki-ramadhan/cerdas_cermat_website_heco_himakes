@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
 import { 
     RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, X, Radio, Video, Send,
-    Trash2, CheckSquare, Loader2
+    Trash2, CheckSquare, Loader2, FileDown
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,11 +17,12 @@ import DetailModal from '@/components/admin/DetailModal';
 import Pagination from '@/components/admin/Pagination';
 
 const Results = () => {
-    const { user, askConfirmation, hasActiveTask } = useOutletContext();
+    const { user, askConfirmation, hasActiveTask, checkQueueStatus } = useOutletContext();
     const location = useLocation();
     
     // -- STATES --
     const [data, setData] = useState([]);
+    // ... (rest of states)
     const [totalServerItems, setTotalServerItems] = useState(0);
     const [loading, setLoading] = useState(true);
     const [isError, setIsError] = useState(false);
@@ -165,6 +166,36 @@ const Results = () => {
             type: 'danger' 
         });
     };
+    
+    const handleExport = async () => {
+        const toastId = toast.loading("Menyiapkan laporan hasil ujian...");
+        try {
+            const response = await api.get('/admin/exam-results/export', {
+                responseType: 'blob',
+            });
+            
+            // Create blob link to download
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            const contentDisposition = response.headers['content-disposition'];
+            let fileName = 'Hasil_Ujian_Peserta.xlsx';
+            if (contentDisposition) {
+                const fileNameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+                if (fileNameMatch && fileNameMatch.length === 2)
+                    fileName = fileNameMatch[1];
+            }
+            link.setAttribute('download', fileName);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            
+            toast.update(toastId, { render: "Laporan berhasil diunduh.", type: "success", isLoading: false, autoClose: 3000 });
+        } catch (err) {
+            console.error(err);
+            toast.update(toastId, { render: "Gagal mengunduh laporan.", type: "error", isLoading: false, autoClose: 3000 });
+        }
+    };
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
@@ -190,16 +221,29 @@ const Results = () => {
 
     const handleSendResults = () => {
         askConfirmation(async () => {
+            const toastId = toast.loading("Memulai proses pengiriman...");
             try {
                 await api.post('/admin/participants/send-results');
-                toast.success(
-                    <div className="text-left text-sm font-medium">
-                        Proses pengiriman dimulai!<br />
-                        Laporan dikirim di latar belakang.
-                    </div>
-                );
+                checkQueueStatus?.(); // Trigger immediate update of queue status
+                
+                toast.update(toastId, {
+                    render: (
+                        <div className="text-left text-sm font-medium">
+                            Proses pengiriman dimulai!<br />
+                            Laporan dikirim di latar belakang.
+                        </div>
+                    ),
+                    type: "success",
+                    isLoading: false,
+                    autoClose: 5000
+                });
             } catch (err) {
-                toast.error(err.response?.data?.message || 'Gagal mengirim hasil.');
+                toast.update(toastId, {
+                    render: err.response?.data?.message || 'Gagal mengirim hasil.',
+                    type: "error",
+                    isLoading: false,
+                    autoClose: 5000
+                });
             }
         }, {
             title: 'Kirim Hasil & Sertifikat?',
@@ -265,6 +309,15 @@ const Results = () => {
                         <Button variant="secondary" onClick={() => fetchData(true)} disabled={loading} className="h-10 w-10 p-0 bg-white border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm enabled:active:scale-95 disabled:cursor-wait">
                             <RefreshCw size={18} className={cn("transition-all", loading && "animate-spin")} />
                         </Button>
+                    </Tooltip>
+                    <Tooltip content="Ekspor Hasil Ujian ke Excel" side="bottom" disabled={loading}>
+                        <button 
+                            disabled={loading}
+                            onClick={handleExport} 
+                            className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm enabled:cursor-pointer enabled:active:scale-90 enabled:hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-wait"
+                        >
+                            <FileDown size={18} />
+                        </button>
                     </Tooltip>
                     <Tooltip content={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"} side="bottom" disabled={hasActiveTask || loading}>
                         <button 
@@ -390,7 +443,7 @@ const Results = () => {
                                     onSelectAll={handleSelectAll}
                                     onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
                                     onDelete={handleDelete}
-                                />                <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
+                                />                <Pagination disabled={loading} currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="results" user={user} selectedItem={selectedItem} />
         </div>

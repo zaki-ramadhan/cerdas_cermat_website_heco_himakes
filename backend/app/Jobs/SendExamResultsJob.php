@@ -30,6 +30,9 @@ class SendExamResultsJob implements ShouldQueue
     public function handle(): void
     {
         $attemptsBase = ExamAttempt::with(['user', 'answers'])
+            ->whereHas('user', function($q) {
+                $q->where('role', 'user');
+            })
             ->whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
             ->get();
 
@@ -108,62 +111,63 @@ class SendExamResultsJob implements ShouldQueue
             return $item;
         });
 
-        $allSortedAbjad = $processedData->sortBy('name')->values()->toArray();
-        $top10SortedScore = $processedData->where('violations', 0)->where('status', '!=', 'cheated')->sortByDesc('score')->take(10)->values()->toArray();
+        // DEFINISI VARIABEL UNTUK LAPORAN
+        $top10SortedScore = $rankedData->take(10);
+        $allSortedAbjad = $mappedData->sortBy('name')->values();
 
-        // 3. Generate PDF & Excel (Dibuat SATU KALI saja untuk efisiensi CPU)
+        // 3. Generate Shared Reports (In Memory)
+        $pdfContent = null;
+        $excelContent = null;
+
         try {
+            // Generate Transparency Report PDF
             $transReportPdf = Pdf::loadView('reports.transparency_report', [
                 'top_attempts' => $top10SortedScore,
                 'all_attempts' => $allSortedAbjad
             ]);
             $pdfContent = $transReportPdf->output();
+
+            // Generate Excel
+            $excelContent = $this->generateExcel($allSortedAbjad, $top10SortedScore);
             
-            // Simpan ke storage sementara untuk dibaca oleh Job anak
-            $timestamp = time();
-            $pdfPath = "reports/transparency_{$timestamp}.pdf";
-            $excelPath = "reports/recap_{$timestamp}.xlsx";
-            
-            \Illuminate\Support\Facades\Storage::put($pdfPath, $pdfContent);
-            \Illuminate\Support\Facades\Storage::put($excelPath, $this->generateExcel($allSortedAbjad, $top10SortedScore));
-            
-            // Hapus dari memori agar tidak terbawa ke dispatch
-            unset($pdfContent);
-            
+            Log::info("Shared reports generated in memory successfully.");
         } catch (\Exception $e) {
-            Log::error("Queue Error (Report Generation): " . $e->getMessage());
-            return;
+            Log::error("Queue Error (Shared Report Gen): " . $e->getMessage());
         }
 
-        // 4. Dispatch Individual Jobs per Peserta
+        // 4. Send Emails Directly (Old Reliable Method)
         foreach ($processedData as $item) {
-            $certContent = null;
-
-            // GENERATE CERTIFICATE LOGIC (Hanya untuk yang TIDAK curang)
-            if ($item['status'] !== 'cheated') {
-                try {
-                    // Tentukan template sertifikat berdasarkan ranking/score
-                    // Default: Partisipasi. Top 10: Prestasi.
-                    $certType = ($item['rank'] && $item['rank'] <= 10) ? 'certificate_merit' : 'certificate_participation';
-                    
-                    // Kita asumsikan ada view 'reports.certificate' yang menerima data
-                    // Jika view belum ada, pastikan untuk membuatnya atau gunakan placeholder
-                    // Di sini saya gunakan view generik 'reports.certificate'
-                    if (view()->exists('reports.certificate')) {
-                        $pdf = Pdf::loadView('reports.certificate', ['data' => $item])->setPaper('a4', 'landscape');
-                        $certContent = $pdf->output();
-                    }
-                } catch (\Exception $e) {
-                    Log::error("Cert Gen Failed for {$item['email']}: " . $e->getMessage());
+            try {
+                // Skip if cheated/disqualified
+                if ($item['status'] === 'cheated') {
+                    continue; 
                 }
+
+                // Generate Personal Certificate (On the fly - lightweight enough?)
+                $certContent = null;
+                try {
+                     if (view()->exists('reports.certificate')) {
+                        $certContent = Pdf::loadView('reports.certificate', ['data' => $item])
+                            ->setPaper('a4', 'landscape')
+                            ->output();
+                     }
+                } catch (\Exception $ex) {
+                    Log::error("Cert Gen Failed for {$item['email']}: " . $ex->getMessage());
+                }
+
+                // Send Mail with Attachments
+                // Params: $data, $certContent, $personalResultContent(null), $pdfReportContent, $excelReportContent
+                \Illuminate\Support\Facades\Mail::to($item['email'])->send(new \App\Mail\ExamResultMail(
+                    $item, 
+                    $certContent, 
+                    null, // Personal Result skipped to save time/memory match legacy behavior
+                    $pdfContent, 
+                    $excelContent
+                ));
+                
+            } catch (\Exception $e) {
+                Log::error("Mail Send Error ({$item['email']}): " . $e->getMessage());
             }
-
-            // Jika CHEATED, jangan kirim lampiran laporan transparansi (PDF/Excel)
-            // Biarkan mereka hanya menerima email teks pemberitahuan diskualifikasi
-            $finalPdfPath = ($item['status'] === 'cheated') ? null : $pdfPath;
-            $finalExcelPath = ($item['status'] === 'cheated') ? null : $excelPath;
-
-            SendIndividualParticipantResultJob::dispatch($item, $certContent, $finalPdfPath, $finalExcelPath);
         }
     }
 

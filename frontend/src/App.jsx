@@ -109,10 +109,22 @@ const AuthCallback = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
+    const codeSent = params.get('code_sent');
+
     if (token) {
       localStorage.setItem('token', token);
-      checkAuth().then(() => {
-        toast.success("Berhasil masuk! Selamat datang kembali.");
+      checkAuth().then((userData) => {
+        const isAdmin = userData?.role === 'admin' || userData?.role === 'super_admin';
+        
+        let msg = isAdmin 
+          ? "Berhasil masuk! Selamat datang di Dashboard Admin."
+          : "Berhasil masuk! Selamat datang kembali.";
+
+        if (codeSent === '1' && !isAdmin) {
+          msg = `Berhasil masuk! Kode akses kuis sedang dikirim ke email [${userData?.email}]. Silakan cek folder inbox atau spam Anda.`;
+        }
+          
+        toast.success(msg, { toastId: 'google-auth-success', autoClose: 5000 });
         navigate('/');
       });
     } else {

@@ -33,6 +33,7 @@ export const CardFooter = ({ children, className, ...props }) => (
 export const Button = ({ children, className, variant = 'primary', size = 'default', disabled, ...props }) => {
     const variants = {
         primary: "bg-zinc-950 text-white enabled:hover:bg-zinc-900 shadow-sm",
+        blue: "bg-blue-600 text-white enabled:hover:bg-blue-700 shadow-sm border border-transparent",
         secondary: "bg-white text-zinc-950 border border-zinc-200 enabled:hover:bg-zinc-50 shadow-sm",
         danger: "bg-red-600 text-white enabled:hover:bg-red-700 shadow-sm",
         ghost: "enabled:hover:bg-zinc-100 text-zinc-600",

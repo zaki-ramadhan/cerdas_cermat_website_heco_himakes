@@ -255,7 +255,7 @@ const AdminLayout = () => {
 
     useEffect(() => {
         checkQueueStatus();
-        const interval = setInterval(checkQueueStatus, 15000);
+        const interval = setInterval(checkQueueStatus, 3000);
         return () => clearInterval(interval);
     }, [checkQueueStatus]);
 
@@ -399,10 +399,10 @@ const AdminLayout = () => {
                                 )}
                             >
                                 <Tooltip content="Notifikasi Sistem" side="bottom">
-                                    <div className="flex items-center justify-center w-full h-full">
-                                        <Bell size={18} className={cn("transition-transform group-active:scale-90", showNotifPanel && "fill-current")} />
+                                    <div className="flex items-center justify-center w-full h-full relative">
+                                        <Bell size={24} className={cn("transition-transform group-active:scale-90", showNotifPanel && "fill-current")} />
                                         {unreadCount > 0 && (
-                                            <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white animate-in zoom-in duration-300 shadow-sm">
+                                            <span className="absolute top-0 right-0 min-w-[18px] h-4.5 px-1.5 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white animate-in zoom-in duration-300 shadow-sm translate-x-1 -translate-y-1">
                                                 {unreadCount > 9 ? '9+' : unreadCount}
                                             </span>
                                         )}
@@ -445,7 +445,7 @@ const AdminLayout = () => {
                                                                         <div className="min-w-0 flex-1">
                                                                             <div className="flex justify-between items-start gap-3 mb-1">
                                                                                 <p className="text-sm md:text-xs font-bold text-zinc-900 leading-snug truncate">{n.title}</p>
-                                                                                <span className="text-[10px] font-bold text-zinc-400 whitespace-nowrap bg-zinc-100 px-1.5 py-0.5 rounded uppercase">
+                                                                                <span className="text-[10px] font-medium text-zinc-400 whitespace-nowrap px-1.5 py-0.5">
                                                                                     {formatDistanceToNow(new Date(n.time), { addSuffix: true, locale: id }).replace('sekitar ', '')}
                                                                                 </span>
                                                                             </div>
@@ -506,7 +506,7 @@ const AdminLayout = () => {
                 </header>
 
                 <main className="flex-1 overflow-y-auto p-6 md:p-10 scroll-smooth">
-                    <Outlet context={{ user, askConfirmation, hasActiveTask, activeJobsCount, showProcessInfo, handleCopy }} />
+                    <Outlet context={{ user, askConfirmation, hasActiveTask, activeJobsCount, showProcessInfo, handleCopy, checkQueueStatus }} />
                 </main>
 
                 <div className="fixed bottom-4 inset-x-0 md:inset-x-auto md:right-4 z-[60] flex flex-col items-center md:items-end gap-3 select-none pointer-events-none px-4">

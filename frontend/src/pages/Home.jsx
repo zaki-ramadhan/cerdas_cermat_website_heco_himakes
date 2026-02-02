@@ -6,6 +6,42 @@ import { useAuth } from '@/context/AuthContext';
 import { Card, Button } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
 import ConfirmModal from '@/components/ConfirmModal';
+import { cn } from '@/utils/utils';
+
+const AdminProctoringToggle = () => {
+    const [enabled, setEnabled] = useState(() => {
+        return localStorage.getItem('admin_proctoring_enabled') === 'true';
+    });
+
+    const toggle = () => {
+        const newValue = !enabled;
+        setEnabled(newValue);
+        localStorage.setItem('admin_proctoring_enabled', newValue);
+    };
+
+    return (
+        <div className="flex items-center justify-between px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-lg mb-5">
+            <div className="flex flex-col items-start text-left gap-0.5">
+                <span className="text-xs font-bold text-zinc-700 uppercase">Simulasi Pengawasan</span>
+                <span className="text-xs text-zinc-500 font-medium">Aktifkan fitur anti-curang untuk admin</span>
+            </div>
+            <button 
+                onClick={toggle}
+                className={cn(
+                    "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2",
+                    enabled ? "bg-blue-600" : "bg-zinc-200"
+                )}
+            >
+                <span
+                    className={cn(
+                        "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                        enabled ? "translate-x-6" : "translate-x-1"
+                    )}
+                />
+            </button>
+        </div>
+    );
+};
 
 const Home = () => {
     const { user, logout } = useAuth();
@@ -41,20 +77,23 @@ const Home = () => {
                 <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
                     <div className="p-8">
                         {user ? (
-                            <div className="space-y-6">
-                                <div className="space-y-1">
-                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
-                                    <h3 className="text-xl font-bold text-slate-700 truncate">{user.name}</h3>
-                                </div>
-
-                                <div className="space-y-3 pt-2">
-                                    {user.role === 'admin' || user.role === 'super_admin' ? (
-                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
-                                            <LayoutDashboard className="w-4 h-4" />
-                                            Admin Dashboard
-                                        </Link>
-                                    ) : null}
-
+                                                        <div className="space-y-6">
+                                                            <div className="space-y-1">
+                                                                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
+                                                                <h3 className="text-xl font-bold text-slate-700 truncate">{user.name}</h3>
+                                                            </div>
+                            
+                                                            <div className="space-y-3 pt-2">
+                                                                {(user.role === 'admin' || user.role === 'super_admin') && (
+                                                                    <AdminProctoringToggle />
+                                                                )}
+                            
+                                                                {user.role === 'admin' || user.role === 'super_admin' ? (
+                                                                    <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
+                                                                        <LayoutDashboard className="w-4 h-4" />
+                                                                        Admin Dashboard
+                                                                    </Link>
+                                                                ) : null}
                                     <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-all text-sm shadow-sm shadow-blue-600/10 cursor-pointer active:scale-[0.98]">
                                         <BookOpen className="w-4 h-4" />
                                         Masuk Ruang Ujian

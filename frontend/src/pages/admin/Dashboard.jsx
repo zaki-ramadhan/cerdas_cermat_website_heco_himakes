@@ -285,17 +285,17 @@ const Dashboard = () => {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-                <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => navigate('/admin/participants')} info="Total peserta yang terdaftar." />
-                <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => navigate('/admin/participants?status=in_progress')} info="Peserta sedang ujian saat ini." />
-                <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => navigate('/admin/participants?status=submitted')} info="Peserta yang sudah kirim jawaban." />
-                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/violations')} info="Peserta yang terdeteksi curang." />
-                <StatCard label="Skor Rata-rata" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rata-rata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} />
-                <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." />
+                <StatCard label="Pendaftar" value={stats.total_participants} icon={Users} color="blue" onClick={() => navigate('/admin/participants')} info="Total peserta yang terdaftar." loading={loading} error={isError} />
+                <StatCard label="Ujian Aktif" value={stats.active_exams} icon={Activity} color="amber" onClick={() => navigate('/admin/participants?status=in_progress')} info="Peserta sedang ujian saat ini." loading={loading} error={isError} />
+                <StatCard label="Selesai" value={stats.completed_exams} icon={CheckCircle2} color="green" onClick={() => navigate('/admin/participants?status=submitted')} info="Peserta yang sudah kirim jawaban." loading={loading} error={isError} />
+                <StatCard label="Pelanggar" value={stats.violation_count} icon={ShieldAlert} color="red" onClick={() => navigate('/admin/violations')} info="Peserta yang terdeteksi curang." loading={loading} error={isError} />
+                <StatCard label="Skor Rata-rata" value={stats.average_score} icon={Target} suffix="Poin" color="indigo" info="Rata-rata nilai dari peserta selesai." onClick={() => navigate('/admin/results')} loading={loading} error={isError} />
+                <StatCard label="Total Soal" value={stats.total_questions} icon={Shapes} color="zinc" onClick={() => navigate('/admin/questions')} info="Seluruh soal di bank soal." loading={loading} error={isError} />
 
                 {user?.role === 'super_admin' && (
                     <>
-                        <StatCard label="Total Admin" value={stats.total_admins} icon={UserCheck} color="cyan" onClick={() => navigate('/admin/admins')} info="Jumlah admin sistem yang aktif." />
-                        <StatCard label="Log Aktivitas" value={stats.total_logs} icon={ClipboardList} color="slate" onClick={() => navigate('/admin/audit-logs')} info="Rekaman jejak aktivitas sistem." />
+                        <StatCard label="Total Admin" value={stats.total_admins} icon={UserCheck} color="cyan" onClick={() => navigate('/admin/admins')} info="Jumlah admin sistem yang aktif." loading={loading} error={isError} />
+                        <StatCard label="Log Aktivitas" value={stats.total_logs} icon={ClipboardList} color="slate" onClick={() => navigate('/admin/audit-logs')} info="Rekaman jejak aktivitas sistem." loading={loading} error={isError} />
                     </>
                 )}
             </div>

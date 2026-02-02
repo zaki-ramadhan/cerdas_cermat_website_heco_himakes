@@ -113,14 +113,11 @@ const AccessCodes = () => {
     const handleFormSubmit = async (e) => {
         e.preventDefault();
         setFormErrors({});
-        const toastId = toast.loading(editMode ? "Sedang memperbarui kode akses..." : "Sedang membuat kode akses...");
         const result = await createOrUpdate('access-codes', editMode, selectedItem?.id, formData);
         if (result.success) {
             setIsModalOpen(false);
-            toast.update(toastId, { render: `Kode akses berhasil ${editMode ? 'diperbarui' : 'dibuat'}.`, type: "success", isLoading: false, autoClose: 3000 });
         } else if (result.errors) {
             setFormErrors(result.errors);
-            toast.update(toastId, { render: "Mohon periksa kembali input Anda.", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 
@@ -324,12 +321,7 @@ const AccessCodes = () => {
                 </motion.div>
             )}
 
-            {data.length > 0 && !data.some(c => {
-                const isActive = c.is_active;
-                const notExpired = !c.expires_at || new Date(c.expires_at) > new Date();
-                const notFull = c.usage_limit === 0 || c.usage_count < c.usage_limit;
-                return isActive && notExpired && notFull;
-            }) && !loading && isInitialized && debouncedSearch === '' && (
+            {data.length > 0 && !data.some(c => c.is_active) && !loading && isInitialized && debouncedSearch === '' && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-amber-50 border border-amber-100 p-5 rounded-xl flex flex-col sm:flex-row sm:items-center gap-5">
                     <div className="flex items-center gap-4 flex-1">
                         <div className="bg-amber-100 p-2.5 rounded-lg text-amber-600 shrink-0"><Zap size={22} fill="currentColor" /></div>
@@ -436,6 +428,7 @@ const AccessCodes = () => {
                     onCopy={(text) => handleCopy(text, 'Kode Akses')}
                     onSend={handleSendAccessCode}
                     onDelete={handleDelete}
+                    onEdit={openEditModal}
                     onToggleActive={handleToggleActive}
                 />
 

@@ -27,6 +27,7 @@ const Register = () => {
         }
 
         setIsLoading(true);
+        const toastId = toast.loading("Mendaftarkan akun baru...");
 
         const cleanedData = {
             ...formData,
@@ -36,15 +37,18 @@ const Register = () => {
 
         try {
             await register(cleanedData);
-            toast.success("Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi.");
+            toast.update(toastId, { render: "Pendaftaran berhasil! Cek email untuk verifikasi.", type: "success", isLoading: false, autoClose: 3000 });
             navigate('/login?message=Pendaftaran berhasil! Silakan cek email Anda untuk memverifikasi akun sebelum masuk.');
         } catch (err) {
             console.error("Registration error detail:", err.response?.data);
             const data = err.response?.data;
             if (data?.errors) {
                 setFieldErrors(data.errors);
+                toast.dismiss(toastId);
             } else {
-                setError(data?.message || 'Pendaftaran gagal. Silakan periksa kembali data Anda.');
+                const msg = data?.message || 'Pendaftaran gagal. Silakan periksa kembali data Anda.';
+                setError(msg);
+                toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
             }
         } finally {
             setIsLoading(false);

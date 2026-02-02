@@ -18,7 +18,7 @@
 <body>
     <div class="cert-container">
         <div class="score-box">SKOR: {{ $data['score'] }}%</div>
-        <img src="https://heco.himakes.id/LOGO%20HIMAKES.PNG" class="logo">
+        <img src="{{ public_path('LOGO HIMAKES.PNG') }}" class="logo">
         <div class="title">SERTIFIKAT</div>
         <div class="subtitle">PENGHARGAAN</div>
         

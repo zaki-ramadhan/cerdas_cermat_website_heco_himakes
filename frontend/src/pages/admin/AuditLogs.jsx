@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
-import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc, HelpCircle, X, Radio, Video } from 'lucide-react';
+import { RefreshCw, Search, ShieldCheck, Inbox, Loader2, ChevronDown, Check, SortAsc, HelpCircle, X, Radio, Video, Filter } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
@@ -23,24 +23,35 @@ const AuditLogs = () => {
     const [isInitialized, setIsInitialized] = useState(false);
     const isFetching = useRef(false);
 
+    // Filter & Sort States
     const [sortConfig, setSortConfig] = useState({ key: 'created_at', direction: 'desc' });
+    const [filterAction, setFilterAction] = useState('');
+    const [filterTarget, setFilterTarget] = useState('');
+    
     const [isSortOpen, setIsSortOpen] = useState(false);
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    
     const sortRef = useRef(null);
+    const filterRef = useRef(null);
     const location = useLocation();
 
     useEffect(() => {
-        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
+        const handler = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            // Reset ke halaman 1 setiap kali search berubah agar hasil pencarian akurat
+            if (searchTerm !== debouncedSearch) setCurrentPage(1);
+        }, 500);
         return () => clearTimeout(handler);
-    }, [searchTerm]);
+    }, [searchTerm, debouncedSearch]);
 
     const fetchData = useCallback(async (isManual = false, isAuto = false) => {
         if (isFetching.current) return;
+        // ... (rest of fetchData logic remains same, relies on state)
         isFetching.current = true;
 
         const toastId = "audit-logs-fetch";
         const subject = "Log Aktivitas";
 
-        // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (!isInitialized && !isAuto)) {
             toast.loading(`Memuat ${subject}...`, { toastId });
         }
@@ -51,7 +62,18 @@ const AuditLogs = () => {
             const sortDir = sortConfig.direction;
             const sortKey = sortConfig.key;
             
-            const res = await api.get(`/admin/audit-logs?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&sort_key=${sortKey}&sort_dir=${sortDir}`);
+            // Build Query Params
+            const queryParams = new URLSearchParams({
+                page: currentPage,
+                per_page: itemsPerPage,
+                search: debouncedSearch,
+                sort_key: sortKey,
+                sort_dir: sortDir,
+                ...(filterAction && { action: filterAction }),
+                ...(filterTarget && { target: filterTarget })
+            });
+            
+            const res = await api.get(`/admin/audit-logs?${queryParams.toString()}`);
             setData(res.data.data);
             setTotalItems(res.data.total);
             
@@ -71,29 +93,54 @@ const AuditLogs = () => {
             setLoading(false); 
             isFetching.current = false;
         }
-    }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, isInitialized]);
+    }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, filterAction, filterTarget, isInitialized]);
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
+    // Handle Click Outside for Dropdowns
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (sortRef.current && !sortRef.current.contains(event.target)) setIsSortOpen(false);
+            if (filterRef.current && !filterRef.current.contains(event.target)) setIsFilterOpen(false);
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    const handleFilterChange = (type, value) => {
+        if (type === 'action') setFilterAction(prev => prev === value ? '' : value);
+        if (type === 'target') setFilterTarget(prev => prev === value ? '' : value);
+        setCurrentPage(1); // Reset page on filter change
+    };
+
     const sortOptions = [
-        { value: 'created_at', label: 'Terbaru', dir: 'desc' },
-        { value: 'created_at', label: 'Terlama', dir: 'asc' },
+        { value: 'created_at', label: 'Data Terbaru', dir: 'desc' },
+        { value: 'created_at', label: 'Data Terlama', dir: 'asc' },
         { value: 'user_name', label: 'Admin A-Z', dir: 'asc' },
         { value: 'user_name', label: 'Admin Z-A', dir: 'desc' },
         { value: 'action', label: 'Aksi A-Z', dir: 'asc' },
         { value: 'action', label: 'Aksi Z-A', dir: 'desc' },
         { value: 'target', label: 'Target A-Z', dir: 'asc' },
         { value: 'target', label: 'Target Z-A', dir: 'desc' },
+    ];
+
+    const actionOptions = [
+        { value: 'CREATE', label: 'Menambah Data' },
+        { value: 'UPDATE', label: 'Mengubah Data' },
+        { value: 'DELETE', label: 'Menghapus Data' },
+        { value: 'LOGIN', label: 'Login' },
+        { value: 'LOGOUT', label: 'Logout' },
+        { value: 'EXPORT', label: 'Export Data' },
+    ];
+
+    const targetOptions = [
+        { value: 'Question', label: 'Soal Ujian' },
+        { value: 'Participant', label: 'Peserta' },
+        { value: 'Admin', label: 'Administrator' },
+        { value: 'Settings', label: 'Pengaturan' },
+        { value: 'AccessCode', label: 'Kode Akses' },
     ];
 
     const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
@@ -131,11 +178,12 @@ const AuditLogs = () => {
     // Initialize from URL params
     useEffect(() => {
         const params = new URLSearchParams(location.search);
-        const searchParam = params.get('search');
-        if (searchParam) {
-            setSearchTerm(searchParam);
-        }
+        if (params.get('search')) setSearchTerm(params.get('search'));
+        if (params.get('action')) setFilterAction(params.get('action'));
+        if (params.get('target')) setFilterTarget(params.get('target'));
     }, [location.search]);
+
+    const activeFiltersCount = (filterAction ? 1 : 0) + (filterTarget ? 1 : 0);
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
@@ -183,6 +231,7 @@ const AuditLogs = () => {
 
             <div className="space-y-4">
                 <div className="flex flex-row flex-wrap justify-start items-center gap-2 sm:gap-3">
+                    {/* Sort Dropdown */}
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                             <div className="flex items-center gap-2"><SortAsc size={16} /><span className="whitespace-nowrap">{sortOptions.find(o => o.value === sortConfig.key && o.dir === sortConfig.direction)?.label || 'Sortir'}</span></div><ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
@@ -202,6 +251,82 @@ const AuditLogs = () => {
                         )}
                     </div>
 
+                    {/* Filter Dropdown */}
+                    <div ref={filterRef} className="relative w-fit">
+                        <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isFilterOpen || activeFiltersCount > 0 ? "border-blue-400 text-blue-700 bg-blue-50/30" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
+                            <div className="flex items-center gap-2">
+                                <Filter size={16} className={activeFiltersCount > 0 ? "fill-current" : ""} />
+                                <span className="whitespace-nowrap">Filter {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ''}</span>
+                            </div>
+                            <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
+                        </button>
+                        {isFilterOpen && (
+                            <div className="absolute top-full left-0 mt-1 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                                <div className="p-3 border-b border-zinc-100 bg-zinc-50/50 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Filter Data</span>
+                                    {activeFiltersCount > 0 && (
+                                        <button onClick={() => { setFilterAction(''); setFilterTarget(''); setCurrentPage(1); }} className="text-[10px] font-bold text-red-500 hover:text-red-700 uppercase cursor-pointer">
+                                            Reset
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="max-h-[300px] overflow-y-auto custom-scrollbar p-2 space-y-3">
+                                    {/* Action Filter */}
+                                    <div>
+                                        <p className="px-2 text-[10px] font-bold text-zinc-400 uppercase mb-1">Berdasarkan Aksi</p>
+                                        <div className="space-y-1">
+                                            {actionOptions.map(opt => (
+                                                <button
+                                                    key={opt.value}
+                                                    onClick={() => handleFilterChange('action', opt.value)}
+                                                    className={cn("w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-between group", filterAction === opt.value ? "bg-blue-50 text-blue-700" : "text-zinc-600 hover:bg-zinc-50")}
+                                                >
+                                                    {opt.label}
+                                                    {filterAction === opt.value && <Check size={12} className="text-blue-600" />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="border-t border-zinc-100"></div>
+                                    {/* Target Filter */}
+                                    <div>
+                                        <p className="px-2 text-[10px] font-bold text-zinc-400 uppercase mb-1">Berdasarkan Target</p>
+                                        <div className="space-y-1">
+                                            {targetOptions.map(opt => (
+                                                <button
+                                                    key={opt.value}
+                                                    onClick={() => handleFilterChange('target', opt.value)}
+                                                    className={cn("w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-between group", filterTarget === opt.value ? "bg-blue-50 text-blue-700" : "text-zinc-600 hover:bg-zinc-50")}
+                                                >
+                                                    {opt.label}
+                                                    {filterTarget === opt.value && <Check size={12} className="text-blue-600" />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Active Filters Badges */}
+                    {(filterAction || filterTarget) && (
+                        <div className="flex flex-wrap gap-2 items-center">
+                            {filterAction && (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 border border-blue-100 rounded-md text-[10px] font-bold text-blue-700 uppercase">
+                                    Aksi: {actionOptions.find(o => o.value === filterAction)?.label || filterAction}
+                                    <button onClick={() => handleFilterChange('action', filterAction)} className="hover:text-blue-900"><X size={10} /></button>
+                                </span>
+                            )}
+                            {filterTarget && (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 border border-blue-100 rounded-md text-[10px] font-bold text-blue-700 uppercase">
+                                    Target: {targetOptions.find(o => o.value === filterTarget)?.label || filterTarget}
+                                    <button onClick={() => handleFilterChange('target', filterTarget)} className="hover:text-blue-900"><X size={10} /></button>
+                                </span>
+                            )}
+                        </div>
+                    )}
+
                     <div className="relative flex-1 min-w-[200px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                         <input 
@@ -216,7 +341,7 @@ const AuditLogs = () => {
                                 <Loader2 size={16} className="animate-spin text-blue-500" />
                             ) : searchTerm ? (
                                 <button 
-                                    onClick={() => setSearchTerm('')} 
+                                    onClick={() => { setSearchTerm(''); setDebouncedSearch(''); setCurrentPage(1); }} 
                                     className="p-1 bg-zinc-100 rounded-full text-zinc-500 hover:bg-zinc-200 transition-all cursor-pointer"
                                 >
                                     <X size={12} />
@@ -283,12 +408,12 @@ const AuditLogs = () => {
                                         <td colSpan="5" className="p-20 text-center">
                                             <div className="flex flex-col items-center gap-4">
                                                 <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center border border-zinc-100 shadow-sm">
-                                                    {searchTerm ? <Search size={32} className="text-zinc-300" /> : <Inbox size={32} className="text-zinc-300" />}
+                                                    {(searchTerm || filterAction || filterTarget) ? <Search size={32} className="text-zinc-300" /> : <Inbox size={32} className="text-zinc-300" />}
                                                 </div>
                                                 <div className="space-y-1">
-                                                    <h3 className="text-zinc-900 font-bold text-base">{searchTerm ? 'Pencarian Tidak Ditemukan' : 'Belum Ada Aktivitas'}</h3>
+                                                    <h3 className="text-zinc-900 font-bold text-base">{(searchTerm || filterAction || filterTarget) ? 'Pencarian Tidak Ditemukan' : 'Belum Ada Aktivitas'}</h3>
                                                     <p className="text-zinc-500 text-sm max-w-xs mx-auto leading-relaxed">
-                                                        {searchTerm ? `Tidak ada log yang cocok dengan kata kunci "${searchTerm}".` : 'Setiap tindakan administrator akan tercatat di sini secara otomatis.'}
+                                                        {(searchTerm || filterAction || filterTarget) ? 'Tidak ada log yang cocok dengan kriteria pencarian atau filter Anda.' : 'Setiap tindakan administrator akan tercatat di sini secara otomatis.'}
                                                     </p>
                                                 </div>
                                             </div>

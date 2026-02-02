@@ -28,17 +28,41 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         if (isLoggingOut.current) return;
         isLoggingOut.current = true;
+        
+        // Cegah modal muncul saat logout manual
+        setIsSessionExpired(false);
+
+        // Gunakan toast loading untuk feedback yang lebih baik
+        const toastId = toast.loading("Sedang mengeluarkan akun...");
+
         try {
             await api.post('/logout');
+            
+            // Update toast ke sukses jika berhasil
+            toast.update(toastId, { 
+                render: "Berhasil keluar. Sampai jumpa!", 
+                type: "success", 
+                isLoading: false,
+                autoClose: 2000 
+            });
         } catch (err) {
             console.error('Logout error:', err);
+            
+            // Jika error network, tetap keluarkan di sisi client tapi beri info
+            toast.update(toastId, { 
+                render: "Anda telah keluar dari sistem.", 
+                type: "info", 
+                isLoading: false,
+                autoClose: 2000 
+            });
         } finally {
             localStorage.removeItem('token');
             localStorage.removeItem('exam_attempt');
             setUser(null);
-            setIsSessionExpired(false);
-            toast.info("Anda telah keluar dari sistem.");
-            setTimeout(() => { isLoggingOut.current = false; }, 500);
+            setIsSessionExpired(false); // Pastikan lagi false setelah semua proses
+            
+            // Beri sedikit jeda sebelum mengizinkan klik lagi (mencegah double click)
+            setTimeout(() => { isLoggingOut.current = false; }, 1000);
         }
     };
 
@@ -60,8 +84,10 @@ export const AuthProvider = ({ children }) => {
 
         try {
             const response = await api.get('/me');
-            setUser(response.data);
+            const userData = response.data;
+            setUser(userData);
             lastActivityRef.current = Date.now();
+            return userData;
         } catch (error) {
             if (error.response?.status !== 401) {
                 localStorage.removeItem('token');

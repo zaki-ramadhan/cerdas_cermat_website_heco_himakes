@@ -85,6 +85,14 @@ const ExamMain = () => {
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
     const [violationMessage, setViolationMessage] = useState("");
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
+    const [recordedBlob, setRecordedBlob] = useState(null); // Store blob to prevent double stop
+
+    // Refs
+    const channelRef = useRef(null);
+    const toastIdRef = useRef(null);
+    const heartbeatIntervalRef = useRef(null);
+    const snapshotIntervalRef = useRef(null);
+    const pendingRequests = useRef({}); // Store abort controllers for each question
 
     // Prevent closing tab during critical operations
     useEffect(() => {
@@ -192,6 +200,9 @@ const ExamMain = () => {
         if(submitting || isExamComplete) return;
         setSubmitting(true);
         
+        // Beri feedback visual loading agar user tidak bingung
+        const toastId = toast.loading("Sedang memproses hasil ujian...");
+        
         if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
         if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
         snapshotIntervalRef.current = null;
@@ -201,14 +212,32 @@ const ExamMain = () => {
 
         try {
             await api.post('/exam/finish');
+            
+            toast.update(toastId, { 
+                render: "Ujian berhasil diselesaikan!", 
+                type: "success", 
+                isLoading: false, 
+                autoClose: 2000 
+            });
+
             setIsExamComplete(true);
             localStorage.removeItem('exam_attempt'); // Release session lock
             
-            await stopRecording(); // Stop recording silently
+            const blob = await stopRecording(); // Stop recording safely
+            setRecordedBlob(blob); // Save for download
             setIsDownloadModalOpen(true); // Offer download
 
         } catch (e) {
-            if (e.response?.status !== 403) toast.error("Gagal mengakhiri ujian.");
+            if (e.response?.status !== 403) {
+                toast.update(toastId, { 
+                    render: "Gagal mengakhiri ujian. Silakan coba lagi.", 
+                    type: "error", 
+                    isLoading: false, 
+                    autoClose: 3000 
+                });
+            } else {
+                toast.dismiss(toastId);
+            }
             setSubmitting(false);
             localStorage.removeItem('exam_attempt'); // Release session lock even on error
             navigate('/exam/finished');
@@ -216,10 +245,12 @@ const ExamMain = () => {
     }, [submitting, isExamComplete, navigate, stopRecording]);
 
     const isAdministrativeRole = user?.role === 'admin' || user?.role === 'super_admin';
+    const adminProctoringEnabled = localStorage.getItem('admin_proctoring_enabled') === 'true';
+    const shouldEnableProctoring = !isAdministrativeRole || (isAdministrativeRole && adminProctoringEnabled);
 
     // Hooks Usage
     const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds, syncAbsentSeconds } = useProctoring(
-        !loading && !submitting && !isDisqualified && !isExamComplete && !isAdministrativeRole,
+        !loading && !submitting && !isDisqualified && !isExamComplete && shouldEnableProctoring,
         handleDisqualified,
         handleViolation,
         initialViolationCount,
@@ -281,7 +312,10 @@ const ExamMain = () => {
                         if (e.response?.status === 403 && e.response.data.status === 'disqualified') {
                             handleDisqualified();
                         }
-                        if (e.response?.status === 401 || e.response?.status === 403) clearInterval(heartbeatIntervalRef.current);
+                        // Stop heartbeat on Unauthorized (401), Forbidden (403), or Not Found/No Session (404)
+                        if ([401, 403, 404].includes(e.response?.status)) {
+                            clearInterval(heartbeatIntervalRef.current);
+                        }
                     }
                 }, 10000);
 
@@ -372,21 +406,44 @@ const ExamMain = () => {
         };
     }, []);
 
-    const handleSaveAnswer = async (questionId, optionId) => {
-        if (isSavingAnswer) return; // Kunci jika sedang proses simpan sebelumnya
-
+    const handleOptionSelect = async (questionId, optionId) => {
+        // 1. Optimistic UI: Update tampilan INSTAN
         setAnswers(prev => ({ ...prev, [questionId]: optionId }));
         setSyncStatus('saving');
         setIsSavingAnswer(true);
 
+        // 2. Batalkan request sebelumnya untuk soal yang sama (jika ada)
+        if (pendingRequests.current[questionId]) {
+            pendingRequests.current[questionId].abort();
+        }
+
+        // 3. Buat controller baru untuk request ini
+        const controller = new AbortController();
+        pendingRequests.current[questionId] = controller;
+
         try {
-            await api.post('/exam/submit-answer', { question_id: questionId, option_id: optionId });
-            setSyncStatus('synced');
+            await api.post('/exam/submit-answer', 
+                { question_id: questionId, option_id: optionId },
+                { signal: controller.signal }
+            );
+            
+            // Jika request ini sukses dan tidak dibatalkan oleh request baru, update status
+            if (pendingRequests.current[questionId] === controller) {
+                setSyncStatus('synced');
+                delete pendingRequests.current[questionId];
+            }
         } catch (err) {
+            // Abaikan error jika disebabkan oleh pembatalan manual (user ganti jawaban lagi)
+            if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+                return; 
+            }
             setSyncStatus('error');
-            toast.error("Gagal menyimpan jawaban. Cek koneksi internet Anda.");
+            console.error("Gagal simpan jawaban", err);
         } finally {
-            setIsSavingAnswer(false); // Buka kunci
+             // Hanya matikan loading jika ini adalah request terakhir
+             if (pendingRequests.current[questionId] === controller) {
+                setIsSavingAnswer(false);
+             }
         }
     };
 
@@ -417,9 +474,8 @@ const ExamMain = () => {
     };
 
     const handleActualDownload = async () => {
-        const blob = await stopRecording();
-        if (blob) {
-            downloadRecording(blob);
+        if (recordedBlob) {
+            await downloadRecording(recordedBlob);
         }
         navigate('/exam/finished');
     };
@@ -523,11 +579,10 @@ const ExamMain = () => {
                                             return (
                                                 <div 
                                                     key={opt.id} 
-                                                    onClick={() => !isSavingAnswer && handleOptionSelect(currentQuestion.id, opt.id)} 
+                                                    onClick={() => handleOptionSelect(currentQuestion.id, opt.id)} 
                                                     className={cn(
-                                                        "group p-4 rounded-xl border transition-all", 
-                                                        isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50",
-                                                        isSavingAnswer ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
+                                                        "group p-4 rounded-xl border transition-all cursor-pointer", 
+                                                        isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50"
                                                     )}
                                                 >
                                                     <div className="flex items-center gap-4">
@@ -560,13 +615,13 @@ const ExamMain = () => {
                                 <Button variant="secondary" className="min-w-[120px] border-zinc-200 cursor-pointer active:scale-95" onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} disabled={currentIdx === 0}>Sebelumnya</Button>
                             </div>
                             <div className="flex justify-center">
-                                <Button onClick={handleToggleFlag} className={cn("font-bold gap-2 min-w-[140px] shadow-sm cursor-pointer active:scale-95", flagged[currentQuestion?.id] ? "bg-amber-400 hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
+                                <Button variant="secondary" onClick={handleToggleFlag} className={cn("font-bold gap-2 min-w-[140px] shadow-sm cursor-pointer active:scale-95", flagged[currentQuestion?.id] ? "bg-amber-400 enabled:hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
                                     <Flag className={cn("w-4 h-4", flagged[currentQuestion?.id] ? "fill-current" : "")} />{flagged[currentQuestion?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
                                 </Button>
                             </div>
                             <div className="flex justify-end">
                                 {currentIdx === questions.length - 1 ? 
-                                    <Button className="bg-blue-600 hover:bg-blue-700 text-white px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={handleManualSubmit}>Selesai Ujian</Button> : 
+                                    <Button variant="blue" className="px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={handleManualSubmit}>Selesai Ujian</Button> : 
                                     <Button className="bg-zinc-800 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={() => setCurrentIdx(p => Math.min(questions.length - 1, p + 1))}>Selanjutnya</Button>
                                 }
                             </div>

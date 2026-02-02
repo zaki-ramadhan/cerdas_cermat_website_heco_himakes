@@ -87,25 +87,28 @@ export const useMediaRecorder = (user) => {
     }, []);
 
     const downloadRecording = useCallback((blob) => {
-        if (!blob) return;
+        if (!blob) return Promise.resolve();
 
         const duration = Date.now() - (startTimeRef.current || Date.now());
 
-        fixWebmDuration(blob, duration, (fixedBlob) => {
-            const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
-            const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
-            const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
-            
-            const url = URL.createObjectURL(fixedBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
+        return new Promise((resolve) => {
+            fixWebmDuration(blob, duration, (fixedBlob) => {
+                const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
+                const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
+                const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
+                
+                const url = URL.createObjectURL(fixedBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                resolve();
+            });
         });
     }, [user]);
 

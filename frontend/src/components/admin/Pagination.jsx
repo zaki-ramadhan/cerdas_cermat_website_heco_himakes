@@ -11,12 +11,14 @@ const Pagination = ({
     setItemsPerPage, 
     setCurrentPage, 
     totalItems,
-    onPageChange 
+    onPageChange,
+    disabled = false
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
 
     const handlePageChange = (newPage) => {
+        if (disabled) return;
         setCurrentPage(newPage);
         if (onPageChange) onPageChange(newPage);
     };
@@ -45,10 +47,12 @@ const Pagination = ({
             <div className="flex items-center gap-3 order-1 lg:order-2">
                 <div className="relative" ref={dropdownRef}>
                     <button 
-                        onClick={() => setIsOpen(!isOpen)}
+                        onClick={() => !disabled && setIsOpen(!isOpen)}
+                        disabled={disabled}
                         className={cn(
-                            "flex items-center gap-3 bg-white h-9 px-4 rounded-lg border shadow-sm transition-all cursor-pointer enabled:active:scale-95 group",
-                            isOpen ? "border-zinc-400 ring-4 ring-zinc-100" : "border-zinc-200 hover:border-zinc-300"
+                            "flex items-center gap-3 bg-white h-9 px-4 rounded-lg border shadow-sm transition-all group",
+                            disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer enabled:active:scale-95 hover:border-zinc-300",
+                            isOpen ? "border-zinc-400 ring-4 ring-zinc-100" : "border-zinc-200"
                         )}
                     >
                         <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Baris:</span>
@@ -94,11 +98,11 @@ const Pagination = ({
 
             <div className="flex items-center gap-2 order-3">
                 <Button 
-                    disabled={currentPage <= 1} 
+                    disabled={disabled || currentPage <= 1} 
                     onClick={() => handlePageChange(currentPage - 1)} 
                     variant="secondary" 
                     size="sm" 
-                    className="h-9 w-9 p-0 rounded-lg border-zinc-200 cursor-pointer active:scale-90"
+                    className="h-9 w-9 p-0 rounded-lg border-zinc-200 active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <ChevronLeft size={16} />
                 </Button>
@@ -126,9 +130,11 @@ const Pagination = ({
                         return (
                             <button 
                                 key={`pagination-page-${page}`} 
-                                onClick={() => handlePageChange(page)} 
+                                onClick={() => handlePageChange(page)}
+                                disabled={disabled} 
                                 className={cn(
-                                    "h-9 w-9 rounded-lg text-sm font-semibold transition-all border shadow-sm cursor-pointer active:scale-90", 
+                                    "h-9 w-9 rounded-lg text-sm font-semibold transition-all border shadow-sm",
+                                    disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer active:scale-90",
                                     currentPage === page 
                                         ? "bg-zinc-900 text-white border-zinc-900" 
                                         : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400"
@@ -141,11 +147,11 @@ const Pagination = ({
                 </div>
 
                 <Button 
-                    disabled={currentPage >= totalPages} 
+                    disabled={disabled || currentPage >= totalPages} 
                     onClick={() => handlePageChange(currentPage + 1)} 
                     variant="secondary" 
                     size="sm" 
-                    className="h-9 w-9 p-0 rounded-lg border-zinc-200 cursor-pointer active:scale-90"
+                    className="h-9 w-9 p-0 rounded-lg border-zinc-200 active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <ChevronRight size={16} />
                 </Button>

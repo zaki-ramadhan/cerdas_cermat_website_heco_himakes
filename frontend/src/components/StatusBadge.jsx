@@ -29,13 +29,9 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
     } else if (type === 'admins') {
         text = "Administrator"; colorClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
     } else if (type === 'violation-indicator') {
-        if (status === 'cheated') {
-            text = <ShieldAlert size={13} strokeWidth={2.5} className="fill-current" />; 
-            colorClass = "bg-red-600 text-white border-red-600 shadow-sm"; 
-        } else {
-            text = <AlertTriangle size={13} strokeWidth={2.5} />; 
-            colorClass = "bg-red-50 text-red-500 border-red-100"; 
-        }
+        // Gunakan ikon yang sama (AlertTriangle) dan warna merah untuk semua jenis pelanggaran
+        text = <AlertTriangle size={13} strokeWidth={2.5} />;
+        colorClass = "bg-red-50 text-red-700 border-red-100";
     } else if (type === 'questions') {
         text = category || "-";
         colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";

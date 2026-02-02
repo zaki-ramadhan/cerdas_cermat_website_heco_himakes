@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router';
 import { 
-    Save, RefreshCw, Power, ShieldCheck, Info
+    Save, RefreshCw, Power, ShieldCheck, Info, Loader2, AlertCircle
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -16,6 +16,7 @@ const Settings = () => {
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [isError, setIsError] = useState(false);
     const [isInitialized, setIsInitialized] = useState(false);
     const isFetching = useRef(false);
 
@@ -24,24 +25,32 @@ const Settings = () => {
         isFetching.current = true;
 
         const toastId = "settings-fetch";
+        
+        // Reset error state on retry
+        if (isManual || !isInitialized) setIsError(false);
+
         // Munculkan loading toast jika manual refresh ATAU loading awal
-        if (isManual === true || (loading && !isInitialized)) {
-            toast.loading(isManual === true ? "Memperbarui pengaturan..." : "Sedang memuat data halaman...", { toastId });
+        if (isManual === true) {
+            toast.loading("Memperbarui pengaturan...", { toastId });
         }
 
-        setLoading(true);
+        if (!isInitialized) setLoading(true);
+        
         try {
             const res = await api.get('/admin/settings');
             setSettings(res.data);
             
-            if (isManual === true || (loading && !isInitialized)) {
-                toast.update(toastId, { render: isManual === true ? "Pengaturan diperbarui." : "Data halaman berhasil dimuat.", type: "success", isLoading: false, autoClose: 2000 });
+            if (isManual === true) {
+                toast.update(toastId, { render: "Pengaturan diperbarui.", type: "success", isLoading: false, autoClose: 2000 });
             }
             setIsInitialized(true);
         } catch (err) {
+            setIsError(true);
             const errorMsg = "Gagal memuat pengaturan.";
-            if (isManual === true || (loading && !isInitialized)) {
+            if (isManual === true) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
+            } else if (!isInitialized) {
+                // Silent fail for initial load (handled by UI state)
             } else {
                 toast.error(errorMsg, { toastId });
             }
@@ -57,18 +66,19 @@ const Settings = () => {
 
     const handleSave = async () => {
         setSaving(true);
+        const toastId = toast.loading("Menyimpan perubahan...");
         try {
             await api.post('/admin/settings', settings);
-            toast.success('Pengaturan berhasil disimpan.');
+            toast.update(toastId, { render: 'Pengaturan berhasil disimpan.', type: "success", isLoading: false, autoClose: 3000 });
         } catch (err) {
-            toast.error('Gagal menyimpan pengaturan.');
+            toast.update(toastId, { render: 'Gagal menyimpan pengaturan.', type: "error", isLoading: false, autoClose: 3000 });
         } finally {
             setSaving(false);
         }
     };
 
     const handleToggleExam = () => {
-        if (loading) return;
+        if (loading || isError) return;
         
         const nextState = !settings.is_exam_active;
         
@@ -102,6 +112,35 @@ const Settings = () => {
             });
         }
     };
+
+    if (loading && !isInitialized) {
+        return (
+            <div className="h-[60vh] flex flex-col items-center justify-center gap-4 animate-in fade-in duration-500">
+                <Loader2 size={40} className="text-blue-600 animate-spin" />
+                <p className="text-sm font-bold text-zinc-400 uppercase tracking-widest animate-pulse">Memuat Pengaturan Sistem...</p>
+            </div>
+        );
+    }
+
+    if (isError && !isInitialized) {
+        return (
+            <div className="h-[60vh] flex flex-col items-center justify-center gap-6 animate-in fade-in duration-500">
+                <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center border border-red-100 shadow-sm">
+                    <AlertCircle size={40} className="text-red-500" />
+                </div>
+                <div className="text-center space-y-2 max-w-sm">
+                    <h3 className="text-xl font-bold text-zinc-900">Gagal Memuat Data</h3>
+                    <p className="text-zinc-500 text-sm leading-relaxed">
+                        Terjadi kesalahan saat mengambil konfigurasi sistem. Silakan periksa koneksi internet Anda dan coba lagi.
+                    </p>
+                </div>
+                <Button onClick={() => fetchSettings(true)} className="bg-zinc-900 text-white hover:bg-zinc-800 min-w-[140px] shadow-lg shadow-zinc-200">
+                    <RefreshCw size={16} className="mr-2" />
+                    Coba Lagi
+                </Button>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">

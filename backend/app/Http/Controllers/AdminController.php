@@ -354,6 +354,25 @@ class AdminController extends Controller
 
     public function storeAccessCode(Request $request) { return response()->json(AccessCode::create($request->all()), 201); }
 
+    // Update Access Code
+    public function updateAccessCode(Request $request, $id) {
+        $code = AccessCode::findOrFail($id);
+        
+        $request->validate([
+            'code' => 'required|string|unique:access_codes,code,' . $id,
+            'duration' => 'required|integer|min:1',
+            'usage_limit' => 'nullable|integer|min:0',
+            'start_at' => 'nullable|date',
+            'expires_at' => 'nullable|date|after_or_equal:start_at',
+        ]);
+
+        $code->update($request->all());
+        
+        $this->logActivity('UPDATE', 'AccessCode', "Updated access code '{$code->code}'");
+        
+        return response()->json($code);
+    }
+
     public function toggleAccessCode($id) {
         $c = AccessCode::findOrFail($id);
         if (!$c->is_active) AccessCode::where('id', '!=', $id)->update(['is_active' => false]);
@@ -818,9 +837,128 @@ class AdminController extends Controller
     public function getQueueStatus() { return response()->json(['active_jobs' => DB::table('jobs')->count()]); }
     
     public function sendBatchResults() {
-        if (!ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->exists()) return response()->json(['message' => 'Kosong.'], 404);
+        if (!extension_loaded('gd')) {
+            return response()->json(['message' => 'GAGAL: Ekstensi PHP GD tidak aktif di server. Mohon aktifkan "extension=gd" di php.ini agar PDF dapat dibuat.'], 500);
+        }
+
+        if (!ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->exists()) return response()->json(['message' => 'Tidak ada data ujian selesai untuk dikirim.'], 404);
+        
         \App\Jobs\SendExamResultsJob::dispatch();
         return response()->json(['message' => 'Proses dimulai.']);
+    }
+
+    public function exportExamResults()
+    {
+        try {
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Hasil Ujian Peserta');
+
+            // Header yang lebih informatif
+            $headers = [
+                'A1' => 'No',
+                'B1' => 'Nama Peserta',
+                'C1' => 'Email',
+                'D1' => 'Waktu Mulai',
+                'E1' => 'Waktu Selesai',
+                'F1' => 'Durasi (Menit)',
+                'G1' => 'Skor Akhir',
+                'H1' => 'Status Pengumpulan', // Diubah agar tidak ambigu
+                'I1' => 'Total Indikasi',
+                'J1' => 'Pindah Tab',         // Detail Pelanggaran
+                'K1' => 'Wajah Hilang',       // Detail Pelanggaran
+                'L1' => 'Wajah Ganda',        // Detail Pelanggaran
+            ];
+
+            $headerStyle = [
+                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => '4F46E5'] // Indigo-600
+                ]
+            ];
+
+            foreach ($headers as $cell => $text) {
+                $sheet->setCellValue($cell, $text);
+                $sheet->getStyle($cell)->applyFromArray($headerStyle);
+            }
+
+            // Ambil data hasil ujian beserta detail log pelanggaran
+            $attempts = ExamAttempt::whereHas('user', fn($q) => $q->where('role', 'user'))
+                ->whereIn('status', ['submitted', 'forced_submitted'])
+                ->with(['user'])
+                ->with(['proctoringLogs' => fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])]) // Load logs untuk dihitung manual
+                ->orderBy('score', 'desc')
+                ->orderBy('submitted_at', 'asc')
+                ->get();
+
+            $row = 2;
+            foreach ($attempts as $index => $at) {
+                $duration = $at->started_at && $at->submitted_at ? round($at->started_at->diffInSeconds($at->submitted_at) / 60, 1) : 0;
+                
+                $statusIndo = match($at->status) {
+                    'submitted'        => 'Selesai Normal',
+                    'forced_submitted' => 'Waktu Habis',
+                    default            => $at->status
+                };
+
+                // Hitung detail pelanggaran
+                $logs = $at->proctoringLogs;
+                $totalViolations = $logs->count();
+                
+                // Kelompokkan jenis pelanggaran
+                $tabSwitch = $logs->whereIn('event_type', ['tab_switch', 'window_blur', 'Meninggalkan Tab'])->count();
+                $faceMissing = $logs->where('event_type', 'face_not_detected')->count();
+                $multipleFaces = $logs->where('event_type', 'multiple_faces_detected')->count();
+
+                $sheet->setCellValue('A' . $row, $index + 1);
+                $sheet->setCellValue('B' . $row, $at->user->name);
+                $sheet->setCellValue('C' . $row, $at->user->email);
+                $sheet->setCellValue('D' . $row, $at->started_at?->format('d/m/Y H:i:s') ?? '-');
+                $sheet->setCellValue('E' . $row, $at->submitted_at?->format('d/m/Y H:i:s') ?? '-');
+                $sheet->setCellValue('F' . $row, $duration);
+                $sheet->setCellValue('G' . $row, $at->score);
+                $sheet->setCellValue('H' . $row, $statusIndo);
+                
+                // Bagian Integritas
+                $sheet->setCellValue('I' . $row, $totalViolations > 0 ? $totalViolations : 0);
+                $sheet->setCellValue('J' . $row, $tabSwitch);
+                $sheet->setCellValue('K' . $row, $faceMissing);
+                $sheet->setCellValue('L' . $row, $multipleFaces);
+
+                // Styling Kondisional
+                if ($totalViolations > 0) {
+                    // Highlight baris merah tipis jika ada pelanggaran
+                    $sheet->getStyle('A' . $row . ':L' . $row)->getFill()
+                        ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                        ->getStartColor()->setARGB('FFFEE2E2'); // Light Red
+                }
+                
+                $row++;
+            }
+
+            foreach (range('A', 'L') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+
+            // Center alignment
+            $sheet->getStyle('A2:A' . ($row - 1))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('D2:L' . ($row - 1))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            $writer = new Xlsx($spreadsheet);
+            $filename = 'Rekap_Hasil_Ujian_' . date('Y-m-d_His') . '.xlsx';
+
+            return response()->streamDownload(function() use ($writer) {
+                $writer->save('php://output');
+            }, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Cache-Control' => 'max-age=0',
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Exam Result Export Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mengekspor data. Terjadi kesalahan sistem.'], 500);
+        }
     }
 
     public function exportViolations()
@@ -858,8 +996,11 @@ class AdminController extends Controller
                 $sheet->getStyle($cell)->applyFromArray($headerStyle);
             }
 
-            // Ambil data attempt yang memiliki pelanggaran
-            $attempts = ExamAttempt::whereHas('proctoringLogs', function($q) {
+            // Ambil data attempt yang memiliki pelanggaran (HANYA PESERTA BIASA)
+            $attempts = ExamAttempt::whereHas('user', function($q) {
+                    $q->where('role', 'user');
+                })
+                ->whereHas('proctoringLogs', function($q) {
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 })
                 ->with(['user', 'proctoringLogs' => function($q) {

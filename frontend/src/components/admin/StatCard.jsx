@@ -1,10 +1,10 @@
 import React from 'react';
-import { ArrowUpRight, HelpCircle } from 'lucide-react';
+import { ArrowUpRight, HelpCircle, Loader2 } from 'lucide-react';
 
 import { Card, Tooltip } from '@/components/ui';
 import { cn } from '@/utils/utils';
 
-const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info }) => {
+const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info, loading = false, error = false }) => {
     const colorMap = { 
         blue: "text-blue-600 bg-blue-50 border-blue-100", 
         green: "text-green-600 bg-green-50 border-green-100", 
@@ -72,11 +72,21 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info 
                 <div className="flex items-center gap-1.5 mb-0.5 md:mb-1">
                     <p className="text-[10px] md:text-xs font-bold text-zinc-400 uppercase tracking-wider line-clamp-1">{label}</p>
                 </div>
-                <div className="flex items-baseline gap-1">
-                    <h3 className="text-xl md:text-2xl font-bold tracking-tight text-zinc-900">
-                        {typeof value === 'number' ? value.toLocaleString() : (value || 0)}
-                    </h3>
-                    {suffix && <span className="text-[10px] md:text-xs font-bold text-zinc-400 truncate">{suffix}</span>}
+                <div className="flex items-baseline gap-1 h-8">
+                    {loading ? (
+                        <div className="flex items-center h-full">
+                            <Loader2 className="animate-spin text-zinc-300 w-5 h-5 md:w-6 md:h-6" />
+                        </div>
+                    ) : error ? (
+                        <h3 className="text-xl md:text-2xl font-bold tracking-tight text-zinc-300">--</h3>
+                    ) : (
+                        <>
+                            <h3 className="text-xl md:text-2xl font-bold tracking-tight text-zinc-900">
+                                {typeof value === 'number' ? value.toLocaleString() : (value || 0)}
+                            </h3>
+                            {suffix && <span className="text-[10px] md:text-xs font-bold text-zinc-400 truncate">{suffix}</span>}
+                        </>
+                    )}
                 </div>
             </div>
         </Card>

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate, Link } from 'react-router';
-import { CheckCircle2, Home, Trophy, Target, Clock, ArrowRight, Share2 } from 'lucide-react';
+import { CheckCircle2, Home, Trophy, Target, Clock, ArrowRight, Share2, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 import { useAuth } from '@/context/AuthContext';
@@ -36,9 +36,19 @@ const ExamFinished = () => {
                         Terima kasih telah menyelesaikan ujian ini. Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.
                     </p>
 
-                    <div className="bg-zinc-50 rounded-xl p-6 border border-zinc-100 mb-8">
+                    <div className="bg-zinc-50 rounded-xl p-6 border border-zinc-100 mb-6">
                         <p className="text-sm text-zinc-400 uppercase tracking-wider font-semibold mb-1">Status</p>
                         <p className="text-lg font-medium text-zinc-900">Menunggu Penilaian Juri</p>
+                    </div>
+
+                    <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 mb-8 text-left flex gap-3 items-start">
+                        <div className="mt-0.5 shrink-0"><Mail className="w-5 h-5 text-blue-600" /></div>
+                        <div>
+                            <p className="text-sm font-bold text-blue-800 mb-1">Informasi Hasil Ujian</p>
+                            <p className="text-xs text-blue-700 leading-relaxed">
+                                Hasil ujian lengkap akan dikirimkan ke alamat email yang Anda gunakan untuk login dalam waktu <strong>24 jam</strong> dari sekarang.
+                            </p>
+                        </div>
                     </div>
 
                     <div className="space-y-4">

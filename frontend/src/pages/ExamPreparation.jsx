@@ -78,14 +78,17 @@ const ExamPreparation = () => {
         e.preventDefault();
         setError('');
         setLoading(true);
+        const toastId = toast.loading("Memvalidasi kode akses...");
+        
         try {
             const response = await api.post('/exam/validate-code', { code: code.trim() });
+            toast.update(toastId, { render: "Kode valid! Silakan lanjutkan.", type: "success", isLoading: false, autoClose: 2000 });
             setExamDetails({ duration: response.data.duration, questions_count: response.data.questions_count });
             setStep(2);
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
             setError(msg);
-            toast.error(msg);
+            toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
         } finally {
             setLoading(false);
         }
@@ -113,6 +116,9 @@ const ExamPreparation = () => {
             setError("Mohon setujui tata tertib dan pastikan semua perangkat siap.");
             return;
         }
+        
+        const toastId = toast.loading("Menyiapkan sesi ujian...");
+        
         try {
             if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
             setLoading(true);
@@ -121,11 +127,16 @@ const ExamPreparation = () => {
             
             // Clear previous session data
             localStorage.removeItem('last_question_idx');
-            
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
-            navigate('/exam/main');
+            
+            toast.update(toastId, { render: "Ujian dimulai! Semoga berhasil.", type: "success", isLoading: false, autoClose: 2000 });
+            
+            // Delay navigation slightly to let toast show
+            setTimeout(() => navigate('/exam/main'), 500);
         } catch (err) {
-            setError(err.response?.data?.message || 'Gagal memulai ujian');
+            const msg = err.response?.data?.message || 'Gagal memulai ujian';
+            setError(msg);
+            toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
             document.exitFullscreen?.();
         } finally {
             setLoading(false);
@@ -159,7 +170,7 @@ const ExamPreparation = () => {
                                         />
                                         {error && <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
                                     </div>
-                                    <Button className="w-full h-12 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 transition-all shadow-sm cursor-pointer active:scale-[0.98]" disabled={loading || !code}>
+                                    <Button variant="blue" className="w-full h-12 text-sm font-semibold rounded-lg transition-all shadow-sm cursor-pointer active:scale-[0.98]" disabled={loading || !code}>
                                         {loading ? (
                                             <>
                                                 <Loader2 className="animate-spin w-4 h-4 mr-2" />

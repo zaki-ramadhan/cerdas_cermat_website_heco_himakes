@@ -33,12 +33,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/exam/finish', [\App\Http\Controllers\ExamController::class, 'finishExam']);
     Route::post('/exam/log-event', [\App\Http\Controllers\ExamController::class, 'logProctoringEvent']);
     Route::post('/exam/upload-recording', [\App\Http\Controllers\ExamController::class, 'uploadRecording']);
+    Route::get('/exam/download-result', [\App\Http\Controllers\ExamController::class, 'downloadResult']);
 
     // Admin routes
     Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,super_admin'])->group(function () {
         Route::get('/stats', [AdminController::class, 'getDashboardStats']);
         Route::get('/participants', [AdminController::class, 'getParticipants']);
         Route::get('/exam-results', [AdminController::class, 'getExamResults']);
+        Route::get('/exam-results/export', [AdminController::class, 'exportExamResults']);
         Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
         Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
         Route::get('/proctoring/export', [AdminController::class, 'exportViolations']);
