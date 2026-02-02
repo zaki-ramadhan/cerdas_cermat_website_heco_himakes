@@ -202,7 +202,7 @@ const AccessCodes = () => {
         }, { 
             title: `Hapus ${selectedIds.length} Kode Sekaligus?`, 
             message: (
-                <>Tindakan ini akan <strong>menghapus massal</strong> token terpilih. Seluruh calon peserta yang memegang kode ini <strong>tidak akan memiliki akses</strong> masuk ke pengerjaan kuis.</>
+                <>Tindakan ini akan <strong>menghapus massal</strong> token terpilih. Seluruh calon peserta yang memegang kode ini <strong>tidak akan memiliki akses</strong> masuk ke pengerjaan ujian.</>
             ), 
             confirmText: 'Ya, Hapus Semua Token',
             type: 'danger'
@@ -262,11 +262,11 @@ const AccessCodes = () => {
     ];
 
     const filterOptions = [
-        { value: 'all', label: 'Semua Status' },
-        { value: 'active', label: 'Aktif & Valid' },
-        { value: 'inactive', label: 'Nonaktif' },
-        { value: 'expired', label: 'Kadaluarsa' },
-        { value: 'full', label: 'Limit Habis' },
+        { value: 'all', label: 'Semua Kode' },
+        { value: 'active', label: 'Siap Pakai' },
+        { value: 'inactive', label: 'Dinonaktifkan' },
+        { value: 'expired', label: 'Sudah Berakhir' },
+        { value: 'full', label: 'Kuota Penuh' },
     ];
 
     const paginatedData = useMemo(() => processedData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage), [processedData, currentPage, itemsPerPage]);
@@ -356,7 +356,7 @@ const AccessCodes = () => {
 
                     <div ref={filterRef} className="relative w-fit">
                         <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit justify-between cursor-pointer active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><Filter size={16} /> <span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
+                            <div className="flex items-center gap-2"><Filter size={16} /> <span className="whitespace-nowrap">{filterStatus === 'all' ? 'Semua Kode' : (filterOptions.find(o => o.value === filterStatus)?.label || 'Filter')}</span></div><ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>
                         {isFilterOpen && (
                             <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
@@ -440,6 +440,20 @@ const AccessCodes = () => {
                     setCurrentPage={setCurrentPage}
                     totalItems={processedData.length}
                 />
+
+                <div className="bg-amber-50/50 border border-amber-100 rounded-xl p-5 flex gap-4 mt-4">
+                    <div className="p-2 bg-amber-100 rounded-lg text-amber-600 shrink-0 h-fit">
+                        <Zap size={20} fill="currentColor" />
+                    </div>
+                    <div className="space-y-1">
+                        <h4 className="text-sm font-bold text-amber-900">Informasi Fitur Auto-Send</h4>
+                        <p className="text-xs text-amber-700 leading-relaxed">
+                            Kode yang ditandai dengan label <strong>AUTO-SEND</strong> (ikon petir aktif) adalah kode tunggal yang dipilih sistem untuk 
+                            <strong> dikirimkan secara otomatis</strong> ke email peserta. Pengiriman dipicu saat peserta melakukan verifikasi email 
+                            atau saat mereka masuk ke akun (login). Hanya diperbolehkan satu kode aktif dalam satu waktu untuk menjaga integritas sistem.
+                        </p>
+                    </div>
+                </div>
             </div>
 
             <FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} activeTab="access-codes" editMode={editMode} formData={formData} setFormData={setFormData} errors={formErrors} onSubmit={handleFormSubmit} />

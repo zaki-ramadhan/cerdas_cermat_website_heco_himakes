@@ -206,6 +206,7 @@ export const AdminForm = ({ formData, setFormData, editMode, errors = {} }) => (
             onChange={(e) => setFormData({...formData, password: e.target.value})} 
             error={errors.password}
             required={!editMode} 
+            minLength={8}
         />
     </div>
 );
@@ -293,7 +294,10 @@ export const QuestionForm = ({ formData, setFormData, categories, editMode, erro
             {/* Bagian Atas: Kategori & Poin - Horizontal (2 Kolom) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <label className={cn("text-sm font-medium leading-none mb-2 block transition-colors", errors.category_id ? "text-red-600" : "text-zinc-700")}>Kategori Soal</label>
+                    <label className={cn("text-sm font-medium leading-none mb-2 block transition-colors", errors.category_id ? "text-red-600" : "text-zinc-700")}>
+                        Kategori Soal
+                        <span className="text-red-500 ml-1">*</span>
+                    </label>
                     <select 
                         value={formData.category_id || ''} 
                         className={cn("w-full bg-white border rounded-xl h-11 px-4 text-sm focus:ring-2 focus:ring-zinc-950 outline-none transition-all shadow-sm", errors.category_id ? "border-red-500" : "border-zinc-200")} 

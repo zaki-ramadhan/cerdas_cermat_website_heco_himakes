@@ -11,8 +11,11 @@ import { Button, Card, CardHeader, CardContent, CardFooter } from '@/components/
 
 const Settings = () => {
     const { askConfirmation } = useOutletContext();
+    
+    // 1. State Declarations
     const [settings, setSettings] = useState({
-        is_exam_active: true
+        is_exam_active: true,
+        is_maintenance_mode: false
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -20,26 +23,19 @@ const Settings = () => {
     const [isInitialized, setIsInitialized] = useState(false);
     const isFetching = useRef(false);
 
+    // 2. Fetch Logic
     const fetchSettings = useCallback(async (isManual = false) => {
         if (isFetching.current) return;
         isFetching.current = true;
 
         const toastId = "settings-fetch";
-        
-        // Reset error state on retry
         if (isManual || !isInitialized) setIsError(false);
-
-        // Munculkan loading toast jika manual refresh ATAU loading awal
-        if (isManual === true) {
-            toast.loading("Memperbarui pengaturan...", { toastId });
-        }
-
+        if (isManual === true) toast.loading("Memperbarui pengaturan...", { toastId });
         if (!isInitialized) setLoading(true);
         
         try {
             const res = await api.get('/admin/settings');
             setSettings(res.data);
-            
             if (isManual === true) {
                 toast.update(toastId, { render: "Pengaturan diperbarui.", type: "success", isLoading: false, autoClose: 2000 });
             }
@@ -49,9 +45,7 @@ const Settings = () => {
             const errorMsg = "Gagal memuat pengaturan.";
             if (isManual === true) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
-            } else if (!isInitialized) {
-                // Silent fail for initial load (handled by UI state)
-            } else {
+            } else if (isInitialized) {
                 toast.error(errorMsg, { toastId });
             }
         } finally {
@@ -64,6 +58,7 @@ const Settings = () => {
         fetchSettings(false);
     }, [fetchSettings]);
 
+    // 3. Action Handlers
     const handleSave = async () => {
         setSaving(true);
         const toastId = toast.loading("Menyimpan perubahan...");
@@ -77,13 +72,38 @@ const Settings = () => {
         }
     };
 
+    const handleToggleMaintenance = () => {
+        if (loading || isError) return;
+        const nextState = !settings.is_maintenance_mode;
+        if (nextState) {
+            askConfirmation(() => {
+                setSettings(prev => ({ ...prev, is_maintenance_mode: nextState }));
+            }, {
+                title: 'Aktifkan Mode Pemeliharaan?',
+                message: (
+                    <>
+                        Website akan <strong>terkunci total</strong> untuk seluruh peserta. Hanya Admin yang tetap bisa mengakses Dashboard. Gunakan ini hanya untuk perbaikan mendadak atau update sistem.
+                    </>
+                ),
+                confirmText: 'Ya, Masuk Mode Maintenance',
+                type: 'danger'
+            });
+        } else {
+            askConfirmation(() => {
+                setSettings(prev => ({ ...prev, is_maintenance_mode: nextState }));
+            }, {
+                title: 'Matikan Mode Pemeliharaan?',
+                message: 'Website akan kembali normal dan dapat diakses oleh seluruh peserta.',
+                confirmText: 'Ya, Normalkan Kembali',
+                type: 'info'
+            });
+        }
+    };
+
     const handleToggleExam = () => {
         if (loading || isError) return;
-        
         const nextState = !settings.is_exam_active;
-        
         if (nextState) {
-            // Jika mengaktifkan (Info/Success style)
             askConfirmation(() => {
                 setSettings(prev => ({ ...prev, is_exam_active: nextState }));
             }, {
@@ -97,7 +117,6 @@ const Settings = () => {
                 type: 'info'
             });
         } else {
-            // Jika menonaktifkan (Danger style - Dominan Merah)
             askConfirmation(() => {
                 setSettings(prev => ({ ...prev, is_exam_active: nextState }));
             }, {
@@ -113,6 +132,7 @@ const Settings = () => {
         }
     };
 
+    // 4. Render States
     if (loading && !isInitialized) {
         return (
             <div className="h-[60vh] flex flex-col items-center justify-center gap-4 animate-in fade-in duration-500">
@@ -190,8 +210,42 @@ const Settings = () => {
                     </CardFooter>
                 </Card>
 
+                <Card className="border-zinc-200 overflow-hidden shadow-sm">
+                    <CardHeader className="bg-red-50/30 border-b border-red-100 flex flex-row items-center gap-3 py-4">
+                        <div className="p-2.5 bg-red-100 text-red-600 rounded-lg"><ShieldCheck size={22} /></div>
+                        <div>
+                            <h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Mode Pemeliharaan (Maintenance)</h2>
+                            <p className="text-[11px] sm:text-xs text-zinc-500 font-medium capitalize mt-0.5">Kunci Sistem Untuk Perbaikan</p>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
+                            <div className="flex-1 space-y-1.5">
+                                <p className="text-base font-bold text-zinc-900">Status Maintenance</p>
+                                <p className="text-sm text-zinc-500 leading-relaxed max-w-md">
+                                    Aktifkan ini untuk memblokir akses peserta secara total. Admin tetap bisa mengelola data sementara sistem sedang diperbaiki.
+                                </p>
+                            </div>
+                            <button 
+                                onClick={handleToggleMaintenance}
+                                disabled={loading}
+                                className={cn(
+                                    "relative inline-flex h-8 w-14 shrink-0 enabled:cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2",
+                                    settings.is_maintenance_mode ? "bg-red-600" : "bg-zinc-200",
+                                    loading && "opacity-50 cursor-wait"
+                                )}
+                            >
+                                <span className={cn(
+                                    "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
+                                    settings.is_maintenance_mode ? "translate-x-7" : "translate-x-1"
+                                )} />
+                            </button>
+                        </div>
+                    </CardContent>
+                </Card>
+
                 <div className="flex justify-end gap-3 pt-4">
-                    <Button variant="secondary" onClick={fetchSettings} disabled={saving} className="disabled:opacity-50 disabled:cursor-wait min-w-[100px]">
+                    <Button variant="secondary" onClick={() => fetchSettings(true)} disabled={saving} className="disabled:opacity-50 disabled:cursor-wait min-w-[100px]">
                         Batal
                     </Button>
                     <Button onClick={handleSave} disabled={saving} className="bg-zinc-900 enabled:hover:bg-zinc-800 text-white min-w-[120px] disabled:opacity-50 disabled:cursor-wait">

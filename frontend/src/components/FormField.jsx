@@ -30,6 +30,7 @@ export const FormField = ({
             {label && (
                 <Label className={cn("transition-colors", error ? "text-red-600" : "")}>
                     {label}
+                    {props.required && <span className="text-red-500 ml-1" title="Wajib diisi">*</span>}
                 </Label>
             )}
             <div className="relative group">

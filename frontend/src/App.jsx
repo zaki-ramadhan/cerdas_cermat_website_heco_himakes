@@ -12,6 +12,7 @@ import ExamMain from '@/pages/ExamMain';
 import ExamFinished from '@/pages/ExamFinished';
 import VerifyEmail from '@/pages/VerifyEmail';
 import NotFound from '@/pages/NotFound';
+import Maintenance from '@/pages/Maintenance';
 
 // Admin Pages
 import AdminLayout from '@/components/admin/AdminLayout';
@@ -31,11 +32,23 @@ import SessionExpiredModal from '@/components/SessionExpiredModal';
 function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
   const navigate = useNavigate();
+  const [isMaintenance, setIsMaintenance] = React.useState(false);
+
+  useEffect(() => {
+    const handleMaintenance = () => {
+      const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+      if (!isAdmin) setIsMaintenance(true);
+    };
+    window.addEventListener('maintenance-mode', handleMaintenance);
+    return () => window.removeEventListener('maintenance-mode', handleMaintenance);
+  }, [user]);
 
   const handleExpiredConfirm = () => {
     forceLogout();
     navigate('/login');
   };
+
+  if (isMaintenance) return <Maintenance />;
 
   if (loading) {
     return (
@@ -121,7 +134,7 @@ const AuthCallback = () => {
           : "Berhasil masuk! Selamat datang kembali.";
 
         if (codeSent === '1' && !isAdmin) {
-          msg = `Berhasil masuk! Kode akses kuis sedang dikirim ke email [${userData?.email}]. Silakan cek folder inbox atau spam Anda.`;
+          msg = `Berhasil masuk! Kode akses ujian sedang dikirim ke email [${userData?.email}]. Silakan cek folder inbox atau spam Anda.`;
         }
           
         toast.success(msg, { toastId: 'google-auth-success', autoClose: 5000 });

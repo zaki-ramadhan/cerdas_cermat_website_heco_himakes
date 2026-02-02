@@ -63,7 +63,7 @@ const ExamFinished = () => {
                         <div className="mt-6 pt-6 border-t border-zinc-100">
                             <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">Bantuan & Kendala</p>
                             <p className="text-sm text-zinc-500 max-w-sm mx-auto">
-                                Jika Anda mengalami masalah teknis selama ujian, silakan hubungi <strong>Panitia atau Juri</strong> melalui saluran bantuan yang tersedia.
+                                Jika Anda mengalami masalah teknis atau memiliki pertanyaan, silakan hubungi <strong>Panitia atau Juri</strong> melalui <strong>Grup WhatsApp</strong> yang telah Anda masuki.
                             </p>
                         </div>
 

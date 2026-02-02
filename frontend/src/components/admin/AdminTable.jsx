@@ -175,6 +175,7 @@ const AdminTable = React.memo(({
             <tr className="text-xs">
                 {checkHeader}{noHeader}<th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Kode Akses</th>
                 <th className="px-6 py-4 w-[120px] font-semibold text-zinc-500 text-center">Durasi</th>
+                <th className="px-6 py-4 w-[180px] font-semibold text-zinc-500 text-center">Berakhir Pada</th>
                 <th className="px-6 py-4 w-[150px] font-semibold text-zinc-500 text-center group cursor-help">
                     <Tooltip content="Status berdasarkan masa berlaku & kuota penggunaan" side="top">
                         <span className="border-b border-dashed border-zinc-400">Validitas</span>
@@ -461,13 +462,25 @@ const AdminTable = React.memo(({
                 </td>
                 {activeTab === 'access-codes' && (
                     <td className="px-6 py-4 text-center">
-                        <span className="text-sm font-medium text-zinc-600">{item.duration} Menit</span>
+                        <span className="text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
+                    </td>
+                )}
+                {activeTab === 'access-codes' && (
+                    <td className="px-6 py-4 text-center text-xs text-zinc-500 font-medium">
+                        {item.expires_at ? new Date(item.expires_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'Selamanya'}
                     </td>
                 )}
                 {activeTab !== 'categories' && (
                     <td className="px-6 py-4">
                         <div className="flex justify-center">
-                            <StatusBadge type={activeTab} category={item.category?.name} usage={item.usage_count} limit={item.usage_limit} />
+                            <StatusBadge 
+                                type={activeTab} 
+                                category={item.category?.name} 
+                                usage={item.usage_count} 
+                                limit={item.usage_limit} 
+                                isActive={item.is_active ?? true}
+                                expiresAt={item.expires_at}
+                            />
                         </div>
                     </td>
                 )}

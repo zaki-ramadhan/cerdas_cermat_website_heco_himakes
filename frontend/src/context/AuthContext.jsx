@@ -103,6 +103,7 @@ export const AuthProvider = ({ children }) => {
 
         const handleSessionExpired = () => {
             if (isLoggingOut.current) return;
+            setUser(null); // Segera kosongkan user state
             setIsSessionExpired(true);
         };
 

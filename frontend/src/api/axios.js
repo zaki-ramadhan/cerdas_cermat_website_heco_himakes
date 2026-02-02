@@ -34,6 +34,10 @@ api.interceptors.response.use(
         if (error.response?.status === 401 && !isAuthEndpoint) {
             if (!isSessionExpiredDispatched) {
                 isSessionExpiredDispatched = true;
+                
+                // SECURITY: Hapus token seketika agar tidak bisa digunakan lagi
+                localStorage.removeItem('token');
+                
                 // Dispatch event agar AuthContext bisa menangkap dan menampilkan Modal
                 window.dispatchEvent(new CustomEvent('session-expired'));
                 
@@ -41,6 +45,12 @@ api.interceptors.response.use(
                 setTimeout(() => { isSessionExpiredDispatched = false; }, 10000);
             }
         }
+
+        // Handle Maintenance Mode (503)
+        if (error.response?.status === 503) {
+            window.dispatchEvent(new CustomEvent('maintenance-mode'));
+        }
+
         return Promise.reject(error);
     }
 );

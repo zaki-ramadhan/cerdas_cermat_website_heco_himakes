@@ -404,7 +404,7 @@ const Dashboard = () => {
             <div className="space-y-4 pt-4">
                 <div className="flex flex-col gap-1">
                     <h2 className="text-xl font-semibold text-zinc-900">Alur Kerja Admin</h2>
-                    <p className="text-sm text-zinc-500">Ikuti tahapan berikut untuk menjalankan kuis dengan lancar.</p>
+                    <p className="text-sm text-zinc-500">Ikuti tahapan berikut untuk menjalankan ujian dengan lancar.</p>
                 </div>
 
                 <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden p-6 sm:p-8">

@@ -52,7 +52,7 @@ const Login = () => {
 
             // Berikan info tambahan jika kode akses dikirim DAN bukan admin
             if (data.access_code_sent && !isAdmin) {
-                successMsg = `Login berhasil! Kode akses kuis sedang dikirim ke email [${data.user.email}]. Silakan cek folder inbox atau spam Anda.`;
+                successMsg = `Login berhasil! Kode akses ujian sedang dikirim ke email [${data.user.email}]. Silakan cek folder inbox atau spam Anda.`;
             }
 
             toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 5000 });

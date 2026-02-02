@@ -1,0 +1,55 @@
+import React from 'react';
+import { ShieldCheck, Clock, RefreshCw } from 'lucide-react';
+import { motion } from 'framer-motion';
+
+const Maintenance = () => {
+    return (
+        <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-6 text-center">
+            <motion.div 
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="max-w-md w-full"
+            >
+                <div className="w-24 h-24 bg-red-100 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-sm border border-red-200">
+                    <ShieldCheck size={48} className="text-red-600" />
+                </div>
+
+                <h1 className="text-3xl font-black text-zinc-900 mb-4 tracking-tight">Sistem Sedang Pemeliharaan</h1>
+                <p className="text-zinc-500 mb-8 leading-relaxed font-medium">
+                    Kami sedang melakukan update rutin untuk memastikan pengalaman ujian yang lebih baik dan stabil. Harap tunggu beberapa saat lagi.
+                </p>
+
+                <div className="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm space-y-4">
+                    <div className="flex items-center gap-4 text-left">
+                        <div className="p-2 bg-zinc-100 rounded-lg text-zinc-500"><Clock size={20} /></div>
+                        <div>
+                            <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Estimasi Selesai</p>
+                            <p className="text-sm font-bold text-zinc-800">Sekitar 10-15 Menit</p>
+                        </div>
+                    </div>
+                    <div className="h-px bg-zinc-100 w-full" />
+                    <div className="flex items-center gap-4 text-left">
+                        <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><RefreshCw size={20} className="animate-spin" /></div>
+                        <div>
+                            <p className="text-xs font-bold text-blue-400 uppercase tracking-widest">Status Saat Ini</p>
+                            <p className="text-sm font-bold text-blue-700">Sedang sinkronisasi data...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button 
+                    onClick={() => window.location.reload()} 
+                    className="mt-8 px-8 py-3 bg-zinc-950 text-white rounded-xl font-bold text-sm hover:bg-zinc-800 transition-all active:scale-95 shadow-lg"
+                >
+                    Segarkan Halaman
+                </button>
+
+                <p className="mt-12 text-[10px] font-black text-zinc-300 uppercase tracking-[0.2em]">
+                    HECO BY HIMAKES &copy; 2026
+                </p>
+            </motion.div>
+        </div>
+    );
+};
+
+export default Maintenance;

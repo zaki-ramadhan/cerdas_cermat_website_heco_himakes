@@ -278,8 +278,8 @@ const Results = () => {
         <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Hasil & Skor Peserta</h1>
-                    <p className="text-sm text-zinc-500 mt-1 font-medium">Rekapitulasi nilai dan performa peserta kuis</p>
+                    <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Hasil Ujian</h1>
+                    <p className="text-sm text-zinc-500 mt-1 font-medium">Rekapitulasi nilai dan performa peserta ujian</p>
                 </div>
                 <div className="flex items-center flex-wrap gap-3">
                     <Tooltip content={isAutoRefresh ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading}>

@@ -3,7 +3,7 @@ import { ShieldAlert, AlertTriangle } from 'lucide-react';
 
 import { cn } from '@/utils/utils';
 
-export const StatusBadge = ({ type, status, category, usage, limit }) => {
+export const StatusBadge = ({ type, status, category, usage, limit, isActive = true, expiresAt = null }) => {
     let text = "Tersedia";
     let colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
 
@@ -21,10 +21,16 @@ export const StatusBadge = ({ type, status, category, usage, limit }) => {
         }
     } else if (type === 'access-codes') {
         const isFull = limit > 0 && usage >= limit;
-        if (isFull) {
+        const isExpired = expiresAt && new Date(expiresAt) <= new Date();
+        
+        if (!isActive) {
+            text = "Dinonaktifkan"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
+        } else if (isExpired) {
+            text = "Kadaluarsa"; colorClass = "bg-amber-50 text-amber-700 border-amber-100";
+        } else if (isFull) {
             text = "Kuota Penuh"; colorClass = "bg-red-50 text-red-700 border-red-100";
         } else {
-            text = "Aktif"; colorClass = "bg-green-50 text-green-700 border-green-100";
+            text = "Siap Pakai"; colorClass = "bg-green-50 text-green-700 border-green-100";
         }
     } else if (type === 'admins') {
         text = "Administrator"; colorClass = "bg-indigo-50 text-indigo-700 border-indigo-100";

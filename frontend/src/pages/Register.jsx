@@ -101,6 +101,7 @@ const Register = () => {
                         onChange={(e) => setFormData({...formData, password: e.target.value})}
                         error={fieldErrors.password}
                         required
+                        minLength={8}
                         autoComplete="new-password"
                     />
                     <FormField 
@@ -110,6 +111,7 @@ const Register = () => {
                         value={formData.password_confirmation}
                         onChange={(e) => setFormData({...formData, password_confirmation: e.target.value})}
                         required
+                        minLength={8}
                         autoComplete="new-password"
                     />
                 </div>

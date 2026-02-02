@@ -256,7 +256,7 @@ const AuditLogs = () => {
                         <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-3 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isFilterOpen || activeFiltersCount > 0 ? "border-blue-400 text-blue-700 bg-blue-50/30" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                             <div className="flex items-center gap-2">
                                 <Filter size={16} className={activeFiltersCount > 0 ? "fill-current" : ""} />
-                                <span className="whitespace-nowrap">Filter {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ''}</span>
+                                <span className="whitespace-nowrap">{activeFiltersCount > 0 ? `Filter (${activeFiltersCount})` : 'Semua Data'}</span>
                             </div>
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>

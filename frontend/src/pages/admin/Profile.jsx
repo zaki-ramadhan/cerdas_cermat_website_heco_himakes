@@ -119,6 +119,7 @@ const Profile = () => {
                                         value={formData.new_password} 
                                         onChange={(e) => setFormData({...formData, new_password: e.target.value})} 
                                         error={errors.new_password}
+                                        minLength={8}
                                     />
                                     <FormField 
                                         label="Konfirmasi Password Baru" 
@@ -126,6 +127,7 @@ const Profile = () => {
                                         placeholder="Ulangi password baru"
                                         value={formData.new_password_confirmation} 
                                         onChange={(e) => setFormData({...formData, new_password_confirmation: e.target.value})} 
+                                        minLength={8}
                                     />
                                 </div>
                             </div>
