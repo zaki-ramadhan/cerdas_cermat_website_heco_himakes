@@ -2,14 +2,13 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useLocation } from 'react-router';
 import { 
     RefreshCw, Search, ChevronDown, Filter, Check, SortAsc, Mail,
-    Trash2, RotateCcw, CheckSquare, X, Radio, Video, Loader2, ClipboardList
+    Trash2, RotateCcw, CheckSquare, X, Radio, Video, Loader2, ClipboardList, Info
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import api from '@/api/axios';
 import { cn } from '@/utils/utils';
-import { useAdminActions } from '@/hooks/useAdminActions';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Button, Tooltip } from '@/components/ui';
 import AdminTable from '@/components/admin/AdminTable';
@@ -37,13 +36,18 @@ const Participants = () => {
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
-    const [isInitialized, setIsInitialized] = useState(false);
-    const isFetching = useRef(false);
+    const [isDeleteProcessing, setIsDeleteProcessing] = useState(false);
+    const [isBulkDeleteProcessing, setIsBulkDeleteProcessing] = useState(false);
+    const isInitializedRef = useRef(false);
+    const abortControllerRef = useRef(null);
 
     const filterRef = useRef(null);
     const sortRef = useRef(null);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isSortOpen, setIsSortOpen] = useState(false);
+    const [isSortLoading, setIsSortLoading] = useState(false);
+    const [isFilterLoading, setIsFilterLoading] = useState(false);
+    const pendingIndicatorRef = useRef(null);
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
@@ -51,57 +55,83 @@ const Participants = () => {
     }, [searchTerm]);
 
     const fetchData = useCallback(async (isManual = false, isAuto = false) => {
-        if (isFetching.current) return;
-        isFetching.current = true;
+        if (!user) {
+            setLoading(false);
+            return;
+        }
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+        const signal = abortControllerRef.current.signal;
 
         const toastId = "participants-fetch";
         const subject = "Peserta";
+        const pendingIndicator = pendingIndicatorRef.current;
 
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
-        if (isManual || (!isInitialized && !isAuto)) {
+        if (isManual || (!isInitializedRef.current && !isAuto)) {
             toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
         // Trigger loading state for UI indicators (like search spinner)
         // Set loading to true if manual refresh, initial load, or if triggered by search/filter (not auto-refresh)
         if (isManual || (!isAuto)) setLoading(true);
+
+        if (pendingIndicator === 'sort') {
+            setIsFilterLoading(false);
+        } else if (pendingIndicator === 'filter') {
+            setIsSortLoading(false);
+        } else {
+            setIsSortLoading(false);
+            setIsFilterLoading(false);
+        }
         
         setIsError(false);
         try {
             const sortDir = sortConfig.direction || 'desc';
             const sortKey = sortConfig.key || 'newest';
             
-            const res = await api.get(`/admin/participants?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${sortKey}&sort_dir=${sortDir}`);
+            const res = await api.get(`/admin/participants?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${sortKey}&sort_dir=${sortDir}`, { signal });
             setData(res.data.data);
             setTotalServerItems(res.data.total);
+            setLoading(false); // Skeleton OFF
             
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitializedRef.current && !isAuto)) {
                 toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
-            setIsInitialized(true);
+            isInitializedRef.current = true;
         } catch (err) { 
+            if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+                return;
+            }
+            setLoading(false); 
             setIsError(true); 
             const errorMsg = `Gagal memuat ${subject}.`;
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitializedRef.current && !isAuto)) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
                 toast.error(errorMsg, { toastId });
             }
         }
         finally { 
-            setLoading(false); 
-            isFetching.current = false;
+            if (pendingIndicator === 'sort') setIsSortLoading(false);
+            if (pendingIndicator === 'filter') setIsFilterLoading(false);
+            pendingIndicatorRef.current = null;
+            abortControllerRef.current = null;
         }
-    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig, isInitialized]);
+    }, [user?.id, currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig.key, sortConfig.direction]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => { 
+        fetchData();
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
+    }, [fetchData]);
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
-    const { deleteItem } = useAdminActions(fetchData);
-
-    const handleLocalUpdate = useCallback((id) => {
-        setData(prev => prev.filter(item => item.id !== id));
-    }, []);
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
@@ -123,6 +153,10 @@ const Participants = () => {
         if (selectedIds.length > 0) {
             setSelectedIds([]);
         }
+    }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
+
+    useEffect(() => {
+        setCurrentPage(1);
     }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
 
     const filterOptions = [
@@ -160,49 +194,120 @@ const Participants = () => {
     };
 
     const handleBulkAction = async (type) => {
+        if (isBulkDeleteProcessing) return;
         if (selectedIds.length === 0) return;
         const isDelete = type === 'delete';
 
+        const inProgressIds = new Set(
+            data
+                .filter(d => selectedIds.includes(d.id) && d.latest_exam_attempt?.status === 'in_progress')
+                .map(d => d.id)
+        );
+        const deletableIds = selectedIds.filter(id => !inProgressIds.has(id));
+
+        const confirmMessage = isDelete ? (
+            <>
+                Anda akan menghapus <strong>{selectedIds.length} peserta</strong> terpilih secara massal.
+                <br />
+                <span className="text-zinc-500 text-xs">
+                    {inProgressIds.size > 0
+                        ? `${inProgressIds.size} peserta sedang mengerjakan ujian dan akan dilewati dari penghapusan.`
+                        : 'Tidak ada peserta yang sedang mengerjakan ujian.'}
+                </span>
+            </>
+        ) : (
+            <>
+                Anda akan <strong>menghapus seluruh progres pengerjaan</strong> untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span>. Peserta terpilih akan dipaksa <strong>mengulang ujian dari awal</strong> dan nilai sebelumnya akan hilang.
+            </>
+        );
+
         askConfirmation(async () => {
-            const loadToast = toast.loading(`${isDelete ? 'Menghapus' : 'Mereset'} ${selectedIds.length} data...`);
+            const loadToast = toast.loading(`${isDelete ? 'Menyiapkan penghapusan' : 'Mereset'} ${selectedIds.length} data...`);
             try {
-                await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
-                toast.update(loadToast, { 
-                    render: `Aksi masal berhasil! ${selectedIds.length} data telah di-${isDelete ? 'hapus' : 'reset'}.`, 
-                    type: "success", 
-                    isLoading: false, 
-                    autoClose: 3000 
-                });
-                setSelectedIds([]); setIsBulkMode(false); fetchData();
+                if (isDelete) {
+                    if (deletableIds.length === 0) {
+                        toast.update(loadToast, { 
+                            render: "Semua peserta terpilih sedang mengerjakan ujian. Penghapusan dibatalkan.", 
+                            type: "info", 
+                            isLoading: false, 
+                            autoClose: 3000 
+                        });
+                        return;
+                    }
+                    setIsBulkDeleteProcessing(true);
+                    const res = await api.post('/admin/participants/bulk-delete-with-email', { ids: deletableIds });
+                    toast.update(loadToast, { 
+                        render: res.data?.message || `Penghapusan dijadwalkan untuk ${deletableIds.length} peserta.`, 
+                        type: "success", 
+                        isLoading: false, 
+                        autoClose: 4000 
+                    });
+                    showProcessInfo?.("Penghapusan massal dijadwalkan. Sistem akan mengirim email terlebih dahulu sebelum menghapus akun.");
+                } else {
+                    await api.post('/admin/bulk-action', { type, target: 'participants', ids: selectedIds });
+                    toast.update(loadToast, { 
+                        render: `Aksi masal berhasil! ${selectedIds.length} data telah di-${isDelete ? 'hapus' : 'reset'}.`, 
+                        type: "success", 
+                        isLoading: false, 
+                        autoClose: 3000 
+                    });
+                }
+                setSelectedIds([]); 
+                setIsBulkMode(false); 
+                fetchData();
             } catch (err) {                
                 toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
+            } finally {
+                setIsBulkDeleteProcessing(false);
             }
         }, { 
             title: isDelete ? `Hapus ${selectedIds.length} Peserta?` : `Reset ${selectedIds.length} Peserta?`, 
-            message: isDelete ? (
-                <>
-                    Tindakan ini akan <strong>menghapus permanen</strong> akun dan seluruh riwayat ujian dari <span className="font-bold text-zinc-900">{selectedIds.length} peserta</span> terpilih. Data yang dihapus <strong>tidak dapat dipulihkan</strong> kembali.
-                </>
-            ) : (
-                <>
-                    Anda akan <strong>menghapus seluruh progres pengerjaan</strong> untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span>. Peserta terpilih akan dipaksa <strong>mengulang ujian dari awal</strong> dan nilai sebelumnya akan hilang.
-                </>
-            ),
+            message: confirmMessage,
             confirmText: isDelete ? 'Ya, Hapus Permanen' : 'Ya, Reset Progres',
             type: isDelete ? 'danger' : 'warning'
         });
     };
 
     const handleDelete = (id) => {
+        if (isDeleteProcessing) return;
         const item = data.find(p => p.id === id);
-        askConfirmation(() => deleteItem('participants', id, handleLocalUpdate), {
+        if (item?.latest_exam_attempt?.status === 'in_progress') {
+            toast.info("Peserta sedang mengerjakan ujian. Penghapusan dinonaktifkan.");
+            return;
+        }
+        askConfirmation(async () => {
+            const toastId = toast.loading("Menjadwalkan penghapusan peserta...");
+            try {
+                setIsDeleteProcessing(true);
+                const res = await api.post(`/admin/participants/delete-with-email/${id}`);
+                toast.update(toastId, { 
+                    render: res.data?.message || "Penghapusan dijadwalkan. Email akan dikirim sebelum akun dihapus.", 
+                    type: "success", 
+                    isLoading: false, 
+                    autoClose: 4000 
+                });
+                showProcessInfo?.("Penghapusan dijadwalkan. Sistem akan mengirim email terlebih dahulu sebelum menghapus akun.");
+                fetchData();
+            } catch (error) {
+                toast.update(toastId, { render: "Gagal menjadwalkan penghapusan peserta.", type: "error", isLoading: false, autoClose: 3000 });
+            } finally {
+                setIsDeleteProcessing(false);
+            }
+        }, {
             title: 'Hapus Peserta Ini?',
             message: (
                 <>
                     Menghapus peserta <strong>{item?.name}</strong> akan melenyapkan seluruh data akun, profil, dan <strong>riwayat skor ujian</strong> mereka dari database secara permanen.
+                    <br />
+                    <span className="mt-3 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-blue-700">
+                        <Info size={14} className="mt-0.5 shrink-0" />
+                        <span className="leading-relaxed">
+                            Email pemberitahuan akan dikirim terlebih dahulu sebelum penghapusan dilakukan.
+                        </span>
+                    </span>
                 </>
             ),
-            confirmText: 'Ya, Hapus Permanen',
+            confirmText: 'Ya, Hapus & Kirim Email',
             type: 'danger'
         });
     };
@@ -245,13 +350,16 @@ const Participants = () => {
 
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
+                            <div className="flex items-center gap-2">
+                                {isSortLoading ? <Loader2 size={16} className="animate-spin text-blue-500" /> : <SortAsc size={16} className="text-zinc-400" />}
+                                <span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span>
+                            </div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
                                 {sortOptions.map(opt => (
-                                    <button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>
+                                    <button key={opt.v} onClick={() => { pendingIndicatorRef.current = 'sort'; setIsSortLoading(true); setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>
                                 ))}
                             </div>
                         )}
@@ -259,13 +367,16 @@ const Participants = () => {
 
                     <div ref={filterRef} className="relative w-fit">
                         <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
+                            <div className="flex items-center gap-2">
+                                {isFilterLoading ? <Loader2 size={16} className="animate-spin text-blue-500" /> : <Filter size={16} className="text-zinc-400" />}
+                                <span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span>
+                            </div>
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                         </button>
                         {isFilterOpen && (
                             <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                 {filterOptions.map(opt => (
-                                    <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
+                                    <button key={opt.value} onClick={() => { pendingIndicatorRef.current = 'filter'; setIsFilterLoading(true); setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
                                 ))}
                             </div>
                         )}
@@ -305,11 +416,11 @@ const Participants = () => {
                                 </div>
                                 <div className="h-8 md:h-10 w-px bg-zinc-700" />
                                 <div className="flex gap-2 md:gap-3">
-                                    <button onClick={() => handleBulkAction('reset')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 enabled:hover:bg-amber-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95">
+                                    <button disabled={isBulkDeleteProcessing} onClick={() => handleBulkAction('reset')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 enabled:hover:bg-amber-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                                         <RotateCcw size={16} className="md:w-[18px] enabled:group-hover:text-amber-400 transition-colors" />
                                         <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider enabled:group-hover:text-amber-400 transition-colors">Reset</span>
                                     </button>
-                                    <button onClick={() => handleBulkAction('delete')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 enabled:hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95">
+                                    <button disabled={isBulkDeleteProcessing} onClick={() => handleBulkAction('delete')} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 p-2 md:py-2 md:px-4 bg-white/5 enabled:hover:bg-red-500/20 rounded-lg transition-all group min-w-[60px] md:min-w-0 enabled:cursor-pointer enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                                         <Trash2 size={16} className="md:w-[18px] enabled:group-hover:text-red-400 transition-colors" />
                                         <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider enabled:group-hover:text-red-400 transition-colors">Hapus</span>
                                     </button>
@@ -355,7 +466,15 @@ const Participants = () => {
 
                                                     onDelete={handleDelete}
                 />
-                <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
+                <Pagination 
+                disabled={loading}
+                currentPage={currentPage} 
+                totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} 
+                itemsPerPage={itemsPerPage} 
+                setItemsPerPage={setItemsPerPage} 
+                setCurrentPage={setCurrentPage} 
+                totalItems={totalServerItems} 
+            />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="participants" user={user} selectedItem={selectedItem} />
         </div>

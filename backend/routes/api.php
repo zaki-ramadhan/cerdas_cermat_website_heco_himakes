@@ -40,12 +40,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/stats', [AdminController::class, 'getDashboardStats']);
         Route::get('/participants', [AdminController::class, 'getParticipants']);
         Route::get('/exam-results', [AdminController::class, 'getExamResults']);
+        Route::get('/exam-results/{id}', [AdminController::class, 'getExamResultDetail']);
         Route::get('/exam-results/export', [AdminController::class, 'exportExamResults']);
         Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
+        Route::post('/ping', [AdminController::class, 'ping']);
         Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
         Route::get('/proctoring/export', [AdminController::class, 'exportViolations']);
         Route::delete('/participants/reset/{id}', [AdminController::class, 'resetAttempt']);
         Route::delete('/participants/{id}', [AdminController::class, 'deleteParticipant']);
+        Route::post('/participants/delete-with-email/{id}', [AdminController::class, 'deleteParticipantWithEmail']);
+        Route::post('/participants/bulk-delete-with-email', [AdminController::class, 'bulkDeleteParticipantsWithEmail']);
         
         Route::get('/categories', [AdminController::class, 'getCategories']);
         Route::post('/categories', [AdminController::class, 'storeCategory']);
@@ -53,6 +57,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('/categories/{id}', [AdminController::class, 'deleteCategory']);
         
         Route::get('/questions', [AdminController::class, 'getQuestions']);
+        Route::get('/questions/{id}', [AdminController::class, 'getQuestionDetail']);
         Route::post('/questions', [AdminController::class, 'storeQuestion']);
         Route::put('/questions/{id}', [AdminController::class, 'updateQuestion']);
         Route::delete('/questions/{id}', [AdminController::class, 'deleteQuestion']);

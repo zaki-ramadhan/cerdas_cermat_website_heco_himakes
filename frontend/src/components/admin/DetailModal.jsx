@@ -9,7 +9,28 @@ import { Card, Button, Badge } from '@/components/ui';
 import { cn, maskEmail, renderMath, sanitizeHtml } from '@/utils/utils';
 import { StatusBadge } from '@/components/StatusBadge';
 
-const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
+// KOMPONEN TERISOLASI UNTUK MERENDER KONTEN MATEMATIKA
+const MathContent = React.memo(({ content, className }) => {
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (containerRef.current) {
+            renderMath(containerRef.current);
+            const timer = setTimeout(() => renderMath(containerRef.current), 100);
+            return () => clearTimeout(timer);
+        }
+    }, [content]);
+
+    return (
+        <div 
+            ref={containerRef}
+            className={cn("text-xs font-medium text-zinc-700 leading-relaxed !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 flex-1 min-w-0 break-words", className)}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
+        />
+    );
+});
+
+const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading = false }) => {
     const contentRef = useRef(null);
     const canCloseRef = useRef(false);
     const [expandedLogId, setExpandedLogId] = React.useState(null);
@@ -93,7 +114,6 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                     />
                                     <div className="mt-4 flex items-center gap-2">
                                         <Badge variant="outline" className="bg-white text-[10px] uppercase font-bold text-zinc-500 border-zinc-200">{selectedItem.category?.name || 'KATEGORI UMUM'}</Badge>
-                                        <Badge variant="outline" className="bg-white text-[10px] uppercase font-bold text-zinc-500 border-zinc-200">{selectedItem.points || 0} POIN</Badge>
                                     </div>
                                 </div>
                                 <div className="space-y-2">
@@ -129,10 +149,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                         {selectedItem.questions?.map((q, idx) => (
                                             <div key={q.id} className="p-4 bg-white rounded-xl border border-zinc-100 flex gap-4 items-start">
                                                 <span className="text-xs font-bold text-zinc-300 mt-0.5 shrink-0">{idx + 1}</span>
-                                                <div 
-                                                    className="text-xs font-medium text-zinc-700 leading-relaxed !p-0 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 flex-1 min-w-0 break-words" 
-                                                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.question_text) }} 
-                                                />
+                                                <MathContent content={q.question_text} />
                                             </div>
                                         ))}
                                     </div>
@@ -200,10 +217,10 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
 
                                 {/* Analisis Pola Perilaku (Smart Analysis) */}
                                 {(selectedItem.latest_exam_attempt?.proctoring_logs?.length > 0 || selectedItem.proctoring_logs?.length > 0) && (
-                                    <div className="bg-zinc-900 text-white rounded-xl p-5 space-y-4 shadow-lg border border-white/5">
+                                    <div className="bg-white rounded-xl p-5 space-y-4 border border-zinc-100">
                                         <div className="flex items-center gap-2">
-                                            <div className="p-1.5 bg-blue-500/20 rounded-lg"><Activity size={16} className="text-blue-400" /></div>
-                                            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-400">Analisis Perilaku Cerdas</p>
+                                            <div className="p-1.5 bg-blue-50 rounded-lg"><Activity size={16} className="text-blue-600" /></div>
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-600">Analisis Perilaku Cerdas</p>
                                         </div>
                                         
                                         <div className="grid grid-cols-2 gap-4">
@@ -219,13 +236,13 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                                     <>
                                                         <div className="space-y-1">
                                                             <p className="text-[9px] font-bold text-zinc-500 uppercase">Waktu di Luar App</p>
-                                                            <p className={cn("text-base font-black", totalOutsideSec > 30 ? "text-red-400" : "text-emerald-400")}>
+                                                            <p className={cn("text-sm font-bold", totalOutsideSec > 30 ? "text-red-600" : "text-emerald-600")}>
                                                                 {formattedTime}
                                                             </p>
                                                         </div>
                                                         <div className="space-y-1">
                                                             <p className="text-[9px] font-bold text-zinc-500 uppercase">Frekuensi Keluar</p>
-                                                            <p className={cn("text-base font-black", tabSwitches > 3 ? "text-red-400" : "text-zinc-100")}>
+                                                            <p className={cn("text-sm font-bold", tabSwitches > 3 ? "text-red-600" : "text-zinc-700")}>
                                                                 {tabSwitches} Kali
                                                             </p>
                                                         </div>
@@ -234,24 +251,43 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                             })()}
                                         </div>
                                         
-                                        <div className="pt-3 border-t border-white/10">
+                                        <div className="pt-3 border-t border-zinc-100">
                                             {(() => {
                                                 const logs = selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs || [];
                                                 const totalSec = logs.reduce((acc, curr) => acc + (parseInt(curr.duration) || 0), 0);
-                                                if (totalSec > 60) return <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">⚠️ Peserta menghabiskan cukup banyak waktu di luar aplikasi. Ini adalah indikator kuat pencarian jawaban di internet.</p>;
-                                                if (totalSec > 0) return <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">Peserta sempat keluar aplikasi namun dalam durasi singkat. Masih dalam batas toleransi wajar.</p>;
-                                                return <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">Tidak ada aktivitas keluar jendela aplikasi yang terdeteksi.</p>;
+                                                if (totalSec > 60) return <p className="text-[12px] text-zinc-500 leading-relaxed font-medium">Peserta menghabiskan cukup banyak waktu di luar aplikasi. Ini adalah indikator kuat pencarian jawaban di internet.</p>;
+                                                if (totalSec > 0) return <p className="text-[12px] text-zinc-500 leading-relaxed font-medium">Peserta sempat keluar aplikasi namun dalam durasi singkat. Masih dalam batas toleransi wajar.</p>;
+                                                return <p className="text-[12px] text-zinc-500 leading-relaxed font-medium">Tidak ada aktivitas keluar jendela aplikasi yang terdeteksi.</p>;
                                             })()}
                                         </div>
                                     </div>
                                 )}
 
                                 <div className="bg-zinc-50 border border-zinc-100 rounded-xl p-5">
+                                    {(() => {
+                                        const computedViolationsCount = Math.max(
+                                            selectedItem.latest_exam_attempt?.violations_count || 0,
+                                            selectedItem.violations_count || 0,
+                                            selectedItem.latest_exam_attempt?.proctoring_logs?.length || 0,
+                                            selectedItem.proctoring_logs?.length || 0
+                                        );
+                                        return (
+                                            <>
                                     <div className="flex items-center justify-between mb-4">
                                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Log Integritas</p>
-                                        <div className="flex items-center gap-1.5 text-zinc-900 font-bold text-xs"><ShieldAlert size={14} className="text-red-500" /><span>{selectedItem.latest_exam_attempt?.violations_count || selectedItem.violations_count || 0} Kejadian</span></div>
+                                        <div className="flex items-center gap-1.5 text-zinc-900 font-bold text-xs">
+                                            <ShieldAlert size={14} className="text-red-500" />
+                                            <span>{computedViolationsCount} Kejadian</span>
+                                        </div>
                                     </div>
-                                    {(selectedItem.latest_exam_attempt?.proctoring_logs?.length > 0 || selectedItem.proctoring_logs?.length > 0) ? (
+                                    {loading && activeTab === 'results' && computedViolationsCount > 0 ? (
+                                        <div className="py-8 text-center flex flex-col items-center gap-3">
+                                            <div className="w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-500 animate-pulse">
+                                                <Activity size={18} />
+                                            </div>
+                                            <p className="text-xs font-medium text-zinc-500">Memuat detail pelanggaran...</p>
+                                        </div>
+                                    ) : (selectedItem.latest_exam_attempt?.proctoring_logs?.length > 0 || selectedItem.proctoring_logs?.length > 0) ? (
                                         <div className="space-y-2">
                                             {(selectedItem.latest_exam_attempt?.proctoring_logs || selectedItem.proctoring_logs).map((log, i) => {
                                                 const hasMedia = log.media?.length > 0 || log.media_path;
@@ -336,6 +372,9 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem }) => {
                                             </div>
                                         </div>
                                     )}
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                             </div>
                         )}

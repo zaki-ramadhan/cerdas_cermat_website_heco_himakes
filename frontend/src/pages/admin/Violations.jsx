@@ -33,6 +33,9 @@ const Violations = () => {
     const filterRef = useRef(null);
     const [sortConfig, setSortConfig] = useState({ key: 'newest', direction: 'desc' });
     const [isSortOpen, setIsSortOpen] = useState(false);
+    const [isSortLoading, setIsSortLoading] = useState(false);
+    const [isFilterLoading, setIsFilterLoading] = useState(false);
+    const pendingIndicatorRef = useRef(null);
     const sortRef = useRef(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(window.innerWidth < 768 ? 5 : 10);
@@ -40,7 +43,8 @@ const Violations = () => {
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
-    const [isInitialized, setIsInitialized] = useState(false);
+    const isInitializedRef = useRef(false);
+    const abortControllerRef = useRef(null);
     const location = useLocation();
 
     useEffect(() => {
@@ -62,14 +66,21 @@ const Violations = () => {
             }
         }
 
-        setIsInitialized(true);
+        isInitializedRef.current = true;
     }, [location.search]);
 
     const fetchData = useCallback(async (isManual = false, isAuto = false) => {
-        if (!isInitialized && !isManual) return;
+        if (!localStorage.getItem('token')) return;
+        if (!isInitializedRef.current && !isManual) return;
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+        const signal = abortControllerRef.current.signal;
         
         const toastId = "violations-fetch";
         const subject = "Pelanggaran";
+        const pendingIndicator = pendingIndicatorRef.current;
 
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
         if (isManual || (loading && !isAuto)) {
@@ -78,6 +89,15 @@ const Violations = () => {
 
         setLoading(true);
         setIsError(false);
+
+        if (pendingIndicator === 'sort') {
+            setIsFilterLoading(false);
+        } else if (pendingIndicator === 'filter') {
+            setIsSortLoading(false);
+        } else {
+            setIsSortLoading(false);
+            setIsFilterLoading(false);
+        }
         try {
             const endpoint = viewMode === 'summary' ? '/admin/proctoring-summary' : '/admin/proctoring-logs';
             
@@ -103,7 +123,7 @@ const Violations = () => {
                 if (sortConfig.key === 'name_desc') { serverSortKey = 'name'; serverSortDir = 'desc'; }
             }
 
-            const res = await api.get(`${endpoint}?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`);
+            const res = await api.get(`${endpoint}?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${serverSortKey}&sort_dir=${serverSortDir}`, { signal });
             
             const formatted = viewMode === 'summary' 
                 ? res.data.data.map(item => ({ ...item, id: item.id, user_id: item.user_id, attempt_id: item.id, name: item.user?.name || 'Unknown', email: item.user?.email || '-', violations_count: item.violations_count, status: item.status, last_violation: item.updated_at }))
@@ -122,11 +142,16 @@ const Violations = () => {
 
             setData(formatted);
             setTotalServerItems(res.data.total);
+            setLoading(false); // Skeleton OFF
             
             if (isManual || (loading && !isAuto)) {
                 toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
         } catch (err) { 
+            if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+                return;
+            }
+            setLoading(false); 
             setIsError(true); 
             const errorMsg = `Gagal memuat ${subject}.`;
             if (isManual || (loading && !isAuto)) {
@@ -134,16 +159,27 @@ const Violations = () => {
             } else {
                 toast.error(errorMsg, { toastId });
             }
+        } finally {
+            if (pendingIndicator === 'sort') setIsSortLoading(false);
+            if (pendingIndicator === 'filter') setIsFilterLoading(false);
+            pendingIndicatorRef.current = null;
+            abortControllerRef.current = null;
         }
-        finally { setLoading(false); }
-    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, viewMode, sortConfig, isInitialized]);
+    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, viewMode, sortConfig]);
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
         return () => clearTimeout(handler);
     }, [searchTerm]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => { 
+        fetchData();
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
+    }, [fetchData]);
 
     const { toggleAutoRefresh, countdown, isAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
@@ -198,6 +234,10 @@ const Violations = () => {
         if (selectedIds.length > 0) {
             setSelectedIds([]);
         }
+    }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction, viewMode]);
+
+    useEffect(() => {
+        setCurrentPage(1);
     }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction, viewMode]);
 
     const handleDelete = (id) => {
@@ -391,13 +431,16 @@ const Violations = () => {
                     {viewMode === 'logs' && (
                         <div ref={filterRef} className="relative w-fit">
                             <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
-                                <div className="flex items-center gap-2"><Filter size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span></div>
+                                <div className="flex items-center gap-2">
+                                    {isFilterLoading ? <Loader2 size={16} className="animate-spin text-blue-500" /> : <Filter size={16} className="text-zinc-400" />}
+                                    <span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span>
+                                </div>
                                 <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
                             </button>
                             {isFilterOpen && (
                                 <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                     {filterOptions.map(opt => (
-                                        <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
+                                        <button key={opt.value} onClick={() => { pendingIndicatorRef.current = 'filter'; setIsFilterLoading(true); setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.label}{filterStatus === opt.value && <Check size={14} />}</button>
                                     ))}
                                 </div>
                             )}
@@ -406,12 +449,15 @@ const Violations = () => {
 
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm font-medium w-fit enabled:cursor-pointer enabled:active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
-                            <div className="flex items-center gap-2"><SortAsc size={16} className="text-zinc-400" /><span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span></div>
+                            <div className="flex items-center gap-2">
+                                {isSortLoading ? <Loader2 size={16} className="animate-spin text-blue-500" /> : <SortAsc size={16} className="text-zinc-400" />}
+                                <span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key)?.l || 'Sortir'}</span>
+                            </div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
                         </button>
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
-                                {sortOptions.map(opt => (<button key={opt.v} onClick={() => { setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>))}
+                                {sortOptions.map(opt => (<button key={opt.v} onClick={() => { pendingIndicatorRef.current = 'sort'; setIsSortLoading(true); setSortConfig({key: opt.v, direction: 'desc'}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>{opt.l}{sortConfig.key === opt.v && <Check size={14} />}</button>))}
                             </div>
                         )}
                     </div>
@@ -479,7 +525,15 @@ const Violations = () => {
                     onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
                     onDelete={handleDelete} 
                 />
-                <Pagination currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
+                <Pagination 
+                disabled={loading}
+                currentPage={currentPage} 
+                totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} 
+                itemsPerPage={itemsPerPage} 
+                setItemsPerPage={setItemsPerPage} 
+                setCurrentPage={setCurrentPage} 
+                totalItems={totalServerItems} 
+            />
             </div>
             <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab={viewMode === 'summary' ? 'participants' : 'violations'} user={user} selectedItem={selectedItem} />
         </div>

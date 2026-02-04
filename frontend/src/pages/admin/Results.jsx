@@ -37,15 +37,19 @@ const Results = () => {
 
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+    const [isDetailLoading, setIsDetailLoading] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
-    const [isInitialized, setIsInitialized] = useState(false);
-    const isFetching = useRef(false);
+    const isInitializedRef = useRef(false);
+    const abortControllerRef = useRef(null);
 
     const filterRef = useRef(null); 
     const sortRef = useRef(null);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isSortOpen, setIsSortOpen] = useState(false);
+    const [isSortLoading, setIsSortLoading] = useState(false);
+    const [isFilterLoading, setIsFilterLoading] = useState(false);
+    const pendingIndicatorRef = useRef(null);
 
     // -- LOGIC: DEBOUNCE --
     useEffect(() => {
@@ -55,46 +59,74 @@ const Results = () => {
 
     // -- LOGIC: FETCH DATA --
     const fetchData = useCallback(async (isManual = false, isAuto = false) => {
-        if (isFetching.current) return;
-        isFetching.current = true;
+        if (!localStorage.getItem('token')) return;
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+        const signal = abortControllerRef.current.signal;
 
         const toastId = "results-fetch";
         const subject = "Hasil Ujian";
+        const pendingIndicator = pendingIndicatorRef.current;
 
         // Munculkan loading toast jika manual refresh ATAU loading awal (bukan auto-refresh)
-        if (isManual || (!isInitialized && !isAuto)) {
+        if (isManual || (!isInitializedRef.current && !isAuto)) {
             toast.loading(`Memuat ${subject}...`, { toastId });
         }
 
         if (isManual || !isAuto) setLoading(true);
+
+        if (pendingIndicator === 'sort') {
+            setIsFilterLoading(false);
+        } else if (pendingIndicator === 'filter') {
+            setIsSortLoading(false);
+        } else {
+            setIsSortLoading(false);
+            setIsFilterLoading(false);
+        }
         setIsError(false);
         try {
             const sortDir = sortConfig.direction;
             const sortKey = sortConfig.key;
             
-            const res = await api.get(`/admin/exam-results?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&sort_key=${sortKey}&sort_dir=${sortDir}`);
+            const res = await api.get(`/admin/exam-results?page=${currentPage}&per_page=${itemsPerPage}&search=${debouncedSearch}&status=${filterStatus}&sort_key=${sortKey}&sort_dir=${sortDir}`, { signal });
             setData(res.data.data);
             setTotalServerItems(res.data.total);
+            setLoading(false); // Skeleton OFF
             
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitializedRef.current && !isAuto)) {
                 toast.update(toastId, { render: `${subject} berhasil dimuat.`, type: "success", isLoading: false, autoClose: 2000 });
             }
-            setIsInitialized(true);
+            isInitializedRef.current = true;
         } catch (err) { 
+            if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+                return;
+            }
+            setLoading(false); 
             setIsError(true); 
             const errorMsg = `Gagal memuat ${subject}.`;
-            if (isManual || (!isInitialized && !isAuto)) {
+            if (isManual || (!isInitializedRef.current && !isAuto)) {
                 toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             } else {
                 toast.error(errorMsg, { toastId });
             }
         } finally { 
-            setLoading(false); 
-            isFetching.current = false;
+            if (pendingIndicator === 'sort') setIsSortLoading(false);
+            if (pendingIndicator === 'filter') setIsFilterLoading(false);
+            pendingIndicatorRef.current = null;
+            abortControllerRef.current = null;
         }
-    }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, isInitialized]);
+    }, [currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => { 
+        fetchData();
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
+    }, [fetchData]);
 
     const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
     const { deleteItem } = useAdminActions(fetchData);
@@ -134,6 +166,26 @@ const Results = () => {
             type: 'danger'
         });
     };
+
+    const openDetail = useCallback(async (item) => {
+        setSelectedItem(item);
+        setIsDetailModalOpen(true);
+
+        try {
+            if (!item.proctoring_logs) {
+                setIsDetailLoading(true);
+                const res = await api.get(`/admin/exam-results/${item.id}`);
+                setSelectedItem(prev => ({
+                    ...res.data,
+                    violations_count: prev?.violations_count ?? res.data.violations_count
+                }));
+            }
+        } catch (err) {
+            toast.error('Gagal memuat detail hasil ujian.');
+        } finally {
+            setIsDetailLoading(false);
+        }
+    }, []);
 
     const handleBulkDelete = () => {
         if (selectedIds.length === 0) return;
@@ -217,6 +269,10 @@ const Results = () => {
         if (selectedIds.length > 0) {
             setSelectedIds([]);
         }
+    }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
+
+    useEffect(() => {
+        setCurrentPage(1);
     }, [filterStatus, debouncedSearch, sortConfig.key, sortConfig.direction]);
 
     const handleSendResults = () => {
@@ -345,7 +401,7 @@ const Results = () => {
                     <div ref={sortRef} className="relative w-fit">
                         <button onClick={() => setIsSortOpen(!isSortOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isSortOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                             <div className="flex items-center gap-2">
-                                <SortAsc size={16} className="text-zinc-400" />
+                                {isSortLoading ? <Loader2 size={16} className="animate-spin text-blue-500" /> : <SortAsc size={16} className="text-zinc-400" />}
                                 <span className="whitespace-nowrap">{sortOptions.find(o => o.v === sortConfig.key && o.d === sortConfig.direction)?.l || 'Sortir'}</span>
                             </div>
                             <ChevronDown size={14} className={cn("transition-transform", isSortOpen && "rotate-180")} />
@@ -353,7 +409,7 @@ const Results = () => {
                         {isSortOpen && (
                             <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
                                 {sortOptions.map(opt => (
-                                    <button key={`${opt.v}-${opt.d}`} onClick={() => { setSortConfig({key: opt.v, direction: opt.d}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v && sortConfig.direction === opt.d ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
+                                    <button key={`${opt.v}-${opt.d}`} onClick={() => { pendingIndicatorRef.current = 'sort'; setIsSortLoading(true); setSortConfig({key: opt.v, direction: opt.d}); setIsSortOpen(false); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", sortConfig.key === opt.v && sortConfig.direction === opt.d ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
                                         {opt.l}{sortConfig.key === opt.v && sortConfig.direction === opt.d && <Check size={14} />}
                                     </button>
                                 ))}
@@ -364,7 +420,7 @@ const Results = () => {
                     <div ref={filterRef} className="relative w-fit">
                         <button onClick={() => setIsFilterOpen(!isFilterOpen)} className={cn("flex items-center justify-between gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit enabled:cursor-pointer enabled:active:scale-95", isFilterOpen ? "border-zinc-400 text-zinc-900" : "border-zinc-200 text-zinc-600 enabled:hover:border-zinc-300")}>
                             <div className="flex items-center gap-2">
-                                <Filter size={16} className="text-zinc-400" />
+                                {isFilterLoading ? <Loader2 size={16} className="animate-spin text-blue-500" /> : <Filter size={16} className="text-zinc-400" />}
                                 <span className="whitespace-nowrap">{filterOptions.find(o => o.value === filterStatus)?.label || 'Filter'}</span>
                             </div>
                             <ChevronDown size={14} className={cn("transition-transform", isFilterOpen && "rotate-180")} />
@@ -372,7 +428,7 @@ const Results = () => {
                         {isFilterOpen && (
                             <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
                                 {filterOptions.map(opt => (
-                                    <button key={opt.value} onClick={() => { setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
+                                    <button key={opt.value} onClick={() => { pendingIndicatorRef.current = 'filter'; setIsFilterLoading(true); setFilterStatus(opt.value); setIsFilterOpen(false); setCurrentPage(1); }} className={cn("w-full text-left px-4 py-2.5 text-sm font-medium enabled:hover:bg-zinc-50 flex items-center justify-between", filterStatus === opt.value ? "text-blue-600 bg-blue-50" : "text-zinc-700")}>
                                         {opt.label}{filterStatus === opt.value && <Check size={14} />}
                                     </button>
                                 ))}
@@ -441,11 +497,11 @@ const Results = () => {
                                     selectedIds={selectedIds} 
                                     onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])} 
                                     onSelectAll={handleSelectAll}
-                                    onDetail={(item) => { setSelectedItem(item); setIsDetailModalOpen(true); }} 
+                                    onDetail={openDetail} 
                                     onDelete={handleDelete}
                                 />                <Pagination disabled={loading} currentPage={currentPage} totalPages={Math.max(1, Math.ceil(totalServerItems / itemsPerPage))} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage} setCurrentPage={setCurrentPage} totalItems={totalServerItems} />
             </div>
-            <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="results" user={user} selectedItem={selectedItem} />
+            <DetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} activeTab="results" user={user} selectedItem={selectedItem} loading={isDetailLoading} />
         </div>
     );
 };
