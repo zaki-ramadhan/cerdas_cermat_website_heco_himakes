@@ -163,11 +163,26 @@ class AdminController extends Controller
                 });
             }
 
+            // Subquery untuk menghitung ranking dengan Tie-Breaker:
+            // 1. Score (paling tinggi)
+            // 2. Durasi (paling cepat)
+            // 3. Waktu Submit (paling awal)
             $rankSub = ExamAttempt::query()
                 ->from('exam_attempts as ea2')
-                ->selectRaw('COUNT(DISTINCT ea2.score) + 1')
+                ->selectRaw('COUNT(*) + 1')
                 ->whereIn('ea2.status', ['submitted', 'forced_submitted'])
-                ->whereColumn('ea2.score', '>', 'exam_attempts.score');
+                ->where(function ($q) {
+                    $q->whereColumn('ea2.score', '>', 'exam_attempts.score')
+                        ->orWhere(function ($q2) {
+                            $q2->whereColumn('ea2.score', '=', 'exam_attempts.score')
+                                ->whereRaw('TIMESTAMPDIFF(SECOND, ea2.started_at, ea2.submitted_at) < TIMESTAMPDIFF(SECOND, exam_attempts.started_at, exam_attempts.submitted_at)');
+                        })
+                        ->orWhere(function ($q3) {
+                            $q3->whereColumn('ea2.score', '=', 'exam_attempts.score')
+                                ->whereRaw('TIMESTAMPDIFF(SECOND, ea2.started_at, ea2.submitted_at) = TIMESTAMPDIFF(SECOND, exam_attempts.started_at, exam_attempts.submitted_at)')
+                                ->whereColumn('ea2.submitted_at', '<', 'exam_attempts.submitted_at');
+                        });
+                });
 
             if ($search) {
                 $rankSub->join('users as u2', 'ea2.user_id', '=', 'u2.id')
@@ -198,8 +213,20 @@ class AdminController extends Controller
                     ->select('exam_attempts.*');
             } elseif ($sortKey === 'duration') {
                 $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . ($sortDir === 'asc' ? 'asc' : 'desc'));
+            } elseif ($sortKey === 'score') {
+                // Sorting score sekarang mengikuti kriteria ranking (Tie-Break)
+                $query->orderBy('score', $sortDir)
+                    ->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ASC')
+                    ->orderBy('submitted_at', 'ASC');
             } else {
-                $query->orderBy($sortKey === 'score' ? 'score' : 'submitted_at', $sortDir);
+                // Fallback untuk 'newest', 'oldest', atau key lainnya agar tidak error 500
+                $column = match ($sortKey) {
+                    'newest', 'latest' => 'submitted_at',
+                    'oldest' => 'submitted_at',
+                    'submitted_at' => 'submitted_at',
+                    default => 'submitted_at'
+                };
+                $query->orderBy($column, $sortDir);
             }
 
             $results = $query->paginate($perPage);

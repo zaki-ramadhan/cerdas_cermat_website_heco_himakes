@@ -728,6 +728,7 @@ const Questions = () => {
 							<strong>
 								permanen
 							</strong>
+
 							.
 							Data
 							ini{" "}
@@ -846,6 +847,7 @@ const Questions = () => {
 								penghapusan
 								massal
 							</strong>
+
 							.
 							Seluruh{" "}
 							<span className="font-bold text-zinc-900">
@@ -1154,7 +1156,7 @@ const Questions = () => {
 							/>
 						</button>
 						{isSortOpen && (
-							<div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100">
+							<div className="absolute top-full left-0 mt-1 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-70 overflow-y-auto custom-scrollbar">
 								{sortOptions.map(
 									(
 										opt,
@@ -1275,7 +1277,7 @@ const Questions = () => {
 							/>
 						</button>
 						{isFilterOpen && (
-							<div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto">
+							<div className="absolute top-full left-0 mt-1 w-56 bg-white border border-zinc-200 rounded-xl shadow-lg z-50 py-1 animate-in fade-in zoom-in-95 duration-100 max-h-60 overflow-y-auto custom-scrollbar">
 								{filterOptions.map(
 									(
 										opt,
