@@ -25,8 +25,18 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
     return (
         <Card 
             onClick={onClick}
+            onKeyDown={(e) => {
+                if (onClick && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    onClick();
+                }
+            }}
+            tabIndex={onClick ? 0 : -1}
+            role={onClick ? "button" : undefined}
+            aria-label={onClick ? `Buka halaman ${label}` : undefined}
             className={cn(
                 "shadow-sm border-zinc-200/80 rounded-xl bg-white p-4 md:p-6 relative overflow-hidden group transition-all duration-300",
+                "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 focus-visible:ring-offset-1",
                 onClick ? "cursor-pointer hover:shadow-md hover:border-zinc-300 active:scale-[0.98]" : ""
             )}
         >
@@ -46,17 +56,24 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
                     {info && (
                         <Tooltip content={info} side="top">
                             <button 
+                                type="button"
                                 onClick={(e) => {
-                                    e.stopPropagation(); // Sangat penting: jangan picu onClick card utama
+                                    e.stopPropagation();
                                 }}
-                                className="cursor-help text-zinc-400 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.stopPropagation();
+                                    }
+                                }}
+                                className="cursor-help text-zinc-400 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40 focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:ring-offset-1 focus:text-zinc-600 focus:bg-zinc-100"
+                                aria-label={`Informasi bantuan untuk ${label}`}
                             >
                                 <HelpCircle size={16} className="md:w-[18px] md:h-[18px]" />
                             </button>
                         </Tooltip>
                     )}
                     {onClick && (
-                        <div className="text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all p-1">
+                        <div className="text-zinc-300 group-hover:text-zinc-900 group-focus-visible:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 transition-all p-1">
                             <ArrowUpRight size={16} className="md:w-[18px] md:h-[18px]" />
                         </div>
                     )}

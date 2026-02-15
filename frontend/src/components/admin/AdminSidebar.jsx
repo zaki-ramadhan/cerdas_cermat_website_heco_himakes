@@ -160,7 +160,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                             "flex-1 min-w-0 transition-all duration-300",
                             shouldCollapse ? "hidden" : "block"
                         )}>
-                            <p className="text-sm font-bold text-zinc-900 truncate leading-none">
+                            <p className="text-sm font-normal text-zinc-900 truncate leading-none">
                                 {user?.name}
                             </p>
                             <p className="text-xs font-bold text-zinc-400 truncate mt-1.5 uppercase tracking-widest">

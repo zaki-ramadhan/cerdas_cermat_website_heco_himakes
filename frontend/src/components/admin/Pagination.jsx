@@ -8,10 +8,9 @@ const Pagination = ({
     currentPage, 
     totalPages, 
     itemsPerPage, 
-    setItemsPerPage, 
-    setCurrentPage, 
-    totalItems,
     onPageChange,
+    onItemsPerPageChange,
+    totalItems,
     disabled = false
 }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -19,8 +18,14 @@ const Pagination = ({
 
     const handlePageChange = (newPage) => {
         if (disabled) return;
-        setCurrentPage(newPage);
         if (onPageChange) onPageChange(newPage);
+    };
+
+    const handleItemsPerPageChange = (num) => {
+        if (disabled) return;
+        if (onItemsPerPageChange) onItemsPerPageChange(num);
+        if (onPageChange) onPageChange(1); // Reset ke halaman 1
+        setIsOpen(false);
     };
 
     useEffect(() => {
@@ -74,11 +79,7 @@ const Pagination = ({
                                 {options.map(num => (
                                     <button
                                         key={num}
-                                        onClick={() => {
-                                            setItemsPerPage(num);
-                                            setCurrentPage(1);
-                                            setIsOpen(false);
-                                        }}
+                                        onClick={() => handleItemsPerPageChange(num)}
                                         className={cn(
                                             "w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold rounded-lg transition-colors cursor-pointer text-left",
                                             itemsPerPage === num 

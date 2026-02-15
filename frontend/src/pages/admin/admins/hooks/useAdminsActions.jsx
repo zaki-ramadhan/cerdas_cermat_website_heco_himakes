@@ -1,0 +1,65 @@
+import React from "react";
+import { toast } from "react-toastify";
+import api from "@/api/axios";
+import { useAdminActions } from "@/hooks/useAdminActions";
+
+export const useAdminsActions = (fetchData, askConfirmation) => {
+    const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
+
+    const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
+        e.preventDefault();
+        setFormErrors({});
+        const result = await createOrUpdate("admins", editMode, selectedItem?.id, formData);
+        if (result.success) {
+            setIsModalOpen(false);
+        } else if (result.errors) {
+            setFormErrors(result.errors);
+        }
+    };
+
+    const handleDelete = (id, data) => {
+        const item = data.find(a => a.id === id);
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Sedang menghapus akun admin...");
+                try {
+                    await deleteItem("admins", id);
+                    toast.update(toastId, { render: "Akun admin berhasil dihapus.", type: "success", isLoading: false, autoClose: 3000 });
+                } catch (error) {
+                    toast.update(toastId, { render: "Gagal menghapus admin.", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: "Hapus Administrator?",
+                message: <>Akun admin <strong>{item?.name}</strong> akan dihapus permanen. Pengguna ini akan <strong>kehilangan seluruh hak akses</strong> ke dashboard manajemen sistem.</>,
+                confirmText: "Ya, Cabut Akses",
+                type: "danger",
+            }
+        );
+    };
+
+    const handleBulkAction = async (selectedIds, setSelectedIds, setIsBulkMode) => {
+        askConfirmation(
+            async () => {
+                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} admin...`);
+                try {
+                    await api.post("/admin/bulk-action", { type: "delete", target: "admins", ids: selectedIds });
+                    toast.update(loadToast, { render: `Berhasil menghapus ${selectedIds.length} akun administrator terpilih.`, type: "success", isLoading: false, autoClose: 3000 });
+                    setSelectedIds([]);
+                    setIsBulkMode(false);
+                    fetchData();
+                } catch (err) {
+                    toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: `Hapus ${selectedIds.length} Admin Sekaligus?`,
+                message: <>Anda akan menghapus <strong>{selectedIds.length} administrator</strong> terpilih secara massal. Seluruh <strong>hak akses sistem</strong> mereka akan dicabut permanen dan tidak dapat dipulihkan.</>,
+                confirmText: "Ya, Cabut Semua Akses",
+                type: "danger",
+            }
+        );
+    };
+
+    return { handleFormSubmit, handleDelete, handleBulkAction };
+};

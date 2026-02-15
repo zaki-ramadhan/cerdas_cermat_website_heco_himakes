@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers\Exam;
+
+use App\Http\Controllers\Controller;
+use App\Models\ProctoringLog;
+use App\Models\ProctoringMedia;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+
+class ExamProctoringController extends Controller
+{
+    public function logEvent(Request $request)
+    {
+        $request->validate([
+            'event_type' => 'required|string',
+            'severity' => 'required|string',
+            'details' => 'nullable|string',
+            'duration' => 'nullable|integer',
+            'media' => 'nullable|file|mimes:jpeg,jpg,png,webm,mp4|max:10240',
+            'media_type' => 'nullable|string|in:image,video',
+        ]);
+
+        $attempt = $request->user()->currentExamAttempt;
+        if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+
+        if ($request->hasFile('media') && $this->checkUploadRateLimit($attempt->id)) {
+            return response()->json(['message' => 'Terlalu banyak permintaan.'], 429);
+        }
+
+        $mediaPath = null;
+        if ($request->hasFile('media')) {
+            $folder = $request->media_type === 'video' ? 'proctoring/videos' : 'proctoring/snapshots';
+            $mediaPath = $request->file('media')->store($folder, 'public');
+        }
+
+        $log = ProctoringLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => $request->event_type,
+            'severity' => $request->severity,
+            'details' => json_decode($request->details, true) ?? $request->details,
+            'duration' => $request->duration ?? 0,
+            'media_path' => $mediaPath,
+            'media_type' => $request->media_type,
+            'timestamp' => now(),
+        ]);
+
+        if ($mediaPath) {
+            ProctoringMedia::create([
+                'proctoring_log_id' => $log->id,
+                'media_url' => $mediaPath,
+                'media_type' => $request->media_type ?? 'image',
+            ]);
+        }
+
+        if ($request->event_type !== 'periodic_snapshot') {
+            $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
+                ->where('event_type', '!=', 'periodic_snapshot')
+                ->count();
+
+            if ($violationCount >= 3) {
+                $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                return response()->json(['message' => 'Diskualifikasi.', 'disqualified' => true], 403);
+            }
+        }
+
+        return response()->json(['message' => 'Terekam.']);
+    }
+
+    public function uploadRecording(Request $request)
+    {
+        $request->validate(['video' => 'required|file|mimes:webm,mp4|max:51200']);
+        $attempt = $request->user()->currentExamAttempt;
+        if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+
+        $path = $request->file('video')->store('proctoring/recordings', 'public');
+        $log = ProctoringLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'full_recording_evidence',
+            'severity' => 'high',
+            'details' => ['message' => 'Rekaman bukti pelanggaran.'],
+            'media_path' => $path,
+            'media_type' => 'video',
+            'timestamp' => now(),
+        ]);
+
+        ProctoringMedia::create(['proctoring_log_id' => $log->id, 'media_url' => $path, 'media_type' => 'video']);
+        return response()->json(['message' => 'Rekaman diunggah.']);
+    }
+
+    private function checkUploadRateLimit($attemptId)
+    {
+        $cacheKey = 'log_upload_' . $attemptId;
+        if (Cache::has($cacheKey)) return true;
+        Cache::put($cacheKey, true, 10);
+        return false;
+    }
+}

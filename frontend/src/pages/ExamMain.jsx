@@ -648,7 +648,7 @@ const ExamMain = () => {
                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold animate-pulse"><div className="w-1.5 h-1.5 bg-white rounded-full" /> AKTIF + AUDIO</div>
                         </div>
                         <div className="p-3 bg-white flex flex-col items-center gap-0.5 border-t border-zinc-50">
-                            <span className="text-sm font-bold text-zinc-700 truncate w-full text-center">{user?.name}</span>
+                            <span className="text-sm font-normal text-zinc-700 truncate w-full text-center">{user?.name}</span>
                             <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5"><div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Peserta Aktif</span>
                         </div>
                     </Card>

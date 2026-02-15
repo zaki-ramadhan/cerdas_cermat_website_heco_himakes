@@ -9,18 +9,29 @@ export function cn(...inputs) {
 }
 
 /**
- * Sensor email untuk privasi
+ * Sensor email untuk privasi (zakiramadhan@gmail.com -> zak***an@gmail.com)
  */
 export const maskEmail = (email) => {
     if (!email) return "-";
-    const [user, domain] = email.split("@");
+    const [name, domain] = email.split("@");
     if (!domain) return email;
-    return user.length <= 2 ? `${user}***@${domain}` : `${user.substring(0, 3)}***@${domain}`;
+    
+    if (name.length <= 2) return `${name}***@${domain}`;
+    if (name.length <= 4) return `${name.substring(0, 1)}***@${domain}`;
+    
+    return `${name.substring(0, 3)}***${name.substring(name.length - 2)}@${domain}`;
 };
 
 /**
- * Sanitize HTML dengan konfigurasi khusus untuk Quill & MathJax/Katex
- * Mengizinkan iframe (video) dan atribut data-value (rumus)
+ * Normalisasi spasi dan trim string
+ */
+export const normalizeInput = (text) => {
+    if (typeof text !== 'string') return text;
+    return text.trim().replace(/\s+/g, ' ');
+};
+
+/**
+ * Sanitize HTML untuk Quill & MathJax/Katex
  */
 export const sanitizeHtml = (html) => {
     if (!html) return "";
@@ -34,14 +45,11 @@ export const sanitizeHtml = (html) => {
 };
 
 /**
- * Fungsi sakti untuk merender semua rumus matematika dalam sebuah elemen
- * Menggunakan MathJax untuk merender rumus LaTeX
- * @param {HTMLElement} element 
+ * Render semua rumus matematika (LaTeX) dalam sebuah elemen menggunakan MathJax
  */
 export const renderMath = (element) => {
     if (!element) return;
     
-    // 1. Konversi elemen formula Quill (.ql-formula) menjadi format yang bisa dibaca MathJax
     const formulas = element.querySelectorAll('.ql-formula');
     let hasMathContent = false;
 
@@ -56,19 +64,16 @@ export const renderMath = (element) => {
         }
     });
 
-    // 2. Deteksi apakah ada rumus manual ($...$) yang perlu dirender
     const textContent = element.textContent || "";
     if (textContent.includes('$') || textContent.includes('\\(') || textContent.includes('\\[') || textContent.includes('\\begin{')) {
         hasMathContent = true;
     }
 
-    // 3. Panggil MathJax untuk merender ulang elemen tersebut
     if (hasMathContent) {
         if (window.MathJax && window.MathJax.typesetPromise) {
             window.MathJax.typesetPromise([element])
                 .catch((err) => console.warn("MathJax Typeset Error:", err));
         } else {
-            // Jika MathJax belum siap (sedang dimuat), coba lagi dalam 500ms
             setTimeout(() => renderMath(element), 500);
         }
     }

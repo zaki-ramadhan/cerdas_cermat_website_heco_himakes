@@ -20,11 +20,7 @@ class CheckMaintenanceMode
         if ($isMaintenance) {
             // Jika user sudah login, cek apakah dia admin
             $user = $request->user();
-            
-            // Izinkan akses jika:
-            // 1. Dia adalah Admin/SuperAdmin
-            // 2. Dia mencoba mengakses endpoint login (agar admin tetap bisa masuk)
-            // 3. Dia mencoba mengakses endpoint profil/me (untuk cek status auth)
+
             if ($user && ($user->role === 'admin' || $user->role === 'super_admin')) {
                 return $next($request);
             }

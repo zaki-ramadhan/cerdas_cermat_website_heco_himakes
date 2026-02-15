@@ -80,7 +80,7 @@ const Home = () => {
                                                         <div className="space-y-6">
                                                             <div className="space-y-1">
                                                                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
-                                                                <h3 className="text-xl font-bold text-slate-700 truncate">{user.name}</h3>
+                                                                <h3 className="text-xl font-normal text-slate-700 truncate">{user.name}</h3>
                                                             </div>
                             
                                                             <div className="space-y-3 pt-2">

@@ -48,7 +48,7 @@ export const Button = ({ children, className, variant = 'primary', size = 'defau
     };
 
     return (
-        <button 
+        <button
             disabled={disabled}
             className={cn(
                 "inline-flex items-center justify-center rounded-md font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:pointer-events-auto disabled:opacity-50 enabled:cursor-pointer enabled:active:scale-[0.98]",
@@ -93,7 +93,7 @@ export const Badge = ({ children, variant = 'default', className }) => {
     };
 
     return (
-        <div className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none", variants[variant], className)}>
+        <div className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none", variants[variant], className)}>
             {children}
         </div>
     );
@@ -113,7 +113,7 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
             const rect = triggerRef.current.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
-            
+
             let top = 0;
             let left = 0;
             const offset = 10; // Base offset
@@ -144,7 +144,10 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
 
     const handleToggle = (e) => {
         if (!isTouchDevice || disabled) return;
+
+        e.preventDefault();
         e.stopPropagation();
+
         updatePosition();
         setIsVisible(!isVisible);
     };
@@ -201,11 +204,13 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
 
     return (
         <>
-            <div 
+            <div
                 ref={triggerRef}
                 className={cn("relative inline-flex items-center", triggerClassName)}
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={() => setIsVisible(false)}
+                onFocus={handleMouseEnter}
+                onBlur={() => setIsVisible(false)}
                 onClick={handleToggle}
             >
                 {children}
@@ -218,8 +223,8 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                             animate={getAnimate()}
                             exit={getExit()}
                             transition={{ duration: 0.15, ease: "easeOut" }}
-                            style={{ 
-                                top: coords.top, 
+                            style={{
+                                top: coords.top,
                                 left: coords.left,
                                 position: 'absolute',
                                 // REMOVED transform from style to let Framer handle it
@@ -228,7 +233,7 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                             className={cn(
                                 "px-3 py-1.5 pointer-events-none",
                                 "bg-zinc-900 text-white text-xs font-medium leading-relaxed rounded-lg shadow-xl",
-                                "max-w-48 whitespace-normal text-center",
+                                "max-w-64 whitespace-normal text-center break-all",
                                 className
                             )}
                         >

@@ -22,7 +22,7 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
     } else if (type === 'access-codes') {
         const isFull = limit > 0 && usage >= limit;
         const isExpired = expiresAt && new Date(expiresAt) <= new Date();
-        
+
         if (!isActive) {
             text = "Dinonaktifkan"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
         } else if (isExpired) {
@@ -75,8 +75,8 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
 
     return (
         <span className={cn(
-            "inline-flex items-center justify-center font-semibold whitespace-nowrap transition-all", 
-            type === 'violation-indicator' ? "p-1.5 rounded-full border" : "px-2.5 py-0.5 rounded-full border text-xs",
+            "inline-flex items-center justify-center font-medium whitespace-nowrap transition-all",
+            type === 'violation-indicator' ? "p-1.5 rounded-full border" : "px-2 py-0.5 rounded-full border text-xs",
             colorClass
         )}>
             {text}

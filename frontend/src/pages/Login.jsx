@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui';
 import { FormField } from '@/components/FormField';
 import AuthLayout from '@/components/AuthLayout';
+import { normalizeInput } from '@/utils/utils';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -42,7 +43,7 @@ const Login = () => {
         const toastId = toast.loading("Sedang memproses login...");
 
         try {
-            const data = await login(email.trim(), password);
+            const data = await login(normalizeInput(email), password);
             const userRole = data.user?.role;
             const isAdmin = userRole === 'admin' || userRole === 'super_admin';
             
@@ -144,7 +145,7 @@ const Login = () => {
                 <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-zinc-500">Atau</span></div>
             </div>
 
-            <a href="http://localhost:8000/auth/google" className="w-full">
+            <a href={`${(import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace('/api', '')}/auth/google`} className="w-full">
                 <Button variant="secondary" className="w-full hover:bg-zinc-100 active:bg-zinc-100 active:scale-100 transition-colors">
                     <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-4 h-4 mr-2" alt="Google" />
                     Login dengan Google

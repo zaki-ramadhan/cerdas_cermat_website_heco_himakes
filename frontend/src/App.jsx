@@ -48,6 +48,10 @@ function App() {
     navigate('/login');
   };
 
+  const handleExpiredClose = () => {
+    forceLogout();
+  };
+
   if (isMaintenance) return <Maintenance />;
 
   if (loading) {
@@ -60,7 +64,11 @@ function App() {
 
   return (
     <>
-      <SessionExpiredModal isOpen={isSessionExpired} onConfirm={handleExpiredConfirm} />
+      <SessionExpiredModal 
+        isOpen={isSessionExpired} 
+        onConfirm={handleExpiredConfirm} 
+        onClose={handleExpiredClose}
+      />
       <ToastContainer 
         position="top-center" 
         autoClose={3000} 

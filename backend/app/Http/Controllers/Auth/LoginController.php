@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Models\AccessCode;
+use App\Jobs\SendAccessCodeJob;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class LoginController extends Controller
+{
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json(['message' => 'Email ini belum terdaftar.'], 404);
+        }
+
+        if (!Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Password yang Anda masukkan salah.'], 401);
+        }
+
+        if (!$user->hasVerifiedEmail()) {
+            return response()->json([
+                'message' => 'Akun Anda belum diverifikasi.',
+                'needs_verification' => true
+            ], 403);
+        }
+
+        // Single Device Policy
+        $user->tokens()->delete();
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        // Auto Send access code
+        $activeCode = AccessCode::where('is_active', true)->first();
+        $codeSent = false;
+        if ($activeCode) {
+            SendAccessCodeJob::dispatch($activeCode, [$user->id]);
+            $codeSent = true;
+        }
+
+        return response()->json([
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => $user,
+            'access_code_sent' => $codeSent
+        ]);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return response()->json(['message' => 'Berhasil keluar akun.']);
+    }
+}

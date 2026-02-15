@@ -1,9 +1,31 @@
 <?php
 
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\AdminController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Auth Namespace Controllers
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ProfileController;
+use App\Http\Controllers\Auth\VerificationController;
+
+// Exam Namespace Controllers
+use App\Http\Controllers\Exam\ExamFlowController;
+use App\Http\Controllers\Exam\ExamQuestionController;
+use App\Http\Controllers\Exam\ExamProctoringController;
+use App\Http\Controllers\Exam\ExamResultController as ParticipantResultController;
+
+// Admin Namespace Controllers
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ParticipantController;
+use App\Http\Controllers\Admin\ExamResultController as AdminResultController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\QuestionController;
+use App\Http\Controllers\Admin\AccessCodeController;
+use App\Http\Controllers\Admin\ProctoringController;
+use App\Http\Controllers\Admin\BulkActionController;
+use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\SettingsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -11,80 +33,103 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+// Public Auth
+Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
 
-Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])
+Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'])
     ->name('verification.verify');
 
+// Protected Routes
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
-    Route::get('/me', [AuthController::class, 'me']);
-    Route::post('/me/update', [AuthController::class, 'updateProfile']);
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::post('/email/resend', [AuthController::class, 'resendVerificationEmail']);
 
-    // Exam routes
-    Route::post('/exam/validate-code', [\App\Http\Controllers\ExamController::class, 'validateAccessCode'])->middleware('throttle:5,1');
-    Route::post('/exam/start', [\App\Http\Controllers\ExamController::class, 'startExam'])->middleware('throttle:5,1');
-    Route::get('/exam/questions', [\App\Http\Controllers\ExamController::class, 'getQuestions']);
-    Route::get('/exam/questions/{id}', [\App\Http\Controllers\ExamController::class, 'getQuestionDetail']);
-    Route::post('/exam/ping', [\App\Http\Controllers\ExamController::class, 'ping']);
-    Route::post('/exam/submit-answer', [\App\Http\Controllers\ExamController::class, 'submitAnswer']);
-    Route::post('/exam/finish', [\App\Http\Controllers\ExamController::class, 'finishExam']);
-    Route::post('/exam/log-event', [\App\Http\Controllers\ExamController::class, 'logProctoringEvent']);
-    Route::post('/exam/upload-recording', [\App\Http\Controllers\ExamController::class, 'uploadRecording']);
-    Route::get('/exam/download-result', [\App\Http\Controllers\ExamController::class, 'downloadResult']);
+    // Auth & Profile
+    Route::get('/me', [ProfileController::class, 'me']);
+    Route::post('/me/update', [ProfileController::class, 'update']);
+    Route::post('/logout', [LoginController::class, 'logout']);
+    Route::post('/email/resend', [VerificationController::class, 'resend']);
 
-    // Admin routes
-    Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,super_admin'])->group(function () {
-        Route::get('/stats', [AdminController::class, 'getDashboardStats']);
-        Route::get('/participants', [AdminController::class, 'getParticipants']);
-        Route::get('/exam-results', [AdminController::class, 'getExamResults']);
-        Route::get('/exam-results/{id}', [AdminController::class, 'getExamResultDetail']);
-        Route::get('/exam-results/export', [AdminController::class, 'exportExamResults']);
-        Route::get('/queue-status', [AdminController::class, 'getQueueStatus']);
-        Route::post('/ping', [AdminController::class, 'ping']);
-        Route::get('/participants/export', [AdminController::class, 'exportParticipants']);
-        Route::get('/proctoring/export', [AdminController::class, 'exportViolations']);
-        Route::delete('/participants/reset/{id}', [AdminController::class, 'resetAttempt']);
-        Route::delete('/participants/{id}', [AdminController::class, 'deleteParticipant']);
-        Route::post('/participants/delete-with-email/{id}', [AdminController::class, 'deleteParticipantWithEmail']);
-        Route::post('/participants/bulk-delete-with-email', [AdminController::class, 'bulkDeleteParticipantsWithEmail']);
-        
-        Route::get('/categories', [AdminController::class, 'getCategories']);
-        Route::post('/categories', [AdminController::class, 'storeCategory']);
-        Route::put('/categories/{id}', [AdminController::class, 'updateCategory']);
-        Route::delete('/categories/{id}', [AdminController::class, 'deleteCategory']);
-        
-        Route::get('/questions', [AdminController::class, 'getQuestions']);
-        Route::get('/questions/{id}', [AdminController::class, 'getQuestionDetail']);
-        Route::post('/questions', [AdminController::class, 'storeQuestion']);
-        Route::put('/questions/{id}', [AdminController::class, 'updateQuestion']);
-        Route::delete('/questions/{id}', [AdminController::class, 'deleteQuestion']);
-        
-        Route::get('/access-codes', [AdminController::class, 'getAccessCodes']);
-        Route::post('/access-codes', [AdminController::class, 'storeAccessCode']);
-        Route::put('/access-codes/{id}', [AdminController::class, 'updateAccessCode']);
-        Route::delete('/access-codes/{id}', [AdminController::class, 'deleteAccessCode']);
-        Route::post('/access-codes/send', [AdminController::class, 'sendAccessCode']);
-        Route::patch('/access-codes/toggle/{id}', [AdminController::class, 'toggleAccessCode']);
+    // Exam Session (Flow)
+    Route::post('/exam/validate-code', [ExamFlowController::class, 'validateAccessCode'])->middleware('throttle:5,1');
+    Route::post('/exam/start', [ExamFlowController::class, 'startExam'])->middleware('throttle:5,1');
+    Route::post('/exam/ping', [ExamFlowController::class, 'ping']);
+    Route::post('/exam/finish', [ExamFlowController::class, 'finishExam']);
 
-        Route::get('/proctoring-logs', [AdminController::class, 'getProctoringLogs']);
-        Route::get('/proctoring-summary', [AdminController::class, 'getProctoringSummary']);
-        Route::post('/participants/send-results', [AdminController::class, 'sendBatchResults']);
-        Route::get('/all-ids', [AdminController::class, 'getAllIds']);
-        Route::post('/bulk-action', [AdminController::class, 'bulkAction']);
+    // Exam Content (Questions & Answers)
+    Route::get('/exam/questions', [ExamQuestionController::class, 'index']);
+    Route::get('/exam/questions/{id}', [ExamQuestionController::class, 'show']);
+    Route::post('/exam/submit-answer', [ExamQuestionController::class, 'submitAnswer']);
 
-        Route::get('/settings', [AdminController::class, 'getSettings']);
-        Route::post('/settings', [AdminController::class, 'updateSettings']);
-        Route::get('/notifications', [AdminController::class, 'getNotifications']);
-        Route::post('/notifications/read', [AdminController::class, 'markNotificationsRead']);
+    // Proctoring (Anti-Cheat)
+    Route::post('/exam/log-event', [ExamProctoringController::class, 'logEvent']);
+    Route::post('/exam/upload-recording', [ExamProctoringController::class, 'uploadRecording']);
+
+    // Participant Results
+    Route::get('/exam/download-result', [ParticipantResultController::class, 'downloadResult']);
+
+    // Admin Panel
+    Route::prefix('admin')->middleware(['role:admin,super_admin'])->group(function () {
+
+        // Dashboard
+        Route::get('/stats', [DashboardController::class, 'getDashboardStats']);
+        Route::get('/queue-status', [DashboardController::class, 'getQueueStatus']);
+        Route::post('/ping', [DashboardController::class, 'ping']);
+        Route::get('/notifications', [DashboardController::class, 'getNotifications']);
+        Route::post('/notifications/read', [DashboardController::class, 'markNotificationsRead']);
+
+        // Participants (Static routes first)
+        Route::get('/participants/export', [ParticipantController::class, 'export']);
+        Route::get('/participants', [ParticipantController::class, 'index']);
+        Route::delete('/participants/{id}', [ParticipantController::class, 'destroy']);
+        Route::post('/participants/delete-with-email/{id}', [ParticipantController::class, 'deleteWithEmail']);
+        Route::post('/participants/bulk-delete-with-email', [ParticipantController::class, 'bulkDeleteWithEmail']);
+
+        // Results & Exports (Static routes first)
+        Route::get('/exam-results/export', [AdminResultController::class, 'export']);
+        Route::get('/exam-results', [AdminResultController::class, 'index']);
+        Route::get('/exam-results/{id}', [AdminResultController::class, 'show']);
+        Route::post('/participants/send-results', [AdminResultController::class, 'sendBatchResults']);
+        Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
+
+        // Categories
+        Route::get('/categories', [CategoryController::class, 'index']);
+        Route::post('/categories', [CategoryController::class, 'store']);
+        Route::put('/categories/{id}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
+        // Questions
+        Route::get('/questions', [QuestionController::class, 'index']);
+        Route::get('/questions/{id}', [QuestionController::class, 'show']);
+        Route::post('/questions', [QuestionController::class, 'store']);
+        Route::put('/questions/{id}', [QuestionController::class, 'update']);
+        Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
+
+        // Access Codes
+        Route::get('/access-codes', [AccessCodeController::class, 'index']);
+        Route::post('/access-codes', [AccessCodeController::class, 'store']);
+        Route::put('/access-codes/{id}', [AccessCodeController::class, 'update']);
+        Route::delete('/access-codes/{id}', [AccessCodeController::class, 'destroy']);
+        Route::post('/access-codes/send', [AccessCodeController::class, 'send']);
+        Route::patch('/access-codes/toggle/{id}', [AccessCodeController::class, 'toggle']);
+
+        // Proctoring Logs
+        Route::get('/proctoring/export', [ProctoringController::class, 'export']);
+        Route::get('/proctoring-logs', [ProctoringController::class, 'index']);
+        Route::get('/proctoring-summary', [ProctoringController::class, 'summary']);
+
+        // System Settings & Bulk Actions
+        Route::get('/settings', [SettingsController::class, 'index']);
+        Route::post('/settings', [SettingsController::class, 'update']);
+        Route::get('/all-ids', [BulkActionController::class, 'getAllIds']);
+        Route::post('/bulk-action', [BulkActionController::class, 'bulkAction']);
 
         // Super Admin Only
-        Route::get('/admins', [AdminController::class, 'getAdmins']);
-        Route::post('/admins', [AdminController::class, 'storeAdmin']);
-        Route::put('/admins/{id}', [AdminController::class, 'updateAdmin']);
-        Route::delete('/admins/{id}', [AdminController::class, 'deleteAdmin']);
-        Route::get('/audit-logs', [AdminController::class, 'getAuditLogs']);
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/admins', [AdminUserController::class, 'index']);
+            Route::post('/admins', [AdminUserController::class, 'store']);
+            Route::put('/admins/{id}', [AdminUserController::class, 'update']);
+            Route::delete('/admins/{id}', [AdminUserController::class, 'destroy']);
+            Route::get('/audit-logs', [AuditLogController::class, 'index']);
+        });
     });
 });
