@@ -6,6 +6,7 @@ const ViolationsTableWrapper = ({
     viewMode,
     user,
     loading,
+    isFetching,
     isInitialized,
     error,
     data,
@@ -16,6 +17,7 @@ const ViolationsTableWrapper = ({
     toggleSelection,
     handleSelectAll,
     handleDetail,
+    onCopy,
     handleDelete,
 }) => {
     const [selectedItem, setSelectedItem] = useState(null);
@@ -33,6 +35,7 @@ const ViolationsTableWrapper = ({
                 violationViewMode={viewMode}
                 user={user}
                 loading={loading}
+                isFetching={isFetching}
                 isInitialized={isInitialized}
                 error={error}
                 loadingText="Pelanggaran"
@@ -44,6 +47,7 @@ const ViolationsTableWrapper = ({
                 onSelect={toggleSelection}
                 onSelectAll={handleSelectAll}
                 onDetail={handleDetail || internalHandleDetail}
+                onCopy={onCopy}
                 onDelete={handleDelete}
             />
             <DetailModal

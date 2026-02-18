@@ -193,4 +193,64 @@ const AdminToolbar = ({
     );
 };
 
+/**
+ * Sub-komponen Filter mandiri jika ingin menampilkan banyak filter sekaligus
+ */
+AdminToolbar.Filter = ({ options, currentValue, onValueChange, placeholder = "Filter", className }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const ref = useRef(null);
+    const isActive = currentValue && currentValue !== "all";
+
+    useEffect(() => {
+        const handleClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setIsOpen(false); };
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
+    }, []);
+
+    return (
+        <div ref={ref} className={cn("relative w-fit", className)}>
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className={cn(
+                    "flex items-center gap-2.5 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all cursor-pointer active:scale-95",
+                    isOpen || isActive ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300",
+                )}
+            >
+                <div className="flex items-center gap-2">
+                    <Filter size={16} className={isActive ? "text-blue-600 fill-blue-600/10" : "text-zinc-400"} />
+                    <span className="hidden sm:inline">
+                        {options.find(o => o.v === currentValue)?.l || placeholder}
+                    </span>
+                </div>
+                <ChevronDown size={14} className={cn("text-zinc-400 transition-transform duration-200", (isOpen || isActive) && "rotate-180 text-blue-600")} />
+            </button>
+            {isOpen && (
+                <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-[100] p-2 animate-in fade-in zoom-in duration-200">
+                    <div className="px-3 py-2 mb-1 border-b border-zinc-50 flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{placeholder}</span>
+                        {isActive && (
+                            <button onClick={() => { onValueChange("all"); setIsOpen(false); }} className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">RESET</button>
+                        )}
+                    </div>
+                    <div className="max-h-60 overflow-y-auto space-y-1 custom-scrollbar">
+                        {options.map((opt) => (
+                            <button
+                                key={opt.v}
+                                onClick={() => { onValueChange(opt.v); setIsOpen(false); }}
+                                className={cn(
+                                    "w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors",
+                                    currentValue === opt.v ? "bg-blue-50 text-blue-600 font-semibold shadow-sm" : "text-zinc-600 hover:bg-zinc-50"
+                                )}
+                            >
+                                {opt.l}
+                                {currentValue === opt.v && <Check size={14} />}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
 export default AdminToolbar;

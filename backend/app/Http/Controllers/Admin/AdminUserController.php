@@ -13,9 +13,36 @@ class AdminUserController extends Controller
 {
     use LogsActivity;
 
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(User::where('role', 'admin')->get());
+        $search = $request->query('search');
+        $sortKey = $request->query('sort_key', 'created_at');
+        $sortDir = $request->query('sort_dir', 'desc');
+
+        $query = User::where('role', 'admin');
+
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
+        if ($sortKey === 'name_asc' || $sortKey === 'name' || $sortKey === 'name_desc') {
+            $query->orderBy('name', $sortKey === 'name_desc' ? 'desc' : 'asc');
+        } elseif ($sortKey === 'created_at_asc') {
+            $query->orderBy('created_at', 'asc');
+        } elseif ($sortKey === 'updated_at') {
+            $query->orderBy('updated_at', 'desc');
+        } elseif ($sortKey === 'updated_at_asc') {
+            $query->orderBy('updated_at', 'asc');
+        } else {
+            $query->orderBy('created_at', $sortDir);
+        }
+
+        $query->orderBy('id', 'asc');
+
+        return response()->json($query->get());
     }
 
     public function store(Request $request)

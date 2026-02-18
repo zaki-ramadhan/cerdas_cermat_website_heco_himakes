@@ -17,28 +17,26 @@ import { useResultsActions } from "./results/hooks/useResultsActions";
 import { useResultsSelection } from "./results/hooks/useResultsSelection";
 
 const Results = () => {
-    const { user, askConfirmation } = useOutletContext();
+    const { user, askConfirmation, handleCopy } = useOutletContext();
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
-    // 1. Data Hook
+    const dataHook = useResultsData();
     const {
-        data, totalServerItems, loading, isError, fetchData,
+        data, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, categories, isSortLoading,
         setIsSortLoading, isFilterLoading, setIsFilterLoading,
-        isInitialized
-    } = useResultsData();
+        isInitialized, isAutoRefresh, toggleAutoRefresh, countdown
+    } = dataHook;
 
-    // 2. Selection Hook
     const {
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode,
         handleSelectAll, toggleSelection
     } = useResultsSelection(debouncedSearch, filterStatus, sortConfig);
 
-    // 3. Actions Hook
-    const { handleDelete, handleBulkAction, handleExportResults } = useResultsActions(fetchData, askConfirmation);
+    const { handleDelete, handleBulkAction, handleExport: handleExportResults, handleSendResults } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
 
     const handleDetail = (item) => {
         setSelectedItem(item);
@@ -49,8 +47,13 @@ const Results = () => {
         <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
             <ResultsHeader 
                 loading={loading}
+                isAutoRefresh={isAutoRefresh}
+                toggleAutoRefresh={toggleAutoRefresh}
+                countdown={countdown}
                 onRefresh={() => fetchData(true)}
                 onExport={handleExportResults}
+                onSendResults={handleSendResults}
+                hasActiveTask={dataHook.hasActiveTask}
             />
 
             <ResultsToolbar 
@@ -83,6 +86,7 @@ const Results = () => {
                         activeTab="results"
                         data={data}
                         loading={loading}
+                        isFetching={isFetching}
                         isInitialized={isInitialized}
                         currentPage={currentPage}
                         itemsPerPage={itemsPerPage}
@@ -91,6 +95,7 @@ const Results = () => {
                         onSelect={toggleSelection}
                         onSelectAll={handleSelectAll}
                         onDetail={handleDetail}
+                        onCopy={handleCopy}
                         onDelete={(id) => handleDelete(id, data)}
                     />
                     {!loading && data.length > 0 && (

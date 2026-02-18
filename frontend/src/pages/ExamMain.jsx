@@ -18,7 +18,6 @@ import { useMediaRecorder } from '@/hooks/useMediaRecorder';
 import ConfirmModal from '@/components/ConfirmModal';
 import ViolationModal from '@/components/ViolationModal';
 
-// KOMPONEN TERISOLASI UNTUK SOAL (Mencegah Re-render Timer merusak MathJax)
 const QuestionRenderer = React.memo(({ htmlContent }) => {
     const containerRef = useRef(null);
 
@@ -37,7 +36,6 @@ const QuestionRenderer = React.memo(({ htmlContent }) => {
     );
 }, (prev, next) => prev.htmlContent === next.htmlContent);
 
-// KOMPONEN TERISOLASI UNTUK OPSI JAWABAN
 const OptionRenderer = React.memo(({ htmlContent, isSelected }) => {
     const containerRef = useRef(null);
 
@@ -60,7 +58,6 @@ const ExamMain = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    // States
     const [questions, setQuestions] = useState([]); 
     const [currentIdx, setCurrentIdx] = useState(0);
     const [currentQuestion, setCurrentQuestion] = useState(null); 
@@ -72,7 +69,7 @@ const ExamMain = () => {
     const [syncStatus, setSyncStatus] = useState('synced');
     const [fetchingQuestion, setFetchingQuestion] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [isSavingAnswer, setIsSavingAnswer] = useState(false); // State baru untuk Answer Lock
+    const [isSavingAnswer, setIsSavingAnswer] = useState(false);
     const [isDisqualified, setIsDisqualified] = useState(false);
     const [isExamComplete, setIsExamComplete] = useState(false);
     const [disqualifiedExitTimer, setDisqualifiedExitTimer] = useState(15);
@@ -81,20 +78,17 @@ const ExamMain = () => {
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
     
-    // Violation Modal States
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
     const [violationMessage, setViolationMessage] = useState("");
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
-    const [recordedBlob, setRecordedBlob] = useState(null); // Store blob to prevent double stop
+    const [recordedBlob, setRecordedBlob] = useState(null);
 
-    // Refs
     const channelRef = useRef(null);
     const toastIdRef = useRef(null);
     const heartbeatIntervalRef = useRef(null);
     const snapshotIntervalRef = useRef(null);
-    const pendingRequests = useRef({}); // Store abort controllers for each question
+    const pendingRequests = useRef({});
 
-    // Prevent closing tab during critical operations
     useEffect(() => {
         const handleBeforeUnload = (e) => {
             if (isSavingAnswer || submitting) {
@@ -106,27 +100,22 @@ const ExamMain = () => {
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, [isSavingAnswer, submitting]);
 
-    // MULTI-TAB PROTECTION
     useEffect(() => {
         const channelName = `exam_session_${user?.id}`;
         channelRef.current = new BroadcastChannel(channelName);
 
-        // Kirim sinyal bahwa tab ini baru dibuka
         channelRef.current.postMessage({ type: 'NEW_TAB_OPENED', timestamp: Date.now() });
 
         channelRef.current.onmessage = (event) => {
             if (event.data.type === 'NEW_TAB_OPENED') {
-                // Jika ada tab baru dibuka, beritahu tab tersebut bahwa tab ini sudah ada
                 channelRef.current.postMessage({ type: 'EXISTING_TAB_SIGNAL', timestamp: Date.now() });
             } else if (event.data.type === 'EXISTING_TAB_SIGNAL' || event.data.type === 'FORCE_CLOSE') {
-                // Jika menerima sinyal bahwa sudah ada tab lain yang aktif, atau paksa tutup
                 toast.error("Ujian hanya boleh dibuka di satu tab browser!", {
                     position: "top-center",
                     autoClose: false,
                     closeOnClick: false,
                     draggable: false
                 });
-                // Alihkan ke beranda untuk mematikan tab ini
                 setTimeout(() => {
                     navigate('/');
                 }, 2000);
@@ -140,7 +129,6 @@ const ExamMain = () => {
         };
     }, [user, navigate]);
 
-    // CUSTOM HOOKS
     const { 
         webcamRef, 
         startRecording, 
@@ -156,7 +144,6 @@ const ExamMain = () => {
         };
     }, []);
 
-    // Handlers
     const handleDisqualified = useCallback(async () => {
         if (isDisqualified || submitting || isExamComplete) return;
         
@@ -171,7 +158,7 @@ const ExamMain = () => {
         const finalize = async () => {
             try { 
                 await api.post('/exam/finish', { status: 'cheated' }); 
-                localStorage.removeItem('exam_attempt'); // Release session lock
+                localStorage.removeItem('exam_attempt');
                 if (toastIdRef.current) {
                     toast.update(toastIdRef.current, { render: "Sesi ujian telah dihentikan secara paksa.", type: "error", isLoading: false, autoClose: 3000 });
                 }
@@ -200,7 +187,6 @@ const ExamMain = () => {
         if(submitting || isExamComplete) return;
         setSubmitting(true);
         
-        // Beri feedback visual loading agar user tidak bingung
         const toastId = toast.loading("Sedang memproses hasil ujian...");
         
         if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
@@ -221,11 +207,11 @@ const ExamMain = () => {
             });
 
             setIsExamComplete(true);
-            localStorage.removeItem('exam_attempt'); // Release session lock
+            localStorage.removeItem('exam_attempt');
             
-            const blob = await stopRecording(); // Stop recording safely
-            setRecordedBlob(blob); // Save for download
-            setIsDownloadModalOpen(true); // Offer download
+            const blob = await stopRecording();
+            setRecordedBlob(blob);
+            setIsDownloadModalOpen(true);
 
         } catch (e) {
             if (e.response?.status !== 403) {
@@ -239,7 +225,7 @@ const ExamMain = () => {
                 toast.dismiss(toastId);
             }
             setSubmitting(false);
-            localStorage.removeItem('exam_attempt'); // Release session lock even on error
+            localStorage.removeItem('exam_attempt');
             navigate('/exam/finished');
         } 
     }, [submitting, isExamComplete, navigate, stopRecording]);
@@ -248,7 +234,6 @@ const ExamMain = () => {
     const adminProctoringEnabled = localStorage.getItem('admin_proctoring_enabled') === 'true';
     const shouldEnableProctoring = !isAdministrativeRole || (isAdministrativeRole && adminProctoringEnabled);
 
-    // Hooks Usage
     const { isFullScreen, requestFullscreen, logEventWithMedia, violationCount, absentSeconds, syncAbsentSeconds } = useProctoring(
         !loading && !submitting && !isDisqualified && !isExamComplete && shouldEnableProctoring,
         handleDisqualified,
@@ -263,7 +248,6 @@ const ExamMain = () => {
         handleAutoSubmit
     );
 
-    // Data Initialization
     useEffect(() => {
         let isMounted = true;
         
@@ -285,7 +269,6 @@ const ExamMain = () => {
                 setAnswers(response.data.answered_data || {});
                 setInitialViolationCount(response.data.violation_count || 0);
                 
-                // Sinkronisasi timer absen jika sedang melanggar saat refresh
                 if (response.data.absent_seconds > 0) {
                     syncAbsentSeconds(response.data.absent_seconds);
                 }
@@ -294,17 +277,14 @@ const ExamMain = () => {
                 const diff = Math.floor((endsAt - Date.now()) / 1000);
                 setInitialTime(diff > 0 ? diff : 0);
 
-                // 1. SETUP HEARTBEAT (10s) - Updated for security
                 if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
                 heartbeatIntervalRef.current = setInterval(async () => {
                     try { 
-                        // Cek status violation saat ini (jika modal terbuka atau timer jalan)
                         const isViolating = isViolationModalOpen || absentSeconds > 0;
                         const res = await api.post('/exam/ping', { is_violating: isViolating });
                         
                         if (res.data.status === 'expired') handleAutoSubmit();
                         
-                        // SINKRONISASI DARI SERVER (Poin 1: Integritas)
                         if (res.data.absent_seconds !== undefined) {
                             syncAbsentSeconds(res.data.absent_seconds);
                         }
@@ -312,15 +292,11 @@ const ExamMain = () => {
                         if (e.response?.status === 403 && e.response.data.status === 'disqualified') {
                             handleDisqualified();
                         }
-                        // Stop heartbeat on Unauthorized (401), Forbidden (403), or Not Found/No Session (404)
                         if ([401, 403, 404].includes(e.response?.status)) {
                             clearInterval(heartbeatIntervalRef.current);
                         }
                     }
                 }, 10000);
-
-                // 2. SETUP SNAPSHOT (2m)
-
 
             } catch (error) {
                 if (!isMounted) return;
@@ -341,7 +317,7 @@ const ExamMain = () => {
             isMounted = false;
             if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current); 
             if (snapshotIntervalRef.current) clearInterval(snapshotIntervalRef.current);
-            stopRecording(); // Ensure cleanup
+            stopRecording();
         };
     }, []);
 
@@ -407,17 +383,14 @@ const ExamMain = () => {
     }, []);
 
     const handleOptionSelect = async (questionId, optionId) => {
-        // 1. Optimistic UI: Update tampilan INSTAN
         setAnswers(prev => ({ ...prev, [questionId]: optionId }));
         setSyncStatus('saving');
         setIsSavingAnswer(true);
 
-        // 2. Batalkan request sebelumnya untuk soal yang sama (jika ada)
         if (pendingRequests.current[questionId]) {
             pendingRequests.current[questionId].abort();
         }
 
-        // 3. Buat controller baru untuk request ini
         const controller = new AbortController();
         pendingRequests.current[questionId] = controller;
 
@@ -427,20 +400,16 @@ const ExamMain = () => {
                 { signal: controller.signal }
             );
             
-            // Jika request ini sukses dan tidak dibatalkan oleh request baru, update status
             if (pendingRequests.current[questionId] === controller) {
                 setSyncStatus('synced');
                 delete pendingRequests.current[questionId];
             }
         } catch (err) {
-            // Abaikan error jika disebabkan oleh pembatalan manual (user ganti jawaban lagi)
             if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
                 return; 
             }
             setSyncStatus('error');
-            console.error("Gagal simpan jawaban", err);
         } finally {
-             // Hanya matikan loading jika ini adalah request terakhir
              if (pendingRequests.current[questionId] === controller) {
                 setIsSavingAnswer(false);
              }

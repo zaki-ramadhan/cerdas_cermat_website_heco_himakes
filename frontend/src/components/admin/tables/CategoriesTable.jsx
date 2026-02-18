@@ -1,6 +1,8 @@
 import React from 'react';
-import { Eye, Edit2, Trash2 } from "lucide-react";
 import { cn } from "@/utils/utils";
+import TableTh from "@/components/admin/TableTh";
+import TableTd from "@/components/admin/TableTd";
+import TableActions from "@/components/admin/TableActions";
 
 const CategoriesTable = ({
     data = [],
@@ -15,14 +17,13 @@ const CategoriesTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const stopProp = (e) => e.stopPropagation();
 
     return (
         <table className="w-full border-collapse">
             <thead>
-                <tr className="text-xs border-b border-zinc-100">
+                <tr className="border-b border-zinc-100">
                     {isBulkMode && (
-                        <th className="w-14 pl-4 pr-2 py-4 text-center">
+                        <TableTh isBulkColumn>
                             <div className="flex items-center justify-center">
                                 <input
                                     type="checkbox"
@@ -31,18 +32,17 @@ const CategoriesTable = ({
                                     className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer"
                                 />
                             </div>
-                        </th>
+                        </TableTh>
                     )}
-                    <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold text-sm">No</th>
-                    <th className="px-6 py-4 min-w-[250px] font-semibold text-zinc-500 text-left">Nama Kategori</th>
-                    <th className="px-6 py-4 w-[150px] font-semibold text-center text-zinc-500">Total Soal</th>
-                    <th className="px-6 py-4 w-[150px] font-semibold text-center text-zinc-500">Rata-rata</th>
-                    <th className="px-6 py-4 w-[150px] text-center font-semibold text-zinc-500">Aksi</th>
+                    <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
+                    <TableTh align="left" minWidth="250px">Nama Kategori</TableTh>
+                    <TableTh width="150px">Total Soal</TableTh>
+                    <TableTh width="150px" tooltip="Rata-rata skor peserta per kategori">Rata-rata</TableTh>
+                    <TableTh width="150px">Aksi</TableTh>
                 </tr>
             </thead>
             <tbody>
                 {data.map((item, index) => {
-                    const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
                     const isSelected = selectedIds.includes(item.id);
                     const handleRowClick = () => isBulkMode && onSelect(item.id);
 
@@ -56,34 +56,38 @@ const CategoriesTable = ({
                                 isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
                             )}
                         >
-                            {isBulkMode && (
-                                <td className="w-14 pl-4 pr-2 py-4 text-center">
-                                    <input type="checkbox" checked={isSelected} readOnly className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer" />
-                                </td>
-                            )}
-                            <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>
-                            <td className="px-6 py-4">
+                            <TableTd.Checkbox 
+                                id={item.id} 
+                                isSelected={isSelected} 
+                                isBulkMode={isBulkMode} 
+                                onSelect={onSelect} 
+                            />
+                            
+                            <TableTd.Number 
+                                index={index} 
+                                currentPage={currentPage} 
+                                itemsPerPage={itemsPerPage} 
+                            />
+
+                            <TableTd>
                                 <div className="text-zinc-900 text-sm font-semibold">{item.name}</div>
-                            </td>
-                            <td className="px-6 py-4 text-center font-semibold text-sm text-zinc-900">
+                            </TableTd>
+
+                            <TableTd align="center" className="font-semibold text-sm text-zinc-900">
                                 {item.questions_count} Soal
-                            </td>
-                            <td className="px-6 py-4 text-center font-semibold text-zinc-600 text-sm">
+                            </TableTd>
+
+                            <TableTd align="center" className="font-semibold text-zinc-600 text-sm">
                                 {Number(item.avg_score || 0).toFixed(1)}
-                            </td>
-                            <td className="px-6 py-4 text-center" onClick={stopProp}>
-                                <div className="flex justify-center gap-1.5">
-                                    <button onClick={() => onDetail?.(item)} className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg transition-all hover:bg-zinc-50 active:scale-95 cursor-pointer">
-                                        <Eye size={16} />
-                                    </button>
-                                    <button onClick={() => onEdit(item)} className="p-2 bg-blue-50 border border-blue-100 text-blue-600 rounded-lg transition-all hover:bg-blue-100 active:scale-95 cursor-pointer">
-                                        <Edit2 size={16} />
-                                    </button>
-                                    <button onClick={() => onDelete(item.id)} className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg transition-all hover:bg-red-100 active:scale-95 cursor-pointer">
-                                        <Trash2 size={16} />
-                                    </button>
-                                </div>
-                            </td>
+                            </TableTd>
+
+                            <TableTd align="center">
+                                <TableActions>
+                                    <TableActions.Detail onClick={() => onDetail?.(item)} />
+                                    <TableActions.Edit onClick={() => onEdit(item)} />
+                                    <TableActions.Delete onClick={() => onDelete(item.id)} />
+                                </TableActions>
+                            </TableTd>
                         </tr>
                     );
                 })}

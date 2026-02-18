@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
 
 export const useAdminsActions = (fetchData, askConfirmation) => {
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [isBulkMode, setIsBulkMode] = useState(false);
 
     const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
         e.preventDefault();
@@ -21,13 +23,7 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
         const item = data.find(a => a.id === id);
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Sedang menghapus akun admin...");
-                try {
-                    await deleteItem("admins", id);
-                    toast.update(toastId, { render: "Akun admin berhasil dihapus.", type: "success", isLoading: false, autoClose: 3000 });
-                } catch (error) {
-                    toast.update(toastId, { render: "Gagal menghapus admin.", type: "error", isLoading: false, autoClose: 3000 });
-                }
+                await deleteItem("admins", id);
             },
             {
                 title: "Hapus Administrator?",
@@ -38,7 +34,18 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
         );
     };
 
-    const handleBulkAction = async (selectedIds, setSelectedIds, setIsBulkMode) => {
+    const handleSelectAll = async (debouncedSearch) => {
+        const loadToast = toast.loading("Memilih seluruh data admin...");
+        try {
+            const res = await api.get(`/admin/all-ids?target=admins&search=${debouncedSearch}`);
+            setSelectedIds(res.data);
+            toast.update(loadToast, { render: `${res.data.length} admin terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+        } catch (err) {
+            toast.update(loadToast, { render: "Gagal memilih data", type: "error", isLoading: false, autoClose: 3000 });
+        }
+    };
+
+    const handleBulkDelete = async (selectedIds, setSelectedIds, setIsBulkMode) => {
         askConfirmation(
             async () => {
                 const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} admin...`);
@@ -54,12 +61,15 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
             },
             {
                 title: `Hapus ${selectedIds.length} Admin Sekaligus?`,
-                message: <>Anda akan menghapus <strong>{selectedIds.length} administrator</strong> terpilih secara massal. Seluruh <strong>hak akses sistem</strong> mereka akan dicabut permanen dan tidak dapat dipulihkan.</>,
+                message: <>Anda akan menghapus <strong>{selectedIds.length} administrator</strong> terpilih secara massal. Seluruh <strong>hak akses sistem</strong> mereka akan dicabut permanen.</>,
                 confirmText: "Ya, Cabut Semua Akses",
                 type: "danger",
             }
         );
     };
 
-    return { handleFormSubmit, handleDelete, handleBulkAction };
+    return { 
+        handleFormSubmit, handleDelete, handleBulkDelete, handleSelectAll,
+        selectedIds, setSelectedIds, isBulkMode, setIsBulkMode
+    };
 };

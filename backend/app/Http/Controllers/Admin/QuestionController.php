@@ -27,28 +27,42 @@ class QuestionController extends Controller
             if ($categoryId && $categoryId !== 'all') $q->where('category_id', $categoryId);
 
             $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
+            
+            // Normalize frontend sort keys
+            if ($sortKey === 'newest') { $sortKey = 'created_at'; $sortDir = 'desc'; }
+            if ($sortKey === 'oldest') { $sortKey = 'created_at'; $sortDir = 'asc'; }
+
             switch ($sortKey) {
-                case 'oldest':
-                    $q->orderBy('created_at', 'asc');
+                case 'created_at':
+                    $q->orderBy('created_at', $sortDir)->orderBy('id', 'asc');
+                    break;
+                case 'points':
+                case 'points_desc':
+                case 'points_asc':
+                    $q->orderBy('points', $sortDir)->orderBy('id', 'asc');
                     break;
                 case 'az':
-                    $q->orderBy('question_text', 'asc');
+                case 'name_asc':
+                    $q->orderBy('question_text', 'asc')->orderBy('id', 'asc');
                     break;
                 case 'za':
-                    $q->orderBy('question_text', 'desc');
+                case 'name_desc':
+                    $q->orderBy('question_text', 'desc')->orderBy('id', 'asc');
                     break;
                 case 'cat_az':
                     $q->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
                         ->orderBy('categories.name', 'asc')
+                        ->orderBy('questions.created_at', 'desc')
                         ->select('questions.*');
                     break;
                 case 'cat_za':
                     $q->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
                         ->orderBy('categories.name', 'desc')
+                        ->orderBy('questions.created_at', 'desc')
                         ->select('questions.*');
                     break;
                 default:
-                    $q->orderBy('created_at', $sortDir);
+                    $q->orderBy('created_at', 'desc')->orderBy('id', 'asc');
                     break;
             }
 

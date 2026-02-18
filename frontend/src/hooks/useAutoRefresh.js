@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { toast } from 'react-toastify';
 
 export const useAutoRefresh = (fetchData, defaultInterval = 15) => {
     const [isAutoRefresh, setIsAutoRefresh] = useState(false);
     const [countdown, setCountdown] = useState(defaultInterval);
-    const isAutoRefreshRef = useRef(isAutoRefresh);
+    const fetchDataRef = useRef(fetchData);
 
     useEffect(() => {
-        isAutoRefreshRef.current = isAutoRefresh;
-    }, [isAutoRefresh]);
+        fetchDataRef.current = fetchData;
+    }, [fetchData]);
 
     useEffect(() => {
         let interval;
@@ -16,9 +15,7 @@ export const useAutoRefresh = (fetchData, defaultInterval = 15) => {
             interval = setInterval(() => {
                 setCountdown(prev => {
                     if (prev <= 1) {
-                        if (isAutoRefreshRef.current) {
-                            fetchData();
-                        }
+                        fetchDataRef.current();
                         return defaultInterval;
                     }
                     return prev - 1;
@@ -28,10 +25,10 @@ export const useAutoRefresh = (fetchData, defaultInterval = 15) => {
             setCountdown(defaultInterval);
         }
         return () => clearInterval(interval);
-    }, [isAutoRefresh, fetchData, defaultInterval]);
+    }, [isAutoRefresh, defaultInterval]);
 
     const toggleAutoRefresh = () => {
-        setIsAutoRefresh(!isAutoRefresh);
+        setIsAutoRefresh(prev => !prev);
     };
 
     return { isAutoRefresh, countdown, toggleAutoRefresh };

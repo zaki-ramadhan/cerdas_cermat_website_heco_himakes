@@ -8,9 +8,6 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Sensor email untuk privasi (zakiramadhan@gmail.com -> zak***an@gmail.com)
- */
 export const maskEmail = (email) => {
     if (!email) return "-";
     const [name, domain] = email.split("@");
@@ -22,17 +19,31 @@ export const maskEmail = (email) => {
     return `${name.substring(0, 3)}***${name.substring(name.length - 2)}@${domain}`;
 };
 
-/**
- * Normalisasi spasi dan trim string
- */
+export const formatDateTime = (dateString, showTime = true) => {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "-";
+
+    const options = {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    };
+
+    if (showTime) {
+        options.hour = '2-digit';
+        options.minute = '2-digit';
+        options.hour12 = false;
+    }
+
+    return new Intl.DateTimeFormat('id-ID', options).format(date);
+};
+
 export const normalizeInput = (text) => {
     if (typeof text !== 'string') return text;
     return text.trim().replace(/\s+/g, ' ');
 };
 
-/**
- * Sanitize HTML untuk Quill & MathJax/Katex
- */
 export const sanitizeHtml = (html) => {
     if (!html) return "";
     return DOMPurify.sanitize(html, {
@@ -44,9 +55,6 @@ export const sanitizeHtml = (html) => {
     });
 };
 
-/**
- * Render semua rumus matematika (LaTeX) dalam sebuah elemen menggunakan MathJax
- */
 export const renderMath = (element) => {
     if (!element) return;
     

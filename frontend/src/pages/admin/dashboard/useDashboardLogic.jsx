@@ -7,121 +7,120 @@ import { useAdminActions } from "@/hooks/useAdminActions";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export const useDashboardLogic = () => {
-	const {
-		askConfirmation,
-		handleCopy,
-		showProcessInfo,
-		hasActiveTask,
-	} = useOutletContext();
+	const { askConfirmation, handleCopy, hasActiveTask } = useOutletContext();
 	const { user } = useAuth();
 	const navigate = useNavigate();
 
-	const [stats, setStats] = useState({
-		total_participants: 0,
-		active_exams: 0,
-		completed_exams: 0,
-		total_questions: 0,
-		violation_count: 0,
-		average_score: 0,
-		total_admins: 0,
-		total_logs: 0,
-		recent_logs: [],
+	const [stats, setStats] = useState(() => {
+		const cached = sessionStorage.getItem('admin_dashboard_cache');
+		if (cached) {
+			try { return JSON.parse(cached).stats; } catch(e) { return null; }
+		}
+		return {
+			total_participants: 0,
+			active_exams: 0,
+			completed_exams: 0,
+			total_questions: 0,
+			violation_count: 0,
+			average_score: 0,
+			total_admins: 0,
+			total_logs: 0,
+			recent_logs: [],
+		};
 	});
-	const [data, setData] = useState([]);
-	const [loading, setLoading] = useState(true);
+
+	const [data, setData] = useState(() => {
+		const cached = sessionStorage.getItem('admin_dashboard_cache');
+		if (cached) {
+			try { return JSON.parse(cached).data; } catch(e) { return []; }
+		}
+		return [];
+	});
+
+	const [loading, setLoading] = useState(() => !sessionStorage.getItem('admin_dashboard_cache'));
 	const [isError, setIsError] = useState(false);
 	const [showScrollTop, setShowScrollTop] = useState(false);
 	const [lastUpdated, setLastUpdated] = useState(new Date());
-	const isInitializedRef = useRef(false);
+	const isInitializedRef = useRef(!!sessionStorage.getItem('admin_dashboard_cache'));
 	const isFetching = useRef(false);
 
 	const fetchData = useCallback(
-		async (
-			isManual = false,
-			isAuto = false,
-			isSilent = false,
-		) => {
+		async (isManual = false, isAuto = false, isSilent = false) => {
 			if (!user) return;
-			if (isFetching.current && !isSilent) return;
+			if (isFetching.current && !isSilent && !isManual) return;
 			isFetching.current = true;
 
-			if (!isAuto && !isSilent) {
+			const cacheKey = 'admin_dashboard_cache';
+			if (!isInitializedRef.current && !isAuto && !isSilent && data.length === 0) {
 				setLoading(true);
 			}
+
+			if (isManual) setLoading(true);
 
 			setIsError(false);
 			try {
 				const [statsRes, studentsRes] = await Promise.allSettled([
-					api.get("/admin/stats"),
-					api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=updated_at&sort_dir=desc&simple=true`),
+					api.get("/admin/stats" + (isManual ? "?refresh=true" : "")),
+					api.get(`/admin/participants?page=1&per_page=5&status=all&sort_key=updated_at&sort_dir=desc&simple=true` + (isManual ? "&refresh=true" : "")),
 				]);
 
 				let anySuccess = false;
+				let currentStats = stats;
+				let currentData = data;
 
 				if (statsRes.status === "fulfilled") {
 					setStats(statsRes.value.data);
+					currentStats = statsRes.value.data;
 					anySuccess = true;
 				}
 
 				if (studentsRes.status === "fulfilled") {
-					setData(studentsRes.value.data.data || []);
+					const resultData = studentsRes.value.data.data || [];
+					setData(resultData);
+					currentData = resultData;
 					anySuccess = true;
 				}
 
 				if (!anySuccess) {
 					setIsError(true);
-					if (!isAuto && !isSilent) {
-						toast.error("Gagal memuat ringkasan data. Silakan coba segarkan halaman.");
-					}
+					if (!isAuto && !isSilent) toast.error("Gagal memuat ringkasan data.");
 				} else {
 					if (!isSilent) setLastUpdated(new Date());
+					sessionStorage.setItem(cacheKey, JSON.stringify({ stats: currentStats, data: currentData }));
 				}
 
 				isInitializedRef.current = true;
 			} catch (err) {
 				setIsError(true);
-				if (!isAuto && !isSilent) {
-					toast.error("Terjadi kendala saat menghubungkan ke server.");
-				}
+				if (!isAuto && !isSilent) toast.error("Terjadi kendala koneksi.");
 			} finally {
-				if (!isAuto && !isSilent) {
-					setLoading(false);
-				}
+				if (!isAuto && !isSilent) setLoading(false);
 				isFetching.current = false;
 			}
 		},
-		[user],
+		[user, stats, data]
 	);
 
 	useEffect(() => {
-		if (isInitializedRef.current) return;
-		const timer = setTimeout(() => { fetchData(); }, 100);
-		return () => clearTimeout(timer);
+		if (isInitializedRef.current && sessionStorage.getItem('admin_dashboard_cache')) return;
+		fetchData();
 	}, [fetchData]);
 
 	useEffect(() => {
 		const handleScroll = () => {
 			const scrollContainer = document.querySelector("main");
-			if (scrollContainer) {
-				setShowScrollTop(scrollContainer.scrollTop > 400);
-			}
+			if (scrollContainer) setShowScrollTop(scrollContainer.scrollTop > 400);
 		};
 		const scrollContainer = document.querySelector("main");
-		if (scrollContainer) {
-			scrollContainer.addEventListener("scroll", handleScroll);
-		}
+		scrollContainer?.addEventListener("scroll", handleScroll);
 		return () => scrollContainer?.removeEventListener("scroll", handleScroll);
 	}, []);
 
 	const scrollToTop = () => {
-		const scrollContainer = document.querySelector("main");
-		if (scrollContainer) {
-			scrollContainer.scrollTo({ top: 0, behavior: "smooth" });
-		}
+		document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
 	};
 
 	const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
-
 	const { deleteItem: handleDeleteParticipant } = useAdminActions(() => fetchData(false, false, true));
 
 	const handleSendResults = () => {
@@ -129,16 +128,14 @@ export const useDashboardLogic = () => {
 			async () => {
 				try {
 					await api.post("/admin/participants/send-results");
-					toast.success("Proses pengiriman dimulai! Laporan dikirim di latar belakang.");
+					toast.success("Proses pengiriman dimulai!");
 				} catch (err) {
 					toast.error(err.response?.data?.message || "Gagal mengirim hasil.");
 				}
 			},
 			{
 				title: "Kirim Hasil Ujian?",
-				message: (
-					<>Hasil ujian dan sertifikat akan dikirimkan ke <span className="font-semibold text-zinc-900">email seluruh peserta</span> yang lolos verifikasi. Pastikan <span className="font-semibold text-blue-600">data nilai dan ranking</span> sudah benar sebelum melanjutkan.</>
-				),
+				message: <>Hasil ujian akan dikirimkan ke <span className="font-semibold text-zinc-900">email seluruh peserta</span>. Pastikan data sudah benar.</>,
 				type: "info",
 				confirmText: "Ya, Kirim Sekarang",
 			}
@@ -147,54 +144,30 @@ export const useDashboardLogic = () => {
 
 	const handleExportCSV = async () => {
 		try {
-			toast.info("Sedang menyiapkan data...");
-			const response = await api.get("/admin/participants/export", {
+			toast.info("Menyiapkan data...");
+			const res = await api.get("/admin/participants/export", {
 				responseType: "blob",
 				headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
 			});
-
-			if (response.data.type === "application/json") {
-				const text = await response.data.text();
-				const errorData = JSON.parse(text);
-				throw new Error(errorData.message || "Gagal mengekspor data");
-			}
-
-			const url = window.URL.createObjectURL(new Blob([response.data]));
+			const url = window.URL.createObjectURL(new Blob([res.data]));
 			const link = document.createElement("a");
 			link.href = url;
-			link.setAttribute("download", `Data_Peserta_HECO_by_Himakes_${new Date().toISOString().split("T")[0]}.xlsx`);
+			link.setAttribute("download", `Data_Peserta_${new Date().toISOString().split("T")[0]}.xlsx`);
 			document.body.appendChild(link);
 			link.click();
-			setTimeout(() => {
-				document.body.removeChild(link);
-				window.URL.revokeObjectURL(url);
-			}, 100);
-			toast.success("Data berhasil diekspor.");
+			document.body.removeChild(link);
+			window.URL.revokeObjectURL(url);
+			toast.success("Data diekspor.");
 		} catch (err) {
-			console.error("Export error:", err);
-			toast.error(err.message || "Gagal mengekspor data peserta.");
+			toast.error("Gagal mengekspor data.");
 		}
 	};
 
 	return {
-		user,
-		navigate,
-		stats,
-		data,
-		loading,
-		isError,
-		showScrollTop,
-		isAutoRefresh,
-		countdown,
-		toggleAutoRefresh,
-		fetchData,
-		handleSendResults,
-		handleExportCSV,
-		scrollToTop,
-		handleCopy,
-		hasActiveTask,
-		handleDeleteParticipant,
-		lastUpdated,
+		user, navigate, stats, data, loading, isError, showScrollTop,
+		isAutoRefresh, countdown, toggleAutoRefresh, fetchData,
+		handleSendResults, handleExportCSV, scrollToTop, handleCopy,
+		hasActiveTask, handleDeleteParticipant, lastUpdated,
 		isInitialized: isInitializedRef.current
 	};
 };

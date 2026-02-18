@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
-
 import api from '@/api/axios';
 
 const AuthContext = createContext();
@@ -28,17 +27,12 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         if (isLoggingOut.current) return;
         isLoggingOut.current = true;
-        
-        // Cegah modal muncul saat logout manual
         setIsSessionExpired(false);
 
-        // Gunakan toast loading untuk feedback yang lebih baik
         const toastId = toast.loading("Sedang mengeluarkan akun...");
 
         try {
             await api.post('/logout');
-            
-            // Update toast ke sukses jika berhasil
             toast.update(toastId, { 
                 render: "Berhasil keluar. Sampai jumpa!", 
                 type: "success", 
@@ -46,9 +40,6 @@ export const AuthProvider = ({ children }) => {
                 autoClose: 2000 
             });
         } catch (err) {
-            console.error('Logout error:', err);
-            
-            // Jika error network, tetap keluarkan di sisi client tapi beri info
             toast.update(toastId, { 
                 render: "Anda telah keluar dari sistem.", 
                 type: "info", 
@@ -58,10 +49,9 @@ export const AuthProvider = ({ children }) => {
         } finally {
             localStorage.removeItem('token');
             localStorage.removeItem('exam_attempt');
+            sessionStorage.clear();
             setUser(null);
-            setIsSessionExpired(false); // Pastikan lagi false setelah semua proses
-            
-            // Beri sedikit jeda sebelum mengizinkan klik lagi (mencegah double click)
+            setIsSessionExpired(false);
             setTimeout(() => { isLoggingOut.current = false; }, 1000);
         }
     };
@@ -70,6 +60,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         localStorage.removeItem('exam_attempt');
+        sessionStorage.clear();
         setUser(null);
         setIsSessionExpired(false);
     };
@@ -103,7 +94,7 @@ export const AuthProvider = ({ children }) => {
 
         const handleSessionExpired = () => {
             if (isLoggingOut.current) return;
-            setUser(null); // Segera kosongkan user state
+            setUser(null);
             setIsSessionExpired(true);
         };
 
@@ -111,13 +102,11 @@ export const AuthProvider = ({ children }) => {
             lastActivityRef.current = Date.now();
         };
 
-        // Sliding Window: Listen for user interactions
         window.addEventListener('mousedown', updateActivity);
         window.addEventListener('keydown', updateActivity);
         window.addEventListener('scroll', updateActivity);
         window.addEventListener('session-expired', handleSessionExpired);
 
-        // Idle Checker: Periodic check
         const idleInterval = setInterval(() => {
             if (!user || isLoggingOut.current) return;
 
@@ -125,22 +114,19 @@ export const AuthProvider = ({ children }) => {
             const isAdmin = user.role === 'admin' || user.role === 'superadmin';
             const isExamInProgress = !!localStorage.getItem('exam_attempt');
             
-            // Exam Lock: Don't logout if exam is in progress
             if (isExamInProgress) {
-                lastActivityRef.current = now; // Auto-update activity during exam
+                lastActivityRef.current = now;
                 return;
             }
 
-            // Timeouts in milliseconds
-            const ADMIN_TIMEOUT = 180 * 60 * 1000; // 3 Hours
-            const USER_TIMEOUT = 60 * 60 * 1000;   // 1 Hour
+            const ADMIN_TIMEOUT = 180 * 60 * 1000;
+            const USER_TIMEOUT = 60 * 60 * 1000;
             const currentTimeout = isAdmin ? ADMIN_TIMEOUT : USER_TIMEOUT;
 
             if (now - lastActivityRef.current > currentTimeout) {
-                console.warn("Session idle timeout reached. Forcing logout.");
                 setIsSessionExpired(true);
             }
-        }, 10000); // Check every 10 seconds
+        }, 10000);
 
         return () => {
             window.removeEventListener('mousedown', updateActivity);

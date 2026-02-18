@@ -27,13 +27,11 @@ class CloseExpiredExams extends Command
 
         foreach ($expiredExams as $attempt) {
             DB::transaction(function () use ($attempt) {
-                // 1. Update Status
                 $attempt->update([
                     'status' => 'forced_submitted',
-                    'submitted_at' => $attempt->ends_at // Gunakan waktu habis sebagai waktu submit
+                    'submitted_at' => $attempt->ends_at
                 ]);
 
-                // 2. Hitung Skor
                 $this->calculateScore($attempt);
             });
             $this->line("Ujian ID: {$attempt->id} (User: {$attempt->user->name}) telah ditutup.");

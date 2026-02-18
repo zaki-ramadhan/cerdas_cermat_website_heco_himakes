@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ExamAttempt;
 use App\Models\ExamAnswer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class ExamService
 {
@@ -35,7 +36,9 @@ class ExamService
                 if ($isCorrect) $earnedPoints += $answer->question->points ?? 1;
             }
 
-            $totalQuestions = min(\App\Models\Question::count(), 60);
+            $totalQuestions = Cache::remember('total_exam_questions', 3600, function() {
+                return min(\App\Models\Question::count(), 60);
+            });
             $finalScore = $totalQuestions > 0 ? ($earnedPoints / $totalQuestions) * 100 : 0;
 
             $attempt->update(['score' => round($finalScore, 1)]);

@@ -18,23 +18,27 @@ class DashboardController extends Controller
     public function getDashboardStats(Request $request)
     {
         try {
-            $stats = Cache::remember('admin_dashboard_stats', 60, function () {
-                return [
+            $isSuperAdmin = $request->user()->role === 'super_admin';
+            $cacheKey = $isSuperAdmin ? 'admin_dashboard_stats_sa' : 'admin_dashboard_stats';
+
+            $stats = Cache::remember($cacheKey, 10, function () use ($isSuperAdmin) {
+                $baseStats = [
                     'total_participants' => User::where('role', 'user')->count(),
                     'active_exams'       => ExamAttempt::where('status', 'in_progress')->count(),
                     'completed_exams'    => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
                     'total_questions'    => Question::count(),
-                    'violation_count'    => ProctoringLog::whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
-                        ->distinct()->count('exam_attempt_id'),
+                    'violation_count'    => ExamAttempt::where('has_violation', true)->count(),
                     'average_score'      => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
                 ];
-            });
 
-            if ($request->user()->role === 'super_admin') {
-                $stats['total_admins'] = User::where('role', 'admin')->count();
-                $stats['total_logs']   = ActivityLog::count();
-                $stats['recent_logs']  = ActivityLog::with('user:id,name')->latest()->take(5)->get();
-            }
+                if ($isSuperAdmin) {
+                    $baseStats['total_admins'] = User::where('role', 'admin')->count();
+                    $baseStats['total_logs']   = ActivityLog::count();
+                    $baseStats['recent_logs']  = ActivityLog::with('user:id,name')->latest()->take(5)->get();
+                }
+
+                return $baseStats;
+            });
 
             return response()->json($stats);
         } catch (\Exception $e) {
@@ -48,12 +52,15 @@ class DashboardController extends Controller
         $cacheKey = 'admin_' . $request->user()->id . '_last_read_log_id';
         $lastReadLogId = Cache::get($cacheKey, 0);
 
-        $logs = ProctoringLog::with('attempt.user:id,name')
-            ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
-            ->where('created_at', '>=', now()->subHours(24))
-            ->latest('id')
-            ->take(10)
-            ->get();
+        // Fetch from cache or DB to reduce load from 30s polling
+        $logs = Cache::remember('admin_recent_violations', 15, function() {
+            return ProctoringLog::with('attempt.user:id,name')
+                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
+                ->where('created_at', '>=', now()->subHours(24))
+                ->latest('id')
+                ->take(10)
+                ->get();
+        });
 
         $notifications = $logs->map(function ($log) use ($lastReadLogId) {
             $user = $log->attempt->user->name ?? 'Peserta';
@@ -71,15 +78,17 @@ class DashboardController extends Controller
                 'id' => $log->id,
                 'title' => $title,
                 'message' => $msg,
-                'time' => $log->created_at->diffForHumans(),
+                'time' => $log->created_at->toISOString(),
                 'isNew' => $log->id > $lastReadLogId,
-                'type' => 'violation'
+                'is_read' => $log->id <= $lastReadLogId,
+                'type' => 'violation',
+                'url' => '/admin/violations'
             ];
         });
 
         return response()->json([
-            'notifications' => $notifications,
-            'unreadCount' => $notifications->where('isNew', true)->count()
+            'items' => $notifications,
+            'unread_count' => $notifications->where('isNew', true)->count()
         ]);
     }
 

@@ -22,9 +22,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     protected $pdfPath;
     protected $excelPath;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct($item, $certContent, $personalResultContent, $pdfPath, $excelPath)
     {
         $this->item = $item;
@@ -34,22 +31,16 @@ class SendIndividualParticipantResultJob implements ShouldQueue
         $this->excelPath = $excelPath;
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        // 1. Generate Documents if missing (Distributed to avoid parent timeout)
         if ($this->item['status'] !== 'cheated') {
             try {
-                // Generate Sertifikat
                 if (!$this->certContent && view()->exists('reports.certificate')) {
                     $this->certContent = Pdf::loadView('reports.certificate', ['data' => $this->item])
                         ->setPaper('a4', 'landscape')
                         ->output();
                 }
 
-                // Generate Laporan Hasil Detail (Personal)
                 if (!$this->personalResultContent && view()->exists('reports.exam_result')) {
                     $this->personalResultContent = Pdf::loadView('reports.exam_result', [
                         'name' => $this->item['name'],
@@ -63,7 +54,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             }
         }
 
-        // 2. Read Shared Reports from Storage
         $sharedPdf = null;
         $sharedExcel = null;
         try {
@@ -77,7 +67,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             Log::error("Failed to read shared reports from storage: " . $e->getMessage());
         }
 
-        // 3. Send Email
         try {
             \Illuminate\Support\Facades\Mail::to($this->item['email'])->send(new \App\Mail\ExamResultMail(
                 $this->item, 

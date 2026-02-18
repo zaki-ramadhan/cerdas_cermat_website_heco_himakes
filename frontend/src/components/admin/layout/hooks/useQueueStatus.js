@@ -33,7 +33,15 @@ export const useQueueStatus = () => {
 
     useEffect(() => {
         checkQueueStatus();
-        const interval = setInterval(checkQueueStatus, 3000);
+        
+        // Cek setiap 15 detik agar tidak spam (tapi tetap update)
+        const interval = setInterval(() => {
+            // Hanya fetch jika tab sedang aktif/dibuka user
+            if (document.visibilityState === 'visible') {
+                checkQueueStatus();
+            }
+        }, 15000);
+        
         return () => clearInterval(interval);
     }, [checkQueueStatus]);
 

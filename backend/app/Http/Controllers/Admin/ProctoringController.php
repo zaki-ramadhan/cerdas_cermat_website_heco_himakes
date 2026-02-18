@@ -29,13 +29,23 @@ class ProctoringController extends Controller
                 $query->where('event_type', $status);
             }
 
+            // Normalisasi Sort Key
+            if ($sortKey === 'newest') { $sortKey = 'created_at'; $sortDir = 'desc'; }
+            if ($sortKey === 'oldest') { $sortKey = 'created_at'; $sortDir = 'asc'; }
+
             if ($sortKey === 'name') {
                 $query->join('exam_attempts', 'proctoring_logs.exam_attempt_id', '=', 'exam_attempts.id')
                     ->join('users', 'exam_attempts.user_id', '=', 'users.id')
                     ->orderBy('users.name', $sortDir)
+                    ->orderBy('proctoring_logs.created_at', 'desc')
+                    ->orderBy('proctoring_logs.id', 'desc')
                     ->select('proctoring_logs.*');
+            } elseif ($sortKey === 'created_at' || $sortKey === 'updated_at') {
+                $query->orderBy('proctoring_logs.' . $sortKey, $sortDir)
+                      ->orderBy('proctoring_logs.id', 'desc');
             } else {
-                $query->orderBy($sortKey, $sortDir);
+                $query->orderBy($sortKey, $sortDir)
+                      ->orderBy('proctoring_logs.id', 'desc');
             }
 
             return response()->json($query->paginate($perPage));
@@ -68,12 +78,20 @@ class ProctoringController extends Controller
                 $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
             }
 
+            // Normalisasi Sort Key
+            if ($sortKey === 'newest') { $sortKey = 'updated_at'; $sortDir = 'desc'; }
+            if ($sortKey === 'oldest') { $sortKey = 'updated_at'; $sortDir = 'asc'; }
+
             if ($sortKey === 'name') {
                 $query->join('users', 'exam_attempts.user_id', '=', 'users.id')
                     ->orderBy('users.name', $sortDir)
                     ->select('exam_attempts.*');
+            } elseif ($sortKey === 'violations_count') {
+                $query->orderBy('violations_count', $sortDir);
+            } elseif ($sortKey === 'updated_at' || $sortKey === 'created_at') {
+                $query->orderBy('exam_attempts.' . $sortKey, $sortDir);
             } else {
-                $query->orderBy($sortKey, $sortDir);
+                $query->orderBy('exam_attempts.updated_at', 'desc');
             }
 
             return response()->json($query->paginate($perPage));

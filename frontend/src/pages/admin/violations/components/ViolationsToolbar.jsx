@@ -16,7 +16,9 @@ const ViolationsToolbar = ({
         { v: "newest", l: "Data Terbaru", d: "desc" },
         { v: "oldest", l: "Data Terlama", d: "asc" },
         { v: "violations_desc", l: "Pelanggaran Terbanyak", d: "desc" },
+        { v: "violations_asc", l: "Pelanggaran Tersedikit", d: "asc" },
         { v: "name_asc", l: "Nama A-Z", d: "asc" },
+        { v: "name_desc", l: "Nama Z-A", d: "desc" },
     ];
 
     const filterOptions = [
@@ -59,33 +61,11 @@ const ViolationsToolbar = ({
                 sortOptions={sortOptions}
                 currentSort={sortConfig.key}
                 onSortChange={(key, direction) => setSortConfig({ key, direction })}
-                isFilterActive={filterStatus !== "all"}
-                filterLabel={filterOptions.find(o => o.v === filterStatus)?.l || "Semua Status"}
-                filterContent={
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
-                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Filter Status</span>
-                            {filterStatus !== "all" && (
-                                <button onClick={() => { setFilterStatus("all"); setCurrentPage(1); }} className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">RESET</button>
-                            )}
-                        </div>
-                        <div className="max-h-60 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
-                            {filterOptions.map((opt) => (
-                                <button
-                                    key={opt.v}
-                                    onClick={() => { setFilterStatus(opt.v); setCurrentPage(1); }}
-                                    className={cn(
-                                        "w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors",
-                                        filterStatus === opt.v ? "bg-zinc-900 text-white font-semibold" : "text-zinc-600 hover:bg-zinc-50"
-                                    )}
-                                >
-                                    {opt.l}
-                                    {filterStatus === opt.v && <Check size={14} />}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                }
+                // Menggunakan filterOptions standar agar UI konsisten
+                filterOptions={filterOptions}
+                filterTitle="Filter Status"
+                currentFilter={filterStatus}
+                onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
                 loading={loading}
             />
         </div>

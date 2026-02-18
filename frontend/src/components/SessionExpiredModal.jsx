@@ -45,7 +45,7 @@ const SessionExpiredModal = ({ isOpen, onConfirm, onClose }) => {
                             <div className="w-full">
                                 <Button 
                                     onClick={onConfirm} 
-                                    className="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-semibold h-11 rounded-xl shadow-md active:scale-[0.98] transition-all"
+                                    className="w-full bg-zinc-950 hover:bg-zinc-900 text-white font-semibold h-11 rounded-xl shadow-md active:scale-[0.98] transition-all"
                                 >
                                     <LogOut size={18} className="mr-2" />
                                     Masuk Kembali

@@ -1,35 +1,28 @@
 import React from "react";
-import { motion } from "framer-motion";
-import { ShieldAlert } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui";
+import StateDisplay from "@/components/admin/StateDisplay";
 
 const AccessCodesEmptyState = ({ loading, isInitialized, debouncedSearch, filterStatus, dataLength, onAdd }) => {
     if (dataLength === 0 && !loading && isInitialized && debouncedSearch === "" && filterStatus === "all") {
         return (
-            <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-red-50 border border-red-100 p-5 rounded-xl flex flex-col sm:flex-row sm:items-center gap-5"
-            >
-                <div className="flex items-center gap-4 flex-1">
-                    <div className="bg-red-100 p-2.5 rounded-lg text-red-600 shrink-0">
-                        <ShieldAlert size={22} />
-                    </div>
-                    <div>
-                        <h4 className="text-sm font-bold text-red-900 tracking-tight">Peringatan Kritikal</h4>
-                        <p className="text-xs text-red-600 font-medium mt-0.5">Sistem belum memiliki kode akses.</p>
-                    </div>
-                </div>
-                <Button
-                    variant="danger"
-                    disabled={loading}
-                    onClick={onAdd}
-                    size="sm"
-                    className="font-bold text-[10px] uppercase h-10 px-6 rounded-lg shadow-none enabled:active:scale-95 shrink-0 border-0"
-                >
-                    Buat Kode Pertama
-                </Button>
-            </motion.div>
+            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                <StateDisplay 
+                    type="error"
+                    title="Kode Akses Belum Tersedia"
+                    description="Sistem belum memiliki kode akses aktif. Peserta tidak akan bisa mengikuti ujian tanpa kode ini."
+                    action={
+                        <Button
+                            variant="primary"
+                            onClick={onAdd}
+                            className="bg-red-600 hover:bg-red-700 text-white font-bold h-11 px-6 rounded-xl shadow-md active:scale-[0.98] transition-all"
+                        >
+                            <Plus size={18} className="mr-2" />
+                            Buat Kode Akses Pertama
+                        </Button>
+                    }
+                />
+            </div>
         );
     }
     return null;

@@ -11,8 +11,11 @@ const AccessCodesToolbar = ({
         { v: "newest", l: "Data Terbaru", d: "desc" },
         { v: "oldest", l: "Data Terlama", d: "asc" },
         { v: "az", l: "Kode A-Z", d: "asc" },
+        { v: "za", l: "Kode Z-A", d: "desc" },
         { v: "usage_desc", l: "Terpakai Banyak", d: "desc" },
+        { v: "usage_asc", l: "Terpakai Sedikit", d: "asc" },
         { v: "duration_desc", l: "Durasi Terlama", d: "desc" },
+        { v: "duration_asc", l: "Durasi Tercepat", d: "asc" },
     ];
 
     const filterOptions = [

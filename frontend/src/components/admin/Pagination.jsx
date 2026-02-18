@@ -83,12 +83,12 @@ const Pagination = ({
                                         className={cn(
                                             "w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold rounded-lg transition-colors cursor-pointer text-left",
                                             itemsPerPage === num 
-                                                ? "bg-zinc-100 text-zinc-900" 
-                                                : "text-zinc-500 enabled:hover:bg-zinc-50 enabled:hover:text-zinc-900"
+                                                ? "bg-zinc-100 text-zinc-950" 
+                                                : "text-zinc-500 enabled:hover:bg-zinc-50 enabled:hover:text-zinc-950"
                                         )}
                                     >
                                         {num}
-                                        {itemsPerPage === num && <Check size={12} className="text-zinc-900" />}
+                                        {itemsPerPage === num && <Check size={12} className="text-zinc-950" />}
                                     </button>
                                 ))}
                             </motion.div>
@@ -137,7 +137,7 @@ const Pagination = ({
                                     "h-9 w-9 rounded-lg text-sm font-semibold transition-all border shadow-sm",
                                     disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer active:scale-90",
                                     currentPage === page 
-                                        ? "bg-zinc-900 text-white border-zinc-900" 
+                                        ? "bg-zinc-950 text-white border-zinc-950" 
                                         : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400"
                                 )}
                             >

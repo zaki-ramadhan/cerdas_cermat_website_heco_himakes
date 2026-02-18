@@ -40,10 +40,10 @@ class LoginController extends Controller
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        // Auto Send access code
+        // Auto Send access code (Only for participants/users)
         $activeCode = AccessCode::where('is_active', true)->first();
         $codeSent = false;
-        if ($activeCode) {
+        if ($activeCode && $user->role === 'user') {
             SendAccessCodeJob::dispatch($activeCode, [$user->id]);
             $codeSent = true;
         }

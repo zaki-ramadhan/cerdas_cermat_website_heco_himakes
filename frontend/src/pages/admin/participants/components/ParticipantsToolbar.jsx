@@ -10,24 +10,22 @@ const ParticipantsToolbar = ({
     setCurrentPage
 }) => {
     const sortOptions = [
-        { v: "newest", l: "Data Terbaru", d: "desc" },
-        { v: "oldest", l: "Data Terlama", d: "asc" },
+        { v: "newest", l: "Pendaftaran Terbaru", d: "desc" },
+        { v: "oldest", l: "Pendaftaran Terlama", d: "asc" },
         { v: "name_asc", l: "Nama A-Z", d: "asc" },
         { v: "name_desc", l: "Nama Z-A", d: "desc" },
         { v: "score_desc", l: "Skor Tertinggi", d: "desc" },
         { v: "score_asc", l: "Skor Terendah", d: "asc" },
-        { v: "violation_desc", l: "Pelanggaran Terbanyak", d: "desc" },
-        { v: "violation_asc", l: "Pelanggaran Tersedikit", d: "asc" },
     ];
 
     const filterOptions = [
         { v: "all", l: "Semua Peserta" },
-        { v: "idle", l: "Belum Ujian" },
-        { v: "in_progress", l: "Mengerjakan" },
-        { v: "verified", l: "Terverifikasi" },
+        { v: "online", l: "Online Saat Ini" },
+        { v: "offline", l: "Sedang Offline" },
+        { v: "verified", l: "Sudah Verifikasi" },
         { v: "unverified", l: "Belum Verifikasi" },
-        { v: "online", l: "Sedang Online" },
-        { v: "offline", l: "Offline" },
+        { v: "violation", l: "Punya Pelanggaran" },
+        { v: "idle", l: "Belum Ada Sesi" },
     ];
 
     return (

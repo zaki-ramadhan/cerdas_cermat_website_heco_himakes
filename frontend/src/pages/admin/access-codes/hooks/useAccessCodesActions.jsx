@@ -1,9 +1,12 @@
+import React, { useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
 
-export const useAccessCodesActions = (fetchData, askConfirmation, showProcessInfo, hasActiveTask) => {
+export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [isBulkMode, setIsBulkMode] = useState(false);
 
     const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
         e.preventDefault();
@@ -16,138 +19,57 @@ export const useAccessCodesActions = (fetchData, askConfirmation, showProcessInf
         }
     };
 
-    const handleToggleActive = async (id) => {
-        const toastId = toast.loading("Sedang mengubah status kode...");
-        try {
-            const res = await api.patch(`/admin/access-codes/toggle/${id}`);
-            toast.update(toastId, {
-                render: res.data.message,
-                type: "success",
-                isLoading: false,
-                autoClose: 3000,
-            });
-            fetchData();
-        } catch (err) {
-            toast.update(toastId, {
-                render: err.response?.data?.message || "Gagal mengubah status kode.",
-                type: "error",
-                isLoading: false,
-                autoClose: 3000,
-            });
-        }
-    };
-
-    const handleSendAccessCode = (code) => {
-        if (hasActiveTask) return;
-
-        askConfirmation(
-            async () => {
-                const loadToast = toast.loading(`Sedang menyiapkan pengiriman kode ${code.code}...`);
-                try {
-                    const res = await api.post("/admin/access-codes/send", { access_code_id: code.id });
-                    toast.dismiss(loadToast);
-                    showProcessInfo(res.data.message);
-                } catch (err) {
-                    const errorMsg = err.response?.data?.message || "Gagal mengirim kode akses.";
-                    toast.update(loadToast, {
-                        render: errorMsg,
-                        type: "error",
-                        isLoading: false,
-                        autoClose: 5000,
-                    });
-                }
-            },
-            {
-                title: "Kirim Kode?",
-                message: `Kirim '${code.code}' ke seluruh peserta terverifikasi?`,
-                type: "info",
-            }
-        );
-    };
-
     const handleDelete = (id, data) => {
         const item = data.find(c => c.id === id);
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Sedang menghapus kode akses...");
-                try {
-                    await deleteItem("access-codes", id);
-                    toast.update(toastId, {
-                        render: "Kode akses berhasil dihapus.",
-                        type: "success",
-                        isLoading: false,
-                        autoClose: 3000,
-                    });
-                } catch (error) {
-                    toast.update(toastId, {
-                        render: "Gagal menghapus kode akses.",
-                        type: "error",
-                        isLoading: false,
-                        autoClose: 3000,
-                    });
-                }
+                await deleteItem("access-codes", id);
             },
             {
                 title: "Hapus Kode Akses?",
-                message: (
-                    <>
-                        Menghapus kode <strong>{item?.code}</strong> akan menghentikan seluruh akses login menggunakan token ini. 
-                        Peserta yang belum masuk <strong>tidak akan bisa memulai ujian</strong> menggunakan kode ini lagi.
-                    </>
-                ),
-                confirmText: "Ya, Hapus Kode",
+                message: <>Kode akses <strong>{item?.code}</strong> akan dihapus. Peserta tidak akan bisa masuk menggunakan kode ini lagi.</>,
+                confirmText: "Ya, Hapus",
                 type: "danger",
             }
         );
     };
 
-    const handleBulkAction = async (selectedIds, setSelectedIds, setIsBulkMode) => {
+    const handleSelectAll = async (debouncedSearch) => {
+        const loadToast = toast.loading("Memilih seluruh kode akses...");
+        try {
+            const res = await api.get(`/admin/all-ids?target=access-codes&search=${debouncedSearch}`);
+            setSelectedIds(res.data);
+            toast.update(loadToast, { render: `${res.data.length} kode terpilih`, type: "success", isLoading: false, autoClose: 2000 });
+        } catch (err) {
+            toast.update(loadToast, { render: "Gagal memilih data", type: "error", isLoading: false, autoClose: 3000 });
+        }
+    };
+
+    const handleBulkDelete = async (selectedIds, setSelectedIds, setIsBulkMode) => {
         askConfirmation(
             async () => {
-                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} kode akses...`);
+                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} kode...`);
                 try {
-                    await api.post("/admin/bulk-action", {
-                        type: "delete",
-                        target: "access-codes",
-                        ids: selectedIds,
-                    });
-                    toast.update(loadToast, {
-                        render: `Berhasil menghapus ${selectedIds.length} kode akses terpilih.`,
-                        type: "success",
-                        isLoading: false,
-                        autoClose: 3000,
-                    });
+                    await api.post("/admin/bulk-action", { type: "delete", target: "access-codes", ids: selectedIds });
+                    toast.update(loadToast, { render: `Berhasil menghapus ${selectedIds.length} kode akses terpilih.`, type: "success", isLoading: false, autoClose: 3000 });
                     setSelectedIds([]);
                     setIsBulkMode(false);
                     fetchData();
                 } catch (err) {
-                    toast.update(loadToast, {
-                        render: "Gagal menghapus data masal.",
-                        type: "error",
-                        isLoading: false,
-                        autoClose: 3000,
-                    });
+                    toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {
-                title: `Hapus ${selectedIds.length} Kode Sekaligus?`,
-                message: (
-                    <>
-                        Tindakan ini akan <strong>menghapus massal</strong> token terpilih. 
-                        Seluruh calon peserta yang memegang kode ini <strong>tidak akan memiliki akses</strong> masuk ke pengerjaan ujian.
-                    </>
-                ),
-                confirmText: "Ya, Hapus Semua Token",
+                title: `Hapus ${selectedIds.length} Kode Akses?`,
+                message: <>Anda akan menghapus <strong>{selectedIds.length} kode akses</strong> secara massal. Aksi ini tidak dapat dibatalkan.</>,
+                confirmText: "Ya, Hapus Semua",
                 type: "danger",
             }
         );
     };
 
-    return {
-        handleFormSubmit,
-        handleToggleActive,
-        handleSendAccessCode,
-        handleDelete,
-        handleBulkAction
+    return { 
+        handleFormSubmit, handleDelete, handleBulkDelete, handleSelectAll,
+        selectedIds, setSelectedIds, isBulkMode, setIsBulkMode
     };
 };

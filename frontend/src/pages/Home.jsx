@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, LogIn, LayoutDashboard, Layers, BookOpen, LogOut } from 'lucide-react';
-
+import { ArrowRight, LogIn, LayoutDashboard, BookOpen, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Card, Button } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
@@ -77,23 +76,23 @@ const Home = () => {
                 <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
                     <div className="p-8">
                         {user ? (
-                                                        <div className="space-y-6">
-                                                            <div className="space-y-1">
-                                                                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
-                                                                <h3 className="text-xl font-normal text-slate-700 truncate">{user.name}</h3>
-                                                            </div>
-                            
-                                                            <div className="space-y-3 pt-2">
-                                                                {(user.role === 'admin' || user.role === 'super_admin') && (
-                                                                    <AdminProctoringToggle />
-                                                                )}
-                            
-                                                                {user.role === 'admin' || user.role === 'super_admin' ? (
-                                                                    <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
-                                                                        <LayoutDashboard className="w-4 h-4" />
-                                                                        Admin Dashboard
-                                                                    </Link>
-                                                                ) : null}
+                            <div className="space-y-6">
+                                <div className="space-y-1">
+                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
+                                    <h3 className="text-xl font-normal text-slate-700 truncate">{user.name}</h3>
+                                </div>
+
+                                <div className="space-y-3 pt-2">
+                                    {(user.role === 'admin' || user.role === 'super_admin') && (
+                                        <AdminProctoringToggle />
+                                    )}
+
+                                    {user.role === 'admin' || user.role === 'super_admin' ? (
+                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
+                                            <LayoutDashboard className="w-4 h-4" />
+                                            Admin Dashboard
+                                        </Link>
+                                    ) : null}
                                     <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-all text-sm shadow-sm shadow-blue-600/10 cursor-pointer active:scale-[0.98]">
                                         <BookOpen className="w-4 h-4" />
                                         Masuk Ruang Ujian

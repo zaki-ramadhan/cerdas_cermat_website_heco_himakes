@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Admin\AccessCodeResource;
 use App\Models\AccessCode;
 use App\Jobs\SendAccessCodeJob;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ class AccessCodeController extends Controller
     {
         $search = $request->query('search');
         $status = $request->query('status', 'all');
+        $sortKey = $request->query('sort_key', 'newest');
+        $sortDir = $request->query('sort_dir', 'desc');
 
         $query = AccessCode::query();
 
@@ -40,7 +43,40 @@ class AccessCodeController extends Controller
             }
         }
 
-        return response()->json($query->latest()->get());
+        $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
+        switch ($sortKey) {
+            case 'oldest':
+                $query->orderBy('created_at', 'asc');
+                break;
+            case 'az':
+                $query->orderBy('code', 'asc');
+                break;
+            case 'za':
+                $query->orderBy('code', 'desc');
+                break;
+            case 'usage_desc':
+                $query->orderBy('usage_count', 'desc');
+                break;
+            case 'usage_asc':
+                $query->orderBy('usage_count', 'asc');
+                break;
+            case 'duration_desc':
+                $query->orderBy('duration', 'desc');
+                break;
+            case 'duration_asc':
+                $query->orderBy('duration', 'asc');
+                break;
+            default:
+                $query->orderBy('created_at', $sortDir);
+                break;
+        }
+
+        $query->orderBy('id', 'asc');
+
+        $perPage = $request->query('per_page', 10);
+        $results = $query->paginate($perPage);
+
+        return AccessCodeResource::collection($results);
     }
 
     public function store(Request $request)

@@ -8,7 +8,11 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
     let colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
 
     if (type === 'participants' || type === 'dashboard') {
-        if (status === 'submitted') {
+        if (status === 'verified') {
+            text = "Terverifikasi"; colorClass = "bg-green-50 text-green-700 border-green-100";
+        } else if (status === 'unverified') {
+            text = "Belum Verifikasi"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
+        } else if (status === 'submitted') {
             text = "Selesai"; colorClass = "bg-green-50 text-green-700 border-green-100";
         } else if (status === 'in_progress') {
             text = "Mengerjakan"; colorClass = "bg-blue-50 text-blue-700 border-blue-100";

@@ -73,4 +73,12 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasOne(ExamAttempt::class)->latestOfMany();
     }
+
+    /**
+     * Send the email verification notification using a queue.
+     */
+    public function sendEmailVerificationNotification()
+    {
+        $this->notify(new \App\Notifications\QueuedVerifyEmail);
+    }
 }

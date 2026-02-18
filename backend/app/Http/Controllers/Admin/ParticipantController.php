@@ -50,9 +50,7 @@ class ParticipantController extends Controller
                     });
                 } elseif ($status === 'violation') {
                     $query->whereHas('examAttempts', function ($q) {
-                        $q->whereHas('proctoringLogs', function ($sq) {
-                            $sq->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
-                        });
+                        $q->where('has_violation', true);
                     });
                 } else {
                     $query->whereHas('examAttempts', function ($q) use ($status) {
@@ -68,13 +66,11 @@ class ParticipantController extends Controller
 
             if ($status === 'violation' || $status === 'all') {
                 $query->withCount(['examAttempts as violations_count' => function ($q) {
-                    $q->whereHas('proctoringLogs', function ($sq) {
-                        $sq->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
-                    });
+                    $q->where('has_violation', true);
                 }]);
             }
 
-            $sortDir = ($sortKey === 'oldest' || $sortKey === 'az' || $sortKey === 'score_asc') ? 'asc' : 'desc';
+            $sortDir = ($sortKey === 'oldest' || $sortKey === 'az' || $sortKey === 'name_asc' || $sortKey === 'score_asc') ? 'asc' : 'desc';
 
             if (in_array($sortKey, ['score_desc', 'score_asc'])) {
                 $query->addSelect([
@@ -82,14 +78,18 @@ class ParticipantController extends Controller
                         ->whereColumn('exam_attempts.user_id', 'users.id')
                         ->latest('id')
                         ->limit(1)
-                ])->orderBy('latest_score', $sortDir);
+                ])->orderBy('latest_score', $sortDir)
+                  ->orderBy('name', 'asc')
+                  ->orderBy('id', 'asc');
             } else {
                 $sortField = match ($sortKey) {
-                    'az', 'za' => 'name',
+                    'az', 'za', 'name_asc', 'name_desc' => 'name',
                     'updated_at' => 'updated_at',
+                    'oldest', 'newest' => 'created_at',
                     default => 'created_at',
                 };
-                $query->orderBy($sortField, $sortDir);
+                $query->orderBy($sortField, $sortDir)
+                      ->orderBy('id', 'asc');
             }
 
             $participants = $query->paginate($perPage);
@@ -166,6 +166,47 @@ class ParticipantController extends Controller
 
     public function export()
     {
-        // Implementasi export data peserta
+        $fileName = 'Data_Peserta_HECO_' . date('Y-m-d_H-i-s') . '.csv';
+        $participants = User::where('role', 'user')
+            ->with(['latestExamAttempt'])
+            ->withCount(['examAttempts as violations_count' => function ($q) {
+                $q->where('has_violation', true);
+            }])
+            ->get();
+
+        $headers = [
+            "Content-type"        => "text/csv",
+            "Content-Disposition" => "attachment; filename=$fileName",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $columns = ['ID', 'Nama', 'Email', 'Status Akun', 'Waktu Daftar', 'Status Ujian', 'Skor Terakhir', 'Total Pelanggaran'];
+
+        $callback = function() use($participants, $columns) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, $columns);
+
+            foreach ($participants as $user) {
+                $attempt = $user->latestExamAttempt;
+                $row = [
+                    $user->id,
+                    $user->name,
+                    $user->email,
+                    $user->email_verified_at ? 'Terverifikasi' : 'Belum Verifikasi',
+                    $user->created_at->format('Y-m-d H:i:s'),
+                    $attempt ? strtoupper($attempt->status) : 'BELUM UJIAN',
+                    $attempt ? ($attempt->score ?? 0) : '-',
+                    $user->violations_count ?? 0,
+                ];
+
+                fputcsv($file, $row);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }

@@ -7,6 +7,7 @@ import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '@/components/ui';
 import { FormField } from '@/components/FormField';
+import HeaderActions from '@/components/admin/HeaderActions';
 
 const Profile = () => {
     const { user, checkAuth } = useAuth();
@@ -27,7 +28,7 @@ const Profile = () => {
         try {
             const res = await api.post('/me/update', formData);
             toast.success(res.data.message);
-            
+
             // Clear password fields
             setFormData(prev => ({
                 ...prev,
@@ -35,7 +36,7 @@ const Profile = () => {
                 new_password: '',
                 new_password_confirmation: ''
             }));
-            
+
             // Refresh user data in context
             await checkAuth();
         } catch (err) {
@@ -53,7 +54,7 @@ const Profile = () => {
     };
 
     return (
-        <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <div className="max-w-2xl mx-auto py-4 md:py-8 px-4 md:px-0 space-y-8 animate-in fade-in duration-500">
             <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Profil Saya</h1>
                 <p className="text-sm text-zinc-500 mt-1 font-medium">Kelola informasi akun dan keamanan password Anda</p>
@@ -74,59 +75,59 @@ const Profile = () => {
                                 <Label htmlFor="email" className="text-zinc-500">Alamat Email (Tidak dapat diubah)</Label>
                                 <div className="relative">
                                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                                    <Input 
-                                        id="email" 
-                                        value={user?.email || ''} 
-                                        disabled 
-                                        className="pl-10 bg-zinc-50 border-zinc-200 text-zinc-500 cursor-not-allowed font-medium" 
+                                    <Input
+                                        id="email"
+                                        value={user?.email || ''}
+                                        disabled
+                                        className="pl-10 bg-zinc-50 border-zinc-200 text-zinc-500 cursor-not-allowed font-medium"
                                     />
                                 </div>
                             </div>
 
-                            <FormField 
-                                label="Nama Lengkap" 
-                                value={formData.name} 
-                                onChange={(e) => setFormData({...formData, name: e.target.value})} 
+                            <FormField
+                                label="Nama Lengkap"
+                                value={formData.name}
+                                onChange={(e) => setFormData({...formData, name: e.target.value})}
                                 error={errors.name}
-                                required 
+                                required
                             />
                         </div>
 
                         <div className="pt-6 border-t border-zinc-100 space-y-6">
                             <div>
                                 <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                                    <Lock size={16} className="text-zinc-400" /> 
+                                    <Lock size={16} className="text-zinc-400" />
                                     Ubah Password
                                 </h3>
                                 <p className="text-xs text-zinc-500 mt-1">Kosongkan jika tidak ingin mengubah password</p>
                             </div>
 
                             <div className="space-y-4">
-                                <FormField 
-                                    label="Password Saat Ini" 
-                                    type="password" 
+                                <FormField
+                                    label="Password Saat Ini"
+                                    type="password"
                                     placeholder="Wajib diisi untuk mengubah password"
-                                    value={formData.current_password} 
-                                    onChange={(e) => setFormData({...formData, current_password: e.target.value})} 
+                                    value={formData.current_password}
+                                    onChange={(e) => setFormData({...formData, current_password: e.target.value})}
                                     error={errors.current_password}
                                 />
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField 
-                                        label="Password Baru" 
-                                        type="password" 
+                                    <FormField
+                                        label="Password Baru"
+                                        type="password"
                                         placeholder="Minimal 8 karakter"
-                                        value={formData.new_password} 
-                                        onChange={(e) => setFormData({...formData, new_password: e.target.value})} 
+                                        value={formData.new_password}
+                                        onChange={(e) => setFormData({...formData, new_password: e.target.value})}
                                         error={errors.new_password}
                                         minLength={8}
                                     />
-                                    <FormField 
-                                        label="Konfirmasi Password Baru" 
-                                        type="password" 
+                                    <FormField
+                                        label="Konfirmasi Password Baru"
+                                        type="password"
                                         placeholder="Ulangi password baru"
-                                        value={formData.new_password_confirmation} 
-                                        onChange={(e) => setFormData({...formData, new_password_confirmation: e.target.value})} 
+                                        value={formData.new_password_confirmation}
+                                        onChange={(e) => setFormData({...formData, new_password_confirmation: e.target.value})}
                                         minLength={8}
                                     />
                                 </div>
@@ -134,12 +135,12 @@ const Profile = () => {
                         </div>
                     </CardContent>
                     <CardFooter className="bg-zinc-50/30 p-6 border-t border-zinc-100 flex justify-end gap-3">
-                        <Button 
-                            type="submit" 
-                            disabled={loading} 
-                            className="bg-zinc-950 enabled:hover:bg-zinc-900 text-white min-w-[140px] shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait"
+                        <Button
+                            type="submit"
+                            disabled={loading}
+                            className="h-11 pl-3 pr-5 bg-zinc-950 text-white rounded-lg font-semibold enabled:hover:bg-zinc-900 shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-wait min-w-[160px]"
                         >
-                            {loading ? <RefreshCw size={16} className="animate-spin mr-2" /> : <Save size={16} className="mr-2" />}
+                            {loading ? <RefreshCw size={18} className="animate-spin mr-2" /> : <Save size={18} className="mr-2" />}
                             Simpan Perubahan
                         </Button>
                     </CardFooter>

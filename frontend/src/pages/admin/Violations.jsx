@@ -2,7 +2,6 @@ import React from "react";
 import { useOutletContext } from "react-router";
 import { AnimatePresence } from "framer-motion";
 
-import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import Pagination from "@/components/admin/Pagination";
 
 // Modular Components
@@ -17,27 +16,23 @@ import { useViolationsActions } from "./violations/hooks/useViolationsActions";
 import { useViolationsSelection } from "./violations/hooks/useViolationsSelection";
 
 const Violations = () => {
-    const { user, askConfirmation } = useOutletContext();
+    const { user, askConfirmation, handleCopy } = useOutletContext();
 
-    // 1. Data Management Hook
+    const dataHook = useViolationsData(user);
     const {
-        data, setData, totalServerItems, loading, isError, fetchData,
+        data, setData, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         sortConfig, setSortConfig,
         currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
-        viewMode, setViewMode, isInitialized
-    } = useViolationsData(user);
+        viewMode, setViewMode, isInitialized,
+        isAutoRefresh, toggleAutoRefresh, countdown
+    } = dataHook;
 
-    // 2. Selection Hook
     const {
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode,
         handleSelectAll, toggleSelection
     } = useViolationsSelection(viewMode, debouncedSearch, filterStatus);
 
-    // 3. Auto Refresh Hook
-    const { toggleAutoRefresh, countdown, isAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
-
-    // 4. Actions Hook
     const { handleDelete, handleBulkAction, handleExportViolations } = useViolationsActions(fetchData, askConfirmation, setData);
 
     return (
@@ -79,6 +74,7 @@ const Violations = () => {
             <ViolationsTableWrapper 
                 user={user}
                 loading={loading}
+                isFetching={isFetching}
                 isInitialized={isInitialized}
                 isError={isError}
                 viewMode={viewMode}
@@ -89,6 +85,7 @@ const Violations = () => {
                 selectedIds={selectedIds}
                 toggleSelection={toggleSelection}
                 handleSelectAll={handleSelectAll}
+                onCopy={handleCopy}
                 handleDelete={(id) => handleDelete(id, data, viewMode)}
             />
 

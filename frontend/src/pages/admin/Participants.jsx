@@ -17,27 +17,25 @@ import { useParticipantsActions } from "./participants/hooks/useParticipantsActi
 import { useParticipantsSelection } from "./participants/hooks/useParticipantsSelection";
 
 const Participants = () => {
-    const { user, askConfirmation } = useOutletContext();
+    const { user, askConfirmation, handleCopy } = useOutletContext();
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-    // 1. Data Hook
+    const dataHook = useParticipantsData(user);
     const {
-        data, totalServerItems, loading, isError, fetchData,
+        data, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, isSortLoading, setIsSortLoading,
         isFilterLoading, setIsFilterLoading,
-        isInitialized
-    } = useParticipantsData(user);
+        isInitialized, isAutoRefresh, toggleAutoRefresh, countdown
+    } = dataHook;
 
-    // 2. Selection Hook
     const {
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode,
         handleSelectAll, toggleSelection
     } = useParticipantsSelection(debouncedSearch, filterStatus, sortConfig);
 
-    // 3. Actions Hook
     const { handleDelete, handleBulkAction, handleExportParticipants, isBulkDeleteProcessing } = useParticipantsActions(fetchData, askConfirmation);
 
     const handleDetail = (item) => {
@@ -49,6 +47,9 @@ const Participants = () => {
         <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
             <ParticipantsHeader 
                 loading={loading}
+                isAutoRefresh={isAutoRefresh}
+                toggleAutoRefresh={toggleAutoRefresh}
+                countdown={countdown}
                 onRefresh={() => fetchData(true)}
                 onExport={handleExportParticipants}
             />
@@ -83,6 +84,7 @@ const Participants = () => {
                         activeTab="participants"
                         data={data}
                         loading={loading}
+                        isFetching={isFetching}
                         isInitialized={isInitialized}
                         currentPage={currentPage}
                         itemsPerPage={itemsPerPage}
@@ -91,6 +93,7 @@ const Participants = () => {
                         onSelect={toggleSelection}
                         onSelectAll={handleSelectAll}
                         onDetail={handleDetail}
+                        onCopy={handleCopy}
                         onDelete={(id) => handleDelete(id, data)}
                     />
                     {!loading && data.length > 0 && (

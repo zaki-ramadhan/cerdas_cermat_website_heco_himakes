@@ -97,7 +97,7 @@ const ViolationModal = ({
                                         variant={(violationCount >= 2 || isDisqualified || absentSeconds > 2) ? "destructive" : "default"}
                                         className={cn(
                                             "min-w-[120px] font-semibold shadow-sm h-10 text-xs",
-                                            !(violationCount >= 2 || isDisqualified || absentSeconds > 2) && "bg-slate-900 hover:bg-slate-800 text-white"
+                                            !(violationCount >= 2 || isDisqualified || absentSeconds > 2) && "bg-zinc-950 hover:bg-zinc-900 text-white"
                                         )}
                                     >
                                         {isDisqualified ? 'Keluar Sekarang' : (absentSeconds > 2) ? 'Saya Kembali' : 'Saya Mengerti'}

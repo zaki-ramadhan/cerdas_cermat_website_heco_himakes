@@ -40,7 +40,6 @@ class SendExamResultsJob implements ShouldQueue
             return;
         }
 
-        // 1. Map Data & Hitung Pelanggaran
         $mappedData = $attemptsBase->map(function($attempt) {
             $emailParts = explode('@', $attempt->user->email);
             $maskedEmail = substr($emailParts[0], 0, 2) . '***@' . $emailParts[1];
@@ -71,30 +70,25 @@ class SendExamResultsJob implements ShouldQueue
                 'status' => $attempt->status,
                 'user_id' => $attempt->user->id,
                 'date_cert' => $attempt->submitted_at->format('d F Y'),
-                'submitted_at_raw' => $attempt->submitted_at // Simpan data mentah untuk sorting
+                'submitted_at_raw' => $attempt->submitted_at
             ];
         });
 
-        // 2. Hitung Ranking (Hanya untuk yang tidak diskualifikasi)
         $rankedData = $mappedData->where('status', '!=', 'cheated')
             ->sort(function($a, $b) {
-                // Kriteria 1: Skor (Desc)
                 if ($a['score'] !== $b['score']) {
                     return $b['score'] <=> $a['score'];
                 }
-                // Kriteria 2 (Tie-breaker): Waktu Selesai (Asc - Lebih awal lebih baik)
                 return $a['submitted_at_raw'] <=> $b['submitted_at_raw'];
             })
             ->values();
 
         $processedData = $mappedData->map(function($item) use ($rankedData) {
-            // Cari rank jika tidak diskualifikasi
             $rank = null;
             if ($item['status'] !== 'cheated') {
                 $rank = $rankedData->search(fn($r) => $r['user_id'] === $item['user_id']) + 1;
             }
 
-            // Tentukan Kategori Pesan
             $category = 'regular';
             if ($item['status'] === 'cheated') {
                 $category = 'disqualified';
@@ -111,23 +105,19 @@ class SendExamResultsJob implements ShouldQueue
             return $item;
         });
 
-        // DEFINISI VARIABEL UNTUK LAPORAN
         $top10SortedScore = $rankedData->take(10);
         $allSortedAbjad = $mappedData->sortBy('name')->values();
 
-        // 3. Generate Shared Reports (In Memory)
         $pdfContent = null;
         $excelContent = null;
 
         try {
-            // Generate Transparency Report PDF
             $transReportPdf = Pdf::loadView('reports.transparency_report', [
                 'top_attempts' => $top10SortedScore,
                 'all_attempts' => $allSortedAbjad
             ]);
             $pdfContent = $transReportPdf->output();
 
-            // Generate Excel
             $excelContent = $this->generateExcel($allSortedAbjad, $top10SortedScore);
             
             Log::info("Shared reports generated in memory successfully.");
@@ -135,15 +125,12 @@ class SendExamResultsJob implements ShouldQueue
             Log::error("Queue Error (Shared Report Gen): " . $e->getMessage());
         }
 
-        // 4. Send Emails Directly (Old Reliable Method)
         foreach ($processedData as $item) {
             try {
-                // Skip if cheated/disqualified
                 if ($item['status'] === 'cheated') {
                     continue; 
                 }
 
-                // Generate Personal Certificate (On the fly - lightweight enough?)
                 $certContent = null;
                 try {
                      if (view()->exists('reports.certificate')) {
@@ -155,12 +142,10 @@ class SendExamResultsJob implements ShouldQueue
                     Log::error("Cert Gen Failed for {$item['email']}: " . $ex->getMessage());
                 }
 
-                // Send Mail with Attachments
-                // Params: $data, $certContent, $personalResultContent(null), $pdfReportContent, $excelReportContent
                 \Illuminate\Support\Facades\Mail::to($item['email'])->send(new \App\Mail\ExamResultMail(
                     $item, 
                     $certContent, 
-                    null, // Personal Result skipped to save time/memory match legacy behavior
+                    null,
                     $pdfContent, 
                     $excelContent
                 ));

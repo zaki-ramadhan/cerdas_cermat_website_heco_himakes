@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { cn } from "@/utils/utils";
 import { Tooltip } from "@/components/ui";
+import StateDisplay from "@/components/admin/StateDisplay";
 
 const NotificationCenter = () => {
     const navigate = useNavigate();
@@ -99,9 +100,13 @@ const NotificationCenter = () => {
                         </div>
                         <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
                             {notifications.length === 0 ? (
-                                <div className="p-10 text-center">
-                                    <Bell size={20} className="mx-auto mb-4 text-zinc-200" />
-                                    <p className="text-sm font-bold text-zinc-900">Kotak Masuk Kosong</p>
+                                <div className="py-8">
+                                    <StateDisplay 
+                                        type="empty"
+                                        title="Kotak Masuk Kosong"
+                                        description="Belum ada notifikasi baru untuk saat ini."
+                                        size="sm"
+                                    />
                                 </div>
                             ) : (
                                 <div className="divide-y divide-zinc-50">

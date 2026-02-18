@@ -14,7 +14,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Reset & Create Users
         User::create([
             'name' => 'Administrator',
             'email' => 'admin@heco.com',
@@ -31,7 +30,6 @@ class DatabaseSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        // 2. Create Categories
         $categories = [
             'Anatomi & Fisiologi',
             'Farmakologi',
@@ -45,7 +43,6 @@ class DatabaseSeeder extends Seeder
             $catModels[] = Category::create(['name' => $catName]);
         }
 
-        // 3. Create 60 Questions
         $subjects = [
             ['Anatomi', 'Bagian tubuh yang berfungsi sebagai...', 'Jantung', 'Paru-paru', 'Hati', 'Ginjal'],
             ['Farmakologi', 'Dosis lazim untuk pemberian obat...', '10mg', '50mg', '100mg', '500mg'],
@@ -63,7 +60,6 @@ class DatabaseSeeder extends Seeder
                 'points' => 10,
             ]);
 
-            // Create 4 Options
             for ($j = 2; $j <= 5; $j++) {
                 Option::create([
                     'question_id' => $q->id,
@@ -73,7 +69,6 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // 4. Create Access Code
         AccessCode::create([
             'code' => 'HECO-2026',
             'duration' => 60,

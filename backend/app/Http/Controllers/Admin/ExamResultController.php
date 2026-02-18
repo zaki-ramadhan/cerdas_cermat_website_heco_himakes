@@ -19,19 +19,22 @@ class ExamResultController extends Controller
             $sortKey = $request->query('sort_key', 'score');
             $sortDir = $request->query('sort_dir', 'desc');
             $status  = $request->query('status', 'all');
+            $categoryId = $request->query('category_id', 'all');
 
-            $query = ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])
+            $query = ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
                 ->with(['user:id,name,email'])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['proctoringLogs as violations_count' => function ($q) {
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 }]);
 
-            // Hitung total soal di bank soal (maksimal 60 sesuai logika ExamQuestionController)
-            $dbQuestionCount = \App\Models\Question::count();
-            $intendedTotalQuestions = min($dbQuestionCount, 60);
-
             if ($search) $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%"));
+
+            if ($categoryId && $categoryId !== 'all') {
+                $query->whereHas('answers.question', function($q) use ($categoryId) {
+                    $q->where('category_id', $categoryId);
+                });
+            }
 
             if ($status === 'clean') {
                 $query->whereDoesntHave('proctoringLogs', function ($q) {
@@ -43,10 +46,20 @@ class ExamResultController extends Controller
                 });
             }
 
+            // Normalisasi Sort Key dari Frontend
+            if ($sortKey === 'score_desc') { $sortKey = 'score'; $sortDir = 'desc'; }
+            if ($sortKey === 'score_asc') { $sortKey = 'score'; $sortDir = 'asc'; }
+            if ($sortKey === 'duration_desc') { $sortKey = 'duration'; $sortDir = 'desc'; }
+            if ($sortKey === 'duration_asc') { $sortKey = 'duration'; $sortDir = 'asc'; }
+            if ($sortKey === 'violation_desc') { $sortKey = 'violations_count'; $sortDir = 'desc'; }
+            if ($sortKey === 'violation_asc') { $sortKey = 'violations_count'; $sortDir = 'asc'; }
+            if ($sortKey === 'name_desc') { $sortKey = 'name'; $sortDir = 'desc'; }
+            if ($sortKey === 'name_asc') { $sortKey = 'name'; $sortDir = 'asc'; }
+
             $rankSub = ExamAttempt::query()
                 ->from('exam_attempts as ea2')
                 ->selectRaw('COUNT(*) + 1')
-                ->whereIn('ea2.status', ['submitted', 'forced_submitted'])
+                ->whereIn('ea2.status', ['submitted', 'forced_submitted', 'cheated'])
                 ->where(function ($q) {
                     $q->whereColumn('ea2.score', '>', 'exam_attempts.score')
                         ->orWhere(function ($q2) {
@@ -70,20 +83,35 @@ class ExamResultController extends Controller
             if ($sortKey === 'name') {
                 $query->join('users', 'exam_attempts.user_id', '=', 'users.id')
                     ->orderBy('users.name', $sortDir)
+                    ->orderBy('exam_attempts.score', 'desc')
+                    ->orderBy('exam_attempts.id', 'asc')
                     ->select('exam_attempts.*');
             } elseif ($sortKey === 'duration') {
-                $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . ($sortDir === 'asc' ? 'asc' : 'desc'));
+                $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $sortDir)
+                    ->orderBy('score', 'desc')
+                    ->orderBy('exam_attempts.id', 'asc');
             } elseif ($sortKey === 'score') {
                 $query->orderBy('score', $sortDir)
                     ->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ASC')
-                    ->orderBy('submitted_at', 'ASC');
+                    ->orderBy('submitted_at', 'ASC')
+                    ->orderBy('exam_attempts.id', 'asc');
+            } elseif ($sortKey === 'violations_count') {
+                $query->orderBy('violations_count', $sortDir)
+                    ->orderBy('score', 'desc')
+                    ->orderBy('exam_attempts.id', 'asc');
             } else {
                 $column = match ($sortKey) {
-                    'newest', 'latest', 'oldest', 'submitted_at' => 'submitted_at',
+                    'newest', 'latest', 'submitted_at' => 'submitted_at',
+                    'oldest' => 'submitted_at',
                     default => 'submitted_at'
                 };
-                $query->orderBy($column, $sortDir);
+                $query->orderBy($column, $sortKey === 'oldest' ? 'asc' : $sortDir)
+                      ->orderBy('exam_attempts.id', 'asc');
             }
+
+            // Hitung total soal di bank soal (maksimal 60 sesuai logika ExamQuestionController)
+            $dbQuestionCount = \App\Models\Question::count();
+            $intendedTotalQuestions = min($dbQuestionCount, 60);
 
             $results = $query->paginate($perPage);
             $results->getCollection()->transform(function ($item) use ($intendedTotalQuestions) {

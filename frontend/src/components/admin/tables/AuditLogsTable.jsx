@@ -1,6 +1,8 @@
 import React from 'react';
-import { cn } from "@/utils/utils";
+import { cn, formatDateTime } from "@/utils/utils";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
+import TableTh from "@/components/admin/TableTh";
+import TableTd from "@/components/admin/TableTd";
 
 const AuditLogsTable = ({
     data = [],
@@ -41,30 +43,38 @@ const AuditLogsTable = ({
     return (
         <table className="w-full border-collapse">
             <thead>
-                <tr className="text-xs border-b border-zinc-100">
-                    <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold text-sm">No</th>
-                    <th className="px-6 py-4 w-[180px] font-bold text-zinc-500 text-left">Waktu</th>
-                    <th className="px-6 py-4 min-w-[150px] font-bold text-zinc-500 text-left">Admin</th>
-                    <th className="px-6 py-4 w-[120px] font-bold text-zinc-500 text-center">Aksi</th>
-                    <th className="px-6 py-4 w-[150px] font-bold text-zinc-500 text-center">Target</th>
-                    <th className="px-6 py-4 min-w-[250px] font-bold text-zinc-500 text-left">Detail</th>
+                <tr className="border-b border-zinc-100">
+                    <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
+                    <TableTh width="200px">Waktu</TableTh>
+                    <TableTh align="left" minWidth="150px">Admin</TableTh>
+                    <TableTh width="120px">Aksi</TableTh>
+                    <TableTh width="150px">Target</TableTh>
+                    <TableTh align="left" minWidth="250px">Detail</TableTh>
                 </tr>
             </thead>
             <tbody>
                 {data.map((item, index) => {
-                    const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
                     return (
                         <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700 border-b border-zinc-100">
-                            <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>
-                            <td className="px-6 py-4 text-xs text-zinc-500 font-medium">
-                                {new Date(item.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-                            </td>
-                            <td className="px-6 py-4 font-semibold text-sm text-zinc-900">
+                            <TableTd.Number 
+                                index={index} 
+                                currentPage={currentPage} 
+                                itemsPerPage={itemsPerPage} 
+                            />
+                            
+                            <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                <EmptyStateWrapper>
+                                    {formatDateTime(item.created_at)}
+                                </EmptyStateWrapper>
+                            </TableTd>
+
+                            <TableTd className="font-semibold text-sm text-zinc-900">
                                 <EmptyStateWrapper>
                                     {item.user?.name}
                                 </EmptyStateWrapper>
-                            </td>
-                            <td className="px-6 py-4 text-center">
+                            </TableTd>
+
+                            <TableTd align="center">
                                 <span className={cn(
                                     "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border capitalize",
                                     item.action.includes("DELETE") ? "bg-red-50 text-red-700 border-red-100" :
@@ -73,17 +83,19 @@ const AuditLogsTable = ({
                                 )}>
                                     {translateAction(item.action)}
                                 </span>
-                            </td>
-                            <td className="px-6 py-4 text-center">
+                            </TableTd>
+
+                            <TableTd align="center">
                                 <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold capitalize">
                                     {translateTarget(item.target)}
                                 </span>
-                            </td>
-                            <td className="px-6 py-4 text-xs text-zinc-600 truncate max-w-xs" title={item.details}>
+                            </TableTd>
+
+                            <TableTd className="text-xs text-zinc-600 truncate max-w-xs" title={item.details}>
                                 <EmptyStateWrapper>
                                     {item.details}
                                 </EmptyStateWrapper>
-                            </td>
+                            </TableTd>
                         </tr>
                     );
                 })}

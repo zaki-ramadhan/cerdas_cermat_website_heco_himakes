@@ -14,10 +14,9 @@ class CategoryController extends Controller
     {
         try {
             if ($request->query('simple')) {
-                $categories = Cache::remember('categories_simple_list', 300, function () {
+                return Cache::remember('categories_simple_list', 300, function () {
                     return Category::select('id', 'name')->orderBy('name')->get();
                 });
-                return response()->json($categories);
             }
 
             $search = $request->query('search');
@@ -25,31 +24,66 @@ class CategoryController extends Controller
             $sortDir = $request->query('sort_dir', 'desc');
 
             $query = Category::query()
-                ->leftJoin('questions', 'categories.id', '=', 'questions.category_id')
-                ->leftJoin('exam_answers', 'questions.id', '=', 'exam_answers.question_id')
-                ->leftJoin('exam_attempts', 'exam_answers.exam_attempt_id', '=', 'exam_attempts.id')
-                ->select(
-                    'categories.*'
-                )
-                ->selectRaw('COUNT(DISTINCT questions.id) as questions_count')
-                ->selectRaw('COUNT(CASE WHEN exam_attempts.status IN ("submitted", "forced_submitted") THEN exam_answers.id END) as total_answers')
-                ->selectRaw('SUM(CASE WHEN exam_answers.is_correct = 1 AND exam_attempts.status IN ("submitted", "forced_submitted") THEN 1 ELSE 0 END) as correct_answers')
-                ->selectRaw("CASE WHEN COUNT(CASE WHEN exam_attempts.status IN ('submitted', 'forced_submitted') THEN exam_answers.id END) = 0 THEN 0 ELSE ROUND(SUM(CASE WHEN exam_answers.is_correct = 1 AND exam_attempts.status IN ('submitted', 'forced_submitted') THEN 1 ELSE 0 END) / COUNT(CASE WHEN exam_attempts.status IN ('submitted', 'forced_submitted') THEN exam_answers.id END) * 100, 1) END as avg_score")
-                ->groupBy('categories.id');
+                ->withCount('questions')
+                ->addSelect([
+                    'total_answers' => \App\Models\ExamAnswer::whereHas('question', function ($q) {
+                        $q->whereColumn('category_id', 'categories.id');
+                    })->whereHas('attempt', function ($q) {
+                        $q->whereIn('status', ['submitted', 'forced_submitted']);
+                    })->selectRaw('count(*)'),
+
+                    'correct_answers' => \App\Models\ExamAnswer::whereHas('question', function ($q) {
+                        $q->whereColumn('category_id', 'categories.id');
+                    })->whereHas('attempt', function ($q) {
+                        $q->whereIn('status', ['submitted', 'forced_submitted']);
+                    })->where('is_correct', 1)->selectRaw('count(*)'),
+                ]);
 
             if ($search) {
-                $query->where('categories.name', 'like', "%{$search}%");
+                $query->where('name', 'like', "%{$search}%");
             }
 
             $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
+            
+            // Note: Since we use subqueries for total_answers/correct_answers, 
+            // the avg_score calculation is done in PHP or we can wrap it in a raw select.
+            $query->selectRaw("
+                CASE 
+                    WHEN (
+                        SELECT count(*) FROM exam_answers 
+                        JOIN questions ON exam_answers.question_id = questions.id 
+                        JOIN exam_attempts ON exam_answers.exam_attempt_id = exam_attempts.id
+                        WHERE questions.category_id = categories.id 
+                        AND exam_attempts.status IN ('submitted', 'forced_submitted')
+                    ) = 0 THEN 0 
+                    ELSE ROUND(
+                        (SELECT count(*) FROM exam_answers 
+                         JOIN questions ON exam_answers.question_id = questions.id 
+                         JOIN exam_attempts ON exam_answers.exam_attempt_id = exam_attempts.id
+                         WHERE questions.category_id = categories.id 
+                         AND exam_attempts.status IN ('submitted', 'forced_submitted')
+                         AND exam_answers.is_correct = 1) / 
+                        (SELECT count(*) FROM exam_answers 
+                         JOIN questions ON exam_answers.question_id = questions.id 
+                         JOIN exam_attempts ON exam_answers.exam_attempt_id = exam_attempts.id
+                         WHERE questions.category_id = categories.id 
+                         AND exam_attempts.status IN ('submitted', 'forced_submitted')) * 100, 1
+                    ) 
+                END as avg_score
+            ");
+
             match ($sortKey) {
                 'oldest' => $query->orderBy('categories.created_at', 'asc'),
-                'az' => $query->orderBy('categories.name', 'asc'),
-                'za' => $query->orderBy('categories.name', 'desc'),
-                'questions_count' => $query->orderByRaw('questions_count ' . $sortDir),
-                'avg_score' => $query->orderByRaw('avg_score ' . $sortDir),
-                default => $query->orderBy('categories.created_at', $sortDir),
+                'az', 'name_asc' => $query->orderBy('name', 'asc'),
+                'za', 'name_desc' => $query->orderBy('name', 'desc'),
+                'count_desc', 'questions_count' => $query->orderBy('questions_count', 'desc'),
+                'count_asc' => $query->orderBy('questions_count', 'asc'),
+                'score_desc', 'avg_score' => $query->orderByRaw('avg_score desc'),
+                'score_asc' => $query->orderByRaw('avg_score asc'),
+                default => $query->orderBy('created_at', $sortDir),
             };
+
+            $query->orderBy('categories.id', 'asc');
 
             return response()->json($query->get());
         } catch (\Exception $e) {

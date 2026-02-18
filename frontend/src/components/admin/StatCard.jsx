@@ -35,13 +35,13 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
             role={onClick ? "button" : undefined}
             aria-label={onClick ? `Buka halaman ${label}` : undefined}
             className={cn(
-                "shadow-sm border-zinc-200/80 rounded-xl bg-white p-4 md:p-6 relative overflow-hidden group transition-all duration-300",
+                "shadow-sm border-zinc-200/80 rounded-xl bg-white p-4 md:p-6 relative overflow-hidden group transition-all duration-150",
                 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 focus-visible:ring-offset-1",
                 onClick ? "cursor-pointer hover:shadow-md hover:border-zinc-300 active:scale-[0.98]" : ""
             )}
         >
             <div className={cn(
-                "absolute -right-4 -bottom-4 opacity-[0.08] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6", 
+                "absolute -right-4 -bottom-4 opacity-[0.08] transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6", 
                 activeColorClass?.split(' ')[0]
             )}
             style={{

@@ -1,8 +1,12 @@
 import React from 'react';
 import { Eye, Trash2, Trophy, Medal, Award } from "lucide-react";
-import { cn, maskEmail } from "@/utils/utils";
+import { cn, maskEmail, formatDateTime } from "@/utils/utils";
 import { Tooltip } from "@/components/ui";
+import { StatusBadge } from "@/components/StatusBadge";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
+import TableTh from "@/components/admin/TableTh";
+import TableTd from "@/components/admin/TableTd";
+import TableActions from "@/components/admin/TableActions";
 
 const ResultsTable = ({
     data = [],
@@ -16,14 +20,13 @@ const ResultsTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const stopProp = (e) => e.stopPropagation();
 
     return (
         <table className="w-full border-collapse">
             <thead>
-                <tr className="text-xs border-b border-zinc-100">
+                <tr className="border-b border-zinc-100">
                     {isBulkMode && (
-                        <th className="w-14 pl-4 pr-2 py-4 text-center">
+                        <TableTh isBulkColumn>
                             <div className="flex items-center justify-center">
                                 <input
                                     type="checkbox"
@@ -32,23 +35,22 @@ const ResultsTable = ({
                                     className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer"
                                 />
                             </div>
-                        </th>
+                        </TableTh>
                     )}
-                    <th className="px-2 py-4 w-12 text-center text-zinc-400 font-bold text-sm">No</th>
-                    <th className="px-2 py-4 w-12 text-center text-zinc-400 font-semibold">Rank</th>
-                    <th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Nama Peserta</th>
-                    <th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Email</th>
-                    <th className="px-6 py-4 w-[100px] font-semibold text-center text-zinc-500">Skor</th>
-                    <th className="px-6 py-4 w-[120px] font-semibold text-center text-zinc-500">Benar/Total</th>
-                    <th className="px-6 py-4 w-[100px] font-semibold text-center text-zinc-500">Durasi</th>
-                    <th className="px-6 py-4 w-[100px] font-semibold text-center text-zinc-500">Pelanggaran</th>
-                    <th className="px-6 py-4 min-w-[180px] font-semibold text-zinc-500 text-left">Waktu Selesai</th>
-                    <th className="px-6 py-4 w-[100px] text-center font-semibold text-zinc-500">Aksi</th>
+                    <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
+                    <TableTh width="48px" className="px-2 text-zinc-400">Rank</TableTh>
+                    <TableTh align="left" minWidth="180px">Nama Peserta</TableTh>
+                    <TableTh align="left" minWidth="180px">Email</TableTh>
+                    <TableTh width="100px">Skor</TableTh>
+                    <TableTh width="120px">Benar/Total</TableTh>
+                    <TableTh width="100px">Durasi</TableTh>
+                    <TableTh width="100px">Pelanggaran</TableTh>
+                    <TableTh width="180px">Waktu Selesai</TableTh>
+                    <TableTh width="100px">Aksi</TableTh>
                 </tr>
             </thead>
             <tbody>
                 {data.map((item, index) => {
-                    const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
                     const isSelected = selectedIds.includes(item.id);
                     const handleRowClick = () => isBulkMode && onSelect(item.id);
 
@@ -62,18 +64,20 @@ const ResultsTable = ({
                                 isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
                             )}
                         >
-                            {isBulkMode && (
-                                <td className="w-14 pl-4 pr-2 py-4 text-center">
-                                    <input
-                                        type="checkbox"
-                                        checked={isSelected}
-                                        readOnly
-                                        className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer"
-                                    />
-                                </td>
-                            )}
-                            <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>
-                            <td className="px-2 py-4 text-center">
+                            <TableTd.Checkbox 
+                                id={item.id} 
+                                isSelected={isSelected} 
+                                isBulkMode={isBulkMode} 
+                                onSelect={onSelect} 
+                            />
+                            
+                            <TableTd.Number 
+                                index={index} 
+                                currentPage={currentPage} 
+                                itemsPerPage={itemsPerPage} 
+                            />
+
+                            <TableTd align="center">
                                 <span className={cn(
                                     "inline-flex items-center justify-center gap-1 min-w-[28px] h-7 px-2 rounded-full text-xs font-black border",
                                     item.rank === 1 ? "bg-amber-100 text-amber-800 border-amber-200" :
@@ -86,55 +90,60 @@ const ResultsTable = ({
                                     {item.rank === 3 && <Award size={12} className="text-orange-600" />}
                                     {item.rank}
                                 </span>
-                            </td>
-                            <td className="px-6 py-4">
-                                <EmptyStateWrapper className="font-normal text-zinc-900 text-sm truncate max-w-48">
-                                    {item.user?.name}
-                                </EmptyStateWrapper>
-                            </td>
-                            <td className="px-6 py-4">
+                            </TableTd>
+
+                            <TableTd>
+                                <div className="flex items-center gap-2">
+                                    <EmptyStateWrapper className="font-normal text-zinc-900 text-sm truncate max-w-48">
+                                        {item.user?.name}
+                                    </EmptyStateWrapper>
+                                    {((item.violations_count || 0) > 0) && (
+                                        <StatusBadge type="violation-indicator" />
+                                    )}
+                                </div>
+                            </TableTd>
+
+                            <TableTd>
                                 <Tooltip content={item.user?.email} side="top">
                                     <span className="text-xs text-zinc-500 truncate max-w-48 cursor-help border-b border-dotted border-zinc-300 hover:text-zinc-900 transition-colors">
                                         {maskEmail(item.user?.email)}
                                     </span>
                                 </Tooltip>
-                            </td>
-                            <td className="px-6 py-4 text-center text-sm font-semibold text-zinc-900">{item.score}</td>
-                            <td className="px-6 py-4 text-center text-xs font-semibold text-zinc-600">{item.correct_count} / {item.total_questions}</td>
-                            <td className="px-6 py-4 text-center text-xs font-semibold text-zinc-500">{item.duration_minutes}m</td>
-                            <td className="px-6 py-4 text-center">
+                            </TableTd>
+
+                            <TableTd align="center" className="text-sm font-semibold text-zinc-900 whitespace-nowrap">
+                                {item.score}
+                            </TableTd>
+
+                            <TableTd align="center" className="text-xs font-semibold text-zinc-600">
+                                {item.correct_count} / {item.total_questions}
+                            </TableTd>
+
+                            <TableTd align="center" className="text-xs font-semibold text-zinc-500">
+                                {item.duration_minutes}m
+                            </TableTd>
+
+                            <TableTd align="center">
                                 <span className={cn(
                                     "text-xs font-semibold",
                                     (item.violations_count || 0) > 0 ? "text-red-600" : "text-zinc-400"
                                 )}>
                                     {item.violations_count || 0}
                                 </span>
-                            </td>
-                            <td className="px-6 py-4 text-xs text-zinc-500 font-medium">
+                            </TableTd>
+
+                            <TableTd align="center" className="text-xs text-zinc-500 font-medium">
                                 <EmptyStateWrapper>
-                                    {item.submitted_at ? new Date(item.submitted_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : null}
+                                    {formatDateTime(item.submitted_at)}
                                 </EmptyStateWrapper>
-                            </td>
-                            <td className="px-6 py-4 text-center" onClick={stopProp}>
-                                <div className="flex justify-center gap-1.5">
-                                    {onDetail && (
-                                        <button
-                                            onClick={() => onDetail?.(item)}
-                                            className="p-2 bg-white border border-zinc-200 text-zinc-500 rounded-lg transition-all hover:bg-zinc-50 active:scale-95 cursor-pointer"
-                                        >
-                                            <Eye size={16} />
-                                        </button>
-                                    )}
-                                    {onDelete && (
-                                        <button
-                                            onClick={() => onDelete(item.id)}
-                                            className="p-2 bg-red-50 border border-red-100 text-red-600 rounded-lg transition-all hover:bg-red-100 active:scale-95 cursor-pointer"
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
-                                    )}
-                                </div>
-                            </td>
+                            </TableTd>
+
+                            <TableTd align="center">
+                                <TableActions>
+                                    {onDetail && <TableActions.Detail onClick={() => onDetail?.(item)} />}
+                                    {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
+                                </TableActions>
+                            </TableTd>
                         </tr>
                     );
                 })}

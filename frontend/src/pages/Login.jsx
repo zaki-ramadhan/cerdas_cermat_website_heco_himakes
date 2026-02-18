@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { Loader2, AlertCircle, Mail } from 'lucide-react';
 import { toast } from 'react-toastify';
-
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui';
 import { FormField } from '@/components/FormField';
@@ -51,13 +50,11 @@ const Login = () => {
                 ? "Berhasil masuk! Selamat datang di Dashboard Admin."
                 : "Berhasil masuk! Selamat mengikuti ujian.";
 
-            // Berikan info tambahan jika kode akses dikirim DAN bukan admin
             if (data.access_code_sent && !isAdmin) {
                 successMsg = `Login berhasil! Kode akses ujian sedang dikirim ke email [${data.user.email}]. Silakan cek folder inbox atau spam Anda.`;
             }
 
             toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 5000 });
-            
             navigate('/');
         } catch (err) {
             const data = err.response?.data;

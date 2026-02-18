@@ -63,6 +63,7 @@ const RecentParticipants = ({
 							"/admin/participants",
 							{
 								state: {
+									initialSearch: item.name,
 									selectedItem: item,
 								},
 							},

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 
 class BulkActionController extends Controller
 {
+    use \App\Traits\LogsActivity;
+
     public function bulkAction(Request $request)
     {
         try {
@@ -35,15 +37,20 @@ class BulkActionController extends Controller
                             $at->delete();
                         }
                     });
+                    $this->logActivity('BULK_RESET', $target, "Mereset data untuk " . count($ids) . " peserta.");
                 } else {
                     User::whereIn('id', $ids)->where('role', 'user')->delete();
+                    $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " peserta.");
                 }
             } elseif ($target === 'questions') {
                 Question::whereIn('id', $ids)->delete();
+                $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " soal.");
             } elseif ($target === 'categories') {
                 Category::whereIn('id', $ids)->delete();
+                $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " kategori.");
             } elseif ($target === 'violations') {
                 ProctoringLog::whereIn('id', $ids)->delete();
+                $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " log pelanggaran.");
             }
 
             return response()->json(['message' => 'Aksi masal berhasil dijalankan']);
