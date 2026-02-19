@@ -130,6 +130,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             Route::put('/admins/{id}', [AdminUserController::class, 'update']);
             Route::delete('/admins/{id}', [AdminUserController::class, 'destroy']);
             Route::get('/audit-logs', [AuditLogController::class, 'index']);
+            Route::delete('/audit-logs/cleanup', [AuditLogController::class, 'destroy']);
         });
     });
 });

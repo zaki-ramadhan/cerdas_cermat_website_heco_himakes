@@ -7,8 +7,13 @@ use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
+use Illuminate\Support\Facades\DB;
+use App\Traits\LogsActivity;
+
 class AuditLogController extends Controller
 {
+    use LogsActivity;
+
     public function index(Request $request)
     {
         try {
@@ -45,6 +50,35 @@ class AuditLogController extends Controller
         } catch (\Exception $e) {
             Log::error('Audit Logs Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal memuat log audit'], 500);
+        }
+    }
+
+    public function destroy(Request $request)
+    {
+        $request->validate(['older_than_days' => 'required|integer|min:0']);
+        
+        try {
+            $days = $request->older_than_days;
+            
+            return DB::transaction(function () use ($days) {
+                $query = ActivityLog::query();
+                
+                if ($days > 0) {
+                    $query->where('created_at', '<', now()->subDays($days));
+                }
+
+                $count = $query->delete();
+                
+                $this->logActivity('DELETE', 'AuditLog', "Membersihkan {$count} data log audit (lebih lama dari {$days} hari).");
+
+                return response()->json([
+                    'message' => "Berhasil menghapus {$count} data log.",
+                    'count' => $count
+                ]);
+            });
+        } catch (\Exception $e) {
+            Log::error('Cleanup Logs Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal membersihkan log'], 500);
         }
     }
 }
