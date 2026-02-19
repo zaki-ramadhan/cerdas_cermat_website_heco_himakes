@@ -35,16 +35,15 @@ const AuditLogsToolbar = ({
     ];
 
     return (
-        <div className="flex flex-col md:flex-row gap-4">
-            <AdminToolbar
-                searchTerm={searchTerm}
-                onSearchChange={setSearchTerm}
-                searchPlaceholder="Cari deskripsi atau admin..."
-                sortOptions={sortOptions}
-                currentSort={sortConfig.key}
-                onSortChange={(key, direction) => setSortConfig({ key, direction })}
-                loading={loading}
-            />
+        <AdminToolbar
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Cari deskripsi atau admin..."
+            sortOptions={sortOptions}
+            currentSort={sortConfig.key}
+            onSortChange={(key, direction) => setSortConfig({ key, direction })}
+            loading={loading}
+        >
             <div className="flex gap-2">
                 <AdminToolbar.Filter
                     options={actionOptions}
@@ -59,7 +58,7 @@ const AuditLogsToolbar = ({
                     placeholder="Filter Target"
                 />
             </div>
-        </div>
+        </AdminToolbar>
     );
 };
 
