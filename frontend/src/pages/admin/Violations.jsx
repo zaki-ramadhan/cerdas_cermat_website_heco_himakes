@@ -24,8 +24,7 @@ const Violations = () => {
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         sortConfig, setSortConfig,
         currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
-        viewMode, setViewMode, isInitialized,
-        isAutoRefresh, toggleAutoRefresh, countdown
+        viewMode, setViewMode, isInitialized
     } = dataHook;
 
     const {
@@ -40,9 +39,6 @@ const Violations = () => {
             {/* Header Section */}
             <ViolationsHeader 
                 loading={loading}
-                isAutoRefresh={isAutoRefresh}
-                toggleAutoRefresh={toggleAutoRefresh}
-                countdown={countdown}
                 onRefresh={() => fetchData(true)}
                 onExport={handleExportViolations}
             />
@@ -90,7 +86,7 @@ const Violations = () => {
             />
 
             {/* Pagination Footer */}
-            {!loading && !isError && data.length > 0 && (
+            {!isError && totalServerItems > 0 && (
                 <div className="border-t border-zinc-100">
                     <Pagination 
                         currentPage={currentPage}

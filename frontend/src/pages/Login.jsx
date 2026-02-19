@@ -44,14 +44,14 @@ const Login = () => {
         try {
             const data = await login(normalizeInput(email), password);
             const userRole = data.user?.role;
-            const isAdmin = userRole === 'admin' || userRole === 'super_admin';
+            const isAdmin = userRole === 'admin' || userRole === 'super_admin' || userRole === 'superadmin';
             
-            let successMsg = isAdmin 
-                ? "Berhasil masuk! Selamat datang di Dashboard Admin."
-                : "Berhasil masuk! Selamat mengikuti ujian.";
+            let successMsg = "Berhasil masuk! Selamat datang kembali.";
 
-            if (data.access_code_sent && !isAdmin) {
-                successMsg = `Login berhasil! Kode akses ujian sedang dikirim ke email [${data.user.email}]. Silakan cek folder inbox atau spam Anda.`;
+            if (isAdmin) {
+                successMsg = `Berhasil masuk! Selamat datang di Dashboard ${ (userRole === 'super_admin' || userRole === 'superadmin') ? 'Super Admin' : 'Admin'}.`;
+            } else if (data.access_code_sent) {
+                successMsg = `Berhasil masuk! Kode akses ujian sedang dikirim ke email [${data.user.email}]. Silakan cek folder inbox atau spam Anda.`;
             }
 
             toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 5000 });

@@ -32,6 +32,7 @@ const AdminToolbar = ({
     onSortChange,
 
     loading = false,
+    children,
 }) => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isSortOpen, setIsSortOpen] = useState(false);
@@ -168,6 +169,8 @@ const AdminToolbar = ({
                     )}
                 </div>
             )}
+
+            {children}
 
             {/* Search Input */}
             <div className="relative flex-1 min-w-[200px]">

@@ -43,6 +43,45 @@ const Pagination = ({
 
     const options = [5, 10, 20, 25, 50];
 
+    const generatePageNumbers = () => {
+        const pages = [];
+        const siblingCount = 1;
+        const totalPageNumbers = siblingCount * 2 + 5; // First + Last + Current + 2 Siblings + 2 Dots
+
+        if (totalPages <= totalPageNumbers) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+            return pages;
+        }
+
+        const leftSiblingIndex = Math.max(currentPage - siblingCount, 1);
+        const rightSiblingIndex = Math.min(currentPage + siblingCount, totalPages);
+
+        const shouldShowLeftDots = leftSiblingIndex > 2;
+        const shouldShowRightDots = rightSiblingIndex < totalPages - 2;
+
+        if (!shouldShowLeftDots && shouldShowRightDots) {
+            let leftItemCount = 3 + 2 * siblingCount;
+            for (let i = 1; i <= leftItemCount; i++) pages.push(i);
+            pages.push('...');
+            pages.push(totalPages);
+        } else if (shouldShowLeftDots && !shouldShowRightDots) {
+            let rightItemCount = 3 + 2 * siblingCount;
+            pages.push(1);
+            pages.push('...');
+            for (let i = totalPages - rightItemCount + 1; i <= totalPages; i++) pages.push(i);
+        } else if (shouldShowLeftDots && shouldShowRightDots) {
+            pages.push(1);
+            pages.push('...');
+            for (let i = leftSiblingIndex; i <= rightSiblingIndex; i++) pages.push(i);
+            pages.push('...');
+            pages.push(totalPages);
+        }
+
+        return pages;
+    };
+
+    const pageNumbers = generatePageNumbers();
+
     return (
         <div className="flex flex-col lg:flex-row items-center justify-between py-6 px-4 gap-6 bg-zinc-50/50 border-t border-zinc-100 rounded-b-xl">
             <div className="text-sm text-zinc-500 font-medium order-2 lg:order-1 text-center lg:text-left">
@@ -109,23 +148,13 @@ const Pagination = ({
                 </Button>
                 
                 <div className="flex items-center gap-1.5 mx-1">
-                    {[...Array(totalPages)].map((_, i) => {
-                        const page = i + 1;
-                        
-                        // Logika untuk menentukan halaman mana yang ditampilkan di mobile
-                        // Kita tampilkan: Halaman 1, Halaman Terakhir, dan Halaman di sekitar Current Page (range 1)
-                        const isFirstPage = page === 1;
-                        const isLastPage = page === totalPages;
-                        const isAroundCurrent = Math.abs(currentPage - page) <= 1;
-
-                        if (totalPages > 5) {
-                            if (!isFirstPage && !isLastPage && !isAroundCurrent) {
-                                // Tampilkan ellipsis jika ada gap
-                                if (page === 2 || page === totalPages - 1) {
-                                    return <span key={`ellipsis-${page}`} className="text-zinc-300 px-0.5">...</span>;
-                                }
-                                return null;
-                            }
+                    {pageNumbers.map((page, i) => {
+                        if (page === '...') {
+                            return (
+                                <span key={`ellipsis-${i}`} className="w-9 h-9 flex items-center justify-center text-zinc-400 select-none">
+                                    ...
+                                </span>
+                            );
                         }
 
                         return (
@@ -134,11 +163,11 @@ const Pagination = ({
                                 onClick={() => handlePageChange(page)}
                                 disabled={disabled} 
                                 className={cn(
-                                    "h-9 w-9 rounded-lg text-sm font-semibold transition-all border shadow-sm",
+                                    "h-9 w-9 rounded-lg text-sm font-bold transition-all border shadow-sm",
                                     disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer active:scale-90",
                                     currentPage === page 
                                         ? "bg-zinc-950 text-white border-zinc-950" 
-                                        : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-400"
+                                        : "bg-white text-zinc-500 border-zinc-200 enabled:hover:border-zinc-400 enabled:hover:bg-zinc-50"
                                 )}
                             >
                                 {page}

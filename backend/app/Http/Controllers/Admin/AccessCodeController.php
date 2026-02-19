@@ -43,33 +43,14 @@ class AccessCodeController extends Controller
             }
         }
 
-        $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
-        switch ($sortKey) {
-            case 'oldest':
-                $query->orderBy('created_at', 'asc');
-                break;
-            case 'az':
-                $query->orderBy('code', 'asc');
-                break;
-            case 'za':
-                $query->orderBy('code', 'desc');
-                break;
-            case 'usage_desc':
-                $query->orderBy('usage_count', 'desc');
-                break;
-            case 'usage_asc':
-                $query->orderBy('usage_count', 'asc');
-                break;
-            case 'duration_desc':
-                $query->orderBy('duration', 'desc');
-                break;
-            case 'duration_asc':
-                $query->orderBy('duration', 'asc');
-                break;
-            default:
-                $query->orderBy('created_at', $sortDir);
-                break;
-        }
+        $query->applySort($sortKey, $sortDir, [
+            'az' => fn($q, $dir) => $q->orderBy('code', 'asc'),
+            'za' => fn($q, $dir) => $q->orderBy('code', 'desc'),
+            'usage_desc' => fn($q, $dir) => $q->orderBy('usage_count', 'desc'),
+            'usage_asc' => fn($q, $dir) => $q->orderBy('usage_count', 'asc'),
+            'duration_desc' => fn($q, $dir) => $q->orderBy('duration', 'desc'),
+            'duration_asc' => fn($q, $dir) => $q->orderBy('duration', 'asc'),
+        ]);
 
         $query->orderBy('id', 'asc');
 

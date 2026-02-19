@@ -70,27 +70,13 @@ class ParticipantController extends Controller
                 }]);
             }
 
-            $sortDir = ($sortKey === 'oldest' || $sortKey === 'az' || $sortKey === 'name_asc' || $sortKey === 'score_asc') ? 'asc' : 'desc';
+            $query->applySort($sortKey, $sortKey === 'score_asc' ? 'asc' : 'desc', [
+                'score_desc' => fn($q, $dir) => $q->addSelect(['latest_score' => ExamAttempt::select('score')->whereColumn('exam_attempts.user_id', 'users.id')->latest('id')->limit(1)])->orderBy('latest_score', 'desc'),
+                'score_asc' => fn($q, $dir) => $q->addSelect(['latest_score' => ExamAttempt::select('score')->whereColumn('exam_attempts.user_id', 'users.id')->latest('id')->limit(1)])->orderBy('latest_score', 'asc'),
+                'updated_at' => 'updated_at',
+            ]);
 
-            if (in_array($sortKey, ['score_desc', 'score_asc'])) {
-                $query->addSelect([
-                    'latest_score' => ExamAttempt::select('score')
-                        ->whereColumn('exam_attempts.user_id', 'users.id')
-                        ->latest('id')
-                        ->limit(1)
-                ])->orderBy('latest_score', $sortDir)
-                  ->orderBy('name', 'asc')
-                  ->orderBy('id', 'asc');
-            } else {
-                $sortField = match ($sortKey) {
-                    'az', 'za', 'name_asc', 'name_desc' => 'name',
-                    'updated_at' => 'updated_at',
-                    'oldest', 'newest' => 'created_at',
-                    default => 'created_at',
-                };
-                $query->orderBy($sortField, $sortDir)
-                      ->orderBy('id', 'asc');
-            }
+            $query->orderBy('id', 'asc');
 
             $participants = $query->paginate($perPage);
 
@@ -112,6 +98,7 @@ class ParticipantController extends Controller
     public function destroy($id)
     {
         User::where('role', 'user')->findOrFail($id)->delete();
+
         return response()->json(['message' => 'Peserta berhasil dihapus']);
     }
 

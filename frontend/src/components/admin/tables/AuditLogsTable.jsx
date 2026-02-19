@@ -11,17 +11,19 @@ const AuditLogsTable = ({
 }) => {
     const translateAction = (action) => {
         const map = {
-            CREATE: "Menambah",
-            UPDATE: "Mengubah",
-            DELETE: "Menghapus",
+            CREATE: "Tambah",
+            UPDATE: "Ubah",
+            DELETE: "Hapus",
             LOGIN: "Masuk",
             LOGOUT: "Keluar",
-            RESET: "Mereset",
-            SEND: "Mengirim",
+            RESET: "Reset",
+            SEND: "Kirim",
             EXPORT: "Ekspor",
-            TOGGLE: "Ubah Status",
-            EMAIL_FAILED: "Gagal Email",
-            DELETE_FAILED: "Gagal Hapus",
+            TOGGLE: "Toggle",
+            BULK_DELETE: "Hapus Masal",
+            BULK_RESET: "Reset Masal",
+            EMAIL_FAILED: "Email Gagal",
+            DELETE_FAILED: "Hapus Gagal",
         };
         return map[action] || action;
     };
@@ -32,12 +34,24 @@ const AuditLogsTable = ({
             Question: "Soal",
             AccessCode: "Kode Akses",
             Participant: "Peserta",
+            User: "Pengguna",
             Admin: "Admin",
-            Settings: "Pengaturan",
+            Settings: "Sistem",
             ExamResults: "Hasil Ujian",
             Violation: "Pelanggaran",
+            ProctoringLog: "Log Pelanggaran",
         };
         return map[target] || target;
+    };
+
+    const getActionColor = (action) => {
+        if (action.includes("DELETE") || action.includes("FAILED")) return "bg-red-50 text-red-700 border-red-100";
+        if (action.includes("CREATE")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (action.includes("UPDATE") || action.includes("TOGGLE")) return "bg-amber-50 text-amber-700 border-amber-100";
+        if (action.includes("LOGIN") || action.includes("LOGOUT")) return "bg-blue-50 text-blue-700 border-blue-100";
+        if (action.includes("RESET")) return "bg-purple-50 text-purple-700 border-purple-100";
+        if (action.includes("SEND") || action.includes("EXPORT")) return "bg-indigo-50 text-indigo-700 border-indigo-100";
+        return "bg-zinc-50 text-zinc-700 border-zinc-100";
     };
 
     return (
@@ -76,17 +90,15 @@ const AuditLogsTable = ({
 
                             <TableTd align="center">
                                 <span className={cn(
-                                    "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border capitalize",
-                                    item.action.includes("DELETE") ? "bg-red-50 text-red-700 border-red-100" :
-                                    item.action.includes("CREATE") ? "bg-green-50 text-green-700 border-green-100" :
-                                    "bg-blue-50 text-blue-700 border-blue-100",
+                                    "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+                                    getActionColor(item.action)
                                 )}>
                                     {translateAction(item.action)}
                                 </span>
                             </TableTd>
 
                             <TableTd align="center">
-                                <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold capitalize">
+                                <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold">
                                     {translateTarget(item.target)}
                                 </span>
                             </TableTd>

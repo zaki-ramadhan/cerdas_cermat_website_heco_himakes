@@ -25,6 +25,18 @@ class SettingsController extends Controller
             foreach ($request->all() as $key => $value) {
                 Setting::setValue($key, $value);
             }
+
+            // Real-time lock for participants
+            if ($request->has('is_maintenance_mode') || $request->has('is_exam_active')) {
+                $isMaintenance = (bool) Setting::getValue('is_maintenance_mode', false);
+                $isExamActive = (bool) Setting::getValue('is_exam_active', true);
+                
+                broadcast(new \App\Events\SystemMaintenanceToggled([
+                    'is_maintenance' => $isMaintenance,
+                    'is_exam_active' => $isExamActive
+                ]));
+            }
+
             return response()->json(['message' => 'Pengaturan berhasil diperbarui']);
         } catch (\Exception $e) {
             Log::error('Update Settings Error: ' . $e->getMessage());

@@ -28,6 +28,7 @@ class BulkActionController extends Controller
             }
 
             if ($target === 'participants' || $target === 'proctoring-summary') {
+                $logTarget = 'User';
                 if ($type === 'reset') {
                     DB::transaction(function () use ($ids) {
                         $attempts = ExamAttempt::whereIn('id', $ids)->get();
@@ -37,20 +38,20 @@ class BulkActionController extends Controller
                             $at->delete();
                         }
                     });
-                    $this->logActivity('BULK_RESET', $target, "Mereset data untuk " . count($ids) . " peserta.");
+                    $this->logActivity('BULK_RESET', $logTarget, "Mereset data untuk " . count($ids) . " peserta.");
                 } else {
                     User::whereIn('id', $ids)->where('role', 'user')->delete();
-                    $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " peserta.");
+                    $this->logActivity('BULK_DELETE', $logTarget, "Menghapus massal " . count($ids) . " peserta.");
                 }
             } elseif ($target === 'questions') {
                 Question::whereIn('id', $ids)->delete();
-                $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " soal.");
+                $this->logActivity('BULK_DELETE', 'Question', "Menghapus massal " . count($ids) . " soal.");
             } elseif ($target === 'categories') {
                 Category::whereIn('id', $ids)->delete();
-                $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " kategori.");
+                $this->logActivity('BULK_DELETE', 'Category', "Menghapus massal " . count($ids) . " kategori.");
             } elseif ($target === 'violations') {
                 ProctoringLog::whereIn('id', $ids)->delete();
-                $this->logActivity('BULK_DELETE', $target, "Menghapus massal " . count($ids) . " log pelanggaran.");
+                $this->logActivity('BULK_DELETE', 'ProctoringLog', "Menghapus massal " . count($ids) . " log pelanggaran.");
             }
 
             return response()->json(['message' => 'Aksi masal berhasil dijalankan']);

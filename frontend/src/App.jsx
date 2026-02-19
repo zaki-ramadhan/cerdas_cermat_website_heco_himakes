@@ -28,6 +28,7 @@ import AdminAuditLogs from '@/pages/admin/AuditLogs';
 import AdminSettings from '@/pages/admin/Settings';
 import AdminProfile from '@/pages/admin/Profile';
 import SessionExpiredModal from '@/components/SessionExpiredModal';
+import echo from '@/api/echo';
 
 function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
@@ -35,12 +36,21 @@ function App() {
   const [isMaintenance, setIsMaintenance] = React.useState(false);
 
   useEffect(() => {
-    const handleMaintenance = () => {
-      const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
-      if (!isAdmin) setIsMaintenance(true);
+    // Listen for real-time maintenance mode changes
+    const channel = echo.channel('system-events')
+      .listen('.maintenance.toggled', (event) => {
+        const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'superadmin';
+        if (!isAdmin && (event.isMaintenance.is_maintenance || !event.isMaintenance.is_exam_active)) {
+          setIsMaintenance(true);
+        } else {
+          setIsMaintenance(false);
+        }
+      });
+
+    return () => {
+      channel.stopListening('.maintenance.toggled');
+      echo.leaveChannel('system-events');
     };
-    window.addEventListener('maintenance-mode', handleMaintenance);
-    return () => window.removeEventListener('maintenance-mode', handleMaintenance);
   }, [user]);
 
   const handleExpiredConfirm = () => {
@@ -135,7 +145,7 @@ const AuthCallback = () => {
     if (token) {
       localStorage.setItem('token', token);
       checkAuth().then((userData) => {
-        const isAdmin = userData?.role === 'admin' || userData?.role === 'super_admin';
+        const isAdmin = userData?.role === 'admin' || userData?.role === 'super_admin' || userData?.role === 'superadmin';
         
         let msg = isAdmin 
           ? "Berhasil masuk! Selamat datang di Dashboard Admin."

@@ -43,10 +43,6 @@ class CategoryController extends Controller
                 $query->where('name', 'like', "%{$search}%");
             }
 
-            $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
-            
-            // Note: Since we use subqueries for total_answers/correct_answers, 
-            // the avg_score calculation is done in PHP or we can wrap it in a raw select.
             $query->selectRaw("
                 CASE 
                     WHEN (
@@ -72,20 +68,12 @@ class CategoryController extends Controller
                 END as avg_score
             ");
 
-            match ($sortKey) {
-                'oldest' => $query->orderBy('categories.created_at', 'asc'),
-                'az', 'name_asc' => $query->orderBy('name', 'asc'),
-                'za', 'name_desc' => $query->orderBy('name', 'desc'),
-                'count_desc', 'questions_count' => $query->orderBy('questions_count', 'desc'),
-                'count_asc' => $query->orderBy('questions_count', 'asc'),
-                'score_desc', 'avg_score' => $query->orderByRaw('avg_score desc'),
-                'score_asc' => $query->orderByRaw('avg_score asc'),
-                default => $query->orderBy('created_at', $sortDir),
-            };
+            $query->applySort($sortKey, $sortDir);
 
             $query->orderBy('categories.id', 'asc');
 
-            return response()->json($query->get());
+            $perPage = $request->query('per_page', 10);
+            return response()->json($query->paginate($perPage));
         } catch (\Exception $e) {
             Log::error('Categories Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal memuat kategori'], 500);

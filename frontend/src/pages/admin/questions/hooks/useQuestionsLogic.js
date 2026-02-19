@@ -1,6 +1,5 @@
 import { useOutletContext } from "react-router";
 import { useAdminActions } from "@/hooks/useAdminActions";
-import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 import { useQuestionsData } from "./useQuestionsData";
 import { useQuestionsForm } from "./useQuestionsForm";
@@ -18,14 +17,9 @@ export const useQuestionsLogic = () => {
 
     const actionsLogic = useQuestionsActions(fetchData, askConfirmation, deleteItem, formLogic);
 
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData("auto"));
-
     return {
         ...dataLogic,
         ...formLogic,
-        ...actionsLogic,
-        isAutoRefresh,
-        countdown,
-        toggleAutoRefresh
+        ...actionsLogic
     };
 };

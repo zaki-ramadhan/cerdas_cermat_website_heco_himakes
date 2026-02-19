@@ -57,7 +57,8 @@ class GoogleAuthController extends Controller
 
             $activeCode = AccessCode::where('is_active', true)->first();
             $codeSent = false;
-            if ($activeCode) {
+            
+            if ($activeCode && $user->role === 'user') {
                 SendAccessCodeJob::dispatch($activeCode, [$user->id]);
                 $codeSent = true;
             }

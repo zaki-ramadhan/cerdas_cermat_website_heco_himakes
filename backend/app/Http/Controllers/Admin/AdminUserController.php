@@ -27,18 +27,12 @@ class AdminUserController extends Controller
             });
         }
 
-        $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
-        if ($sortKey === 'name_asc' || $sortKey === 'name' || $sortKey === 'name_desc') {
-            $query->orderBy('name', $sortKey === 'name_desc' ? 'desc' : 'asc');
-        } elseif ($sortKey === 'created_at_asc') {
-            $query->orderBy('created_at', 'asc');
-        } elseif ($sortKey === 'updated_at') {
-            $query->orderBy('updated_at', 'desc');
-        } elseif ($sortKey === 'updated_at_asc') {
-            $query->orderBy('updated_at', 'asc');
-        } else {
-            $query->orderBy('created_at', $sortDir);
-        }
+        $query->applySort($sortKey, $sortDir, [
+            'name_asc' => fn($q, $dir) => $q->orderBy('name', 'asc'),
+            'name_desc' => fn($q, $dir) => $q->orderBy('name', 'desc'),
+            'created_at_asc' => fn($q, $dir) => $q->orderBy('created_at', 'asc'),
+            'updated_at_asc' => fn($q, $dir) => $q->orderBy('updated_at', 'asc'),
+        ]);
 
         $query->orderBy('id', 'asc');
 
@@ -62,7 +56,7 @@ class AdminUserController extends Controller
                 'email_verified_at' => now()
             ]);
 
-            $this->logActivity('create', 'admin', "Menambahkan admin baru: {$admin->name} ({$admin->email})");
+            $this->logActivity('CREATE', 'Admin', "Menambahkan admin baru: {$admin->name} ({$admin->email})");
 
             return response()->json($admin, 201);
         } catch (\Exception $e) {
@@ -92,7 +86,7 @@ class AdminUserController extends Controller
                 $details .= " Password diperbarui.";
             }
 
-            $this->logActivity('update', 'admin', $details);
+            $this->logActivity('UPDATE', 'Admin', $details);
 
             return response()->json($admin);
         } catch (\Exception $e) {
@@ -105,9 +99,10 @@ class AdminUserController extends Controller
     {
         try {
             $admin = User::where('role', 'admin')->findOrFail($id);
-            $this->logActivity('delete', 'admin', "Menghapus admin: {$admin->name} ({$admin->email})");
+            $this->logActivity('DELETE', 'Admin', "Menghapus admin: {$admin->name} ({$admin->email})");
 
             $admin->delete();
+
             return response()->json(['message' => 'Admin berhasil dihapus']);
         } catch (\Exception $e) {
             Log::error('Delete Admin Error: ' . $e->getMessage());

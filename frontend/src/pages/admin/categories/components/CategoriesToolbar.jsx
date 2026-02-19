@@ -5,9 +5,6 @@ import AdminToolbar from "@/components/admin/AdminToolbar";
 
 const CategoriesToolbar = ({
 	loading,
-	isAutoRefresh,
-	countdown,
-	toggleAutoRefresh,
 	fetchData,
 	searchTerm,
 	setSearchTerm,
@@ -38,12 +35,6 @@ const CategoriesToolbar = ({
 				description="Manajemen pengelompokan pertanyaan ujian"
 			>
 				<HeaderActions>
-					<HeaderActions.WatchLive 
-						isActive={isAutoRefresh}
-						countdown={countdown}
-						onClick={toggleAutoRefresh}
-						loading={loading}
-					/>
 					<HeaderActions.Refresh 
 						loading={loading}
 						onClick={() => fetchData(true)}

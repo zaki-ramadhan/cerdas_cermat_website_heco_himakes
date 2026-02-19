@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 
 const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const [expandedLogId, setExpandedLogId] = useState(null);
-    const isSuperAdmin = user?.role === 'superadmin';
+    const isSuperAdmin = user?.role === 'super_admin';
 
     const calculateDuration = (start, end) => {
         if (!start || !end) return null;

@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLocation } from "react-router";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
-import { useAutoRefresh } from "./useAutoRefresh";
 
 export const useAdminDataTable = ({
     endpoint,
@@ -10,8 +9,7 @@ export const useAdminDataTable = ({
     defaultSort = { key: "created_at", direction: "desc" },
     defaultItemsPerPage = window.innerWidth < 768 ? 5 : 10,
     initialFilters = {},
-    dataTransformer = (data) => data,
-    autoRefreshInterval = 15
+    dataTransformer = (data) => data
 }) => {
     const location = useLocation();
     const abortControllerRef = useRef(null);
@@ -50,14 +48,13 @@ export const useAdminDataTable = ({
         abortControllerRef.current = new AbortController();
         const signal = abortControllerRef.current.signal;
 
-        const isAuto = mode === "auto";
         const isSilent = mode === "silent";
         const isRefresh = mode === true || mode === "refresh";
         
         const cacheKey = getCacheKey(currentPage, itemsPerPage, debouncedSearch, sortConfig, filters);
         const cachedData = sessionStorage.getItem(cacheKey);
 
-        if (!cachedData && !isAuto && !isSilent) {
+        if (!cachedData && !isSilent) {
             setLoading(true);
         }
         
@@ -95,7 +92,7 @@ export const useAdminDataTable = ({
             setIsError(true);
             setLoading(false);
             setIsFetching(false);
-            if (!isAuto && !isSilent) {
+            if (!isSilent) {
                 toast.error(`Gagal memuat data ${subjectRef.current.toLowerCase()}.`);
             }
         } finally {
@@ -104,10 +101,6 @@ export const useAdminDataTable = ({
             }
         }
     }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, filters, getCacheKey]);
-
-    const autoRefreshCb = useCallback(() => fetchData("auto"), [fetchData]);
-
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(autoRefreshCb, autoRefreshInterval);
 
     useEffect(() => {
         const currentCacheKey = getCacheKey(currentPage, itemsPerPage, debouncedSearch, sortConfig, filters);
@@ -157,7 +150,6 @@ export const useAdminDataTable = ({
         searchTerm, setSearchTerm, debouncedSearch,
         filters, setFilters,
         sortConfig, setSortConfig,
-        currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
-        isAutoRefresh, countdown, toggleAutoRefresh
+        currentPage, setCurrentPage, itemsPerPage, setItemsPerPage
     };
 };

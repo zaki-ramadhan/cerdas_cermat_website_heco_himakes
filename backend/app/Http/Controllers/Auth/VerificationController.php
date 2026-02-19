@@ -27,7 +27,7 @@ class VerificationController extends Controller
             event(new Verified($user));
 
             $activeCode = AccessCode::where('is_active', true)->first();
-            if ($activeCode) {
+            if ($activeCode && $user->role === 'user') {
                 SendAccessCodeJob::dispatch($activeCode, [$user->id]);
             }
         }

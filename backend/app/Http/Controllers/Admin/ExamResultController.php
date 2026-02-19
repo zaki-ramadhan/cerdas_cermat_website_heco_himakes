@@ -19,6 +19,7 @@ class ExamResultController extends Controller
             $sortKey = $request->query('sort_key', 'score');
             $sortDir = $request->query('sort_dir', 'desc');
             $status  = $request->query('status', 'all');
+            $violationStatus = $request->query('violation_status', 'all');
             $categoryId = $request->query('category_id', 'all');
 
             $query = ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
@@ -28,7 +29,12 @@ class ExamResultController extends Controller
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 }]);
 
-            if ($search) $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%"));
+            if ($search) {
+                $query->where(function($q) use ($search) {
+                    $q->whereHas('user', fn($sq) => $sq->where('name', 'like', "%{$search}%"))
+                      ->orWhereHas('user', fn($sq) => $sq->where('email', 'like', "%{$search}%"));
+                });
+            }
 
             if ($categoryId && $categoryId !== 'all') {
                 $query->whereHas('answers.question', function($q) use ($categoryId) {
@@ -36,17 +42,16 @@ class ExamResultController extends Controller
                 });
             }
 
-            if ($status === 'clean') {
-                $query->whereDoesntHave('proctoringLogs', function ($q) {
+            if ($violationStatus === 'has_violation') {
+                $query->whereHas('proctoringLogs', function ($q) {
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 });
-            } elseif ($status === 'violation') {
-                $query->whereHas('proctoringLogs', function ($q) {
+            } elseif ($violationStatus === 'no_violation') {
+                $query->whereDoesntHave('proctoringLogs', function ($q) {
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 });
             }
 
-            // Normalisasi Sort Key dari Frontend
             if ($sortKey === 'score_desc') { $sortKey = 'score'; $sortDir = 'desc'; }
             if ($sortKey === 'score_asc') { $sortKey = 'score'; $sortDir = 'asc'; }
             if ($sortKey === 'duration_desc') { $sortKey = 'duration'; $sortDir = 'desc'; }
@@ -56,69 +61,25 @@ class ExamResultController extends Controller
             if ($sortKey === 'name_desc') { $sortKey = 'name'; $sortDir = 'desc'; }
             if ($sortKey === 'name_asc') { $sortKey = 'name'; $sortDir = 'asc'; }
 
-            $rankSub = ExamAttempt::query()
-                ->from('exam_attempts as ea2')
-                ->selectRaw('COUNT(*) + 1')
-                ->whereIn('ea2.status', ['submitted', 'forced_submitted', 'cheated'])
-                ->where(function ($q) {
-                    $q->whereColumn('ea2.score', '>', 'exam_attempts.score')
-                        ->orWhere(function ($q2) {
-                            $q2->whereColumn('ea2.score', '=', 'exam_attempts.score')
-                                ->whereRaw('TIMESTAMPDIFF(SECOND, ea2.started_at, ea2.submitted_at) < TIMESTAMPDIFF(SECOND, exam_attempts.started_at, exam_attempts.submitted_at)');
-                        })
-                        ->orWhere(function ($q3) {
-                            $q3->whereColumn('ea2.score', '=', 'exam_attempts.score')
-                                ->whereRaw('TIMESTAMPDIFF(SECOND, ea2.started_at, ea2.submitted_at) = TIMESTAMPDIFF(SECOND, exam_attempts.started_at, exam_attempts.submitted_at)')
-                                ->whereColumn('ea2.submitted_at', '<', 'exam_attempts.submitted_at');
-                        });
-                });
+            $query->applySort($sortKey, $sortDir, [
+                'name' => fn($q, $dir) => $q->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $dir)->select('exam_attempts.*'),
+                'duration' => fn($q, $dir) => $q->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $dir),
+                'score' => fn($q, $dir) => $q->orderBy('score', $dir)->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ASC'),
+                'violations_count' => fn($q, $dir) => $q->orderBy('violations_count', $dir),
+                'submitted_at' => 'submitted_at',
+                'newest' => 'submitted_at',
+                'oldest' => fn($q, $dir) => $q->orderBy('submitted_at', 'asc'),
+            ]);
 
-            if ($search) {
-                $rankSub->join('users as u2', 'ea2.user_id', '=', 'u2.id')
-                    ->where('u2.name', 'like', "%{$search}%");
-            }
+            $query->orderBy('exam_attempts.id', 'asc');
 
-            $query->selectSub($rankSub, 'rank_position');
-
-            if ($sortKey === 'name') {
-                $query->join('users', 'exam_attempts.user_id', '=', 'users.id')
-                    ->orderBy('users.name', $sortDir)
-                    ->orderBy('exam_attempts.score', 'desc')
-                    ->orderBy('exam_attempts.id', 'asc')
-                    ->select('exam_attempts.*');
-            } elseif ($sortKey === 'duration') {
-                $query->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $sortDir)
-                    ->orderBy('score', 'desc')
-                    ->orderBy('exam_attempts.id', 'asc');
-            } elseif ($sortKey === 'score') {
-                $query->orderBy('score', $sortDir)
-                    ->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ASC')
-                    ->orderBy('submitted_at', 'ASC')
-                    ->orderBy('exam_attempts.id', 'asc');
-            } elseif ($sortKey === 'violations_count') {
-                $query->orderBy('violations_count', $sortDir)
-                    ->orderBy('score', 'desc')
-                    ->orderBy('exam_attempts.id', 'asc');
-            } else {
-                $column = match ($sortKey) {
-                    'newest', 'latest', 'submitted_at' => 'submitted_at',
-                    'oldest' => 'submitted_at',
-                    default => 'submitted_at'
-                };
-                $query->orderBy($column, $sortKey === 'oldest' ? 'asc' : $sortDir)
-                      ->orderBy('exam_attempts.id', 'asc');
-            }
-
-            // Hitung total soal di bank soal (maksimal 60 sesuai logika ExamQuestionController)
             $dbQuestionCount = \App\Models\Question::count();
             $intendedTotalQuestions = min($dbQuestionCount, 60);
 
             $results = $query->paginate($perPage);
             $results->getCollection()->transform(function ($item) use ($intendedTotalQuestions) {
-                // Simpan nilai durasi menit untuk tampilan tabel
                 $item->duration_minutes = $item->started_at && $item->submitted_at ? round($item->started_at->diffInSeconds($item->submitted_at) / 60, 1) : 0;
                 
-                // Pastikan total_questions terisi
                 $item->total_questions = $intendedTotalQuestions;
                 if (isset($item->rank_position)) {
                     $item->rank = $item->rank_position;
@@ -156,6 +117,10 @@ class ExamResultController extends Controller
             $at->proctoringLogs()->delete();
             $at->delete();
         });
+
+        // Refresh global dashboard stats
+        (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
+
         return response()->json(['message' => 'Hasil ujian berhasil direset']);
     }
 

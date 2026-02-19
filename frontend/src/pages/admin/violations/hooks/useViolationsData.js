@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { toast } from "react-toastify";
 import { useLocation } from "react-router";
 import api from "@/api/axios";
-import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export const useViolationsData = (user) => {
     const location = useLocation();
@@ -54,14 +53,13 @@ export const useViolationsData = (user) => {
         if (abortControllerRef.current) abortControllerRef.current.abort();
         abortControllerRef.current = new AbortController();
         
-        const isAuto = mode === "auto";
         const isSilent = mode === "silent";
         const isRefresh = mode === true || mode === "refresh";
 
         const cacheKey = getCacheKey(viewMode, currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig);
         const cachedData = sessionStorage.getItem(cacheKey);
 
-        if (!cachedData && !isAuto && !isSilent) {
+        if (!cachedData && !isSilent) {
             setLoading(true);
         }
         
@@ -113,12 +111,9 @@ export const useViolationsData = (user) => {
             setIsError(true);
             setLoading(false);
             setIsFetching(false);
-            if (!isAuto && !isSilent) toast.error("Gagal memuat data pelanggaran.");
+            if (!isSilent) toast.error("Gagal memuat data pelanggaran.");
         }
     }, [viewMode, currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig, getCacheKey]);
-
-    const autoRefreshCb = useCallback(() => fetchData("auto"), [fetchData]);
-    const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(autoRefreshCb, 15);
 
     useEffect(() => {
         fetchData();
@@ -138,6 +133,6 @@ export const useViolationsData = (user) => {
         data, setData, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, filterStatus, setFilterStatus,
         sortConfig, setSortConfig, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
-        viewMode, setViewMode, isInitialized, isAutoRefresh, countdown, toggleAutoRefresh
+        viewMode, setViewMode, isInitialized
     };
 };

@@ -6,6 +6,8 @@ import AdminTable from "@/components/admin/AdminTable";
 import Pagination from "@/components/admin/Pagination";
 import DetailModal from "@/components/admin/DetailModal";
 
+import StateDisplay from "@/components/admin/StateDisplay";
+
 // Modular Components
 import ResultsHeader from "./results/components/ResultsHeader";
 import ResultsToolbar from "./results/components/ResultsToolbar";
@@ -25,10 +27,11 @@ const Results = () => {
     const {
         data, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
+        filterViolation, setFilterViolation,
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, categories, isSortLoading,
         setIsSortLoading, isFilterLoading, setIsFilterLoading,
-        isInitialized, isAutoRefresh, toggleAutoRefresh, countdown
+        isInitialized
     } = dataHook;
 
     const {
@@ -47,9 +50,6 @@ const Results = () => {
         <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
             <ResultsHeader 
                 loading={loading}
-                isAutoRefresh={isAutoRefresh}
-                toggleAutoRefresh={toggleAutoRefresh}
-                countdown={countdown}
                 onRefresh={() => fetchData(true)}
                 onExport={handleExportResults}
                 onSendResults={handleSendResults}
@@ -58,7 +58,7 @@ const Results = () => {
 
             <ResultsToolbar 
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
-                filterCategory={filterStatus} setFilterCategory={setFilterStatus}
+                filterViolation={filterViolation} setFilterViolation={setFilterViolation}
                 sortConfig={sortConfig} setSortConfig={setSortConfig}
                 categories={categories}
                 isBulkMode={isBulkMode} setIsBulkMode={setIsBulkMode} setSelectedIds={setSelectedIds}
@@ -79,7 +79,14 @@ const Results = () => {
             </AnimatePresence>
 
             {isError ? (
-                <div className="bg-white rounded-2xl border border-zinc-200 p-24 text-center">Gagal memuat data.</div>
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                    <StateDisplay 
+                        type="error" 
+                        title="Gagal Memuat Hasil Ujian"
+                        description="Terjadi kendala saat mengambil data nilai dari server. Silakan segarkan halaman atau hubungi pengembang."
+                        size="md"
+                    />
+                </div>
             ) : (
                 <>
                     <AdminTable 
@@ -98,7 +105,7 @@ const Results = () => {
                         onCopy={handleCopy}
                         onDelete={(id) => handleDelete(id, data)}
                     />
-                    {!loading && data.length > 0 && (
+                    {!isError && totalServerItems > 0 && (
                         <div className="border-t border-zinc-100">
                             <Pagination 
                                 currentPage={currentPage}

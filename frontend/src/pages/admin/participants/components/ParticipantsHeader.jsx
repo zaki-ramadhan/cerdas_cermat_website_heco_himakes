@@ -1,7 +1,7 @@
 import React from "react";
 import HeaderActions from "@/components/admin/HeaderActions";
 
-const ParticipantsHeader = ({ loading, isAutoRefresh, toggleAutoRefresh, countdown, onRefresh, onExport }) => {
+const ParticipantsHeader = ({ loading, onRefresh, onExport }) => {
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
             <div>
@@ -9,12 +9,6 @@ const ParticipantsHeader = ({ loading, isAutoRefresh, toggleAutoRefresh, countdo
                 <p className="text-sm text-zinc-500 mt-1 font-medium">Monitoring aktivitas dan kelola data seluruh peserta</p>
             </div>
             <HeaderActions>
-                <HeaderActions.WatchLive 
-                    isActive={isAutoRefresh}
-                    countdown={countdown}
-                    onClick={toggleAutoRefresh}
-                    loading={loading}
-                />
                 <HeaderActions.Refresh 
                     loading={loading}
                     onClick={onRefresh}

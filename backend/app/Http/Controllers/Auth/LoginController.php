@@ -41,8 +41,21 @@ class LoginController extends Controller
         $token = $user->createToken('auth_token')->plainTextToken;
 
         // Auto Send access code (Only for participants/users)
-        $activeCode = AccessCode::where('is_active', true)->first();
+        $now = now();
+        $activeCode = AccessCode::where('is_active', true)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('start_at')->orWhere('start_at', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
+            })
+            ->where(function ($q) {
+                $q->where('usage_limit', 0)->orWhereRaw('usage_count < usage_limit');
+            })
+            ->first();
+
         $codeSent = false;
+        
         if ($activeCode && $user->role === 'user') {
             SendAccessCodeJob::dispatch($activeCode, [$user->id]);
             $codeSent = true;
@@ -52,7 +65,7 @@ class LoginController extends Controller
             'access_token' => $token,
             'token_type' => 'Bearer',
             'user' => $user,
-            'access_code_sent' => $codeSent
+            'access_code_sent' => (bool) $codeSent
         ]);
     }
 

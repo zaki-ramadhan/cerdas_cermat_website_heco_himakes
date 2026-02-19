@@ -10,7 +10,6 @@ import DashboardToolbar from "./dashboard/components/DashboardToolbar";
 import AdminGuide from "./dashboard/components/AdminGuide";
 import AdminActivityLog from "./dashboard/components/AdminActivityLog";
 import RecentParticipants from "./dashboard/components/RecentParticipants";
-import BackToTopButton from "./dashboard/components/BackToTopButton";
 
 // Logic Hook
 import { useDashboardLogic } from "./dashboard/useDashboardLogic";
@@ -22,10 +21,8 @@ const AdminDashboard = () => {
 
     const {
         stats, loading, isError: error, data: recentParticipants,
-        fetchData: fetchDashboardData, isAutoRefresh: isRefreshing,
-        countdown, toggleAutoRefresh, handleSendResults, handleExportCSV,
-        hasActiveTask, scrollToTop, showScrollTop, navigate, handleCopy,
-        isInitialized
+        fetchData: fetchDashboardData, handleSendResults, handleExportCSV,
+        hasActiveTask, navigate, handleCopy, isInitialized
     } = useDashboardLogic();
 
     const activityLogs = stats.recent_logs || [];
@@ -41,9 +38,6 @@ const AdminDashboard = () => {
             <div className="space-y-6">
                 <DashboardToolbar 
                     loading={loading}
-                    isAutoRefresh={isRefreshing}
-                    countdown={countdown}
-                    toggleAutoRefresh={toggleAutoRefresh}
                     fetchData={fetchDashboardData}
                     handleExportCSV={handleExportCSV}
                     handleSendResults={handleSendResults}
@@ -76,7 +70,7 @@ const AdminDashboard = () => {
                 <AdminActivityLog 
                     logs={activityLogs} 
                     loading={loading} 
-                    isInitialized={isInitialized}
+                    isInitialized={isInitialized} 
                     isError={error}
                     navigate={navigate}
                 />
@@ -84,9 +78,6 @@ const AdminDashboard = () => {
                 {/* Admin Guide Section */}
                 <AdminGuide navigate={navigate} />
             </div>
-
-            {/* Back to Top */}
-            <BackToTopButton show={showScrollTop} onClick={scrollToTop} />
 
             {/* Detail Modal */}
             <DetailModal 

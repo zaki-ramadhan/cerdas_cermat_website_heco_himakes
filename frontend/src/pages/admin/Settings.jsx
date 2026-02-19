@@ -178,114 +178,99 @@ const Settings = () => {
 	}
 
 	return (
-		<div className="max-w-4xl mx-auto py-4 md:py-8 px-4 md:px-0 space-y-8 animate-in fade-in duration-500">
-			<div>
-				<h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Pengaturan Sistem</h1>
-				<p className="text-sm text-zinc-500 mt-1 font-medium">Konfigurasi global aplikasi HECO</p>
+		<div className="max-w-2xl mx-auto py-4 md:py-8 px-4 md:px-0 space-y-8 animate-in fade-in duration-500">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+				<div>
+					<h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Pengaturan Sistem</h1>
+					<p className="text-sm text-zinc-500 mt-1 font-medium">Konfigurasi global aplikasi HECO</p>
+				</div>
+				{loading && !isInitialized && (
+					<div className="flex items-center gap-2 text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full border border-blue-100 animate-pulse">
+						<RefreshCw size={14} className="animate-spin" />
+						<span className="text-[10px] font-bold uppercase tracking-wider">Sinkronisasi...</span>
+					</div>
+				)}
 			</div>
 
-			{loading && !isInitialized ? (
-				<div className="grid gap-6">
-					{[1, 2].map(i => (
-						<Card key={i} className="border-zinc-200 shadow-sm">
-							<CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3 py-4">
-								<div className="w-10 h-10 bg-zinc-200 rounded-lg animate-pulse" />
-								<div className="space-y-1.5">
-									<div className="h-4 w-32 bg-zinc-200 rounded animate-pulse" />
-									<div className="h-3 w-48 bg-zinc-100 rounded animate-pulse" />
-								</div>
-							</CardHeader>
-							<CardContent className="p-6">
-								<div className="flex justify-between items-center gap-6">
-									<div className="space-y-2 flex-1">
-										<div className="h-4 w-24 bg-zinc-200 rounded animate-pulse" />
-										<div className="h-3 w-full max-w-sm bg-zinc-100 rounded animate-pulse" />
-									</div>
-									<div className="w-12 h-7 bg-zinc-200 rounded-full animate-pulse shrink-0" />
-								</div>
-							</CardContent>
-						</Card>
-					))}
-				</div>
-			) : (
-				<div className="grid gap-6">
-					<Card className="border-zinc-200 overflow-hidden shadow-sm">
-						<CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3 py-4">
-							<div className="p-2.5 bg-blue-100 text-blue-600 rounded-lg">
-								<Power size={22} />
+			<div className="grid gap-6">
+				<Card className={cn("border-zinc-200 overflow-hidden shadow-sm transition-opacity duration-300", !isInitialized && loading && "opacity-60")}>
+					<CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3 py-4">
+						<div className="p-2.5 bg-blue-100 text-blue-600 rounded-lg">
+							<Power size={22} />
+						</div>
+						<div>
+							<h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Kontrol Akses Ujian</h2>
+							<p className="text-[11px] sm:text-xs text-zinc-500 font-medium mt-0.5">Saklar Utama Aktivitas Peserta</p>
+						</div>
+					</CardHeader>
+					<CardContent className="p-6">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
+							<div className="flex-1 space-y-1.5">
+								<p className="text-base font-bold text-zinc-900">Status Aktif Ujian</p>
+								<p className="text-sm text-zinc-500 leading-relaxed max-w-md">
+									Jika dinonaktifkan, seluruh peserta tidak akan bisa login atau memulai ujian. Admin tetap bisa mengakses dashboard.
+								</p>
 							</div>
-							<div>
-								<h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Kontrol Akses Ujian</h2>
-								<p className="text-[11px] sm:text-xs text-zinc-500 font-medium mt-0.5">Saklar Utama Aktivitas Peserta</p>
-							</div>
-						</CardHeader>
-						<CardContent className="p-6">
-							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
-								<div className="flex-1 space-y-1.5">
-									<p className="text-base font-bold text-zinc-900">Status Aktif Ujian</p>
-									<p className="text-sm text-zinc-500 leading-relaxed max-w-md">
-										Jika dinonaktifkan, seluruh peserta tidak akan bisa login atau memulai ujian. Admin tetap bisa mengakses dashboard.
-									</p>
-								</div>
-															<button
-																onClick={handleToggleExam}
-																disabled={loading}
-																className={cn(
-																	"relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer",
-																	settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200",
-																	loading && "opacity-50 cursor-wait",
-																)}
-															>									<span className={cn("block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", settings.is_exam_active ? "translate-x-7" : "translate-x-1")} />
-								</button>
-							</div>
-						</CardContent>
-						<CardFooter className="bg-zinc-50/30 p-4 sm:p-5 border-t border-zinc-100 flex items-start gap-3">
-							<Info size={18} className="text-zinc-400 mt-0.5 shrink-0" />
-							<p className="text-xs sm:text-sm text-zinc-500 font-medium italic">Gunakan ini untuk menutup akses ujian secara total.</p>
-						</CardFooter>
-					</Card>
+							<button
+								onClick={handleToggleExam}
+								disabled={loading}
+								className={cn(
+									"relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer",
+									settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200",
+									loading && "opacity-50 cursor-wait",
+								)}
+							>
+								<span className={cn("block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", settings.is_exam_active ? "translate-x-7" : "translate-x-1")} />
+							</button>
+						</div>
+					</CardContent>
+					<CardFooter className="bg-zinc-50/30 p-4 sm:p-5 border-t border-zinc-100 flex items-start gap-3">
+						<Info size={18} className="text-zinc-400 mt-0.5 shrink-0" />
+						<p className="text-xs sm:text-sm text-zinc-500 font-medium italic">Gunakan ini untuk menutup akses ujian secara total.</p>
+					</CardFooter>
+				</Card>
 
-					<Card className="border-zinc-200 overflow-hidden shadow-sm">
-						<CardHeader className="bg-red-50/30 border-b border-red-100 flex flex-row items-center gap-3 py-4">
-							<div className="p-2.5 bg-red-100 text-red-600 rounded-lg">
-								<ShieldCheck size={22} />
+				<Card className={cn("border-zinc-200 overflow-hidden shadow-sm transition-opacity duration-300", !isInitialized && loading && "opacity-60")}>
+					<CardHeader className="bg-red-50/30 border-b border-red-100 flex flex-row items-center gap-3 py-4">
+						<div className="p-2.5 bg-red-100 text-red-600 rounded-lg">
+							<ShieldCheck size={22} />
+						</div>
+						<div>
+							<h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Mode Pemeliharaan</h2>
+							<p className="text-[11px] sm:text-xs text-zinc-500 font-medium mt-0.5">Kunci Sistem Untuk Perbaikan</p>
+						</div>
+					</CardHeader>
+					<CardContent className="p-6">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
+							<div className="flex-1 space-y-1.5">
+								<p className="text-base font-bold text-zinc-900">Status Maintenance</p>
+								<p className="text-sm text-zinc-500 leading-relaxed max-w-md">
+									Aktifkan ini untuk memblokir akses peserta secara total sementara sistem sedang diperbaiki.
+								</p>
 							</div>
-							<div>
-								<h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Mode Pemeliharaan</h2>
-								<p className="text-[11px] sm:text-xs text-zinc-500 font-medium mt-0.5">Kunci Sistem Untuk Perbaikan</p>
-							</div>
-						</CardHeader>
-						<CardContent className="p-6">
-							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
-								<div className="flex-1 space-y-1.5">
-									<p className="text-base font-bold text-zinc-900">Status Maintenance</p>
-									<p className="text-sm text-zinc-500 leading-relaxed max-w-md">
-										Aktifkan ini untuk memblokir akses peserta secara total sementara sistem sedang diperbaiki.
-									</p>
-								</div>
-															<button
-																onClick={handleToggleMaintenance}
-																disabled={loading}
-																className={cn(
-																	"relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer",
-																	settings.is_maintenance_mode ? "bg-red-600" : "bg-zinc-200",
-																	loading && "opacity-50 cursor-wait",
-																)}
-															>									<span className={cn("block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", settings.is_maintenance_mode ? "translate-x-7" : "translate-x-1")} />
-								</button>
-							</div>
-						</CardContent>
-					</Card>
+							<button
+								onClick={handleToggleMaintenance}
+								disabled={loading}
+								className={cn(
+									"relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer",
+									settings.is_maintenance_mode ? "bg-red-600" : "bg-zinc-200",
+									loading && "opacity-50 cursor-wait",
+								)}
+							>
+								<span className={cn("block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", settings.is_maintenance_mode ? "translate-x-7" : "translate-x-1")} />
+							</button>
+						</div>
+					</CardContent>
+				</Card>
 
-					<div className="flex justify-end gap-3 pt-4">
-						<Button variant="secondary" onClick={() => fetchSettings(true)} disabled={saving} className="h-11 px-6 font-semibold">Batal</Button>
-						<Button onClick={handleSave} disabled={saving} className="h-11 pl-3 pr-5 bg-zinc-950 text-white font-semibold">
-							{saving ? <RefreshCw size={18} className="animate-spin mr-2" /> : <Save size={18} className="mr-2" />}
-							Simpan Perubahan
-						</Button>
-					</div>
+				<div className="flex justify-end gap-3 pt-4">
+					<Button variant="secondary" onClick={() => fetchSettings(true)} disabled={saving || (loading && !isInitialized)} className="h-11 px-6 font-semibold">Batal</Button>
+					<Button onClick={handleSave} disabled={saving || (loading && !isInitialized)} className="h-11 pl-3 pr-5 bg-zinc-950 text-white font-semibold">
+						{saving ? <RefreshCw size={18} className="animate-spin mr-2" /> : <Save size={18} className="mr-2" />}
+						Simpan Perubahan
+					</Button>
 				</div>
-			)}
+			</div>
 		</div>
 	);
 

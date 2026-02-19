@@ -6,6 +6,8 @@ import AdminTable from "@/components/admin/AdminTable";
 import Pagination from "@/components/admin/Pagination";
 import DetailModal from "@/components/admin/DetailModal";
 
+import StateDisplay from "@/components/admin/StateDisplay";
+
 // Modular Components
 import ParticipantsHeader from "./participants/components/ParticipantsHeader";
 import ParticipantsToolbar from "./participants/components/ParticipantsToolbar";
@@ -28,7 +30,7 @@ const Participants = () => {
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, isSortLoading, setIsSortLoading,
         isFilterLoading, setIsFilterLoading,
-        isInitialized, isAutoRefresh, toggleAutoRefresh, countdown
+        isInitialized
     } = dataHook;
 
     const {
@@ -47,9 +49,6 @@ const Participants = () => {
         <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
             <ParticipantsHeader 
                 loading={loading}
-                isAutoRefresh={isAutoRefresh}
-                toggleAutoRefresh={toggleAutoRefresh}
-                countdown={countdown}
                 onRefresh={() => fetchData(true)}
                 onExport={handleExportParticipants}
             />
@@ -77,7 +76,14 @@ const Participants = () => {
             </AnimatePresence>
 
             {isError ? (
-                <div className="bg-white rounded-2xl border border-zinc-200 p-24 text-center">Gagal memuat data.</div>
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                    <StateDisplay 
+                        type="error" 
+                        title="Gagal Memuat Data Peserta"
+                        description="Terjadi kendala teknis saat menghubungkan ke database. Silakan coba beberapa saat lagi."
+                        size="md"
+                    />
+                </div>
             ) : (
                 <>
                     <AdminTable 
@@ -96,7 +102,7 @@ const Participants = () => {
                         onCopy={handleCopy}
                         onDelete={(id) => handleDelete(id, data)}
                     />
-                    {!loading && data.length > 0 && (
+                    {!isError && totalServerItems > 0 && (
                         <div className="border-t border-zinc-100">
                             <Pagination 
                                 currentPage={currentPage}

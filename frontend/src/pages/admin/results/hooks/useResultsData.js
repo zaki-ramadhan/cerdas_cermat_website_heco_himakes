@@ -10,7 +10,7 @@ export const useResultsData = () => {
         endpoint: "/admin/exam-results",
         subject: "Hasil Ujian",
         defaultSort: { key: "newest", direction: "desc" },
-        initialFilters: { status: "all", category_id: "all" }
+        initialFilters: { status: "all", category_id: "all", violation_status: "all" }
     });
 
     const checkQueueStatus = async () => {
@@ -42,6 +42,8 @@ export const useResultsData = () => {
         filterStatus: adminTable.filters.status,
         setFilterStatus: (val) => adminTable.setFilters(prev => ({ ...prev, status: val })),
         filterCategory: adminTable.filters.category_id,
-        setFilterCategory: (val) => adminTable.setFilters(prev => ({ ...prev, category_id: val }))
+        setFilterCategory: (val) => adminTable.setFilters(prev => ({ ...prev, category_id: val })),
+        filterViolation: adminTable.filters.violation_status,
+        setFilterViolation: (val) => adminTable.setFilters(prev => ({ ...prev, violation_status: val }))
     };
 };

@@ -26,45 +26,16 @@ class QuestionController extends Controller
             if ($search) $q->where('question_text', 'like', "%{$search}%");
             if ($categoryId && $categoryId !== 'all') $q->where('category_id', $categoryId);
 
-            $sortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
-            
-            // Normalize frontend sort keys
-            if ($sortKey === 'newest') { $sortKey = 'created_at'; $sortDir = 'desc'; }
-            if ($sortKey === 'oldest') { $sortKey = 'created_at'; $sortDir = 'asc'; }
-
-            switch ($sortKey) {
-                case 'created_at':
-                    $q->orderBy('created_at', $sortDir)->orderBy('id', 'asc');
-                    break;
-                case 'points':
-                case 'points_desc':
-                case 'points_asc':
-                    $q->orderBy('points', $sortDir)->orderBy('id', 'asc');
-                    break;
-                case 'az':
-                case 'name_asc':
-                    $q->orderBy('question_text', 'asc')->orderBy('id', 'asc');
-                    break;
-                case 'za':
-                case 'name_desc':
-                    $q->orderBy('question_text', 'desc')->orderBy('id', 'asc');
-                    break;
-                case 'cat_az':
-                    $q->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
-                        ->orderBy('categories.name', 'asc')
-                        ->orderBy('questions.created_at', 'desc')
-                        ->select('questions.*');
-                    break;
-                case 'cat_za':
-                    $q->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
-                        ->orderBy('categories.name', 'desc')
-                        ->orderBy('questions.created_at', 'desc')
-                        ->select('questions.*');
-                    break;
-                default:
-                    $q->orderBy('created_at', 'desc')->orderBy('id', 'asc');
-                    break;
-            }
+            $q->applySort($sortKey, $sortDir, [
+                'cat_az' => fn($query, $dir) => $query->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
+                    ->orderBy('categories.name', 'asc')
+                    ->orderBy('questions.created_at', 'desc')
+                    ->select('questions.*'),
+                'cat_za' => fn($query, $dir) => $query->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
+                    ->orderBy('categories.name', 'desc')
+                    ->orderBy('questions.created_at', 'desc')
+                    ->select('questions.*'),
+            ]);
 
             return response()->json($q->paginate($perPage));
         } catch (\Exception $e) {
@@ -99,6 +70,7 @@ class QuestionController extends Controller
             foreach ($request->options as $opt) {
                 $question->options()->create($opt);
             }
+
             return response()->json($question->load('options'), 201);
         } catch (\Exception $e) {
             Log::error('Store Question Error: ' . $e->getMessage());
@@ -127,6 +99,7 @@ class QuestionController extends Controller
     {
         try {
             Question::destroy($id);
+
             return response()->json(['message' => 'Soal berhasil dihapus']);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Gagal menghapus soal'], 500);

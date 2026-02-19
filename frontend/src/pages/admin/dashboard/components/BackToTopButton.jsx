@@ -28,7 +28,7 @@ const BackToTopButton = ({ show, onClick }) => {
 					onClick={
 						onClick
 					}
-					className="fixed bottom-8 right-8 z-[100] w-12 h-12 bg-zinc-900 text-white rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:bg-zinc-800 active:scale-95 transition-all"
+					className="fixed bottom-8 left-8 md:left-auto md:right-[340px] z-[100] w-12 h-12 bg-zinc-900 text-white rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:bg-zinc-800 active:scale-95 transition-all"
 				>
 					<LucideChevronUp
 						size={

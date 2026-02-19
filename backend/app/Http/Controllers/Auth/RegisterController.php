@@ -26,6 +26,8 @@ class RegisterController extends Controller
 
         $user->sendEmailVerificationNotification();
 
+        broadcast(new \App\Events\ParticipantRegistered($user));
+        
         return response()->json([
             'message' => 'Pendaftaran berhasil. Silakan verifikasi email Anda.',
             'user' => $user

@@ -4,9 +4,6 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const DashboardToolbar = ({
 	loading,
-	isAutoRefresh,
-	countdown,
-	toggleAutoRefresh,
 	fetchData,
 	handleExportCSV,
 	handleSendResults,
@@ -18,12 +15,6 @@ const DashboardToolbar = ({
 			description="Sistem Kontrol & Manajemen HECO by Himakes"
 		>
 			<HeaderActions>
-				<HeaderActions.WatchLive 
-					isActive={isAutoRefresh}
-					countdown={countdown}
-					onClick={toggleAutoRefresh}
-					loading={loading}
-				/>
 				<HeaderActions.Refresh 
 					loading={loading}
 					onClick={() => fetchData(true)}

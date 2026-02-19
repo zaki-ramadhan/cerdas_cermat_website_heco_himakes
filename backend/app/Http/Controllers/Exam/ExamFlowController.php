@@ -196,7 +196,20 @@ class ExamFlowController extends Controller
                 'submitted_at' => now(),
                 'status' => $request->input('status', 'submitted')
             ]);
+            
             $this->examService->calculateScore($attempt);
+            $attempt->refresh();
+
+            $participantData = [
+                'id' => $attempt->id,
+                'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
+                'status' => $attempt->status,
+                'score' => $attempt->score,
+                'updated_at' => $attempt->updated_at->toISOString()
+            ];
+            
+            broadcast(new \App\Events\ParticipantFinished($participantData));
+
             return response()->json(['message' => 'Ujian selesai.', 'score' => $attempt->score]);
         });
     }

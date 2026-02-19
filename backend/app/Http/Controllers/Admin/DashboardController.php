@@ -8,6 +8,7 @@ use App\Models\ExamAttempt;
 use App\Models\Question;
 use App\Models\ProctoringLog;
 use App\Models\ActivityLog;
+use App\Events\DashboardStatsUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -19,32 +20,52 @@ class DashboardController extends Controller
     {
         try {
             $isSuperAdmin = $request->user()->role === 'super_admin';
-            $cacheKey = $isSuperAdmin ? 'admin_dashboard_stats_sa' : 'admin_dashboard_stats';
-
-            $stats = Cache::remember($cacheKey, 10, function () use ($isSuperAdmin) {
-                $baseStats = [
-                    'total_participants' => User::where('role', 'user')->count(),
-                    'active_exams'       => ExamAttempt::where('status', 'in_progress')->count(),
-                    'completed_exams'    => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
-                    'total_questions'    => Question::count(),
-                    'violation_count'    => ExamAttempt::where('has_violation', true)->count(),
-                    'average_score'      => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
-                ];
-
-                if ($isSuperAdmin) {
-                    $baseStats['total_admins'] = User::where('role', 'admin')->count();
-                    $baseStats['total_logs']   = ActivityLog::count();
-                    $baseStats['recent_logs']  = ActivityLog::with('user:id,name')->latest()->take(5)->get();
-                }
-
-                return $baseStats;
-            });
-
-            return response()->json($stats);
+            return response()->json($this->calculateStats($isSuperAdmin));
         } catch (\Exception $e) {
             Log::error('DashboardStats Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal'], 500);
         }
+    }
+
+    /**
+     * Menyiarkan statistik terbaru ke seluruh Admin secara real-time.
+     */
+    public function broadcastStats()
+    {
+        try {
+            // Kita siarkan versi Super Admin karena mencakup semua data
+            $stats = $this->calculateStats(true);
+            broadcast(new DashboardStatsUpdated($stats));
+        } catch (\Exception $e) {
+            Log::error('BroadcastStats Error: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Logika inti perhitungan statistik dashboard.
+     */
+    private function calculateStats($isSuperAdmin = false)
+    {
+        $cacheKey = $isSuperAdmin ? 'admin_dashboard_stats_sa' : 'admin_dashboard_stats';
+
+        return Cache::remember($cacheKey, 10, function () use ($isSuperAdmin) {
+            $baseStats = [
+                'total_participants' => User::where('role', 'user')->count(),
+                'active_exams'       => ExamAttempt::where('status', 'in_progress')->count(),
+                'completed_exams'    => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->count(),
+                'total_questions'    => Question::count(),
+                'violation_count'    => ExamAttempt::where('has_violation', true)->count(),
+                'average_score'      => round(ExamAttempt::whereIn('status', ['submitted', 'forced_submitted'])->avg('score') ?? 0, 1),
+            ];
+
+            if ($isSuperAdmin) {
+                $baseStats['total_admins'] = User::where('role', 'admin')->count();
+                $baseStats['total_logs']   = ActivityLog::count();
+                $baseStats['recent_logs']  = ActivityLog::with('user:id,name')->latest()->take(5)->get();
+            }
+
+            return $baseStats;
+        });
     }
 
     public function getNotifications(Request $request)

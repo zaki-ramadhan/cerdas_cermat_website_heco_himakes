@@ -1,53 +1,14 @@
 import React from 'react';
-import { Plus, RefreshCw, FileDown, Video, Radio, Send } from "lucide-react";
+import { Plus, RefreshCw, FileDown, Video, Send } from "lucide-react";
 import { Button, Tooltip } from "@/components/ui";
 import { cn } from "@/utils/utils";
 
-/**
- * Kontainer aksi header (Menjaga gap dan layout tetap konsisten)
- */
 const HeaderActions = ({ children, className }) => (
     <div className={cn("flex items-center flex-wrap gap-3", className)}>
         {children}
     </div>
 );
 
-/**
- * Watch Live Button
- * Menggunakan gaya asli: rounded-lg, font-bold (bukan uppercase), dan animate-pulse saat aktif.
- */
-HeaderActions.WatchLive = ({ isActive, countdown, onClick, loading, disabled }) => (
-    <Tooltip content={isActive ? "Matikan Live Update" : "Aktifkan Live Update"} side="bottom" disabled={loading || disabled}>
-        <button
-            onClick={onClick}
-            disabled={loading || disabled}
-            className={cn(
-                "flex items-center gap-2 px-3 h-10 rounded-lg text-xs font-bold transition-all border shadow-sm enabled:active:scale-95 disabled:opacity-50 disabled:cursor-wait",
-                isActive 
-                    ? "bg-red-600 text-white border-red-600 animate-pulse" 
-                    : "bg-white text-zinc-400 border-zinc-200 enabled:hover:text-zinc-600",
-                !(loading || disabled) && "enabled:cursor-pointer"
-            )}
-        >
-            {isActive ? (
-                <>
-                    <Radio size={16} className="animate-pulse" />
-                    <span className="whitespace-nowrap">LIVE NOW ({countdown}s)</span>
-                </>
-            ) : (
-                <>
-                    <Video size={16} />
-                    <span className="whitespace-nowrap">WATCH LIVE</span>
-                </>
-            )}
-        </button>
-    </Tooltip>
-);
-
-/**
- * Refresh Button
- * Gaya: Kotak (h-10 w-10), putih, border zinc-200.
- */
 HeaderActions.Refresh = ({ loading, onClick, disabled }) => (
     <Tooltip content="Refresh Data" side="bottom" disabled={loading || disabled}>
         <Button
@@ -61,10 +22,6 @@ HeaderActions.Refresh = ({ loading, onClick, disabled }) => (
     </Tooltip>
 );
 
-/**
- * Export Button
- * Gaya: Emerald-600, h-10 w-10.
- */
 HeaderActions.Export = ({ onClick, loading, disabled, tooltip = "Ekspor Data ke Excel" }) => (
     <Tooltip content={tooltip} side="bottom" disabled={loading || disabled}>
         <button
@@ -77,10 +34,6 @@ HeaderActions.Export = ({ onClick, loading, disabled, tooltip = "Ekspor Data ke 
     </Tooltip>
 );
 
-/**
- * Send Button
- * Gaya: Blue-600, h-10 w-10.
- */
 HeaderActions.Send = ({ onClick, loading, disabled, tooltip = "Kirim Hasil" }) => (
     <Tooltip content={tooltip} side="bottom" disabled={loading || disabled}>
         <button
@@ -97,10 +50,6 @@ HeaderActions.Send = ({ onClick, loading, disabled, tooltip = "Kirim Hasil" }) =
     </Tooltip>
 );
 
-/**
- * Add Button
- * Gaya: Zinc-950, rounded-lg, font-semibold.
- */
 HeaderActions.Add = ({ label = "Tambah", onClick, loading, disabled }) => (
     <Button
         onClick={onClick}

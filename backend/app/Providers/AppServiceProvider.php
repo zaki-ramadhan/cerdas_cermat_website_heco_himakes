@@ -25,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \App\Models\User::observe(\App\Observers\DashboardObserver::class);
+        \App\Models\Question::observe(\App\Observers\DashboardObserver::class);
+        \App\Models\Category::observe(\App\Observers\DashboardObserver::class);
+        \App\Models\ExamAttempt::observe(\App\Observers\DashboardObserver::class);
+        \App\Models\ProctoringLog::observe(\App\Observers\DashboardObserver::class);
+
         // Rate Limiter untuk Login: 5 percobaan per menit
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by($request->email.$request->ip());

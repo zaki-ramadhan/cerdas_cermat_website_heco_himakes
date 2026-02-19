@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router";
-import { Menu } from "lucide-react";
+import { Menu, AlertTriangle } from "lucide-react";
 import { toast } from "react-toastify";
 
 import { useAuth } from "@/context/AuthContext";
+import api from "@/api/axios";
+import echo from "@/api/echo";
 import { Button } from "@/components/ui";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -61,6 +63,50 @@ const AdminLayout = () => {
             </div>,
             { position: "top-center", autoClose: 2000 }
         );
+    };
+
+    // Listen for global real-time notifications
+    useEffect(() => {
+        if (!user) return;
+
+        const channel = echo.channel('admin-notifications')
+            .listen('.violation.logged', (event) => {
+                const { user_name, event_type } = event.log;
+                
+                // Friendly event messages
+                const msg = matchEventToMessage(event_type, user_name);
+
+                toast.error(
+                    <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2 font-bold text-red-600">
+                            <AlertTriangle size={16} />
+                            Pelanggaran Baru!
+                        </div>
+                        <div className="text-xs text-zinc-600 font-medium leading-relaxed">{msg}</div>
+                    </div>,
+                    { 
+                        position: "top-right", 
+                        autoClose: 8000,
+                        onClick: () => navigate('/admin/violations')
+                    }
+                );
+            });
+
+        return () => {
+            channel.stopListening('.violation.logged');
+            echo.leaveChannel('admin-notifications');
+        };
+    }, [user, navigate]);
+
+    const matchEventToMessage = (type, name) => {
+        switch (type) {
+            case 'tab_switch': return `${name} terdeteksi meninggalkan halaman ujian.`;
+            case 'window_blur': return `${name} terdeteksi membuka aplikasi lain.`;
+            case 'multiple_faces': return `Terdeteksi lebih dari satu orang di kamera ${name}.`;
+            case 'no_face': return `Wajah ${name} tidak terdeteksi di kamera.`;
+            case 'fullscreen_exit': return `${name} keluar dari mode layar penuh.`;
+            default: return `Aktivitas mencurigakan terdeteksi dari ${name}.`;
+        }
     };
 
     return (

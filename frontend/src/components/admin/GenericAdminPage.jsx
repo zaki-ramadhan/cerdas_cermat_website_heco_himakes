@@ -6,6 +6,7 @@ import AdminTable from "@/components/admin/AdminTable";
 import Pagination from "@/components/admin/Pagination";
 import AdminForms from "@/components/admin/AdminForms";
 import DetailModal from "@/components/admin/DetailModal";
+import StateDisplay from "@/components/admin/StateDisplay";
 import { useAdminActions } from "@/hooks/useAdminActions";
 
 const GenericAdminPage = ({
@@ -98,7 +99,14 @@ const GenericAdminPage = ({
             </AnimatePresence>
 
             {isError ? (
-                <div className="bg-white rounded-2xl border border-zinc-200 p-24 text-center">Gagal memuat data.</div>
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                    <StateDisplay 
+                        type="error" 
+                        title={`Gagal Memuat ${subject}`}
+                        description="Koneksi terputus atau terjadi kesalahan pada server. Silakan muat ulang halaman ini."
+                        size="md"
+                    />
+                </div>
             ) : (
                 <AdminTable 
                     activeTab={type}
@@ -118,7 +126,8 @@ const GenericAdminPage = ({
                 />
             )}
 
-            {!loading && !isError && displayData.length > 0 && (
+            {/* Pagination Footer */}
+            {!isError && totalItems > 0 && (
                 <div className="border-t border-zinc-100">
                     <Pagination 
                         currentPage={currentPage}

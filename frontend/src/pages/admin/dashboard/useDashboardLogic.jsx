@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import echo from "@/api/echo";
 import { useAuth } from "@/context/AuthContext";
 import { useAdminActions } from "@/hooks/useAdminActions";
-import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 
 export const useDashboardLogic = () => {
 	const { askConfirmation, handleCopy, hasActiveTask } = useOutletContext();
@@ -39,7 +39,6 @@ export const useDashboardLogic = () => {
 
 	const [loading, setLoading] = useState(() => !sessionStorage.getItem('admin_dashboard_cache'));
 	const [isError, setIsError] = useState(false);
-	const [showScrollTop, setShowScrollTop] = useState(false);
 	const [lastUpdated, setLastUpdated] = useState(new Date());
 	const isInitializedRef = useRef(!!sessionStorage.getItem('admin_dashboard_cache'));
 	const isFetching = useRef(false);
@@ -74,7 +73,7 @@ export const useDashboardLogic = () => {
 					anySuccess = true;
 				}
 
-				if (studentsRes.status === "fulfilled") {
+				if (studentsRes.value && studentsRes.status === "fulfilled") {
 					const resultData = studentsRes.value.data.data || [];
 					setData(resultData);
 					currentData = resultData;
@@ -102,25 +101,51 @@ export const useDashboardLogic = () => {
 	);
 
 	useEffect(() => {
-		if (isInitializedRef.current && sessionStorage.getItem('admin_dashboard_cache')) return;
-		fetchData();
+		if (isInitializedRef.current && sessionStorage.getItem('admin_dashboard_cache')) {
+            fetchData(false, false, true);
+        } else {
+            fetchData();
+        }
+
+        const channel = echo.private('dashboard-stats')
+            .listen('.stats.updated', (event) => {
+                setStats(event.stats);
+                setLastUpdated(new Date());
+                
+                const cached = sessionStorage.getItem('admin_dashboard_cache');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    sessionStorage.setItem('admin_dashboard_cache', JSON.stringify({
+                        ...parsed,
+                        stats: event.stats
+                    }));
+                }
+            })
+            .listen('.participant.finished', (event) => {
+                setData(prev => {
+                    const exists = prev.find(p => p.id === event.participant.id);
+                    if (exists) return prev.map(p => p.id === event.participant.id ? event.participant : p);
+                    
+                    const newList = [event.participant, ...prev].slice(0, 5);
+                    const cached = sessionStorage.getItem('admin_dashboard_cache');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        sessionStorage.setItem('admin_dashboard_cache', JSON.stringify({
+                            ...parsed,
+                            data: newList
+                        }));
+                    }
+                    return newList;
+                });
+            });
+
+        return () => {
+            channel.stopListening('.stats.updated');
+            channel.stopListening('.participant.finished');
+            echo.leaveChannel('dashboard-stats');
+        };
 	}, [fetchData]);
 
-	useEffect(() => {
-		const handleScroll = () => {
-			const scrollContainer = document.querySelector("main");
-			if (scrollContainer) setShowScrollTop(scrollContainer.scrollTop > 400);
-		};
-		const scrollContainer = document.querySelector("main");
-		scrollContainer?.addEventListener("scroll", handleScroll);
-		return () => scrollContainer?.removeEventListener("scroll", handleScroll);
-	}, []);
-
-	const scrollToTop = () => {
-		document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
-	};
-
-	const { isAutoRefresh, countdown, toggleAutoRefresh } = useAutoRefresh(() => fetchData(false, true));
 	const { deleteItem: handleDeleteParticipant } = useAdminActions(() => fetchData(false, false, true));
 
 	const handleSendResults = () => {
@@ -164,9 +189,9 @@ export const useDashboardLogic = () => {
 	};
 
 	return {
-		user, navigate, stats, data, loading, isError, showScrollTop,
-		isAutoRefresh, countdown, toggleAutoRefresh, fetchData,
-		handleSendResults, handleExportCSV, scrollToTop, handleCopy,
+		user, navigate, stats, data, loading, isError,
+		fetchData,
+		handleSendResults, handleExportCSV, handleCopy,
 		hasActiveTask, handleDeleteParticipant, lastUpdated,
 		isInitialized: isInitializedRef.current
 	};

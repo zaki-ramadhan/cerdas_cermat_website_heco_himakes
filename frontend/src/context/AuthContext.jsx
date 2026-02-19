@@ -111,7 +111,7 @@ export const AuthProvider = ({ children }) => {
             if (!user || isLoggingOut.current) return;
 
             const now = Date.now();
-            const isAdmin = user.role === 'admin' || user.role === 'superadmin';
+            const isAdmin = user.role === 'admin' || user.role === 'super_admin';
             const isExamInProgress = !!localStorage.getItem('exam_attempt');
             
             if (isExamInProgress) {

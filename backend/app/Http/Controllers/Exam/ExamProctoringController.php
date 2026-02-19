@@ -45,10 +45,18 @@ class ExamProctoringController extends Controller
             'timestamp' => now(),
         ]);
 
-        // Set has_violation to true if event is not a periodic snapshot
         $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'];
         if (!in_array($request->event_type, $excludedEvents)) {
             $attempt->update(['has_violation' => true]);
+
+            $violationData = [
+                'id' => $log->id,
+                'user_name' => $attempt->user->name,
+                'event_type' => $request->event_type,
+                'severity' => $request->severity,
+                'timestamp' => $log->timestamp->toISOString()
+            ];
+            broadcast(new \App\Events\ViolationLogged($violationData));
         }
 
         if ($mediaPath) {

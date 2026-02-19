@@ -31,21 +31,15 @@ class AuditLogController extends Controller
                 $query->where('target', $target);
             }
 
-            // Normalisasi Sort Key
-            if ($sortKey === 'name_asc') { $sortKey = 'name'; $sortDir = 'asc'; }
-            if ($sortKey === 'name_desc') { $sortKey = 'name'; $sortDir = 'desc'; }
-            if ($sortKey === 'created_at_asc') { $sortKey = 'created_at'; $sortDir = 'asc'; }
-
-            if ($sortKey === 'name') {
-                $query->join('users', 'activity_logs.user_id', '=', 'users.id')
-                    ->orderBy('users.name', $sortDir)
+            $query->applySort($sortKey, $sortDir, [
+                'name' => fn($q, $dir) => $query->join('users', 'activity_logs.user_id', '=', 'users.id')
+                    ->orderBy('users.name', $dir)
                     ->orderBy('activity_logs.created_at', 'desc')
-                    ->orderBy('activity_logs.id', 'desc')
-                    ->select('activity_logs.*');
-            } else {
-                $query->orderBy($sortKey, $sortDir)
-                      ->orderBy('id', 'desc');
-            }
+                    ->select('activity_logs.*'),
+                'created_at_asc' => fn($q, $dir) => $q->orderBy('created_at', 'asc'),
+            ]);
+
+            $query->orderBy('id', 'desc');
 
             return response()->json($query->paginate($perPage));
         } catch (\Exception $e) {

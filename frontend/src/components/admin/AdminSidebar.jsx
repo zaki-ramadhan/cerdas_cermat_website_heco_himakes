@@ -9,7 +9,6 @@ import { cn } from '@/utils/utils';
 import { Tooltip } from '@/components/ui';
 
 const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveTask }) => {
-    // Hanya tampilkan loading jika ini adalah menu 'Peserta' atau 'Kode Akses'
     const isProcessingTarget = (label === 'Peserta' || label === 'Kode Akses') && hasActiveTask;
 
     const button = (
@@ -30,6 +29,12 @@ const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveT
                 )}
             </div>
             {!collapsed && <span className="flex-1 text-left">{label}</span>}
+            {!collapsed && !isProcessingTarget && (
+                <ChevronRight 
+                    size={14} 
+                    className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-zinc-400" 
+                />
+            )}
             {!collapsed && isProcessingTarget && (
                 <div className={cn(
                     "w-3.5 h-3.5 border-2 rounded-full animate-spin shrink-0",
@@ -160,51 +165,36 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                             "flex-1 min-w-0 transition-all duration-300",
                             shouldCollapse ? "hidden" : "block"
                         )}>
-                            <p className="text-sm font-normal text-zinc-900 truncate leading-none">
+                            <p className="text-[13px] font-bold text-zinc-900 truncate leading-tight">
                                 {user?.name}
                             </p>
-                            <p className="text-xs font-bold text-zinc-400 truncate mt-1.5 uppercase tracking-widest">
+                            <p className="text-[10px] font-bold text-zinc-400 truncate mt-0.5 uppercase tracking-tight">
                                 {user?.role?.replace('_', ' ')}
                             </p>
                         </div>
 
-                        <div className={cn(shouldCollapse ? "w-full flex justify-center" : "flex items-center")}>
-                            { shouldCollapse ? (
-                                <Tooltip content="Keluar Sesi" side="right" triggerClassName="w-full">
-                                    <button 
-                                        onClick={() => {
-                                            onLogout();
-                                            if (setIsMobileOpen) setIsMobileOpen(false);
-                                        }} 
-                                        disabled={loggingOut}
-                                        className="w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-all hover:bg-red-50 rounded-xl border border-zinc-200 hover:border-red-100 mx-auto disabled:opacity-50 cursor-pointer active:scale-95"
-                                    >
-                                        {loggingOut ? (
-                                            <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-red-600 rounded-full animate-spin" />
-                                        ) : (
-                                            <LogOut size={18} />
-                                        )}
-                                    </button>
-                                </Tooltip>
-                            ) : (
+                        <div className="flex items-center">
+                            <Tooltip content="Keluar Sesi" side="top">
                                 <button 
                                     onClick={() => {
                                         onLogout();
                                         if (setIsMobileOpen) setIsMobileOpen(false);
                                     }} 
                                     disabled={loggingOut}
-                                    className="flex items-center gap-2 text-zinc-400 hover:text-red-600 transition-all px-2 py-1.5 hover:bg-red-50 rounded-lg disabled:opacity-50 cursor-pointer active:scale-95 border border-transparent hover:border-red-100"
+                                    className={cn(
+                                        "flex items-center justify-center transition-all disabled:opacity-50 cursor-pointer active:scale-90",
+                                        !shouldCollapse 
+                                            ? "w-8 h-8 rounded-full bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100" 
+                                            : "w-10 h-10 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100"
+                                    )}
                                 >
                                     {loggingOut ? (
-                                        <div className="w-[18px] h-[18px] border-2 border-zinc-300 border-t-red-600 rounded-full animate-spin" />
+                                        <div className="w-[14px] h-[14px] border-2 border-current border-t-transparent rounded-full animate-spin" />
                                     ) : (
-                                        <>
-                                            <LogOut size={18} />
-                                            <span className="text-[10px] font-black uppercase tracking-wider">Keluar</span>
-                                        </>
+                                        <LogOut size={shouldCollapse ? 18 : 14} />
                                     )}
                                 </button>
-                            )}
+                            </Tooltip>
                         </div>
                     </div>
                 </div>
