@@ -4,8 +4,11 @@ import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
 
+import TableSkeleton from "@/components/admin/TableSkeleton";
+
 const AuditLogsTable = ({
     data = [],
+    isLoading = false,
     currentPage,
     itemsPerPage
 }) => {
@@ -67,50 +70,54 @@ const AuditLogsTable = ({
                 </tr>
             </thead>
             <tbody>
-                {data.map((item, index) => {
-                    return (
-                        <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700 border-b border-zinc-100">
-                            <TableTd.Number 
-                                index={index} 
-                                currentPage={currentPage} 
-                                itemsPerPage={itemsPerPage} 
-                            />
-                            
-                            <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
-                                <EmptyStateWrapper>
-                                    {formatDateTime(item.created_at)}
-                                </EmptyStateWrapper>
-                            </TableTd>
+                {isLoading && data.length === 0 ? (
+                    <TableSkeleton rows={itemsPerPage || 10} cols={6} />
+                ) : (
+                    data.map((item, index) => {
+                        return (
+                            <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700 border-b border-zinc-100">
+                                <TableTd.Number 
+                                    index={index} 
+                                    currentPage={currentPage} 
+                                    itemsPerPage={itemsPerPage} 
+                                />
+                                
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                    <EmptyStateWrapper>
+                                        {formatDateTime(item.created_at)}
+                                    </EmptyStateWrapper>
+                                </TableTd>
 
-                            <TableTd className="font-semibold text-sm text-zinc-900">
-                                <EmptyStateWrapper>
-                                    {item.user?.name}
-                                </EmptyStateWrapper>
-                            </TableTd>
+                                <TableTd className="font-semibold text-sm text-zinc-900">
+                                    <EmptyStateWrapper>
+                                        {item.user?.name}
+                                    </EmptyStateWrapper>
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <span className={cn(
-                                    "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
-                                    getActionColor(item.action)
-                                )}>
-                                    {translateAction(item.action)}
-                                </span>
-                            </TableTd>
+                                <TableTd align="center">
+                                    <span className={cn(
+                                        "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+                                        getActionColor(item.action)
+                                    )}>
+                                        {translateAction(item.action)}
+                                    </span>
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold">
-                                    {translateTarget(item.target)}
-                                </span>
-                            </TableTd>
+                                <TableTd align="center">
+                                    <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold">
+                                        {translateTarget(item.target)}
+                                    </span>
+                                </TableTd>
 
-                            <TableTd className="text-xs text-zinc-600 truncate max-w-xs" title={item.details}>
-                                <EmptyStateWrapper>
-                                    {item.details}
-                                </EmptyStateWrapper>
-                            </TableTd>
-                        </tr>
-                    );
-                })}
+                                <TableTd className="text-xs text-zinc-600 truncate max-w-xs" title={item.details}>
+                                    <EmptyStateWrapper>
+                                        {item.details}
+                                    </EmptyStateWrapper>
+                                </TableTd>
+                            </tr>
+                        );
+                    })
+                )}
             </tbody>
         </table>
     );

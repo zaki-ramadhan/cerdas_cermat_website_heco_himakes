@@ -3,9 +3,11 @@ import { cn } from "@/utils/utils";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
 import TableActions from "@/components/admin/TableActions";
+import TableSkeleton from "@/components/admin/TableSkeleton";
 
 const CategoriesTable = ({
     data = [],
+    isLoading = false,
     isBulkMode,
     selectedIds,
     onSelect,
@@ -17,6 +19,7 @@ const CategoriesTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
+    const columnCount = (isBulkMode ? 1 : 0) + 5;
 
     return (
         <table className="w-full border-collapse">
@@ -42,55 +45,59 @@ const CategoriesTable = ({
                 </tr>
             </thead>
             <tbody>
-                {data.map((item, index) => {
-                    const isSelected = selectedIds.includes(item.id);
-                    const handleRowClick = () => isBulkMode && onSelect(item.id);
+                {isLoading && data.length === 0 ? (
+                    <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
+                ) : (
+                    data.map((item, index) => {
+                        const isSelected = selectedIds.includes(item.id);
+                        const handleRowClick = () => isBulkMode && onSelect(item.id);
 
-                    return (
-                        <tr
-                            key={item.id}
-                            onClick={handleRowClick}
-                            className={cn(
-                                "transition-colors group text-zinc-700 border-b border-zinc-50",
-                                isBulkMode && "cursor-pointer",
-                                isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
-                            )}
-                        >
-                            <TableTd.Checkbox 
-                                id={item.id} 
-                                isSelected={isSelected} 
-                                isBulkMode={isBulkMode} 
-                                onSelect={onSelect} 
-                            />
-                            
-                            <TableTd.Number 
-                                index={index} 
-                                currentPage={currentPage} 
-                                itemsPerPage={itemsPerPage} 
-                            />
+                        return (
+                            <tr
+                                key={item.id}
+                                onClick={handleRowClick}
+                                className={cn(
+                                    "transition-colors group text-zinc-700 border-b border-zinc-50",
+                                    isBulkMode && "cursor-pointer",
+                                    isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
+                                )}
+                            >
+                                <TableTd.Checkbox 
+                                    id={item.id} 
+                                    isSelected={isSelected} 
+                                    isBulkMode={isBulkMode} 
+                                    onSelect={onSelect} 
+                                />
+                                
+                                <TableTd.Number 
+                                    index={index} 
+                                    currentPage={currentPage} 
+                                    itemsPerPage={itemsPerPage} 
+                                />
 
-                            <TableTd>
-                                <div className="text-zinc-900 text-sm font-semibold">{item.name}</div>
-                            </TableTd>
+                                <TableTd>
+                                    <div className="text-zinc-900 text-sm font-semibold">{item.name}</div>
+                                </TableTd>
 
-                            <TableTd align="center" className="font-semibold text-sm text-zinc-900">
-                                {item.questions_count} Soal
-                            </TableTd>
+                                <TableTd align="center" className="font-semibold text-sm text-zinc-900">
+                                    {item.questions_count} Soal
+                                </TableTd>
 
-                            <TableTd align="center" className="font-semibold text-zinc-600 text-sm">
-                                {Number(item.avg_score || 0).toFixed(1)}
-                            </TableTd>
+                                <TableTd align="center" className="font-semibold text-zinc-600 text-sm">
+                                    {Number(item.avg_score || 0).toFixed(1)}
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <TableActions>
-                                    <TableActions.Detail onClick={() => onDetail?.(item)} />
-                                    <TableActions.Edit onClick={() => onEdit(item)} />
-                                    <TableActions.Delete onClick={() => onDelete(item.id)} />
-                                </TableActions>
-                            </TableTd>
-                        </tr>
-                    );
-                })}
+                                <TableTd align="center">
+                                    <TableActions>
+                                        <TableActions.Detail onClick={() => onDetail?.(item)} />
+                                        <TableActions.Edit onClick={() => onEdit(item)} />
+                                        <TableActions.Delete onClick={() => onDelete(item.id)} />
+                                    </TableActions>
+                                </TableTd>
+                            </tr>
+                        );
+                    })
+                )}
             </tbody>
         </table>
     );

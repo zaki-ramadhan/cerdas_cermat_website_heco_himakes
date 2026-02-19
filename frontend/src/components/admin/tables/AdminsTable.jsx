@@ -6,9 +6,11 @@ import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
 import TableActions from "@/components/admin/TableActions";
+import TableSkeleton from "@/components/admin/TableSkeleton";
 
 const AdminsTable = ({
     data = [],
+    isLoading = false,
     isBulkMode,
     selectedIds,
     onSelect,
@@ -19,6 +21,7 @@ const AdminsTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
+    const columnCount = (isBulkMode ? 1 : 0) + 7;
 
     return (
         <table className="w-full border-collapse">
@@ -46,62 +49,66 @@ const AdminsTable = ({
                 </tr>
             </thead>
             <tbody>
-                {data.map((item, index) => {
-                    const isSelected = selectedIds.includes(item.id);
-                    const handleRowClick = () => isBulkMode && onSelect(item.id);
+                {isLoading && data.length === 0 ? (
+                    <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
+                ) : (
+                    data.map((item, index) => {
+                        const isSelected = selectedIds.includes(item.id);
+                        const handleRowClick = () => isBulkMode && onSelect(item.id);
 
-                    return (
-                        <tr
-                            key={item.id}
-                            onClick={handleRowClick}
-                            className={cn(
-                                "transition-colors group text-zinc-700 border-b border-zinc-50",
-                                isBulkMode && "cursor-pointer",
-                                isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
-                            )}
-                        >
-                            <TableTd.Checkbox 
-                                id={item.id} 
-                                isSelected={isSelected} 
-                                isBulkMode={isBulkMode} 
-                                onSelect={onSelect} 
-                            />
-                            
-                            <TableTd.Number 
-                                index={index} 
-                                currentPage={currentPage} 
-                                itemsPerPage={itemsPerPage} 
-                            />
+                        return (
+                            <tr
+                                key={item.id}
+                                onClick={handleRowClick}
+                                className={cn(
+                                    "transition-colors group text-zinc-700 border-b border-zinc-50",
+                                    isBulkMode && "cursor-pointer",
+                                    isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
+                                )}
+                            >
+                                <TableTd.Checkbox 
+                                    id={item.id} 
+                                    isSelected={isSelected} 
+                                    isBulkMode={isBulkMode} 
+                                    onSelect={onSelect} 
+                                />
+                                
+                                <TableTd.Number 
+                                    index={index} 
+                                    currentPage={currentPage} 
+                                    itemsPerPage={itemsPerPage} 
+                                />
 
-                            <TableTd>
-                                <p className="font-semibold text-zinc-900 text-sm">{item.name}</p>
-                            </TableTd>
+                                <TableTd>
+                                    <p className="font-semibold text-zinc-900 text-sm">{item.name}</p>
+                                </TableTd>
 
-                            <TableTd className="text-xs text-zinc-500 truncate max-w-56">
-                                {item.email}
-                            </TableTd>
+                                <TableTd className="text-xs text-zinc-500 truncate max-w-56">
+                                    {item.email}
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <StatusBadge type="admins" />
-                            </TableTd>
+                                <TableTd align="center">
+                                    <StatusBadge type="admins" />
+                                </TableTd>
 
-                            <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
-                                <EmptyStateWrapper>{formatDateTime(item.created_at)}</EmptyStateWrapper>
-                            </TableTd>
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                    <EmptyStateWrapper>{formatDateTime(item.created_at)}</EmptyStateWrapper>
+                                </TableTd>
 
-                            <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
-                                <EmptyStateWrapper>{formatDateTime(item.updated_at)}</EmptyStateWrapper>
-                            </TableTd>
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                    <EmptyStateWrapper>{formatDateTime(item.updated_at)}</EmptyStateWrapper>
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <TableActions>
-                                    {onEdit && <TableActions.Edit onClick={() => onEdit(item)} />}
-                                    {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
-                                </TableActions>
-                            </TableTd>
-                        </tr>
-                    );
-                })}
+                                <TableTd align="center">
+                                    <TableActions>
+                                        {onEdit && <TableActions.Edit onClick={() => onEdit(item)} />}
+                                        {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
+                                    </TableActions>
+                                </TableTd>
+                            </tr>
+                        );
+                    })
+                )}
             </tbody>
         </table>
     );

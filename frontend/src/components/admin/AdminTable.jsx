@@ -88,8 +88,8 @@ const AdminTable = React.memo(({
     if (!isInitialized && loading) {
         return (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                <StateDisplay 
-                    type="loading" 
+                <StateDisplay
+                    type="loading"
                     title={`Memuat ${currentLabel}...`}
                     description="Mohon tunggu sebentar, kami sedang menyiapkan data untuk Anda."
                     size="lg"
@@ -101,8 +101,8 @@ const AdminTable = React.memo(({
     if (error && safeData.length === 0) {
         return (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                <StateDisplay 
-                    type="error" 
+                <StateDisplay
+                    type="error"
                     title="Gagal Memuat Data"
                     description="Terjadi kendala saat menghubungkan ke server. Silakan coba segarkan halaman."
                     size="md"
@@ -114,8 +114,8 @@ const AdminTable = React.memo(({
     if (safeData.length === 0 && !loading) {
         return (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                <StateDisplay 
-                    type="empty" 
+                <StateDisplay
+                    type="empty"
                     title="Tidak Ada Data"
                     description="Belum ada data atau tidak ditemukan hasil yang cocok dengan kriteria Anda."
                     size="md"
@@ -143,6 +143,7 @@ const AdminTable = React.memo(({
                         <TableComponent
                             key={activeTab}
                             data={safeData}
+                            isLoading={loading || isFetching}
                             isBulkMode={isBulkMode}
                             selectedIds={selectedIds}
                             onSelect={onSelect}
@@ -172,7 +173,7 @@ const AdminTable = React.memo(({
             {previewMedia && (
                 <div className="fixed inset-0 z-[10000] bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer" onClick={() => setPreviewMedia(null)}>
                     <div className="relative max-w-4xl w-full flex items-center justify-center">
-                        {previewMedia.type === 'video' 
+                        {previewMedia.type === 'video'
                             ? <video src={previewMedia.url} controls autoPlay className="max-h-[80vh] rounded-lg" />
                             : <img src={previewMedia.url} alt="Evidence" className="max-h-[80vh] object-contain rounded-lg" />
                         }

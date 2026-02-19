@@ -7,9 +7,11 @@ import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
 import TableActions from "@/components/admin/TableActions";
+import TableSkeleton from "@/components/admin/TableSkeleton";
 
 const AccessCodesTable = ({
     data = [],
+    isLoading = false,
     isBulkMode,
     selectedIds,
     onSelect,
@@ -23,6 +25,7 @@ const AccessCodesTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
+    const columnCount = (isBulkMode ? 1 : 0) + 7;
 
     return (
         <table className="w-full border-collapse">
@@ -50,101 +53,105 @@ const AccessCodesTable = ({
                 </tr>
             </thead>
             <tbody>
-                {data.map((item, index) => {
-                    const isSelected = selectedIds.includes(item.id);
-                    const handleRowClick = () => isBulkMode && onSelect(item.id);
+                {isLoading && data.length === 0 ? (
+                    <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
+                ) : (
+                    data.map((item, index) => {
+                        const isSelected = selectedIds.includes(item.id);
+                        const handleRowClick = () => isBulkMode && onSelect(item.id);
 
-                    return (
-                        <tr
-                            key={item.id}
-                            onClick={handleRowClick}
-                            className={cn(
-                                "transition-colors group text-zinc-700 border-b border-zinc-50",
-                                isBulkMode && "cursor-pointer",
-                                isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
-                            )}
-                        >
-                            <TableTd.Checkbox 
-                                id={item.id} 
-                                isSelected={isSelected} 
-                                isBulkMode={isBulkMode} 
-                                onSelect={onSelect} 
-                            />
-                            
-                            <TableTd.Number 
-                                index={index} 
-                                currentPage={currentPage} 
-                                itemsPerPage={itemsPerPage} 
-                            />
-
-                            <TableTd>
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onCopy?.(item.code, "Kode Akses");
-                                        }}
-                                        className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-all text-left cursor-pointer active:bg-blue-50 active:text-blue-700 rounded-md px-1 -ml-1 active:scale-95"
-                                    >
-                                        {item.code}
-                                        <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
-                                    </button>
-                                    {item.is_active && (
-                                        <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-[9px] px-1.5 py-0 h-4 font-semibold tracking-wide flex items-center gap-1 shrink-0">
-                                            <Zap size={8} fill="currentColor" /> AUTO-SEND
-                                        </Badge>
-                                    )}
-                                </div>
-                            </TableTd>
-
-                            <TableTd align="center">
-                                <span className="text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
-                            </TableTd>
-
-                            <TableTd align="center" className="text-xs text-zinc-500 font-medium">
-                                <EmptyStateWrapper>
-                                    {formatDateTime(item.expires_at)}
-                                </EmptyStateWrapper>
-                            </TableTd>
-
-                            <TableTd align="center">
-                                <StatusBadge
-                                    type="access-codes"
-                                    usage={item.usage_count}
-                                    limit={item.usage_limit}
-                                    isActive={item.is_active ?? true}
-                                    expiresAt={item.expires_at}
+                        return (
+                            <tr
+                                key={item.id}
+                                onClick={handleRowClick}
+                                className={cn(
+                                    "transition-colors group text-zinc-700 border-b border-zinc-50",
+                                    isBulkMode && "cursor-pointer",
+                                    isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
+                                )}
+                            >
+                                <TableTd.Checkbox 
+                                    id={item.id} 
+                                    isSelected={isSelected} 
+                                    isBulkMode={isBulkMode} 
+                                    onSelect={onSelect} 
                                 />
-                            </TableTd>
+                                
+                                <TableTd.Number 
+                                    index={index} 
+                                    currentPage={currentPage} 
+                                    itemsPerPage={itemsPerPage} 
+                                />
 
-                            <TableTd align="center" className="font-semibold text-xs text-zinc-900">
-                                {item.usage_count}/{item.usage_limit || "∞"}
-                            </TableTd>
+                                <TableTd>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onCopy?.(item.code, "Kode Akses");
+                                            }}
+                                            className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-all text-left cursor-pointer active:bg-blue-50 active:text-blue-700 rounded-md px-1 -ml-1 active:scale-95"
+                                        >
+                                            {item.code}
+                                            <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                        </button>
+                                        {item.is_active && (
+                                            <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-[9px] px-1.5 py-0 h-4 font-semibold tracking-wide flex items-center gap-1 shrink-0">
+                                                <Zap size={8} fill="currentColor" /> AUTO-SEND
+                                            </Badge>
+                                        )}
+                                    </div>
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <TableActions>
-                                    <TableActions.Toggle 
-                                        isActive={item.is_active} 
-                                        onClick={() => onToggleActive(item.id)} 
-                                        title={item.is_active ? "Nonaktifkan" : "Aktifkan"}
+                                <TableTd align="center">
+                                    <span className="text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
+                                </TableTd>
+
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium">
+                                    <EmptyStateWrapper>
+                                        {formatDateTime(item.expires_at)}
+                                    </EmptyStateWrapper>
+                                </TableTd>
+
+                                <TableTd align="center">
+                                    <StatusBadge
+                                        type="access-codes"
+                                        usage={item.usage_count}
+                                        limit={item.usage_limit}
+                                        isActive={item.is_active ?? true}
+                                        expiresAt={item.expires_at}
                                     />
-                                    <TableActions.Send 
-                                        onClick={() => onSend?.(item)} 
-                                        title="Kirim Kode"
-                                    />
-                                    <TableActions.Edit 
-                                        onClick={() => onEdit(item)} 
-                                        title="Edit"
-                                    />
-                                    <TableActions.Delete 
-                                        onClick={() => onDelete(item.id)} 
-                                        title="Hapus"
-                                    />
-                                </TableActions>
-                            </TableTd>
-                        </tr>
-                    );
-                })}
+                                </TableTd>
+
+                                <TableTd align="center" className="font-semibold text-xs text-zinc-900">
+                                    {item.usage_count}/{item.usage_limit || "∞"}
+                                </TableTd>
+
+                                <TableTd align="center">
+                                    <TableActions>
+                                        <TableActions.Toggle 
+                                            isActive={item.is_active} 
+                                            onClick={() => onToggleActive(item.id)} 
+                                            title={item.is_active ? "Nonaktifkan" : "Aktifkan"}
+                                        />
+                                        <TableActions.Send 
+                                            onClick={() => onSend?.(item)} 
+                                            title="Kirim Kode"
+                                        />
+                                        <TableActions.Edit 
+                                            onClick={() => onEdit(item)} 
+                                            title="Edit"
+                                        />
+                                        <TableActions.Delete 
+                                            onClick={() => onDelete(item.id)} 
+                                            title="Hapus"
+                                        />
+                                    </TableActions>
+                                </TableTd>
+                            </tr>
+                        );
+                    })
+                )}
             </tbody>
         </table>
     );

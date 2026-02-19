@@ -66,12 +66,12 @@ class ProctoringController extends Controller
             $query = ExamAttempt::whereHas(
                 'proctoringLogs',
                 fn($q) =>
-                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
+                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'])
             )
                 ->with(['user:id,name,email'])
                 ->withCount([
                     'proctoringLogs as violations_count' => fn($q) =>
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'])
                 ]);
 
             if ($search) {

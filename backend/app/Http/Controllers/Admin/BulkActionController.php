@@ -75,7 +75,7 @@ class BulkActionController extends Controller
                 'categories'   => Category::query(),
                 'results'      => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted']),
                 'violations'   => ProctoringLog::query(),
-                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])),
+                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'])),
                 default        => null
             };
 
@@ -93,7 +93,7 @@ class BulkActionController extends Controller
                     } elseif ($status === 'violation') {
                         $query->whereHas('examAttempts', function ($q) {
                             $q->whereHas('proctoringLogs', function ($sq) {
-                                $sq->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                                $sq->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence']);
                             });
                         });
                     } else {

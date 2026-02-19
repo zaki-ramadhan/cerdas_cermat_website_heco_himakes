@@ -5,9 +5,11 @@ import MathContent from "@/components/MathContent";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
 import TableActions from "@/components/admin/TableActions";
+import TableSkeleton from "@/components/admin/TableSkeleton";
 
 const QuestionsTable = ({
     data = [],
+    isLoading = false,
     isBulkMode,
     selectedIds,
     onSelect,
@@ -19,6 +21,7 @@ const QuestionsTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
+    const columnCount = (isBulkMode ? 1 : 0) + 4;
 
     return (
         <table className="w-full border-collapse">
@@ -43,53 +46,57 @@ const QuestionsTable = ({
                 </tr>
             </thead>
             <tbody>
-                {data.map((item, index) => {
-                    const isSelected = selectedIds.includes(item.id);
-                    const handleRowClick = () => isBulkMode && onSelect(item.id);
+                {isLoading && data.length === 0 ? (
+                    <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
+                ) : (
+                    data.map((item, index) => {
+                        const isSelected = selectedIds.includes(item.id);
+                        const handleRowClick = () => isBulkMode && onSelect(item.id);
 
-                    return (
-                        <tr
-                            key={item.id}
-                            onClick={handleRowClick}
-                            className={cn(
-                                "transition-colors group text-zinc-700 border-b border-zinc-50",
-                                isBulkMode && "cursor-pointer",
-                                isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
-                            )}
-                        >
-                            <TableTd.Checkbox 
-                                id={item.id} 
-                                isSelected={isSelected} 
-                                isBulkMode={isBulkMode} 
-                                onSelect={onSelect} 
-                            />
-                            
-                            <TableTd.Number 
-                                index={index} 
-                                currentPage={currentPage} 
-                                itemsPerPage={itemsPerPage} 
-                            />
+                        return (
+                            <tr
+                                key={item.id}
+                                onClick={handleRowClick}
+                                className={cn(
+                                    "transition-colors group text-zinc-700 border-b border-zinc-50",
+                                    isBulkMode && "cursor-pointer",
+                                    isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
+                                )}
+                            >
+                                <TableTd.Checkbox 
+                                    id={item.id} 
+                                    isSelected={isSelected} 
+                                    isBulkMode={isBulkMode} 
+                                    onSelect={onSelect} 
+                                />
+                                
+                                <TableTd.Number 
+                                    index={index} 
+                                    currentPage={currentPage} 
+                                    itemsPerPage={itemsPerPage} 
+                                />
 
-                            <TableTd className="font-semibold text-zinc-900">
-                                <div className="max-w-[400px] line-clamp-2">
-                                    <MathContent content={item.question_text} />
-                                </div>
-                            </TableTd>
+                                <TableTd className="font-semibold text-zinc-900">
+                                    <div className="max-w-[400px] line-clamp-2">
+                                        <MathContent content={item.question_text} />
+                                    </div>
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <StatusBadge type="questions" category={item.category?.name} />
-                            </TableTd>
+                                <TableTd align="center">
+                                    <StatusBadge type="questions" category={item.category?.name} />
+                                </TableTd>
 
-                            <TableTd align="center">
-                                <TableActions>
-                                    <TableActions.Detail onClick={() => onDetail?.(item)} />
-                                    <TableActions.Edit onClick={() => onEdit(item)} />
-                                    <TableActions.Delete onClick={() => onDelete(item.id)} />
-                                </TableActions>
-                            </TableTd>
-                        </tr>
-                    );
-                })}
+                                <TableTd align="center">
+                                    <TableActions>
+                                        <TableActions.Detail onClick={() => onDetail?.(item)} />
+                                        <TableActions.Edit onClick={() => onEdit(item)} />
+                                        <TableActions.Delete onClick={() => onDelete(item.id)} />
+                                    </TableActions>
+                                </TableTd>
+                            </tr>
+                        );
+                    })
+                )}
             </tbody>
         </table>
     );
