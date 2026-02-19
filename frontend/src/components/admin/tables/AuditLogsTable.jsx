@@ -12,6 +12,15 @@ const AuditLogsTable = ({
     currentPage,
     itemsPerPage
 }) => {
+    const formatLabel = (str) => {
+        if (!str) return "";
+        // Jika snake_case atau UPPER_CASE, ubah ke Title Case
+        return str.toLowerCase()
+            .split(/[_\s]+/)
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(" ");
+    };
+
     const translateAction = (action) => {
         const map = {
             CREATE: "Tambah",
@@ -22,13 +31,13 @@ const AuditLogsTable = ({
             RESET: "Reset",
             SEND: "Kirim",
             EXPORT: "Ekspor",
-            TOGGLE: "Toggle",
+            TOGGLE: "Status",
             BULK_DELETE: "Hapus Masal",
             BULK_RESET: "Reset Masal",
             EMAIL_FAILED: "Email Gagal",
             DELETE_FAILED: "Hapus Gagal",
         };
-        return map[action] || action;
+        return map[action] || formatLabel(action);
     };
 
     const translateTarget = (target) => {
@@ -37,14 +46,15 @@ const AuditLogsTable = ({
             Question: "Soal",
             AccessCode: "Kode Akses",
             Participant: "Peserta",
-            User: "Pengguna",
+            User: "Administrator",
             Admin: "Admin",
             Settings: "Sistem",
             ExamResults: "Hasil Ujian",
             Violation: "Pelanggaran",
             ProctoringLog: "Log Pelanggaran",
+            ExamAttempt: "Sesi Ujian",
         };
-        return map[target] || target;
+        return map[target] || formatLabel(target);
     };
 
     const getActionColor = (action) => {
