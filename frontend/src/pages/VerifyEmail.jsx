@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { CheckCircle2, XCircle, Loader2, Mail } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { CheckCircle2, XCircle, Loader2, LogIn } from 'lucide-react';
 
 import api from '@/api/axios';
-import { useAuth } from '@/context/AuthContext';
-import { Button, Card } from '@/components/ui';
-import PublicLayout from '@/components/PublicLayout';
+import { useRedirectTimer } from '@/hooks/useRedirectTimer';
+import ActionPage from '@/components/ActionPage';
 
 const VerifyEmail = () => {
-    const [status, setStatus] = useState('verifying'); // verifying, success, error
+    const [status, setStatus] = useState('verifying');
     const [message, setMessage] = useState('');
     const location = useLocation();
     const navigate = useNavigate();
@@ -39,49 +37,58 @@ const VerifyEmail = () => {
         verify();
     }, [location]);
 
+    if (status === 'verifying') {
+        return (
+            <ActionPage 
+                icon={Loader2}
+                iconBg="bg-blue-50"
+                iconColor="text-blue-600"
+                iconBorder="border-blue-200"
+                title="Memverifikasi Email"
+                message="Mohon tunggu sebentar, kami sedang memproses verifikasi akun Anda..."
+            >
+                <div className="flex justify-center">
+                    <div className="w-12 h-1 bg-zinc-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-600 animate-[loading_1.5s_infinite_ease-in-out]" style={{ width: '40%' }}></div>
+                    </div>
+                </div>
+            </ActionPage>
+        );
+    }
+
+    if (status === 'success') {
+        return (
+            <ActionPage 
+                icon={CheckCircle2}
+                iconBg="bg-green-50"
+                iconColor="text-green-600"
+                iconBorder="border-green-200"
+                title="Verifikasi Berhasil!"
+                message={message}
+                primaryAction={{
+                    label: "Masuk Sekarang",
+                    onClick: () => navigate('/login'),
+                    icon: LogIn
+                }}
+                footerText={`Otomatis beralih ke login dalam ${countdown} detik...`}
+            />
+        );
+    }
+
     return (
-        <PublicLayout>
-            <Card className="max-w-md w-full bg-white border-slate-200 shadow-xl">
-                <CardContent className="p-8 text-center space-y-6">
-                    {status === 'verifying' && (
-                        <div className="space-y-4">
-                            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto">
-                                <Loader2 className="w-8 h-8 animate-spin" />
-                            </div>
-                            <h2 className="text-xl font-bold text-slate-800">Memverifikasi Email</h2>
-                            <p className="text-slate-500 text-sm">Mohon tunggu sebentar...</p>
-                        </div>
-                    )}
-
-                    {status === 'success' && (
-                        <div className="space-y-4">
-                            <div className="w-16 h-16 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto">
-                                <CheckCircle2 className="w-8 h-8" />
-                            </div>
-                            <h2 className="text-xl font-bold text-slate-800">Verifikasi Berhasil!</h2>
-                            <p className="text-slate-500 text-sm leading-relaxed">{message}</p>
-                            <div className="pt-2">
-                                <Button onClick={() => navigate('/login')} className="w-full bg-blue-600 text-white font-bold h-12">Masuk Sekarang</Button>
-                                <p className="mt-4 text-xs text-slate-400 italic">Otomatis beralih dalam {countdown} detik...</p>
-                            </div>
-                        </div>
-                    )}
-
-                    {status === 'error' && (
-                        <div className="space-y-4">
-                            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto">
-                                <XCircle className="w-8 h-8" />
-                            </div>
-                            <h2 className="text-xl font-bold text-slate-800">Verifikasi Gagal</h2>
-                            <p className="text-slate-500 text-sm leading-relaxed">{message}</p>
-                            <div className="pt-2 flex flex-col gap-3">
-                                <Button onClick={() => navigate('/login')} className="w-full bg-slate-800 text-white font-bold h-12">Kembali ke Login</Button>
-                            </div>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        </PublicLayout>
+        <ActionPage 
+            icon={XCircle}
+            iconBg="bg-red-50"
+            iconColor="text-red-600"
+            iconBorder="border-red-200"
+            title="Verifikasi Gagal"
+            message={message}
+            primaryAction={{
+                label: "Kembali ke Login",
+                onClick: () => navigate('/login'),
+                icon: LogIn
+            }}
+        />
     );
 };
 

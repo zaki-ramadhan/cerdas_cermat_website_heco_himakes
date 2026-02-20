@@ -247,3 +247,32 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
         </>
     );
 };
+
+export const SegmentedControl = ({ options, value, onChange, className }) => (
+    <div className={cn("flex bg-zinc-100 p-1 rounded-xl w-fit relative", className)}>
+        {options.map((opt) => {
+            const isActive = value === opt.v;
+            return (
+                <button
+                    key={opt.v}
+                    onClick={() => onChange(opt.v)}
+                    className={cn(
+                        "relative flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer z-10",
+                        isActive ? "text-zinc-900" : "text-zinc-500 hover:text-zinc-700"
+                    )}
+                >
+                    {isActive && (
+                        <motion.div
+                            layoutId="segmented-control-active"
+                            className="absolute inset-0 bg-white rounded-lg shadow-sm z-0"
+                            transition={{ type: "spring", bounce: 0.15, duration: 0.5 }}
+                        />
+                    )}
+                    <span className="relative z-10 flex items-center gap-2 pointer-events-none">
+                        {opt.icon} {opt.l}
+                    </span>
+                </button>
+            );
+        })}
+    </div>
+);

@@ -50,19 +50,21 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/email/resend', [VerificationController::class, 'resend']);
 
     // Exam Session (Flow)
-    Route::post('/exam/validate-code', [ExamFlowController::class, 'validateAccessCode'])->middleware('throttle:5,1');
-    Route::post('/exam/start', [ExamFlowController::class, 'startExam'])->middleware('throttle:5,1');
-    Route::post('/exam/ping', [ExamFlowController::class, 'ping']);
-    Route::post('/exam/finish', [ExamFlowController::class, 'finishExam']);
+    Route::middleware('exam.access')->group(function () {
+        Route::post('/exam/validate-code', [ExamFlowController::class, 'validateAccessCode'])->middleware('throttle:5,1');
+        Route::post('/exam/start', [ExamFlowController::class, 'startExam'])->middleware('throttle:5,1');
+        Route::post('/exam/ping', [ExamFlowController::class, 'ping']);
+        Route::post('/exam/finish', [ExamFlowController::class, 'finishExam']);
 
-    // Exam Content (Questions & Answers)
-    Route::get('/exam/questions', [ExamQuestionController::class, 'index']);
-    Route::get('/exam/questions/{id}', [ExamQuestionController::class, 'show']);
-    Route::post('/exam/submit-answer', [ExamQuestionController::class, 'submitAnswer']);
+        // Exam Content (Questions & Answers)
+        Route::get('/exam/questions', [ExamQuestionController::class, 'index']);
+        Route::get('/exam/questions/{id}', [ExamQuestionController::class, 'show']);
+        Route::post('/exam/submit-answer', [ExamQuestionController::class, 'submitAnswer']);
 
-    // Proctoring (Anti-Cheat)
-    Route::post('/exam/log-event', [ExamProctoringController::class, 'logEvent']);
-    Route::post('/exam/upload-recording', [ExamProctoringController::class, 'uploadRecording']);
+        // Proctoring (Anti-Cheat)
+        Route::post('/exam/log-event', [ExamProctoringController::class, 'logEvent']);
+        Route::post('/exam/upload-recording', [ExamProctoringController::class, 'uploadRecording']);
+    });
 
     // Participant Results
     Route::get('/exam/download-result', [ParticipantResultController::class, 'downloadResult']);

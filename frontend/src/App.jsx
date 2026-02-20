@@ -13,6 +13,8 @@ import ExamFinished from '@/pages/ExamFinished';
 import VerifyEmail from '@/pages/VerifyEmail';
 import NotFound from '@/pages/NotFound';
 import Maintenance from '@/pages/Maintenance';
+import ErrorPage from '@/pages/Error';
+import ConnectionStatus from '@/components/ConnectionStatus';
 
 // Admin Pages
 import AdminLayout from '@/components/admin/AdminLayout';
@@ -34,8 +36,16 @@ function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
   const navigate = useNavigate();
   const [isMaintenance, setIsMaintenance] = React.useState(false);
+  const [appError, setAppError] = React.useState(null);
 
   useEffect(() => {
+    // Listen for global app errors (500, 403, etc)
+    const handleError = (e) => {
+      setAppError(e.detail);
+    };
+
+    window.addEventListener('app-error', handleError);
+
     // Listen for real-time maintenance mode changes
     const channel = echo.channel('system-events')
       .listen('.maintenance.toggled', (event) => {
@@ -48,6 +58,7 @@ function App() {
       });
 
     return () => {
+      window.removeEventListener('app-error', handleError);
       channel.stopListening('.maintenance.toggled');
       echo.leaveChannel('system-events');
     };
@@ -64,6 +75,15 @@ function App() {
 
   if (isMaintenance) return <Maintenance />;
 
+  if (appError) {
+    return (
+      <ErrorPage 
+        status={appError.status} 
+        onClose={() => setAppError(null)} 
+      />
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -74,6 +94,7 @@ function App() {
 
   return (
     <>
+      <ConnectionStatus />
       <SessionExpiredModal 
         isOpen={isSessionExpired} 
         onConfirm={handleExpiredConfirm} 

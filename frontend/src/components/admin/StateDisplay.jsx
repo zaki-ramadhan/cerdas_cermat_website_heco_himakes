@@ -49,9 +49,9 @@ const StateDisplay = ({
     const Icon = CustomIcon || config.icon;
 
     const sizeClasses = {
-        sm: { container: "p-4", icon: 20, title: "text-sm", desc: "text-xs" },
-        md: { container: "p-8", icon: 24, title: "text-base", desc: "text-sm" },
-        lg: { container: "p-16", icon: 32, title: "text-lg", desc: "text-sm" }
+        sm: { container: "py-12 px-4", icon: 20, title: "text-sm", desc: "text-xs" },
+        md: { container: "py-24 px-8", icon: 24, title: "text-base", desc: "text-sm" },
+        lg: { container: "py-32 px-16", icon: 32, title: "text-lg", desc: "text-sm" }
     };
 
     const s = sizeClasses[size];

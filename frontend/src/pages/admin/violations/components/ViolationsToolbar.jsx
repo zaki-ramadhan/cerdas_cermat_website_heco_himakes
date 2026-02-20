@@ -1,7 +1,7 @@
 import React from "react";
-import { Check, LayoutGrid, List } from "lucide-react";
-import { cn } from "@/utils/utils";
+import { LayoutGrid, List } from "lucide-react";
 import AdminToolbar from "@/components/admin/AdminToolbar";
+import { SegmentedControl } from "@/components/ui";
 
 const ViolationsToolbar = ({
     viewMode, setViewMode,
@@ -12,6 +12,11 @@ const ViolationsToolbar = ({
     loading,
     setCurrentPage
 }) => {
+    const viewOptions = [
+        { v: "summary", l: "Ringkasan Data", icon: <LayoutGrid size={14} /> },
+        { v: "logs", l: "Detail Log", icon: <List size={14} /> },
+    ];
+
     const sortOptions = [
         { v: "newest", l: "Data Terbaru", d: "desc" },
         { v: "oldest", l: "Data Terlama", d: "asc" },
@@ -30,27 +35,13 @@ const ViolationsToolbar = ({
 
     return (
         <div className="space-y-4">
-            {/* View Mode Toggle (Unique to Violations) */}
-            <div className="flex bg-zinc-100 p-1 rounded-xl w-fit mb-2">
-                <button
-                    onClick={() => setViewMode("summary")}
-                    className={cn(
-                        "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                        viewMode === "summary" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-700"
-                    )}
-                >
-                    <LayoutGrid size={14} /> Ringkasan
-                </button>
-                <button
-                    onClick={() => setViewMode("logs")}
-                    className={cn(
-                        "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer",
-                        viewMode === "logs" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-700"
-                    )}
-                >
-                    <List size={14} /> Log Detail
-                </button>
-            </div>
+            {/* View Mode Toggle (Modular & Animated) */}
+            <SegmentedControl
+                options={viewOptions}
+                value={viewMode}
+                onChange={setViewMode}
+                className="mb-2"
+            />
 
             <AdminToolbar
                 searchTerm={searchTerm}

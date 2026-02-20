@@ -41,6 +41,14 @@ api.interceptors.response.use(
             window.dispatchEvent(new CustomEvent('maintenance-mode'));
         }
 
+        if (error.response?.status === 500) {
+            window.dispatchEvent(new CustomEvent('app-error', { detail: { status: 500 } }));
+        }
+
+        if (error.response?.status === 403 && error.response?.data?.code === 'EXAM_ALREADY_FINISHED') {
+            window.dispatchEvent(new CustomEvent('app-error', { detail: { status: 403 } }));
+        }
+
         return Promise.reject(error);
     }
 );

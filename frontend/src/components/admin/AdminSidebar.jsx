@@ -174,7 +174,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                         </div>
 
                         <div className="flex items-center">
-                            <Tooltip content="Keluar Sesi" side="top">
+                            <Tooltip content="Keluar Sesi" side="right" className="ml-2">
                                 <button 
                                     onClick={() => {
                                         onLogout();
