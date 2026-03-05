@@ -45,7 +45,7 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
         }
     };
 
-    const handleBulkDelete = async (selectedIds, setSelectedIds, setIsBulkMode) => {
+    const handleBulkDelete = async (selectedIds, data, setSelectedIds, setIsBulkMode) => {
         askConfirmation(
             async () => {
                 const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} admin...`);

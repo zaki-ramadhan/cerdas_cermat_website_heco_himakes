@@ -60,7 +60,7 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
         );
     };
 
-    const handleBulkAction = async (selectedIds, viewMode, setSelectedIds, setIsBulkMode) => {
+    const handleBulkDelete = async (selectedIds, data, setSelectedIds, setIsBulkMode, viewMode) => {
         if (selectedIds.length === 0) return;
         const isSummary = viewMode === "summary";
 
@@ -129,5 +129,5 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
         }
     };
 
-    return { handleDelete, handleBulkAction, handleExportViolations };
+    return { handleDelete, handleBulkDelete, handleExportViolations };
 };

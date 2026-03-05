@@ -57,7 +57,7 @@ export const useParticipantsActions = (fetchData, askConfirmation, showProcessIn
         );
     };
 
-    const handleBulkAction = async (type, selectedIds, data, setSelectedIds, setIsBulkMode) => {
+    const handleBulkDelete = async (selectedIds, data, setSelectedIds, setIsBulkMode, type = "delete") => {
         if (isBulkDeleteProcessing || selectedIds.length === 0) return;
         
         const isDelete = type === "delete";
@@ -130,5 +130,5 @@ export const useParticipantsActions = (fetchData, askConfirmation, showProcessIn
         }
     };
 
-    return { handleDelete, handleBulkAction, handleExportParticipants, isDeleteProcessing, isBulkDeleteProcessing };
+    return { handleDelete, handleBulkDelete, handleExportParticipants, isDeleteProcessing, isBulkDeleteProcessing };
 };

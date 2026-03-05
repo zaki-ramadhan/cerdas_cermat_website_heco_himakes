@@ -36,7 +36,7 @@ const Results = () => {
         handleSelectAll, toggleSelection
     } = useResultsSelection(debouncedSearch, filterStatus, sortConfig);
 
-    const { handleDelete, handleBulkAction, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
+    const { handleDelete, handleBulkDelete, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
 
     const handleDetail = (item) => {
         setSelectedItem(item);
@@ -72,7 +72,7 @@ const Results = () => {
                     <ResultsBulkActions
                         selectedIds={selectedIds}
                         onClearSelection={() => setSelectedIds([])}
-                        onBulkDelete={() => handleBulkAction(selectedIds, setSelectedIds, setIsBulkMode)}
+                        onBulkDelete={() => handleBulkDelete(selectedIds, data, setSelectedIds, setIsBulkMode)}
                     />
                 )}
             </AnimatePresence>

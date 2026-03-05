@@ -32,7 +32,7 @@ export const useCategoriesActions = (fetchData, askConfirmation, deleteItem) => 
         }
     };
 
-    const handleBulkDelete = async (selectedIds, setSelectedIds, setIsBulkMode) => {
+    const handleBulkDelete = async (selectedIds, data, setSelectedIds, setIsBulkMode) => {
         if (selectedIds.length === 0) return;
         askConfirmation(
             async () => {

@@ -92,7 +92,7 @@ const GenericAdminPage = ({
                         <div className="flex gap-3">
                             <button onClick={() => setSelectedIds([])} className="text-xs font-bold hover:text-zinc-300 transition-colors">Batal</button>
                             <button 
-                                onClick={() => handleBulkDelete(selectedIds, setSelectedIds, setIsBulkMode)}
+                                onClick={() => handleBulkDelete(selectedIds, data, setSelectedIds, setIsBulkMode)}
                                 className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-md active:scale-95"
                             >
                                 Hapus Masal

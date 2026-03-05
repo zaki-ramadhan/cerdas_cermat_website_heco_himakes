@@ -35,7 +35,7 @@ const Participants = () => {
         handleSelectAll, toggleSelection
     } = useParticipantsSelection(debouncedSearch, filterStatus, sortConfig);
 
-    const { handleDelete, handleBulkAction, handleExportParticipants, isBulkDeleteProcessing } = useParticipantsActions(fetchData, askConfirmation);
+    const { handleDelete, handleBulkDelete, handleExportParticipants, isBulkDeleteProcessing } = useParticipantsActions(fetchData, askConfirmation);
 
     const handleDetail = (item) => {
         setSelectedItem(item);
@@ -68,7 +68,7 @@ const Participants = () => {
                     <ParticipantsBulkActions
                         selectedIds={selectedIds}
                         onClearSelection={() => setSelectedIds([])}
-                        onBulkAction={(type) => handleBulkAction(type, selectedIds, data, setSelectedIds, setIsBulkMode)}
+                        onBulkAction={(type) => handleBulkDelete(selectedIds, data, setSelectedIds, setIsBulkMode, type)}
                         isProcessing={isBulkDeleteProcessing}
                     />
                 )}

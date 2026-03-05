@@ -30,7 +30,7 @@ const Violations = () => {
         handleSelectAll, toggleSelection
     } = useViolationsSelection(viewMode, debouncedSearch, filterStatus);
 
-    const { handleDelete, handleBulkAction, handleExportViolations } = useViolationsActions(fetchData, askConfirmation, setData);
+    const { handleDelete, handleBulkDelete, handleExportViolations } = useViolationsActions(fetchData, askConfirmation, setData);
 
     return (
         <div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
@@ -59,7 +59,7 @@ const Violations = () => {
                         selectedIds={selectedIds}
                         viewMode={viewMode}
                         onClearSelection={() => setSelectedIds([])}
-                        onBulkAction={() => handleBulkAction(selectedIds, viewMode, setSelectedIds, setIsBulkMode)}
+                        onBulkAction={() => handleBulkDelete(selectedIds, data, setSelectedIds, setIsBulkMode, viewMode)}
                     />
                 )}
             </AnimatePresence>

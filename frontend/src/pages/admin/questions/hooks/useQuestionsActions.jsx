@@ -32,7 +32,7 @@ export const useQuestionsActions = (fetchData, askConfirmation, deleteItem) => {
         }
     }, []);
 
-    const handleBulkDelete = useCallback((selectedIds, setSelectedIds, setIsBulkMode) => {
+    const handleBulkDelete = useCallback((selectedIds, data, setSelectedIds, setIsBulkMode) => {
         if (selectedIds.length === 0) return;
         askConfirmation(
             async () => {
