@@ -77,6 +77,17 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get Masked Email for privacy.
+     */
+    public function getMaskedEmailAttribute()
+    {
+        if (!$this->email) return '';
+        $parts = explode('@', $this->email);
+        if (count($parts) < 2) return $this->email;
+        return substr($parts[0], 0, 2) . '***@' . $parts[1];
+    }
+
+    /**
      * Send the email verification notification using a queue.
      */
     public function sendEmailVerificationNotification()

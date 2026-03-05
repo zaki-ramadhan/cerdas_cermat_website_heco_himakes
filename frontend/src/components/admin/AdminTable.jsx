@@ -2,7 +2,6 @@ import React, { useState, useEffect, Suspense, lazy } from "react";
 import { cn } from "@/utils/utils";
 import StateDisplay from "./StateDisplay";
 
-// Table Registry with Lazy Loading
 const ParticipantsTable = lazy(() => import("./tables/ParticipantsTable"));
 const AdminsTable = lazy(() => import("./tables/AdminsTable"));
 const ResultsTable = lazy(() => import("./tables/ResultsTable"));
@@ -12,8 +11,7 @@ const ViolationsTable = lazy(() => import("./tables/ViolationsTable"));
 const AccessCodesTable = lazy(() => import("./tables/AccessCodesTable"));
 const AuditLogsTable = lazy(() => import("./tables/AuditLogsTable"));
 
-// Icons
-import { Loader2, AlertCircle, Filter } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 const TABLE_COMPONENTS = {
     participants: ParticipantsTable,
@@ -70,7 +68,6 @@ const AdminTable = React.memo(({
         return () => window.removeEventListener("keydown", handleEsc);
     }, []);
 
-    // Mapping label untuk loading text yang lebih spesifik
     const loadingLabels = {
         participants: "Peserta",
         dashboard: "Aktivitas Terbaru",

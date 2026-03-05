@@ -38,11 +38,11 @@ const QuestionsToolbar = ({
 				description="Manajemen koleksi pertanyaan ujian"
 			>
 				<HeaderActions>
-					<HeaderActions.Refresh 
+					<HeaderActions.Refresh
 						loading={loading}
 						onClick={() => fetchData("manual")}
 					/>
-					<HeaderActions.Add 
+					<HeaderActions.Add
 						label="Tambah Soal"
 						onClick={() => {
 							setEditMode(false);
@@ -71,7 +71,6 @@ const QuestionsToolbar = ({
 				sortOptions={sortOptions}
 				currentSort={sortConfig.key}
 				onSortChange={(key, direction) => setSortConfig({ key, direction })}
-				// Menggunakan filterOptions standar agar UI konsisten
 				filterOptions={[
 					{ v: "all", l: "Semua Kategori" },
 					...(Array.isArray(categories) ? categories.map(cat => ({ v: cat.id, l: cat.name })) : [])

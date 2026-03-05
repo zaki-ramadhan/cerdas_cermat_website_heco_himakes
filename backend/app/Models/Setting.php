@@ -26,4 +26,17 @@ class Setting extends Model
         $val = ($type === 'json') ? json_encode($value) : (string) $value;
         return self::updateOrCreate(['key' => $key], ['value' => $val, 'type' => $type]);
     }
+
+    /**
+     * Set value with automatic type detection.
+     */
+    public static function autoSetValue($key, $value)
+    {
+        $type = 'string';
+        if (is_bool($value)) $type = 'boolean';
+        elseif (is_numeric($value) && !is_string($value)) $type = 'integer';
+        elseif (is_array($value)) $type = 'json';
+        
+        return self::setValue($key, $value, $type);
+    }
 }

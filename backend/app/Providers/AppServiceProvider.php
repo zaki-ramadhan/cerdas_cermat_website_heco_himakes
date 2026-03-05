@@ -17,7 +17,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
     }
 
     /**
@@ -28,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\User::observe(\App\Observers\DashboardObserver::class);
         \App\Models\Question::observe(\App\Observers\DashboardObserver::class);
         \App\Models\Category::observe(\App\Observers\DashboardObserver::class);
+        \App\Models\Category::observe(\App\Observers\CategoryObserver::class);
         \App\Models\ExamAttempt::observe(\App\Observers\DashboardObserver::class);
         \App\Models\ProctoringLog::observe(\App\Observers\DashboardObserver::class);
 

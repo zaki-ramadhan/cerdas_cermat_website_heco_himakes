@@ -14,6 +14,8 @@ class ExamAttempt extends Model
     protected $fillable = [
         'user_id', 
         'access_code_id', 
+        'session_token',
+        'question_order',
         'started_at', 
         'ends_at', 
         'submitted_at', 
@@ -30,6 +32,7 @@ class ExamAttempt extends Model
         'submitted_at' => 'datetime',
         'last_heartbeat_at' => 'datetime',
         'violation_started_at' => 'datetime',
+        'question_order' => 'array'
     ];
 
     public function user()

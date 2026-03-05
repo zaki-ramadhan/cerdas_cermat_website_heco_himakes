@@ -11,27 +11,24 @@ const AdminToolbar = ({
     onSearchChange,
     searchPlaceholder = "Cari data...",
 
-    // Bulk Actions
     isBulkMode,
     onToggleBulkMode,
 
-    // Filter Standar (Baru & Reusable)
     filterOptions = [],
     filterTitle = "Filter",
     currentFilter,
     onFilterChange,
     filterLabel,
-    
-    // Filter Kustom (Jika butuh tampilan kompleks)
+
     filterContent,
     isFilterActive = false,
 
-    // Sort
     sortOptions = [],
     currentSort,
     onSortChange,
 
     loading = false,
+    hideBulkMode = false,
     children,
 }) => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -39,7 +36,6 @@ const AdminToolbar = ({
     const filterRef = useRef(null);
     const sortRef = useRef(null);
 
-    // Aktif jika ada filter terpilih (selain 'all')
     const actualFilterActive = isFilterActive || (currentFilter && currentFilter !== "all");
 
     useEffect(() => {
@@ -51,7 +47,6 @@ const AdminToolbar = ({
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
-    // Helper untuk merender isi filter
     const renderFilterBody = () => {
         if (filterContent) return filterContent;
         if (filterOptions.length > 0) {
@@ -60,8 +55,8 @@ const AdminToolbar = ({
                     <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
                         <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{filterTitle}</span>
                         {actualFilterActive && (
-                            <button 
-                                onClick={() => { onFilterChange("all"); setIsFilterOpen(false); }} 
+                            <button
+                                onClick={() => { onFilterChange("all"); setIsFilterOpen(false); }}
                                 className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
                             >
                                 RESET
@@ -94,19 +89,19 @@ const AdminToolbar = ({
 
     return (
         <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
-            {/* Bulk Mode */}
-            <button
-                onClick={onToggleBulkMode}
-                className={cn(
-                    "flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95",
-                    isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300",
-                )}
-            >
-                <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
-                <span className="hidden sm:inline">Pilih Banyak</span>
-            </button>
+            {!hideBulkMode && (
+                <button
+                    onClick={onToggleBulkMode}
+                    className={cn(
+                        "flex items-center gap-2 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95",
+                        isBulkMode ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300",
+                    )}
+                >
+                    <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
+                    <span className="hidden sm:inline">Pilih Banyak</span>
+                </button>
+            )}
 
-            {/* Sort Dropdown */}
             {sortOptions.length > 0 && (
                 <div ref={sortRef} className="relative w-fit">
                     <button
@@ -144,7 +139,6 @@ const AdminToolbar = ({
                 </div>
             )}
 
-            {/* Filter Dropdown (Sekarang Reusable) */}
             {(filterOptions.length > 0 || filterContent) && (
                 <div ref={filterRef} className="relative w-fit">
                     <button
@@ -172,7 +166,6 @@ const AdminToolbar = ({
 
             {children}
 
-            {/* Search Input */}
             <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
                 <input

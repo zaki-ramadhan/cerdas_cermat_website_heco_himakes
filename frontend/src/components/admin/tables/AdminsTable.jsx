@@ -1,6 +1,6 @@
 import React from 'react';
-import { Edit2, Trash2 } from "lucide-react";
-import { cn, formatDateTime } from "@/utils/utils";
+import { ClipboardList } from "lucide-react";
+import { cn, formatDateTime, copyToClipboard } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
@@ -39,7 +39,7 @@ const AdminsTable = ({
                             </div>
                         </TableTh>
                     )}
-                    <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
+                    <TableTh width="60px">No</TableTh>
                     <TableTh align="left" minWidth="200px">Administrator</TableTh>
                     <TableTh align="left" minWidth="250px">Email</TableTh>
                     <TableTh width="150px">Peran</TableTh>
@@ -80,11 +80,29 @@ const AdminsTable = ({
                                 />
 
                                 <TableTd>
-                                    <p className="font-semibold text-zinc-900 text-sm">{item.name}</p>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            copyToClipboard(item.name, "Nama Admin");
+                                        }}
+                                        className="group flex items-center gap-1.5 font-semibold text-zinc-900 text-sm hover:text-blue-600 transition-colors cursor-pointer active:scale-95 origin-left"
+                                    >
+                                        {item.name}
+                                        <ClipboardList size={12} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                    </button>
                                 </TableTd>
 
-                                <TableTd className="text-xs text-zinc-500 truncate max-w-56">
-                                    {item.email}
+                                <TableTd>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            copyToClipboard(item.email, "Email Admin");
+                                        }}
+                                        className="group flex items-center gap-1.5 text-xs text-zinc-500 hover:text-blue-500 transition-colors cursor-pointer active:scale-95 origin-left"
+                                    >
+                                        <span className="truncate max-w-56">{item.email}</span>
+                                        <ClipboardList size={10} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                    </button>
                                 </TableTd>
 
                                 <TableTd align="center">
@@ -101,8 +119,8 @@ const AdminsTable = ({
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        {onEdit && <TableActions.Edit onClick={() => onEdit(item)} />}
-                                        {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
+                                        {onEdit && <TableActions.Edit onClick={() => onEdit(item)} title="Edit" />}
+                                        {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} title="Hapus" />}
                                     </TableActions>
                                 </TableTd>
                             </tr>

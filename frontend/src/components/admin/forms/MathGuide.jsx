@@ -1,19 +1,16 @@
 import React, { useState, useRef } from "react";
 import { ChevronDown, ChevronUp, Search, X, Lightbulb, Check, Copy } from "lucide-react";
-import { cn } from "@/utils/utils";
+import { cn, copyToClipboard } from "@/utils/utils";
 import MathContent from "@/components/MathContent";
 
 const MathGuide = ({ onCopy }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const [copiedCode, setCopiedCode] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const guideRef = useRef(null);
 
     const handleCopy = (code, label) => {
-        navigator.clipboard.writeText(code);
-        setCopiedCode(code);
+        copyToClipboard(code, label);
         if (onCopy) onCopy({ code, label });
-        setTimeout(() => setCopiedCode(null), 1500);
     };
 
     const handleToggle = () => {
@@ -91,24 +88,19 @@ const MathGuide = ({ onCopy }) => {
                     <div className="divide-y divide-zinc-100 max-h-[300px] overflow-y-auto custom-scrollbar">
                         {filteredFormulas.length > 0 ? (
                             filteredFormulas.map((item, idx) => {
-                                const isCopied = copiedCode === item.code;
                                 return (
-                                    <div key={idx} onClick={() => handleCopy(item.code, item.label)} className={cn("flex items-center justify-between px-6 py-4 transition-all cursor-pointer group", isCopied ? "bg-green-50" : "hover:bg-zinc-100")}>
+                                    <div key={idx} onClick={() => handleCopy(item.code, item.label)} className="flex items-center justify-between px-6 py-4 transition-all cursor-pointer group hover:bg-zinc-100">
                                         <div className="flex flex-col gap-1.5">
-                                            <span className={cn("text-sm font-medium transition-colors", isCopied ? "text-green-700" : "text-zinc-700")}>{item.label}</span>
+                                            <span className="text-sm font-medium transition-colors text-zinc-700">{item.label}</span>
                                             <div className="flex items-center gap-2">
-                                                <code className={cn("text-sm font-mono px-2 py-0.5 rounded border transition-all", isCopied ? "bg-green-100 border-green-200 text-green-800" : "bg-white border-zinc-200 text-zinc-600 group-hover:border-zinc-300")}>{item.code}</code>
+                                                <code className="text-sm font-mono px-2 py-0.5 rounded border transition-all bg-white border-zinc-200 text-zinc-600 group-hover:border-zinc-300">{item.code}</code>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <div className="px-2 py-1 rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 text-sm">
                                                 <MathContent content={item.code} className="text-sm text-zinc-700 [&_p]:m-0" />
                                             </div>
-                                            {isCopied ? (
-                                                <div className="flex items-center gap-1.5 text-green-600 font-bold text-xs uppercase tracking-wider"><Check size={14} /> Tersalin</div>
-                                            ) : (
-                                                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1.5 text-zinc-400 text-xs uppercase tracking-wider font-bold transition-all"><Copy size={14} /> Salin</div>
-                                            )}
+                                            <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1.5 text-zinc-400 text-xs uppercase tracking-wider font-bold transition-all"><Copy size={14} /> Salin</div>
                                         </div>
                                     </div>
                                 );

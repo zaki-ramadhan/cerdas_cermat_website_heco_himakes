@@ -16,7 +16,6 @@ import Maintenance from '@/pages/Maintenance';
 import ErrorPage from '@/pages/Error';
 import ConnectionStatus from '@/components/ConnectionStatus';
 
-// Admin Pages
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboardSummary from '@/pages/admin/Dashboard';
 import AdminParticipants from '@/pages/admin/Participants';
@@ -30,39 +29,25 @@ import AdminAuditLogs from '@/pages/admin/AuditLogs';
 import AdminSettings from '@/pages/admin/Settings';
 import AdminProfile from '@/pages/admin/Profile';
 import SessionExpiredModal from '@/components/SessionExpiredModal';
-import echo from '@/api/echo';
+import { useSystemStatus } from '@/hooks/useSystemStatus';
 
 function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
   const navigate = useNavigate();
-  const [isMaintenance, setIsMaintenance] = React.useState(false);
+  const { isMaintenance } = useSystemStatus(user);
   const [appError, setAppError] = React.useState(null);
 
   useEffect(() => {
-    // Listen for global app errors (500, 403, etc)
     const handleError = (e) => {
       setAppError(e.detail);
     };
 
     window.addEventListener('app-error', handleError);
 
-    // Listen for real-time maintenance mode changes
-    const channel = echo.channel('system-events')
-      .listen('.maintenance.toggled', (event) => {
-        const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'superadmin';
-        if (!isAdmin && (event.isMaintenance.is_maintenance || !event.isMaintenance.is_exam_active)) {
-          setIsMaintenance(true);
-        } else {
-          setIsMaintenance(false);
-        }
-      });
-
     return () => {
       window.removeEventListener('app-error', handleError);
-      channel.stopListening('.maintenance.toggled');
-      echo.leaveChannel('system-events');
     };
-  }, [user]);
+  }, []);
 
   const handleExpiredConfirm = () => {
     forceLogout();
@@ -77,9 +62,9 @@ function App() {
 
   if (appError) {
     return (
-      <ErrorPage 
-        status={appError.status} 
-        onClose={() => setAppError(null)} 
+      <ErrorPage
+        status={appError.status}
+        onClose={() => setAppError(null)}
       />
     );
   }
@@ -95,21 +80,21 @@ function App() {
   return (
     <>
       <ConnectionStatus />
-      <SessionExpiredModal 
-        isOpen={isSessionExpired} 
-        onConfirm={handleExpiredConfirm} 
+      <SessionExpiredModal
+        isOpen={isSessionExpired}
+        onConfirm={handleExpiredConfirm}
         onClose={handleExpiredClose}
       />
-      <ToastContainer 
-        position="top-center" 
-        autoClose={3000} 
-        hideProgressBar={false} 
-        newestOnTop 
-        closeOnClick 
-        rtl={false} 
-        pauseOnFocusLoss 
-        draggable 
-        pauseOnHover 
+      <ToastContainer
+        position="top-center"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
         theme="light"
         transition={Slide}
         toastClassName="text-sm font-medium font-sans"
@@ -120,18 +105,15 @@ function App() {
       <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
       <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
-      
-      {/* Auth callback for Google */}
+
       <Route path="/auth/callback" element={<AuthCallback />} />
 
-      {/* Protected Routes */}
       <Route path="/exam/prep" element={user ? <ExamPreparation /> : <Navigate to="/login" />} />
       <Route path="/exam/main" element={user ? <ExamMain /> : <Navigate to="/login" />} />
       <Route path="/exam/finished" element={user ? <ExamFinished /> : <Navigate to="/login" />} />
-      
-      {/* Admin routes */}
-      <Route 
-        path="/admin" 
+
+      <Route
+        path="/admin"
         element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminLayout /> : <Navigate to="/" />}
       >
         <Route index element={<AdminDashboardSummary />} />
@@ -147,7 +129,6 @@ function App() {
         <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />
       </Route>
 
-      {/* 404 Catch All */}
       <Route path="*" element={<NotFound />} />
     </Routes>
     </>
@@ -167,17 +148,22 @@ const AuthCallback = () => {
       localStorage.setItem('token', token);
       checkAuth().then((userData) => {
         const isAdmin = userData?.role === 'admin' || userData?.role === 'super_admin' || userData?.role === 'superadmin';
-        
-        let msg = isAdmin 
+
+        let msg = isAdmin
           ? "Berhasil masuk! Selamat datang di Dashboard Admin."
           : "Berhasil masuk! Selamat datang kembali.";
 
         if (codeSent === '1' && !isAdmin) {
           msg = `Berhasil masuk! Kode akses ujian sedang dikirim ke email [${userData?.email}]. Silakan cek folder inbox atau spam Anda.`;
         }
-          
+
         toast.success(msg, { toastId: 'google-auth-success', autoClose: 5000 });
-        navigate('/');
+
+        if (isAdmin) {
+          navigate('/admin');
+        } else {
+          navigate('/');
+        }
       });
     } else {
       navigate('/login');

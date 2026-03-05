@@ -36,7 +36,6 @@ const AccessCodesToolbar = ({
             sortOptions={sortOptions}
             currentSort={sortConfig.key}
             onSortChange={(key, direction) => setSortConfig({ key, direction })}
-            // Filter Reusable
             filterOptions={filterOptions}
             filterTitle="Filter Kode"
             currentFilter={filterStatus}

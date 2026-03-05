@@ -4,6 +4,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const DashboardToolbar = ({
 	loading,
+	isProcessing,
 	fetchData,
 	handleExportCSV,
 	handleSendResults,
@@ -16,19 +17,20 @@ const DashboardToolbar = ({
 		>
 			<HeaderActions>
 				<HeaderActions.Refresh 
-					loading={loading}
+					loading={loading || isProcessing}
 					onClick={() => fetchData(true)}
 				/>
 				<HeaderActions.Export 
 					onClick={handleExportCSV}
-					loading={loading}
+					loading={isProcessing}
+					disabled={loading || hasActiveTask || isProcessing}
 					tooltip="Ekspor Data Peserta ke Excel"
 				/>
 				<HeaderActions.Send 
 					onClick={handleSendResults}
-					loading={loading}
-					disabled={hasActiveTask}
-					tooltip={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"}
+					loading={isProcessing || hasActiveTask}
+					disabled={hasActiveTask || loading || isProcessing}
+					tooltip={hasActiveTask ? "Proses pengiriman sedang berjalan" : "Kirim Hasil ke Email Peserta"}
 				/>
 			</HeaderActions>
 		</AdminPageHeader>

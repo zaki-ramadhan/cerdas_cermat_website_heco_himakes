@@ -10,10 +10,11 @@ const ViolationsToolbar = ({
     sortConfig, setSortConfig,
     searchTerm, setSearchTerm,
     loading,
-    setCurrentPage
+    setCurrentPage,
+    isDataEmpty
 }) => {
     const viewOptions = [
-        { v: "summary", l: "Ringkasan Data", icon: <LayoutGrid size={14} /> },
+        { v: "summary", l: "Ringkasan", icon: <LayoutGrid size={14} /> },
         { v: "logs", l: "Detail Log", icon: <List size={14} /> },
     ];
 
@@ -34,13 +35,11 @@ const ViolationsToolbar = ({
     ];
 
     return (
-        <div className="space-y-4">
-            {/* View Mode Toggle (Modular & Animated) */}
+        <div className="space-y-3">
             <SegmentedControl
                 options={viewOptions}
                 value={viewMode}
                 onChange={setViewMode}
-                className="mb-2"
             />
 
             <AdminToolbar
@@ -52,12 +51,12 @@ const ViolationsToolbar = ({
                 sortOptions={sortOptions}
                 currentSort={sortConfig.key}
                 onSortChange={(key, direction) => setSortConfig({ key, direction })}
-                // Menggunakan filterOptions standar agar UI konsisten
                 filterOptions={filterOptions}
                 filterTitle="Filter Status"
                 currentFilter={filterStatus}
                 onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
                 loading={loading}
+                hideBulkMode={isDataEmpty}
             />
         </div>
     );

@@ -1,89 +1,106 @@
 import React from 'react';
-import { ShieldAlert, AlertTriangle } from 'lucide-react';
-
+import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/utils/utils';
 
+/**
+ * StatusBadge Component
+ * Merupakan komponen reusable untuk menampilkan label status dengan warna yang sesuai.
+ * Menggunakan Object Mapping untuk efisiensi dan kebersihan kode.
+ */
+
+const EXAM_STATUS_MAP = {
+    in_progress: { text: "Sedang Ujian", color: "bg-blue-50 text-blue-700 border-blue-100" },
+    submitted: { text: "Selesai", color: "bg-green-50 text-green-700 border-green-100" },
+    forced_submitted: { text: "Selesai Otomatis", color: "bg-amber-50 text-amber-700 border-amber-100" },
+    cheated: { text: "Diskualifikasi", color: "bg-red-50 text-red-700 border-red-100" },
+    default: { text: "Belum Mulai", color: "bg-zinc-100 text-zinc-500 border-zinc-200" }
+};
+
+const PARTICIPANT_STATUS_MAP = {
+    verified: { text: "Terverifikasi", color: "bg-green-50 text-green-700 border-green-100" },
+    unverified: { text: "Belum Verifikasi", color: "bg-zinc-100 text-zinc-500 border-zinc-200" },
+    submitted: { text: "Selesai", color: "bg-green-50 text-green-700 border-green-100" },
+    in_progress: { text: "Mengerjakan", color: "bg-blue-50 text-blue-700 border-blue-100" },
+    forced_submitted: { text: "Selesai Otomatis", color: "bg-amber-50 text-amber-700 border-amber-100" },
+    cheated: { text: "Diskualifikasi", color: "bg-red-50 text-red-700 border-red-100" },
+    default: { text: "Belum Ujian", color: "bg-zinc-100 text-zinc-500 border-zinc-200" }
+};
+
+const VIOLATION_TYPE_MAP = {
+    tab_switch: { text: "Pindah Tab", color: "bg-red-50 text-red-700 border-red-200" },
+    fullscreen_exit: { text: "Keluar Layar Penuh", color: "bg-orange-50 text-orange-700 border-orange-200" },
+    window_blur: { text: "Buka Aplikasi Lain", color: "bg-amber-50 text-amber-700 border-amber-200" },
+    window_blur_start: { text: "Buka Aplikasi Lain", color: "bg-amber-50 text-amber-700 border-amber-200" },
+    "Meninggalkan Tab": { text: "Buka Aplikasi Lain", color: "bg-amber-50 text-amber-700 border-amber-200" },
+    window_blur_end: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
+    window_blur_return: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
+    "Kembali ke Tab": { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
+    periodic_snapshot: { text: "Snapshot Kamera", color: "bg-blue-50 text-blue-700 border-blue-200" },
+    copy_paste_detected: { text: "Copy-Paste", color: "bg-zinc-100 text-zinc-700 border-zinc-200" },
+};
+
 export const StatusBadge = ({ type, status, category, usage, limit, isActive = true, expiresAt = null }) => {
-    let text = "Tersedia";
-    let colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
+    let content = { text: "", color: "" };
 
-    if (type === 'participants' || type === 'dashboard') {
-        if (status === 'verified') {
-            text = "Terverifikasi"; colorClass = "bg-green-50 text-green-700 border-green-100";
-        } else if (status === 'unverified') {
-            text = "Belum Verifikasi"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
-        } else if (status === 'submitted') {
-            text = "Selesai"; colorClass = "bg-green-50 text-green-700 border-green-100";
-        } else if (status === 'in_progress') {
-            text = "Mengerjakan"; colorClass = "bg-blue-50 text-blue-700 border-blue-100";
-        } else if (status === 'forced_submitted') {
-            text = "Selesai Otomatis"; colorClass = "bg-amber-50 text-amber-700 border-amber-100";
-        } else if (status === 'cheated') {
-            text = "Diskualifikasi"; colorClass = "bg-red-50 text-red-700 border-red-100";
-        } else {
-            text = "Belum Ujian"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
-        }
-    } else if (type === 'access-codes') {
-        const isFull = limit > 0 && usage >= limit;
-        const isExpired = expiresAt && new Date(expiresAt) <= new Date();
+    switch (type) {
+        case 'exam':
+            content = EXAM_STATUS_MAP[status] || EXAM_STATUS_MAP.default;
+            break;
 
-        if (!isActive) {
-            text = "Dinonaktifkan"; colorClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
-        } else if (isExpired) {
-            text = "Kadaluarsa"; colorClass = "bg-amber-50 text-amber-700 border-amber-100";
-        } else if (isFull) {
-            text = "Kuota Penuh"; colorClass = "bg-red-50 text-red-700 border-red-100";
-        } else {
-            text = "Siap Pakai"; colorClass = "bg-green-50 text-green-700 border-green-100";
+        case 'participants':
+        case 'dashboard':
+            content = PARTICIPANT_STATUS_MAP[status] || PARTICIPANT_STATUS_MAP.default;
+            break;
+
+        case 'access-codes': {
+            const isFull = limit > 0 && usage >= limit;
+            const isExpired = expiresAt && new Date(expiresAt) <= new Date();
+
+            if (!isActive) {
+                content = { text: "Dinonaktifkan", color: "bg-zinc-100 text-zinc-500 border-zinc-200" };
+            } else if (isExpired) {
+                content = { text: "Kadaluarsa", color: "bg-amber-50 text-amber-700 border-amber-100" };
+            } else if (isFull) {
+                content = { text: "Kuota Penuh", color: "bg-red-50 text-red-700 border-red-100" };
+            } else {
+                content = { text: "Siap Pakai", color: "bg-green-50 text-green-700 border-green-100" };
+            }
+            break;
         }
-    } else if (type === 'admins') {
-        text = "Administrator"; colorClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
-    } else if (type === 'violation-indicator') {
-        // Gunakan ikon yang sama (AlertTriangle) dan warna merah untuk semua jenis pelanggaran
-        text = <AlertTriangle size={13} strokeWidth={2.5} />;
-        colorClass = "bg-red-50 text-red-700 border-red-100";
-    } else if (type === 'questions') {
-        text = category || "-";
-        colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
-    } else if (type === 'violations') {
-        switch (status) {
-            case 'tab_switch':
-                text = "Pindah Tab"; colorClass = "bg-red-50 text-red-700 border-red-200";
-                break;
-            case 'fullscreen_exit':
-                text = "Keluar Layar Penuh"; colorClass = "bg-orange-50 text-orange-700 border-orange-200";
-                break;
-            case 'window_blur':
-            case 'window_blur_start':
-            case 'Meninggalkan Tab':
-                text = "Buka Aplikasi Lain"; colorClass = "bg-amber-50 text-amber-700 border-amber-200";
-                break;
-            case 'window_blur_end':
-            case 'window_blur_return':
-            case 'Kembali ke Tab':
-                text = "Kembali ke Ujian"; colorClass = "bg-green-50 text-green-700 border-green-200";
-                break;
-            case 'periodic_snapshot':
-                text = "Snapshot Kamera"; colorClass = "bg-blue-50 text-blue-700 border-blue-200";
-                break;
-            case 'copy_paste_detected':
-                text = "Copy-Paste"; colorClass = "bg-zinc-100 text-zinc-700 border-zinc-200";
-                break;
-            default:
-                // Fallback cerdas: Kapitalisasi huruf pertama
-                const rawText = status?.replace(/_/g, ' ') || "Kejadian";
-                text = rawText.charAt(0).toUpperCase() + rawText.slice(1);
-                colorClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
-        }
+
+        case 'admins':
+            content = { text: "Administrator", color: "bg-indigo-50 text-indigo-700 border-indigo-100" };
+            break;
+
+        case 'violation-indicator':
+            content = {
+                text: <AlertTriangle size={13} strokeWidth={2.5} />,
+                color: "bg-red-50 text-red-700 border-red-100"
+            };
+            break;
+
+        case 'questions':
+            content = { text: category || "-", color: "bg-zinc-100 text-zinc-600 border-zinc-200" };
+            break;
+
+        case 'violations':
+            content = VIOLATION_TYPE_MAP[status] || {
+                text: (status?.replace(/_/g, ' ') || "Kejadian").replace(/^\w/, (c) => c.toUpperCase()),
+                color: "bg-zinc-100 text-zinc-600 border-zinc-200"
+            };
+            break;
+
+        default:
+            content = { text: status || "-", color: "bg-zinc-100 text-zinc-500 border-zinc-200" };
     }
 
     return (
         <span className={cn(
             "inline-flex items-center justify-center font-medium whitespace-nowrap transition-all",
             type === 'violation-indicator' ? "p-1.5 rounded-full border" : "px-2 py-0.5 rounded-full border text-xs",
-            colorClass
+            content.color
         )}>
-            {text}
+            {content.text}
         </span>
     );
 };

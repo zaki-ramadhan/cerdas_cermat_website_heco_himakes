@@ -41,9 +41,8 @@ class GoogleAuthController extends Controller
                     'role' => 'user',
                 ]);
             } else {
-                if (!$user->hasVerifiedEmail() && is_null($user->google_id)) {
-                    $user->password = Hash::make(Str::random(32));
-                    $user->markEmailAsVerified();
+                if (!$user->hasVerifiedEmail()) {
+                    $user->email_verified_at = now();
                 }
 
                 $user->update([
@@ -63,7 +62,7 @@ class GoogleAuthController extends Controller
                 $codeSent = true;
             }
 
-            $redirectUrl = $frontendUrl . "/auth/callback?token=" . $token;
+            $redirectUrl = rtrim($frontendUrl, '/') . "/auth/callback?token=" . $token;
             if ($codeSent) $redirectUrl .= "&code_sent=1";
 
             return redirect()->away($redirectUrl);

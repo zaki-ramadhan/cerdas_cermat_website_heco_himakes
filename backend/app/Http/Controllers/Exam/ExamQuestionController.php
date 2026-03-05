@@ -21,21 +21,22 @@ class ExamQuestionController extends Controller
     public function index(Request $request)
     {
         $attempt = $request->user()->currentExamAttempt;
-
         if (!$attempt) return response()->json(['message' => 'Sesi tidak ditemukan.'], 403);
+
+        if ($request->header('X-Session-Token') !== $attempt->session_token) {
+            return response()->json(['message' => 'Sesi tidak valid.'], 403);
+        }
 
         if (now()->gt($attempt->ends_at)) {
             $this->examService->forceSubmit($attempt);
             return response()->json(['message' => 'Waktu habis.'], 403);
         }
 
-        $seed = $attempt->id;
-        $questions = Question::with(['category', 'options' => function ($q) use ($seed) {
-            $q->select('id', 'question_id', 'option_text')->inRandomOrder($seed);
-        }])
-            ->inRandomOrder($seed)
-            ->take(60)
-            ->get();
+        $questionIds = $attempt->question_order ?? [];
+        if (empty($questionIds)) {
+            $questionIds = Question::pluck('id')->shuffle()->take(60)->toArray();
+            $attempt->update(['question_order' => $questionIds]);
+        }
 
         $answeredData = ExamAnswer::where('exam_attempt_id', $attempt->id)
             ->whereNotNull('option_id')
@@ -46,11 +47,12 @@ class ExamQuestionController extends Controller
             ->count();
 
         return response()->json([
-            'questions' => $questions,
+            'question_ids' => $questionIds,
             'answered_data' => $answeredData,
             'violation_count' => $violationCount,
             'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0,
-            'ends_at' => $attempt->ends_at
+            'ends_at' => $attempt->ends_at,
+            'remaining_seconds' => $this->examService->getRemainingSeconds($attempt)
         ]);
     }
 
@@ -61,16 +63,13 @@ class ExamQuestionController extends Controller
             return response()->json(['message' => 'Tidak ada sesi aktif.'], 403);
         }
 
-        if (now()->gt($attempt->ends_at)) {
-            $this->examService->forceSubmit($attempt);
-            return response()->json(['message' => 'Waktu habis.'], 403);
+        if ($request->header('X-Session-Token') !== $attempt->session_token) {
+            return response()->json(['message' => 'Sesi tidak valid.'], 403);
         }
 
-        $question = Question::with(['category', 'options' => function ($q) {
-            $q->select('id', 'question_id', 'option_text')->inRandomOrder();
+        $question = Question::with(['category', 'options' => function ($q) use ($attempt) {
+            $q->select('id', 'question_id', 'option_text')->inRandomOrder($attempt->id);
         }])->findOrFail($id);
-
-        $attempt->update(['last_heartbeat_at' => now()]);
 
         return response()->json($question);
     }
@@ -83,11 +82,22 @@ class ExamQuestionController extends Controller
         ]);
 
         $attempt = $request->user()->currentExamAttempt;
-        if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+        if (!$attempt || $attempt->status !== 'in_progress') return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+
+        if ($request->header('X-Session-Token') !== $attempt->session_token) {
+            return response()->json(['message' => 'Sesi tidak valid.'], 403);
+        }
 
         if (now()->gt($attempt->ends_at)) {
             $this->examService->forceSubmit($attempt);
             return response()->json(['message' => 'Waktu habis.'], 403);
+        }
+
+        if ($request->option_id) {
+            $isValidOption = \App\Models\Option::where('id', $request->option_id)
+                ->where('question_id', $request->question_id)
+                ->exists();
+            if (!$isValidOption) return response()->json(['message' => 'Pilihan tidak valid.'], 422);
         }
 
         ExamAnswer::updateOrCreate(
@@ -95,8 +105,9 @@ class ExamQuestionController extends Controller
             ['option_id' => $request->option_id]
         );
 
-        $attempt->update(['last_heartbeat_at' => now()]);
-
-        return response()->json(['message' => 'Jawaban disimpan.']);
+        return response()->json([
+            'message' => 'Jawaban disimpan.',
+            'remaining_seconds' => $this->examService->getRemainingSeconds($attempt)
+        ]);
     }
 }

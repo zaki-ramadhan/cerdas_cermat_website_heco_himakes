@@ -4,13 +4,11 @@ import { AnimatePresence } from "framer-motion";
 
 import Pagination from "@/components/admin/Pagination";
 
-// Modular Components
 import ViolationsHeader from "./violations/components/ViolationsHeader";
 import ViolationsToolbar from "./violations/components/ViolationsToolbar";
 import ViolationsBulkActions from "./violations/components/ViolationsBulkActions";
 import ViolationsTableWrapper from "./violations/components/ViolationsTableWrapper";
 
-// Modular Hooks
 import { useViolationsData } from "./violations/hooks/useViolationsData";
 import { useViolationsActions } from "./violations/hooks/useViolationsActions";
 import { useViolationsSelection } from "./violations/hooks/useViolationsSelection";
@@ -35,29 +33,29 @@ const Violations = () => {
     const { handleDelete, handleBulkAction, handleExportViolations } = useViolationsActions(fetchData, askConfirmation, setData);
 
     return (
-        <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
-            {/* Header Section */}
-            <ViolationsHeader 
-                loading={loading}
-                onRefresh={() => fetchData(true)}
-                onExport={handleExportViolations}
-            />
+        <div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
+            <div className="mb-2">
+                <ViolationsHeader
+                    loading={loading}
+                    onRefresh={() => fetchData(true)}
+                    onExport={handleExportViolations}
+                />
+            </div>
 
-            {/* Toolbar Section */}
-            <ViolationsToolbar 
+            <ViolationsToolbar
                 viewMode={viewMode} setViewMode={setViewMode}
                 isBulkMode={isBulkMode} setIsBulkMode={setIsBulkMode} setSelectedIds={setSelectedIds}
-                filterStatus={filterStatus} setFilterStatus={setFilterStatus} 
-                sortConfig={sortConfig} setSortConfig={setSortConfig} 
+                filterStatus={filterStatus} setFilterStatus={setFilterStatus}
+                sortConfig={sortConfig} setSortConfig={setSortConfig}
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
                 loading={loading}
                 setCurrentPage={setCurrentPage}
+                isDataEmpty={data.length === 0}
             />
 
-            {/* Bulk Actions Bar */}
             <AnimatePresence>
                 {isBulkMode && selectedIds.length > 0 && (
-                    <ViolationsBulkActions 
+                    <ViolationsBulkActions
                         selectedIds={selectedIds}
                         viewMode={viewMode}
                         onClearSelection={() => setSelectedIds([])}
@@ -66,29 +64,29 @@ const Violations = () => {
                 )}
             </AnimatePresence>
 
-            {/* Table Section */}
-            <ViolationsTableWrapper 
-                user={user}
-                loading={loading}
-                isFetching={isFetching}
-                isInitialized={isInitialized}
-                isError={isError}
-                viewMode={viewMode}
-                data={data}
-                currentPage={currentPage}
-                itemsPerPage={itemsPerPage}
-                isBulkMode={isBulkMode}
-                selectedIds={selectedIds}
-                toggleSelection={toggleSelection}
-                handleSelectAll={handleSelectAll}
-                onCopy={handleCopy}
-                handleDelete={(id) => handleDelete(id, data, viewMode)}
-            />
+            <div className="mt-1">
+                <ViolationsTableWrapper
+                    user={user}
+                    loading={loading}
+                    isFetching={isFetching}
+                    isInitialized={isInitialized}
+                    isError={isError}
+                    viewMode={viewMode}
+                    data={data}
+                    currentPage={currentPage}
+                    itemsPerPage={itemsPerPage}
+                    isBulkMode={isBulkMode}
+                    selectedIds={selectedIds}
+                    toggleSelection={toggleSelection}
+                    handleSelectAll={handleSelectAll}
+                    onCopy={handleCopy}
+                    handleDelete={(id) => handleDelete(id, data, viewMode)}
+                />
+            </div>
 
-            {/* Pagination Footer */}
             {!isError && totalServerItems > 0 && (
-                <div className="border-t border-zinc-100">
-                    <Pagination 
+                <div className="border-t border-zinc-100 mt-2">
+                    <Pagination
                         currentPage={currentPage}
                         totalItems={totalServerItems}
                         totalPages={Math.ceil(totalServerItems / itemsPerPage)}

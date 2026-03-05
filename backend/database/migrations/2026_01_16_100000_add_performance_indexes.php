@@ -12,13 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('exam_answers', function (Blueprint $table) {
-            // Index composite untuk mempercepat pencarian where(exam_attempt_id, question_id)
-            // Menggunakan unique() karena satu attempt hanya boleh punya satu jawaban per soal
             $table->unique(['exam_attempt_id', 'question_id'], 'exam_answers_attempt_question_unique');
         });
 
         Schema::table('exam_attempts', function (Blueprint $table) {
-            // Index untuk mempercepat validasi saat user login/mulai ujian
             $table->index(['user_id', 'access_code_id']);
         });
     }

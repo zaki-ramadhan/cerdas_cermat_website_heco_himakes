@@ -57,7 +57,6 @@ const GlobalSearch = () => {
         };
 
         const handleFocusOutside = () => {
-            // Tutup hasil jika fokus berpindah keluar komponen
             requestAnimationFrame(() => {
                 if (searchRef.current && !searchRef.current.contains(document.activeElement)) {
                     setShowSearchResults(false);
@@ -74,11 +73,11 @@ const GlobalSearch = () => {
     }, []);
 
     const handleResultClick = (path, state = {}) => {
-        navigate(path, { 
-            state: { 
-                ...state.state, 
-                initialSearch: searchQuery 
-            } 
+        navigate(path, {
+            state: {
+                ...state.state,
+                initialSearch: searchQuery
+            }
         });
         setShowSearchResults(false);
         setSearchQuery("");

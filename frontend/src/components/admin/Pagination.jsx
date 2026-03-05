@@ -4,10 +4,10 @@ import { cn } from '@/utils/utils';
 import { Button } from '@/components/ui';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const Pagination = ({ 
-    currentPage, 
-    totalPages, 
-    itemsPerPage, 
+const Pagination = ({
+    currentPage,
+    totalPages,
+    itemsPerPage,
     onPageChange,
     onItemsPerPageChange,
     totalItems,
@@ -24,7 +24,7 @@ const Pagination = ({
     const handleItemsPerPageChange = (num) => {
         if (disabled) return;
         if (onItemsPerPageChange) onItemsPerPageChange(num);
-        if (onPageChange) onPageChange(1); // Reset ke halaman 1
+        if (onPageChange) onPageChange(1);
         setIsOpen(false);
     };
 
@@ -38,7 +38,6 @@ const Pagination = ({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Sembunyikan pagination jika tidak ada data sama sekali
     if (!totalItems || totalItems === 0) return null;
 
     const options = [5, 10, 20, 25, 50];
@@ -46,7 +45,7 @@ const Pagination = ({
     const generatePageNumbers = () => {
         const pages = [];
         const siblingCount = 1;
-        const totalPageNumbers = siblingCount * 2 + 5; // First + Last + Current + 2 Siblings + 2 Dots
+        const totalPageNumbers = siblingCount * 2 + 5;
 
         if (totalPages <= totalPageNumbers) {
             for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -90,7 +89,7 @@ const Pagination = ({
 
             <div className="flex items-center gap-3 order-1 lg:order-2">
                 <div className="relative" ref={dropdownRef}>
-                    <button 
+                    <button
                         onClick={() => !disabled && setIsOpen(!isOpen)}
                         disabled={disabled}
                         className={cn(
@@ -108,7 +107,7 @@ const Pagination = ({
 
                     <AnimatePresence>
                         {isOpen && (
-                            <motion.div 
+                            <motion.div
                                 initial={{ opacity: 0, y: 8, scale: 0.95 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 8, scale: 0.95 }}
@@ -121,8 +120,8 @@ const Pagination = ({
                                         onClick={() => handleItemsPerPageChange(num)}
                                         className={cn(
                                             "w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold rounded-lg transition-colors cursor-pointer text-left",
-                                            itemsPerPage === num 
-                                                ? "bg-zinc-100 text-zinc-950" 
+                                            itemsPerPage === num
+                                                ? "bg-zinc-100 text-zinc-950"
                                                 : "text-zinc-500 enabled:hover:bg-zinc-50 enabled:hover:text-zinc-950"
                                         )}
                                     >
@@ -137,16 +136,16 @@ const Pagination = ({
             </div>
 
             <div className="flex items-center gap-2 order-3">
-                <Button 
-                    disabled={disabled || currentPage <= 1} 
-                    onClick={() => handlePageChange(currentPage - 1)} 
-                    variant="secondary" 
-                    size="sm" 
+                <Button
+                    disabled={disabled || currentPage <= 1}
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    variant="secondary"
+                    size="sm"
                     className="h-9 w-9 p-0 rounded-lg border-zinc-200 active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <ChevronLeft size={16} />
                 </Button>
-                
+
                 <div className="flex items-center gap-1.5 mx-1">
                     {pageNumbers.map((page, i) => {
                         if (page === '...') {
@@ -158,15 +157,15 @@ const Pagination = ({
                         }
 
                         return (
-                            <button 
-                                key={`pagination-page-${page}`} 
+                            <button
+                                key={`pagination-page-${page}`}
                                 onClick={() => handlePageChange(page)}
-                                disabled={disabled} 
+                                disabled={disabled}
                                 className={cn(
                                     "h-9 w-9 rounded-lg text-sm font-bold transition-all border shadow-sm",
                                     disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer active:scale-90",
-                                    currentPage === page 
-                                        ? "bg-zinc-950 text-white border-zinc-950" 
+                                    currentPage === page
+                                        ? "bg-zinc-950 text-white border-zinc-950"
                                         : "bg-white text-zinc-500 border-zinc-200 enabled:hover:border-zinc-400 enabled:hover:bg-zinc-50"
                                 )}
                             >
@@ -176,11 +175,11 @@ const Pagination = ({
                     })}
                 </div>
 
-                <Button 
-                    disabled={disabled || currentPage >= totalPages} 
-                    onClick={() => handlePageChange(currentPage + 1)} 
-                    variant="secondary" 
-                    size="sm" 
+                <Button
+                    disabled={disabled || currentPage >= totalPages}
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    variant="secondary"
+                    size="sm"
                     className="h-9 w-9 p-0 rounded-lg border-zinc-200 active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <ChevronRight size={16} />

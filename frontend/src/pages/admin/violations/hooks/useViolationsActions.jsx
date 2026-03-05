@@ -1,8 +1,10 @@
+import React from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import { downloadBlob } from "@/utils/fileUtils";
 
 export const useViolationsActions = (fetchData, askConfirmation, setData) => {
-    
+
     const handleDelete = (id, data, viewMode) => {
         const item = data.find(d => d.id === id);
         const name = item ? item.name || "Peserta" : "Peserta";
@@ -22,11 +24,10 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
                         ids: [id],
                     });
 
-                    // Optimistic update
                     if (setData) {
                         setData(prev => prev.filter(i => i.id !== id));
                     }
-                    
+
                     toast.update(toastId, {
                         render: isSummary ? "Riwayat peserta berhasil dibersihkan." : "Log pelanggaran berhasil dihapus.",
                         type: "success",
@@ -36,7 +37,7 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
                     fetchData();
                 } catch (error) {
                     toast.update(toastId, {
-                        render: "Gagal memproses permintaan.",
+                        render: "Gagal memproses permintaan. Periksa koneksi Anda.",
                         type: "error",
                         isLoading: false,
                         autoClose: 3000,
@@ -46,9 +47,12 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
             {
                 title: isSummary ? `Reset Ujian ${name}?` : "Hapus Log Pelanggaran?",
                 message: isSummary ? (
-                    <>Tindakan ini akan <strong>melenyapkan seluruh progres, skor, dan bukti kecurangan</strong> milik <strong>{name}</strong> secara permanen. Peserta harus <strong>mengulang ujian dari awal</strong>.</>
+                    <div className="space-y-2">
+                        <p>Tindakan ini akan <strong>melenyapkan seluruh progres, skor, dan bukti kecurangan</strong> milik <strong>{name}</strong> secara permanen.</p>
+                        <p className="text-xs text-red-600 font-bold italic">*Peserta wajib mengulang ujian dari nol.</p>
+                    </div>
                 ) : (
-                    <>Apakah Anda yakin ingin menghapus log pelanggaran ini? Bukti kecurangan akan <strong>dihapus permanen</strong> dari sistem dan tidak dapat dipulihkan.</>
+                    <p>Apakah Anda yakin ingin menghapus log pelanggaran ini? Bukti kecurangan akan <strong>dihapus permanen</strong> dari sistem.</p>
                 ),
                 confirmText: isSummary ? "Ya, Reset Sekarang" : "Ya, Hapus Log",
                 type: "danger",
@@ -59,7 +63,7 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
     const handleBulkAction = async (selectedIds, viewMode, setSelectedIds, setIsBulkMode) => {
         if (selectedIds.length === 0) return;
         const isSummary = viewMode === "summary";
-        
+
         askConfirmation(
             async () => {
                 const loadToast = toast.loading(
@@ -88,7 +92,7 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
                     fetchData();
                 } catch (err) {
                     toast.update(loadToast, {
-                        render: "Gagal memproses aksi masal.",
+                        render: "Gagal memproses aksi massal.",
                         type: "error",
                         isLoading: false,
                         autoClose: 3000,
@@ -98,9 +102,12 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
             {
                 title: isSummary ? `Reset ${selectedIds.length} Peserta?` : `Hapus ${selectedIds.length} Log Kejadian?`,
                 message: isSummary ? (
-                    <>Anda akan <strong>mereset riwayat pengerjaan</strong> untuk <span className="font-bold text-zinc-900">{selectedIds.length} peserta</span> terpilih. Seluruh progres, skor, dan bukti pelanggaran mereka akan <strong>dihapus permanen</strong>. Peserta wajib <strong>mengulang ujian dari nol</strong>.</>
+                    <div className="space-y-2">
+                        <p>Anda akan <strong>mereset riwayat pengerjaan</strong> untuk <span className="font-bold text-zinc-900">{selectedIds.length} peserta</span> terpilih.</p>
+                        <p className="text-xs text-red-600 font-bold italic">*Seluruh progres, skor, dan bukti pelanggaran akan dihapus permanen.</p>
+                    </div>
                 ) : (
-                    <>Anda akan <strong>menghapus massal</strong> bukti log pelanggaran terpilih. Tindakan ini akan <strong>melenyapkan catatan kecurangan</strong> serta bukti media (foto/video) dari database secara permanen.</>
+                    <p>Anda akan <strong>menghapus massal</strong> bukti log pelanggaran terpilih dari sistem secara permanen.</p>
                 ),
                 type: "danger",
                 confirmText: isSummary ? "Ya, Reset Sekarang" : "Ya, Hapus Log",
@@ -109,35 +116,16 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
     };
 
     const handleExportViolations = async () => {
+        const toastId = toast.loading("Menyiapkan data pelanggaran...");
         try {
-            toast.info("Sedang menyiapkan data pelanggaran...");
             const response = await api.get("/admin/proctoring/export", {
                 responseType: "blob",
                 headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
             });
-
-            if (response.data.type === "application/json") {
-                const text = await response.data.text();
-                const errorData = JSON.parse(text);
-                throw new Error(errorData.message || "Gagal mengekspor data");
-            }
-
-            const url = window.URL.createObjectURL(new Blob([response.data]));
-            const link = document.createElement("a");
-            link.href = url;
-            link.setAttribute("download", `Laporan_Pelanggaran_HECO_by_Himakes_${new Date().toISOString().split("T")[0]}.xlsx`);
-            document.body.appendChild(link);
-            link.click();
-
-            setTimeout(() => {
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(url);
-            }, 100);
-
-            toast.success("Data pelanggaran berhasil diekspor.");
+            downloadBlob(response, `Laporan_Pelanggaran_HECO_by_Himakes_${new Date().toISOString().split("T")[0]}.xlsx`);
+            toast.update(toastId, { render: "Laporan pelanggaran berhasil diekspor.", type: "success", isLoading: false, autoClose: 3000 });
         } catch (err) {
-            console.error("Export error:", err);
-            toast.error(err.message || "Gagal mengekspor data pelanggaran.");
+            toast.update(toastId, { render: "Gagal mengekspor data pelanggaran.", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 

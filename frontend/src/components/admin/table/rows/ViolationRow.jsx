@@ -29,7 +29,7 @@ const ViolationRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isSe
                     </td>
                 )}
                 <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>
-                
+
                 <td className="px-4 py-4">
                     <div className="flex items-center gap-2">
                         <p className="font-semibold text-zinc-900 text-sm truncate max-w-[180px]">
@@ -42,27 +42,27 @@ const ViolationRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isSe
                         )}
                     </div>
                 </td>
-                
+
                 <td className="px-4 py-4 text-xs text-zinc-500 truncate max-w-[200px]">{maskEmail(item.email || item.user?.email)}</td>
-                
+
                 <td className="px-4 py-4 text-center">
                     <span className={cn("font-semibold text-sm", (item.violations_count || 0) >= 5 ? "text-red-600 font-bold" : "text-zinc-900")}>
                         {item.violations_count || 0}
                     </span>
                 </td>
-                
+
                 <td className="px-4 py-4 text-center">
                     <div className="flex justify-center">
                         <StatusBadge type="participants" status={item.status} />
                     </div>
                 </td>
-                
+
                 <td className="px-4 py-4 text-xs font-medium text-zinc-500">
                     {item.last_violation || item.updated_at
                         ? new Date(item.last_violation || item.updated_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
                         : "-"}
                 </td>
-                
+
                 <ActionsCell
                     item={item}
                     onDetail={onDetail}
@@ -72,7 +72,6 @@ const ViolationRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isSe
         );
     }
 
-    // View Mode: Logs
     return (
         <tr
             onClick={() => isBulkMode && onSelect(item.id)}
@@ -93,7 +92,7 @@ const ViolationRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isSe
                 </td>
             )}
             <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>
-            
+
             <td className="px-4 py-4">
                 <div className="flex items-center gap-2">
                     <p className="font-semibold text-zinc-900 text-sm truncate max-w-[180px]">
@@ -101,19 +100,19 @@ const ViolationRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isSe
                     </p>
                 </div>
             </td>
-            
+
             <td className="px-4 py-4 text-sm text-zinc-500 truncate max-w-[200px]">{maskEmail(item.email || item.attempt?.user?.email)}</td>
-            
+
             <td className="px-4 py-4">
                 <div className="flex justify-center">
                     <StatusBadge type="violations" status={item.event_type} />
                 </div>
             </td>
-            
+
             <td className="px-4 py-4 text-xs text-zinc-500 text-center">
                 {new Date(item.created_at).toLocaleTimeString()}
             </td>
-            
+
             <td className="px-4 py-4 text-center">
                 {item.media_url ? (
                     <button
@@ -131,7 +130,7 @@ const ViolationRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isSe
                     <span className="text-zinc-300">-</span>
                 )}
             </td>
-            
+
             <ActionsCell
                 item={item}
                 onDetail={onDetail}

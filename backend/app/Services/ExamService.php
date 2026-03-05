@@ -3,63 +3,109 @@
 namespace App\Services;
 
 use App\Models\ExamAttempt;
-use App\Models\ExamAnswer;
+use App\Models\ProctoringLog;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Cache;
 
 class ExamService
 {
-    public function forceSubmit(ExamAttempt $attempt)
-    {
-        $attempt->update([
-            'submitted_at' => now(),
-            'status' => 'forced_submitted'
-        ]);
-        $this->calculateScore($attempt);
-    }
-
     public function calculateScore(ExamAttempt $attempt)
     {
-        DB::transaction(function () use ($attempt) {
-            $answers = ExamAnswer::where('exam_attempt_id', $attempt->id)
-                ->with(['question.options' => fn($q) => $q->where('is_correct', true)])
-                ->get();
+        $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
+        $correctAnswers = $attempt->answers()->where('is_correct', true)->count();
+        
+        $score = $totalQuestions > 0 ? ($correctAnswers / $totalQuestions) * 100 : 0;
+        $attempt->update(['score' => round($score, 2)]);
+        
+        return $score;
+    }
 
-            $earnedPoints = 0;
-            foreach ($answers as $answer) {
-                $correctOption = $answer->question->options->first();
-                $isCorrect = $correctOption && $answer->option_id == $correctOption->id;
+    /**
+     * Get processed leaderboard data with rankings and stats.
+     * Prevents N+1 by using eager loading and manual aggregation.
+     */
+    public function getLeaderboardData()
+    {
+        $attempts = ExamAttempt::with(['user:id,name,email', 'answers:id,exam_attempt_id,is_correct'])
+            ->whereHas('user', fn($q) => $q->where('role', 'user'))
+            ->whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
+            ->get();
 
-                if ($answer->is_correct !== $isCorrect) {
-                    $answer->update(['is_correct' => $isCorrect]);
-                }
-                if ($isCorrect) $earnedPoints += $answer->question->points ?? 1;
+        if ($attempts->isEmpty()) return collect();
+
+        // Pre-fetch violation counts to avoid N+1
+        $violations = ProctoringLog::whereIn('exam_attempt_id', $attempts->pluck('id'))
+            ->where('event_type', '!=', 'periodic_snapshot')
+            ->selectRaw('exam_attempt_id, count(*) as count')
+            ->groupBy('exam_attempt_id')
+            ->pluck('count', 'exam_attempt_id');
+
+        $mapped = $attempts->map(function($att) use ($violations) {
+            $correct = $att->answers->where('is_correct', true)->count();
+            $total = is_array($att->question_order) ? count($att->question_order) : 60;
+            return [
+                'id' => $att->id,
+                'user_id' => $att->user_id,
+                'name' => $att->user->name,
+                'email' => $att->user->email,
+                'email_masked' => $att->user->masked_email,
+                'score' => (float) $att->score,
+                'correct' => $correct,
+                'total' => $total,
+                'wrong' => $total - $correct,
+                'duration' => $att->started_at && $att->submitted_at ? round($att->started_at->diffInSeconds($att->submitted_at) / 60, 1) : 0,
+                'violations' => $violations[$att->id] ?? 0,
+                'status' => $att->status,
+                'start' => $att->started_at ? $att->started_at->format('H:i:s') : '-',
+                'end' => $att->submitted_at ? $att->submitted_at->format('H:i:s') : '-',
+                'started_at' => $att->started_at ? $att->started_at->format('H:i:s') : '-',
+                'submitted_at' => $att->submitted_at ? $att->submitted_at->format('H:i:s') : '-',
+                'submitted_at_raw' => $att->submitted_at,
+                'date_cert' => $att->submitted_at ? $att->submitted_at->format('d F Y') : now()->format('d F Y')
+            ];
+        });
+
+        // Calculate Ranks: Higher score, then faster duration (submitted_at_raw)
+        $ranked = $mapped->where('status', '!=', 'cheated')
+            ->sort(function($a, $b) {
+                if ($a['score'] !== $b['score']) return $b['score'] <=> $a['score'];
+                return $a['submitted_at_raw'] <=> $b['submitted_at_raw'];
+            })
+            ->values();
+
+        return $mapped->map(function($item) use ($ranked) {
+            $rank = null;
+            if ($item['status'] !== 'cheated') {
+                $rank = $ranked->search(fn($r) => $item['id'] === $r['id']) + 1;
             }
 
-            $totalQuestions = Cache::remember('total_exam_questions', 3600, function() {
-                return min(\App\Models\Question::count(), 60);
-            });
-            $finalScore = $totalQuestions > 0 ? ($earnedPoints / $totalQuestions) * 100 : 0;
+            // Assign category based on rules
+            if ($item['status'] === 'cheated') $cat = 'disqualified';
+            elseif ($item['violations'] > 0) $cat = 'warning';
+            elseif ($rank && $rank <= 10 && $item['violations'] === 0) $cat = 'top_performer';
+            else $cat = 'honest_participant';
 
-            $attempt->update(['score' => round($finalScore, 1)]);
+            $item['rank'] = $rank;
+            $item['category_type'] = $cat;
+            return $item;
         });
     }
 
     public function updateHeartbeat(ExamAttempt $attempt, bool $isViolating)
     {
-        if (now()->gt($attempt->ends_at)) {
+        $now = now();
+        if ($now->gt($attempt->ends_at)) {
             $this->forceSubmit($attempt);
             return 'expired';
         }
 
-        $updateData = ['last_heartbeat_at' => now()];
+        $updateData = ['last_heartbeat_at' => $now];
 
         if ($isViolating) {
             if (!$attempt->violation_started_at) {
-                $updateData['violation_started_at'] = now();
+                $updateData['violation_started_at'] = $now;
             } else {
-                if (now()->diffInSeconds($attempt->violation_started_at) >= 12) {
-                    $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                if ($now->diffInSeconds($attempt->violation_started_at) >= 12) {
+                    $attempt->update(['status' => 'cheated', 'submitted_at' => $now]);
                     return 'disqualified';
                 }
             }
@@ -69,5 +115,27 @@ class ExamService
 
         $attempt->update($updateData);
         return 'alive';
+    }
+
+    public function getRemainingSeconds(ExamAttempt $attempt)
+    {
+        $remaining = now()->diffInSeconds($attempt->ends_at, false);
+        return max(0, (int) $remaining);
+    }
+
+    /**
+     * Check if the exam is currently active.
+     */
+    public function isExamActive(): bool
+    {
+        return (bool) \App\Models\Setting::getValue('is_exam_active', true);
+    }
+
+    /**
+     * Check if maintenance mode is active.
+     */
+    public function isMaintenanceMode(): bool
+    {
+        return (bool) \App\Models\Setting::getValue('is_maintenance_mode', false);
     }
 }

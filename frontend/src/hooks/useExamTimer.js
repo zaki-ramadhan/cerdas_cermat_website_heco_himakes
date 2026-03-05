@@ -57,5 +57,11 @@ export const useExamTimer = (initialTime, isActive, onTimeUp) => {
         return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     };
 
-    return { timeLeft, formatTime };
+    const syncTime = (seconds) => {
+        if (typeof seconds === 'number' && seconds >= 0) {
+            setTimeLeft(seconds);
+        }
+    };
+
+    return { timeLeft, formatTime, syncTime };
 };

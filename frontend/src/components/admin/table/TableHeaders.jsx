@@ -2,7 +2,7 @@ import React from "react";
 import { Tooltip } from "@/components/ui";
 
 const TableHeaders = ({ activeTab, violationViewMode, isBulkMode, isAllSelected, onSelectAll, dataIds }) => {
-    
+
     const CheckboxHeader = () => (
         isBulkMode ? (
             <th className="w-14 pl-4 pr-2 py-4 text-center">
@@ -139,7 +139,6 @@ const TableHeaders = ({ activeTab, violationViewMode, isBulkMode, isAllSelected,
         );
     }
 
-    // Access Codes (Default)
     return (
         <tr className="text-xs">
             <CheckboxHeader />

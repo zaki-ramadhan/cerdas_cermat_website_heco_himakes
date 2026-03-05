@@ -21,6 +21,17 @@ export const useAdminDataTable = ({
         return location.state?.initialSearch || "";
     }, [location.state]);
 
+    const initialFiltersState = useMemo(() => {
+        const params = new URLSearchParams(location.search);
+        const urlFilters = {};
+        Object.keys(initialFilters).forEach(key => {
+            if (params.has(key)) {
+                urlFilters[key] = params.get(key);
+            }
+        });
+        return { ...initialFilters, ...urlFilters };
+    }, [location.search, initialFilters]);
+
     const getCacheKey = useCallback((page, items, search, sConfig, fltrs) => {
         const cleanEndpoint = endpointRef.current.replace(/^\/+|\/+$/g, '');
         return `admin_cache_${cleanEndpoint}_${page}_${items}_${search}_${sConfig.key}_${sConfig.direction}_${JSON.stringify(fltrs)}`;
@@ -28,7 +39,7 @@ export const useAdminDataTable = ({
 
     const [searchTerm, setSearchTerm] = useState(initialSearchValue);
     const [debouncedSearch, setDebouncedSearch] = useState(initialSearchValue);
-    const [filters, setFilters] = useState(initialFilters);
+    const [filters, setFilters] = useState(initialFiltersState);
     const [sortConfig, setSortConfig] = useState(defaultSort);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(defaultItemsPerPage);

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { Info } from "lucide-react";
 import api from "@/api/axios";
+import { downloadBlob } from "@/utils/fileUtils";
 
 export const useParticipantsActions = (fetchData, askConfirmation, showProcessInfo) => {
     const [isDeleteProcessing, setIsDeleteProcessing] = useState(false);
@@ -21,15 +22,20 @@ export const useParticipantsActions = (fetchData, askConfirmation, showProcessIn
                     setIsDeleteProcessing(true);
                     const res = await api.post(`/admin/participants/delete-with-email/${id}`);
                     toast.update(toastId, {
-                        render: res.data?.message || "Penghapusan dijadwalkan. Email akan dikirim sebelum akun dihapus.",
+                        render: "Penghapusan dijadwalkan. Email akan dikirim segera.",
                         type: "success",
                         isLoading: false,
                         autoClose: 4000,
                     });
-                    showProcessInfo?.("Penghapusan dijadwalkan. Sistem akan mengirim email terlebih dahulu sebelum menghapus akun.");
+                    showProcessInfo?.("Sistem akan mengirim email konfirmasi sebelum data benar-benar dihapus.");
                     fetchData();
                 } catch (error) {
-                    toast.update(toastId, { render: "Gagal menjadwalkan penghapusan peserta.", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { 
+                        render: error.response?.data?.message || "Gagal menjadwalkan penghapusan.", 
+                        type: "error", 
+                        isLoading: false, 
+                        autoClose: 3000 
+                    });
                 } finally {
                     setIsDeleteProcessing(false);
                 }
@@ -37,14 +43,13 @@ export const useParticipantsActions = (fetchData, askConfirmation, showProcessIn
             {
                 title: "Hapus Peserta Ini?",
                 message: (
-                    <>
-                        Menghapus peserta <strong>{item?.name}</strong> akan melenyapkan seluruh data akun, profil, dan <strong>riwayat skor ujian</strong> mereka dari database secara permanen.
-                        <br />
-                        <span className="mt-3 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-blue-700">
+                    <div className="space-y-3">
+                        <p>Menghapus <strong>{item?.name}</strong> akan melenyapkan seluruh data akun dan <strong>riwayat skor ujian</strong> secara permanen.</p>
+                        <div className="flex items-start gap-2 rounded-lg border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-700 font-medium">
                             <Info size={14} className="mt-0.5 shrink-0" />
-                            <span className="leading-relaxed">Email pemberitahuan akan dikirim terlebih dahulu sebelum penghapusan dilakukan.</span>
-                        </span>
-                    </>
+                            <span>Email pemberitahuan akan dikirim terlebih dahulu sebelum sistem menghapus akun secara otomatis.</span>
+                        </div>
+                    </div>
                 ),
                 confirmText: "Ya, Hapus & Kirim Email",
                 type: "danger",
@@ -53,51 +58,51 @@ export const useParticipantsActions = (fetchData, askConfirmation, showProcessIn
     };
 
     const handleBulkAction = async (type, selectedIds, data, setSelectedIds, setIsBulkMode) => {
-        if (isBulkDeleteProcessing) return;
-        if (selectedIds.length === 0) return;
+        if (isBulkDeleteProcessing || selectedIds.length === 0) return;
         
         const isDelete = type === "delete";
-        const inProgressIds = new Set(data.filter(d => selectedIds.includes(d.id) && d.latest_exam_attempt?.status === "in_progress").map(d => d.id));
-        const deletableIds = selectedIds.filter(id => !inProgressIds.has(id));
+        const inProgressItems = data.filter(d => selectedIds.includes(d.id) && d.latest_exam_attempt?.status === "in_progress");
+        const deletableIds = selectedIds.filter(id => !inProgressItems.some(item => item.id === id));
 
         const confirmMessage = isDelete ? (
-            <>
-                Anda akan menghapus <strong>{selectedIds.length} peserta</strong> terpilih secara massal.<br />
-                <span className="text-zinc-500 text-xs">
-                    {inProgressIds.size > 0 ? `${inProgressIds.size} peserta sedang mengerjakan ujian dan akan dilewati dari penghapusan.` : "Tidak ada peserta yang sedang mengerjakan ujian."}
-                </span>
-            </>
+            <div className="space-y-2">
+                <p>Anda akan menghapus <strong>{selectedIds.length} peserta</strong> secara massal.</p>
+                {inProgressItems.length > 0 && (
+                    <p className="text-xs text-red-600 font-bold underline decoration-red-200 underline-offset-2 italic">
+                        Perhatian: {inProgressItems.length} peserta sedang ujian dan akan otomatis dilewati.
+                    </p>
+                )}
+            </div>
         ) : (
-            <>Anda akan <strong>menghapus seluruh progres pengerjaan</strong> untuk <span className="font-medium text-zinc-900">{selectedIds.length} peserta</span>. Peserta terpilih akan dipaksa <strong>mengulang ujian dari awal</strong> dan nilai sebelumnya akan hilang.</>
+            <p>Seluruh progres pengerjaan untuk <strong>{selectedIds.length} peserta</strong> akan direset. Mereka wajib mengulang dari nol.</p>
         );
 
         askConfirmation(
             async () => {
-                const loadToast = toast.loading(`${isDelete ? "Menyiapkan penghapusan" : "Mereset"} ${selectedIds.length} data...`);
+                const loadToast = toast.loading(`${isDelete ? "Menjadwalkan penghapusan" : "Mereset"} ${selectedIds.length} data...`);
                 try {
                     if (isDelete) {
                         if (deletableIds.length === 0) {
-                            toast.update(loadToast, { render: "Semua peserta terpilih sedang mengerjakan ujian. Penghapusan dibatalkan.", type: "info", isLoading: false, autoClose: 3000 });
+                            toast.update(loadToast, { render: "Tidak ada peserta yang bisa dihapus saat ini.", type: "info", isLoading: false, autoClose: 3000 });
                             return;
                         }
                         setIsBulkDeleteProcessing(true);
-                        const res = await api.post("/admin/participants/bulk-delete-with-email", { ids: deletableIds });
+                        await api.post("/admin/participants/bulk-delete-with-email", { ids: deletableIds });
                         toast.update(loadToast, {
-                            render: res.data?.message || `Penghapusan dijadwalkan untuk ${deletableIds.length} peserta.`,
+                            render: `Penghapusan massal berhasil dijadwalkan.`,
                             type: "success",
                             isLoading: false,
                             autoClose: 4000,
                         });
-                        showProcessInfo?.("Penghapusan massal dijadwalkan. Sistem akan mengirim email terlebih dahulu sebelum menghapus akun.");
                     } else {
                         await api.post("/admin/bulk-action", { type, target: "participants", ids: selectedIds });
-                        toast.update(loadToast, { render: `Aksi masal berhasil! ${selectedIds.length} data telah di-${isDelete ? "hapus" : "reset"}.`, type: "success", isLoading: false, autoClose: 3000 });
+                        toast.update(loadToast, { render: "Progres pengerjaan peserta berhasil direset.", type: "success", isLoading: false, autoClose: 3000 });
                     }
                     setSelectedIds([]);
                     setIsBulkMode(false);
                     fetchData();
                 } catch (err) {
-                    toast.update(loadToast, { render: `Gagal memproses data`, type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(loadToast, { render: "Terjadi kesalahan saat memproses aksi massal.", type: "error", isLoading: false, autoClose: 3000 });
                 } finally {
                     setIsBulkDeleteProcessing(false);
                 }
@@ -105,31 +110,23 @@ export const useParticipantsActions = (fetchData, askConfirmation, showProcessIn
             {
                 title: isDelete ? `Hapus ${selectedIds.length} Peserta?` : `Reset ${selectedIds.length} Peserta?`,
                 message: confirmMessage,
-                confirmText: isDelete ? "Ya, Hapus Permanen" : "Ya, Reset Progres",
+                confirmText: isDelete ? "Ya, Hapus Semua" : "Ya, Reset Progres",
                 type: isDelete ? "danger" : "warning",
             }
         );
     };
 
     const handleExportParticipants = async () => {
+        const toastId = toast.loading("Menyiapkan data peserta...");
         try {
-            toast.info("Sedang menyiapkan data peserta...");
             const response = await api.get("/admin/participants/export", {
                 responseType: "blob",
                 headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
             });
-
-            const url = window.URL.createObjectURL(new Blob([response.data]));
-            const link = document.createElement("a");
-            link.href = url;
-            link.setAttribute("download", `Data_Peserta_HECO_${new Date().toISOString().split("T")[0]}.xlsx`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
-            toast.success("Data peserta berhasil diekspor.");
+            downloadBlob(response, `Data_Peserta_HECO_${new Date().toISOString().split("T")[0]}.xlsx`);
+            toast.update(toastId, { render: "Data peserta berhasil diekspor.", type: "success", isLoading: false, autoClose: 3000 });
         } catch (err) {
-            toast.error("Gagal mengekspor data peserta.");
+            toast.update(toastId, { render: "Gagal mengekspor data peserta.", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 

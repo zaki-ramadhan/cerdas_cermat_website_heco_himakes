@@ -19,7 +19,7 @@ const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) =
     return (
         <button
             className={cn(
-                "p-2 border rounded-lg transition-all enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center",
+                "p-2 border rounded-lg transition-all enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center select-none outline-none focus:ring-0",
                 variants[variant],
                 className
             )}
@@ -34,22 +34,21 @@ const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) =
  * Kontainer Utama Aksi Tabel
  */
 const TableActions = ({ children, className }) => (
-    <div className={cn("flex justify-center gap-1.5", className)} onClick={(e) => e.stopPropagation()}>
+    <div className={cn("flex justify-center gap-1.5 select-none", className)} onClick={(e) => e.stopPropagation()}>
         {children}
     </div>
 );
 
-// Sub-komponen Spesifik
 TableActions.Detail = (props) => <ActionButton icon={Eye} variant="detail" {...props} />;
 TableActions.Edit = (props) => <ActionButton icon={Edit2} variant="edit" {...props} />;
 TableActions.Delete = (props) => <ActionButton icon={Trash2} variant="delete" {...props} />;
 TableActions.Send = (props) => <ActionButton icon={Send} variant="send" {...props} />;
 TableActions.Image = (props) => <ActionButton icon={Image} variant="custom" {...props} />;
 TableActions.Toggle = ({ isActive, ...props }) => (
-    <ActionButton 
-        icon={Zap} 
-        variant={isActive ? "toggleActive" : "toggleInactive"} 
-        {...props} 
+    <ActionButton
+        icon={Zap}
+        variant={isActive ? "toggleActive" : "toggleInactive"}
+        {...props}
         fill={isActive ? "currentColor" : "none"}
     />
 );

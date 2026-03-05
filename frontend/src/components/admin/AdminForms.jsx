@@ -4,7 +4,6 @@ import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { Button } from "@/components/ui";
 
-// Modular Form Components
 import AdminForm from "@/pages/admin/admins/components/AdminForm";
 import CategoryForm from "@/pages/admin/categories/components/CategoryForm";
 import QuestionForm from "@/pages/admin/questions/components/QuestionForm";
@@ -41,11 +40,11 @@ const AdminForms = ({ isOpen, onClose, type, mode, data, onSuccess, categories }
         } finally { setLoading(false); }
     };
 
-    const titles = { 
-        admins: "Administrator", 
-        categories: "Kategori Soal", 
-        questions: "Pertanyaan Ujian", 
-        "access-codes": "Kode Akses" 
+    const titles = {
+        admins: "Administrator",
+        categories: "Kategori Soal",
+        questions: "Pertanyaan Ujian",
+        "access-codes": "Kode Akses"
     };
 
     return (

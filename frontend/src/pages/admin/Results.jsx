@@ -5,15 +5,12 @@ import { AnimatePresence } from "framer-motion";
 import AdminTable from "@/components/admin/AdminTable";
 import Pagination from "@/components/admin/Pagination";
 import DetailModal from "@/components/admin/DetailModal";
-
 import StateDisplay from "@/components/admin/StateDisplay";
 
-// Modular Components
 import ResultsHeader from "./results/components/ResultsHeader";
 import ResultsToolbar from "./results/components/ResultsToolbar";
 import ResultsBulkActions from "./results/components/ResultsBulkActions";
 
-// Modular Hooks
 import { useResultsData } from "./results/hooks/useResultsData";
 import { useResultsActions } from "./results/hooks/useResultsActions";
 import { useResultsSelection } from "./results/hooks/useResultsSelection";
@@ -39,7 +36,7 @@ const Results = () => {
         handleSelectAll, toggleSelection
     } = useResultsSelection(debouncedSearch, filterStatus, sortConfig);
 
-    const { handleDelete, handleBulkAction, handleExport: handleExportResults, handleSendResults } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
+    const { handleDelete, handleBulkAction, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
 
     const handleDetail = (item) => {
         setSelectedItem(item);
@@ -47,16 +44,18 @@ const Results = () => {
     };
 
     return (
-        <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
-            <ResultsHeader 
-                loading={loading}
-                onRefresh={() => fetchData(true)}
-                onExport={handleExportResults}
-                onSendResults={handleSendResults}
-                hasActiveTask={dataHook.hasActiveTask}
-            />
+        <div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
+            <div className="mb-2">
+                <ResultsHeader
+                    loading={loading}
+                    onRefresh={() => fetchData(true)}
+                    onExport={handleExportResults}
+                    onSendResults={handleSend}
+                    hasActiveTask={dataHook.hasActiveTask}
+                />
+            </div>
 
-            <ResultsToolbar 
+            <ResultsToolbar
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
                 filterViolation={filterViolation} setFilterViolation={setFilterViolation}
                 sortConfig={sortConfig} setSortConfig={setSortConfig}
@@ -70,7 +69,7 @@ const Results = () => {
 
             <AnimatePresence>
                 {isBulkMode && selectedIds.length > 0 && (
-                    <ResultsBulkActions 
+                    <ResultsBulkActions
                         selectedIds={selectedIds}
                         onClearSelection={() => setSelectedIds([])}
                         onBulkDelete={() => handleBulkAction(selectedIds, setSelectedIds, setIsBulkMode)}
@@ -79,17 +78,17 @@ const Results = () => {
             </AnimatePresence>
 
             {isError ? (
-                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                    <StateDisplay 
-                        type="error" 
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden mt-2">
+                    <StateDisplay
+                        type="error"
                         title="Gagal Memuat Hasil Ujian"
                         description="Terjadi kendala saat mengambil data nilai dari server. Silakan segarkan halaman atau hubungi pengembang."
                         size="md"
                     />
                 </div>
             ) : (
-                <>
-                    <AdminTable 
+                <div className="mt-1 flex flex-col gap-2">
+                    <AdminTable
                         activeTab="results"
                         data={data}
                         loading={loading}
@@ -106,8 +105,8 @@ const Results = () => {
                         onDelete={(id) => handleDelete(id, data)}
                     />
                     {!isError && totalServerItems > 0 && (
-                        <div className="border-t border-zinc-100">
-                            <Pagination 
+                        <div className="border-t border-zinc-100 mt-2">
+                            <Pagination
                                 currentPage={currentPage}
                                 totalItems={totalServerItems}
                                 totalPages={Math.ceil(totalServerItems / itemsPerPage)}
@@ -117,10 +116,10 @@ const Results = () => {
                             />
                         </div>
                     )}
-                </>
+                </div>
             )}
 
-            <DetailModal 
+            <DetailModal
                 isOpen={isDetailModalOpen}
                 onClose={() => setIsDetailModalOpen(false)}
                 selectedItem={selectedItem}

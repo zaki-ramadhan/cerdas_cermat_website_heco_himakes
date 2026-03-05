@@ -24,7 +24,7 @@ const ViolationsTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const columnCount = (isBulkMode ? 1 : 0) + (violationViewMode === "summary" ? 7 : 7); // Total 8 if bulk, 7 if not
+    const columnCount = (isBulkMode ? 1 : 0) + (violationViewMode === "summary" ? 7 : 7);
 
     const renderHeader = () => {
         const commonHeaders = (
@@ -63,6 +63,7 @@ const ViolationsTable = ({
             <tr className="border-b border-zinc-100">
                 {commonHeaders}
                 <TableTh width="150px">Jenis</TableTh>
+                <TableTh width="100px">Durasi</TableTh>
                 <TableTh width="120px">Waktu</TableTh>
                 <TableTh width="80px">Bukti</TableTh>
                 <TableTh width="100px">Aksi</TableTh>
@@ -92,17 +93,17 @@ const ViolationsTable = ({
                                         isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
                                     )}
                                 >
-                                    <TableTd.Checkbox 
-                                        id={item.id} 
-                                        isSelected={isSelected} 
-                                        isBulkMode={isBulkMode} 
-                                        onSelect={onSelect} 
+                                    <TableTd.Checkbox
+                                        id={item.id}
+                                        isSelected={isSelected}
+                                        isBulkMode={isBulkMode}
+                                        onSelect={onSelect}
                                     />
-                                    
-                                    <TableTd.Number 
-                                        index={index} 
-                                        currentPage={currentPage} 
-                                        itemsPerPage={itemsPerPage} 
+
+                                    <TableTd.Number
+                                        index={index}
+                                        currentPage={currentPage}
+                                        itemsPerPage={itemsPerPage}
                                     />
 
                                     <TableTd>
@@ -158,17 +159,17 @@ const ViolationsTable = ({
                                     isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
                                 )}
                             >
-                                <TableTd.Checkbox 
-                                    id={item.id} 
-                                    isSelected={isSelected} 
-                                    isBulkMode={isBulkMode} 
-                                    onSelect={onSelect} 
+                                <TableTd.Checkbox
+                                    id={item.id}
+                                    isSelected={isSelected}
+                                    isBulkMode={isBulkMode}
+                                    onSelect={onSelect}
                                 />
-                                
-                                <TableTd.Number 
-                                    index={index} 
-                                    currentPage={currentPage} 
-                                    itemsPerPage={itemsPerPage} 
+
+                                <TableTd.Number
+                                    index={index}
+                                    currentPage={currentPage}
+                                    itemsPerPage={itemsPerPage}
                                 />
 
                                 <TableTd>
@@ -190,6 +191,10 @@ const ViolationsTable = ({
                                     <StatusBadge type="violations" status={item.event_type} />
                                 </TableTd>
 
+                                <TableTd align="center" className="text-xs font-bold text-red-600">
+                                    {item.duration > 0 ? `${item.duration}s` : '-'}
+                                </TableTd>
+
                                 <TableTd align="center" className="text-xs font-medium text-zinc-500">
                                     {formatDateTime(item.created_at)}
                                 </TableTd>
@@ -197,7 +202,7 @@ const ViolationsTable = ({
                                 <TableTd align="center">
                                     <EmptyStateWrapper>
                                         {item.media_url ? (
-                                            <TableActions.Image 
+                                            <TableActions.Image
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     setPreviewMedia({ url: item.media_url, type: item.media_type });

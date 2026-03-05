@@ -1,8 +1,8 @@
 import React from 'react';
 import { ClipboardList, Zap } from "lucide-react";
-import { cn, formatDateTime } from "@/utils/utils";
+import { cn, formatDateTime, copyToClipboard } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Badge } from "@/components/ui";
+import { Badge, Tooltip } from "@/components/ui";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
@@ -13,12 +13,11 @@ const AccessCodesTable = ({
     data = [],
     isLoading = false,
     isBulkMode,
-    selectedIds,
+    selectedIds = [],
     onSelect,
     onSelectAll,
     onEdit,
     onDelete,
-    onCopy,
     onSend,
     onToggleActive,
     currentPage,
@@ -37,13 +36,13 @@ const AccessCodesTable = ({
                                 <input
                                     type="checkbox"
                                     checked={isAllSelected}
-                                    onChange={() => onSelectAll(data.map(d => d.id), !isAllSelected)}
+                                    onChange={(e) => onSelectAll?.(null, e.target.checked)}
                                     className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer"
                                 />
                             </div>
                         </TableTh>
                     )}
-                    <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
+                    <TableTh width="60px">No</TableTh>
                     <TableTh align="left" minWidth="220px">Kode Akses</TableTh>
                     <TableTh width="120px">Durasi</TableTh>
                     <TableTh width="180px">Berakhir Pada</TableTh>
@@ -58,7 +57,13 @@ const AccessCodesTable = ({
                 ) : (
                     data.map((item, index) => {
                         const isSelected = selectedIds.includes(item.id);
-                        const handleRowClick = () => isBulkMode && onSelect(item.id);
+                        const handleRowClick = () => isBulkMode && onSelect?.(item.id);
+
+                        const isExpired = item.expires_at && new Date(item.expires_at) <= new Date();
+                        const isFull = item.usage_limit > 0 && item.usage_count >= item.usage_limit;
+                        const isUsable = !isExpired && !isFull;
+                        
+                        const canToggle = item.is_active || isUsable;
 
                         return (
                             <tr
@@ -74,7 +79,7 @@ const AccessCodesTable = ({
                                     id={item.id} 
                                     isSelected={isSelected} 
                                     isBulkMode={isBulkMode} 
-                                    onSelect={onSelect} 
+                                    onSelect={() => onSelect?.(item.id)} 
                                 />
                                 
                                 <TableTd.Number 
@@ -88,7 +93,7 @@ const AccessCodesTable = ({
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                onCopy?.(item.code, "Kode Akses");
+                                                copyToClipboard(item.code, "Kode Akses");
                                             }}
                                             className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-all text-left cursor-pointer active:bg-blue-50 active:text-blue-700 rounded-md px-1 -ml-1 active:scale-95"
                                         >
@@ -96,8 +101,11 @@ const AccessCodesTable = ({
                                             <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
                                         </button>
                                         {item.is_active && (
-                                            <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-[9px] px-1.5 py-0 h-4 font-semibold tracking-wide flex items-center gap-1 shrink-0">
-                                                <Zap size={8} fill="currentColor" /> AUTO-SEND
+                                            <Badge className={cn(
+                                                "text-[9px] px-1.5 py-0 h-4 font-semibold tracking-wide flex items-center gap-1 shrink-0 border",
+                                                isUsable ? "bg-amber-100 text-amber-700 border-amber-200" : "bg-zinc-100 text-zinc-400 border-zinc-200"
+                                            )}>
+                                                <Zap size={8} fill="currentColor" /> {isUsable ? "AUTO-SEND" : "AUTO-SEND (INVALID)"}
                                             </Badge>
                                         )}
                                     </div>
@@ -118,7 +126,7 @@ const AccessCodesTable = ({
                                         type="access-codes"
                                         usage={item.usage_count}
                                         limit={item.usage_limit}
-                                        isActive={item.is_active ?? true}
+                                        isActive={item.is_active}
                                         expiresAt={item.expires_at}
                                     />
                                 </TableTd>
@@ -129,22 +137,29 @@ const AccessCodesTable = ({
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        <TableActions.Toggle 
-                                            isActive={item.is_active} 
-                                            onClick={() => onToggleActive(item.id)} 
-                                            title={item.is_active ? "Nonaktifkan" : "Aktifkan"}
-                                        />
-                                        <TableActions.Send 
-                                            onClick={() => onSend?.(item)} 
-                                            title="Kirim Kode"
-                                        />
+                                        <Tooltip 
+                                            content={!canToggle ? "Perbarui kuota/masa berlaku untuk mengaktifkan" : (item.is_active ? "Matikan Pengiriman Otomatis" : "Jadikan Kode Pengiriman Otomatis")} 
+                                            side="top"
+                                        >
+                                            <div className={cn(!canToggle && "cursor-not-allowed")}>
+                                                <TableActions.Toggle 
+                                                    isActive={item.is_active} 
+                                                    onClick={() => canToggle && onToggleActive?.(item.id)}
+                                                    disabled={!canToggle}
+                                                    className={cn(!canToggle && "opacity-40 grayscale pointer-events-none")}
+                                                />
+                                            </div>
+                                        </Tooltip>
+                                        <Tooltip content="Kirim Kode Secara Manual ke Peserta" side="top">
+                                            <TableActions.Send 
+                                                onClick={() => onSend?.(item)} 
+                                            />
+                                        </Tooltip>
                                         <TableActions.Edit 
-                                            onClick={() => onEdit(item)} 
-                                            title="Edit"
+                                            onClick={() => onEdit?.(item)} 
                                         />
                                         <TableActions.Delete 
-                                            onClick={() => onDelete(item.id)} 
-                                            title="Hapus"
+                                            onClick={() => onDelete?.(item.id)} 
                                         />
                                     </TableActions>
                                 </TableTd>

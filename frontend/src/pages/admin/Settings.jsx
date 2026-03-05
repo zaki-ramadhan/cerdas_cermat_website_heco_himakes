@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router";
-import { Save, RefreshCw, Power, ShieldCheck, Info, AlertCircle } from "lucide-react";
+import { Save, RefreshCw, Power, ShieldCheck, Info, AlertCircle, Clock, BellRing } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { cn } from "@/utils/utils";
@@ -12,6 +12,8 @@ const Settings = () => {
 	const [settings, setSettings] = useState({
 		is_exam_active: true,
 		is_maintenance_mode: false,
+		maintenance_duration: "15-30 Menit",
+		maintenance_countdown: 60,
 	});
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
@@ -30,29 +32,19 @@ const Settings = () => {
 
 		try {
 			const res = await api.get("/admin/settings");
-			setSettings(res.data);
+			setSettings(prev => ({
+				...prev,
+				...res.data,
+				maintenance_duration: res.data.maintenance_duration || prev.maintenance_duration,
+				maintenance_countdown: parseInt(res.data.maintenance_countdown) || prev.maintenance_countdown
+			}));
 			if (isManual === true) {
-				toast.update(toastId, {
-					render: "Pengaturan diperbarui.",
-					type: "success",
-					isLoading: false,
-					autoClose: 2000,
-				});
+				toast.update(toastId, { render: "Pengaturan diperbarui.", type: "success", isLoading: false, autoClose: 2000 });
 			}
 			setIsInitialized(true);
 		} catch (err) {
 			setIsError(true);
-			const errorMsg = "Gagal memuat pengaturan.";
-			if (isManual === true) {
-				toast.update(toastId, {
-					render: errorMsg,
-					type: "error",
-					isLoading: false,
-					autoClose: 3000,
-				});
-			} else if (isInitialized) {
-				toast.error(errorMsg, { toastId });
-			}
+			if (isManual === true) toast.update(toastId, { render: "Gagal memuat pengaturan.", type: "error", isLoading: false, autoClose: 3000 });
 		} finally {
 			setLoading(false);
 			isFetching.current = false;
@@ -67,20 +59,15 @@ const Settings = () => {
 		setSaving(true);
 		const toastId = toast.loading("Menyimpan perubahan...");
 		try {
-			await api.post("/admin/settings", settings);
-			toast.update(toastId, {
-				render: "Pengaturan berhasil disimpan.",
-				type: "success",
-				isLoading: false,
-				autoClose: 3000,
-			});
+			const payload = {
+				...settings,
+				duration: settings.maintenance_duration,
+				countdown: settings.maintenance_countdown
+			};
+			await api.post("/admin/settings", payload);
+			toast.update(toastId, { render: "Pengaturan berhasil disimpan.", type: "success", isLoading: false, autoClose: 3000 });
 		} catch (err) {
-			toast.update(toastId, {
-				render: "Gagal menyimpan pengaturan.",
-				type: "error",
-				isLoading: false,
-				autoClose: 3000,
-			});
+			toast.update(toastId, { render: "Gagal menyimpan pengaturan.", type: "error", isLoading: false, autoClose: 3000 });
 		} finally {
 			setSaving(false);
 		}
@@ -89,183 +76,108 @@ const Settings = () => {
 	const handleToggleMaintenance = () => {
 		if (loading || isError) return;
 		const nextState = !settings.is_maintenance_mode;
-		if (nextState) {
-			askConfirmation(
-				() => {
-					setSettings(prev => ({ ...prev, is_maintenance_mode: nextState }));
-				},
-				{
-					title: "Aktifkan Mode Pemeliharaan?",
-					message: (
-						<>
-							Website akan <strong>terkunci total</strong> untuk seluruh peserta.
-							Hanya Admin yang tetap bisa mengakses Dashboard.
-						</>
-					),
-					confirmText: "Ya, Masuk Mode Maintenance",
-					type: "danger",
-				},
-			);
-		} else {
-			askConfirmation(
-				() => {
-					setSettings(prev => ({ ...prev, is_maintenance_mode: nextState }));
-				},
-				{
-					title: "Matikan Mode Pemeliharaan?",
-					message: "Website akan kembali normal dan dapat diakses oleh seluruh peserta.",
-					confirmText: "Ya, Normalkan Kembali",
-					type: "info",
-				},
-			);
-		}
+		const title = nextState ? "Aktifkan Mode Pemeliharaan?" : "Matikan Mode Pemeliharaan?";
+		const message = nextState 
+			? <>Sistem akan <strong>terkunci total</strong> untuk seluruh peserta. Hanya Admin yang tetap bisa mengakses Dashboard.</>
+			: "Sistem akan kembali normal dan dapat diakses oleh seluruh peserta.";
+		
+		askConfirmation(() => setSettings(prev => ({ ...prev, is_maintenance_mode: nextState })), {
+			title, message,
+			confirmText: nextState ? "Ya, Aktifkan Maintenance" : "Ya, Normalkan Kembali",
+			type: nextState ? "danger" : "info",
+		});
 	};
 
 	const handleToggleExam = () => {
 		if (loading || isError) return;
 		const nextState = !settings.is_exam_active;
-		if (nextState) {
-			askConfirmation(
-				() => {
-					setSettings(prev => ({ ...prev, is_exam_active: nextState }));
-				},
-				{
-					title: "Aktifkan Akses Ujian?",
-					message: (
-						<>
-							Anda akan <strong>membuka kembali</strong> akses login dan pengerjaan ujian untuk seluruh peserta.
-						</>
-					),
-					confirmText: "Ya, Aktifkan",
-					type: "info",
-				},
-			);
-		} else {
-			askConfirmation(
-				() => {
-					setSettings(prev => ({ ...prev, is_exam_active: nextState }));
-				},
-				{
-					title: "Matikan Akses Ujian?",
-					message: (
-						<>
-							Tindakan ini akan <strong>memutus paksa</strong> pengerjaan ujian yang sedang berlangsung.
-							Peserta <strong>tidak akan bisa login</strong> atau memulai ujian baru.
-						</>
-					),
-					confirmText: "Ya, Matikan Sekarang",
-					type: "danger",
-				},
-			);
-		}
+		const title = nextState ? "Aktifkan Akses Ujian?" : "Matikan Akses Ujian?";
+		const message = nextState 
+			? "Anda akan membuka kembali akses login dan pengerjaan ujian untuk seluruh peserta."
+			: <>Tindakan ini akan <strong>memutus paksa</strong> pengerjaan ujian. Peserta tidak akan bisa login atau memulai ujian baru.</>;
+
+		askConfirmation(() => setSettings(prev => ({ ...prev, is_exam_active: nextState })), {
+			title, message,
+			confirmText: nextState ? "Ya, Aktifkan" : "Ya, Matikan Sekarang",
+			type: nextState ? "info" : "danger",
+		});
 	};
 
-	if (isError && !isInitialized) {
-		return (
-			<div className="h-[60vh] flex flex-col items-center justify-center gap-6">
-				<div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center border border-red-100">
-					<AlertCircle size={40} className="text-red-500" />
-				</div>
-				<div className="text-center space-y-2 max-w-sm">
-					<h3 className="text-xl font-bold text-zinc-900">Gagal Memuat Data</h3>
-					<p className="text-zinc-500 text-sm">Terjadi kesalahan saat mengambil konfigurasi sistem.</p>
-				</div>
-				<Button onClick={() => fetchSettings(true)} className="bg-zinc-900 text-white min-w-[140px]">
-					<RefreshCw size={16} className="mr-2" /> Coba Lagi
-				</Button>
-			</div>
-		);
-	}
+	if (isError && !isInitialized) return (
+		<div className="h-[60vh] flex flex-col items-center justify-center gap-6">
+			<AlertCircle size={40} className="text-red-500" />
+			<Button onClick={() => fetchSettings(true)} className="bg-zinc-900 text-white min-w-[140px]">
+				<RefreshCw size={16} className="mr-2" /> Coba Lagi
+			</Button>
+		</div>
+	);
 
 	return (
-		<div className="max-w-2xl mx-auto py-4 md:py-8 px-4 md:px-0 space-y-8 animate-in fade-in duration-500">
-			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-				<div>
-					<h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Pengaturan Sistem</h1>
-					<p className="text-sm text-zinc-500 mt-1 font-medium">Konfigurasi global aplikasi HECO</p>
-				</div>
-				{loading && !isInitialized && (
-					<div className="flex items-center gap-2 text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full border border-blue-100 animate-pulse">
-						<RefreshCw size={14} className="animate-spin" />
-						<span className="text-[10px] font-bold uppercase tracking-wider">Sinkronisasi...</span>
-					</div>
-				)}
+		<div className="max-w-2xl mx-auto py-8 px-4 md:px-0 space-y-8 animate-in fade-in duration-500">
+			<div>
+				<h1 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Pengaturan Sistem</h1>
+				<p className="text-sm text-zinc-500 mt-1 font-medium">Konfigurasi operasional global aplikasi HECO</p>
 			</div>
 
 			<div className="grid gap-6">
-				<Card className={cn("border-zinc-200 overflow-hidden shadow-sm transition-opacity duration-300", !isInitialized && loading && "opacity-60")}>
+				<Card className="border-zinc-200 overflow-hidden shadow-sm">
 					<CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3 py-4">
-						<div className="p-2.5 bg-blue-100 text-blue-600 rounded-lg">
-							<Power size={22} />
-						</div>
-						<div>
-							<h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Kontrol Akses Ujian</h2>
-							<p className="text-[11px] sm:text-xs text-zinc-500 font-medium mt-0.5">Saklar Utama Aktivitas Peserta</p>
-						</div>
+						<div className="p-2.5 bg-blue-100 text-blue-600 rounded-lg"><Power size={22} /></div>
+						<div><h2 className="text-sm sm:text-base font-bold text-zinc-900">Kontrol Akses Ujian</h2></div>
 					</CardHeader>
 					<CardContent className="p-6">
-						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
 							<div className="flex-1 space-y-1.5">
 								<p className="text-base font-bold text-zinc-900">Status Aktif Ujian</p>
-								<p className="text-sm text-zinc-500 leading-relaxed max-w-md">
-									Jika dinonaktifkan, seluruh peserta tidak akan bisa login atau memulai ujian. Admin tetap bisa mengakses dashboard.
-								</p>
+								<p className="text-sm text-zinc-500 leading-relaxed max-w-md">Menentukan apakah peserta diperbolehkan melakukan login dan pengerjaan soal saat ini.</p>
 							</div>
-							<button
-								onClick={handleToggleExam}
-								disabled={loading}
-								className={cn(
-									"relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer",
-									settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200",
-									loading && "opacity-50 cursor-wait",
-								)}
-							>
+							<button onClick={handleToggleExam} disabled={loading} className={cn("relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer", settings.is_exam_active ? "bg-emerald-500" : "bg-zinc-200")}>
 								<span className={cn("block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", settings.is_exam_active ? "translate-x-7" : "translate-x-1")} />
 							</button>
 						</div>
 					</CardContent>
-					<CardFooter className="bg-zinc-50/30 p-4 sm:p-5 border-t border-zinc-100 flex items-start gap-3">
-						<Info size={18} className="text-zinc-400 mt-0.5 shrink-0" />
-						<p className="text-xs sm:text-sm text-zinc-500 font-medium italic">Gunakan ini untuk menutup akses ujian secara total.</p>
-					</CardFooter>
 				</Card>
 
-				<Card className={cn("border-zinc-200 overflow-hidden shadow-sm transition-opacity duration-300", !isInitialized && loading && "opacity-60")}>
+				<Card className="border-zinc-200 overflow-hidden shadow-sm">
 					<CardHeader className="bg-red-50/30 border-b border-red-100 flex flex-row items-center gap-3 py-4">
-						<div className="p-2.5 bg-red-100 text-red-600 rounded-lg">
-							<ShieldCheck size={22} />
-						</div>
-						<div>
-							<h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Mode Pemeliharaan</h2>
-							<p className="text-[11px] sm:text-xs text-zinc-500 font-medium mt-0.5">Kunci Sistem Untuk Perbaikan</p>
-						</div>
+						<div className="p-2.5 bg-red-100 text-red-600 rounded-lg"><ShieldCheck size={22} /></div>
+						<div><h2 className="text-sm sm:text-base font-bold text-zinc-900">Mode Pemeliharaan (Maintenance)</h2></div>
 					</CardHeader>
-					<CardContent className="p-6">
-						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
+					<CardContent className="p-6 space-y-8">
+						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
 							<div className="flex-1 space-y-1.5">
-								<p className="text-base font-bold text-zinc-900">Status Maintenance</p>
-								<p className="text-sm text-zinc-500 leading-relaxed max-w-md">
-									Aktifkan ini untuk memblokir akses peserta secara total sementara sistem sedang diperbaiki.
-								</p>
+								<p className="text-base font-bold text-zinc-900">Status Global Maintenance</p>
+								<p className="text-sm text-zinc-500 leading-relaxed max-w-md">Aktifkan ini untuk memblokir seluruh aktivitas peserta sementara sistem diperbaiki.</p>
 							</div>
-							<button
-								onClick={handleToggleMaintenance}
-								disabled={loading}
-								className={cn(
-									"relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer",
-									settings.is_maintenance_mode ? "bg-red-600" : "bg-zinc-200",
-									loading && "opacity-50 cursor-wait",
-								)}
-							>
+							<button onClick={handleToggleMaintenance} disabled={loading} className={cn("relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer", settings.is_maintenance_mode ? "bg-red-600" : "bg-zinc-200")}>
 								<span className={cn("block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", settings.is_maintenance_mode ? "translate-x-7" : "translate-x-1")} />
 							</button>
+						</div>
+
+						<div className="pt-6 border-t border-red-50 grid grid-cols-1 sm:grid-cols-2 gap-8">
+							<div className="space-y-3">
+								<div className="flex items-center gap-2 text-zinc-400">
+									<Clock size={14} />
+									<label className="text-[10px] font-bold uppercase tracking-widest">Estimasi Downtime (Teks)</label>
+								</div>
+								<input type="text" className="w-full h-11 px-4 rounded-xl border border-zinc-200 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-100 outline-none transition-all" placeholder="Contoh: 15-30 Menit" value={settings.maintenance_duration} onChange={(e) => setSettings(prev => ({ ...prev, maintenance_duration: e.target.value }))} />
+								<p className="text-[11px] text-zinc-500 leading-relaxed font-medium">Informasi pasif (estimasi) yang akan ditampilkan di layar maintenance peserta dan isi email notifikasi.</p>
+							</div>
+							<div className="space-y-3">
+								<div className="flex items-center gap-2 text-zinc-400">
+									<BellRing size={14} />
+									<label className="text-[10px] font-bold uppercase tracking-widest">Jeda Peringatan (Detik)</label>
+								</div>
+								<input type="number" className="w-full h-11 px-4 rounded-xl border border-zinc-200 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-100 outline-none transition-all" placeholder="60" value={settings.maintenance_countdown} onChange={(e) => setSettings(prev => ({ ...prev, maintenance_countdown: e.target.value }))} />
+								<p className="text-[11px] text-zinc-500 leading-relaxed font-medium">Hitung mundur otomatis sebelum layar peserta dikunci. Berikan waktu peserta (misal: 60s) agar tidak kaget.</p>
+							</div>
 						</div>
 					</CardContent>
 				</Card>
 
-				<div className="flex justify-end gap-3 pt-4">
-					<Button variant="secondary" onClick={() => fetchSettings(true)} disabled={saving || (loading && !isInitialized)} className="h-11 px-6 font-semibold">Batal</Button>
-					<Button onClick={handleSave} disabled={saving || (loading && !isInitialized)} className="h-11 pl-3 pr-5 bg-zinc-950 text-white font-semibold">
+				<div className="flex justify-end gap-3 pt-4 pb-8">
+					<Button variant="secondary" onClick={() => fetchSettings(true)} className="h-11 px-6 font-semibold">Batal</Button>
+					<Button onClick={handleSave} disabled={saving} className="h-11 pl-4 pr-6 bg-zinc-950 text-white font-semibold rounded-xl active:scale-95 transition-all">
 						{saving ? <RefreshCw size={18} className="animate-spin mr-2" /> : <Save size={18} className="mr-2" />}
 						Simpan Perubahan
 					</Button>
@@ -273,7 +185,6 @@ const Settings = () => {
 			</div>
 		</div>
 	);
-
 };
 
 export default Settings;

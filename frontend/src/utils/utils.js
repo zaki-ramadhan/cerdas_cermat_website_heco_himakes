@@ -4,6 +4,18 @@ import katex from 'katex';
 import DOMPurify from 'dompurify';
 import 'katex/dist/katex.min.css';
 
+import { toast } from 'react-toastify';
+
+export const copyToClipboard = async (text, label = "Data") => {
+    if (!text) return;
+    try {
+        await navigator.clipboard.writeText(text);
+        toast.success(`${label} berhasil disalin ke clipboard`);
+    } catch (err) {
+        toast.error("Gagal menyalin data");
+    }
+};
+
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }

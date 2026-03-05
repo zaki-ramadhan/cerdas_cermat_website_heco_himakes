@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, X, Trash2, Calendar, ShieldAlert, ChevronDown, Copy } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
-import { cn } from "@/utils/utils";
+import { cn, copyToClipboard } from "@/utils/utils";
 import api from "@/api/axios";
 import { toast } from "react-toastify";
 
@@ -23,8 +23,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
     const requiredPhrase = "Saya Yakin Hapus Semua Log";
 
     const handleCopy = () => {
-        navigator.clipboard.writeText(requiredPhrase);
-        toast.info("Kalimat konfirmasi berhasil disalin.");
+        copyToClipboard(requiredPhrase, "Kalimat konfirmasi");
     };
 
     const handleCleanup = async () => {

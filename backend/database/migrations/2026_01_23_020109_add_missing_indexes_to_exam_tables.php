@@ -12,17 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('exam_answers', function (Blueprint $table) {
-            // Optimasi submitAnswer (updateOrCreate) & getQuestions (sync)
-            $table->index(['exam_attempt_id', 'question_id']); 
+            $table->index(['exam_attempt_id', 'question_id']);
         });
 
         Schema::table('exam_attempts', function (Blueprint $table) {
-            // Optimasi filter dashboard & validasi user aktif
             $table->index(['user_id', 'status']);
         });
 
         Schema::table('proctoring_logs', function (Blueprint $table) {
-            // Optimasi hitung violation count per attempt
             $table->index('exam_attempt_id');
         });
     }

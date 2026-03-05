@@ -17,9 +17,14 @@ const ParticipantsToolbar = ({
     ];
 
     const filterOptions = [
-        { v: "all", l: "Semua Status" },
-        { v: "verified", l: "Terverifikasi" },
-        { v: "unverified", l: "Belum Verifikasi" },
+        { v: "all", l: "Semua Peserta" },
+        { v: "verified", l: "Akun Terverifikasi" },
+        { v: "unverified", l: "Akun Belum Verifikasi" },
+        { v: "idle", l: "Belum Pernah Ujian" },
+        { v: "in_progress", l: "Sedang Mengerjakan" },
+        { v: "submitted", l: "Sudah Selesai" },
+        { v: "cheated", l: "Diskualifikasi" },
+        { v: "violation", l: "Pernah Melanggar" },
     ];
 
     return (
@@ -32,7 +37,6 @@ const ParticipantsToolbar = ({
             sortOptions={sortOptions}
             currentSort={sortConfig.key}
             onSortChange={(key, direction) => setSortConfig({ key, direction })}
-            // Filter Reusable
             filterOptions={filterOptions}
             filterTitle="Filter Status"
             currentFilter={filterStatus}

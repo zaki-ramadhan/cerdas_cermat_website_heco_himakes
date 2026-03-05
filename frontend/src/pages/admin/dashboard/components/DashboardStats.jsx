@@ -34,8 +34,8 @@ const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 			value: stats.completed_exams,
 			icon: CheckCircle2,
 			color: "green",
-			path: "/admin/participants?status=submitted",
-			info: "Peserta yang sudah kirim jawaban.",
+			path: "/admin/results",
+			info: "Daftar hasil dan nilai ujian peserta.",
 		},
 		{
 			label: "Pelanggar",
@@ -50,7 +50,6 @@ const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 			value: stats.average_score,
 			icon: Target,
 			color: "indigo",
-			path: "/admin/results",
 			info: "Rata-rata nilai dari peserta selesai.",
 			suffix: "Poin",
 		},
@@ -90,11 +89,7 @@ const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 					item.label
 				}
 				{...item}
-				onClick={() =>
-					navigate?.(
-						item.path,
-					)
-				}
+				{...(item.path ? { onClick: () => navigate?.(item.path) } : {})}
 				loading={
 					loading
 				}

@@ -6,7 +6,6 @@ export const useViolationsSelection = (viewMode, debouncedSearch, filterStatus) 
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
 
-    // Reset selection on filter change
     useEffect(() => {
         if (selectedIds.length > 0) {
             setSelectedIds([]);

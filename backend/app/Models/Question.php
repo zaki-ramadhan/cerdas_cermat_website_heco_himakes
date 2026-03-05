@@ -23,4 +23,15 @@ class Question extends Model
     {
         return $this->hasMany(Option::class);
     }
+
+    /**
+     * Sync question options.
+     */
+    public function syncOptions(array $options)
+    {
+        return \DB::transaction(function () use ($options) {
+            $this->options()->delete();
+            return $this->options()->createMany($options);
+        });
+    }
 }

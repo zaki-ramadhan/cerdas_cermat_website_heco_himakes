@@ -24,7 +24,7 @@ const AdminProctoringToggle = () => {
                 <span className="text-xs font-bold text-zinc-700 uppercase">Simulasi Pengawasan</span>
                 <span className="text-xs text-zinc-500 font-medium">Aktifkan fitur anti-curang untuk admin</span>
             </div>
-            <button 
+            <button
                 onClick={toggle}
                 className={cn(
                     "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2",
@@ -79,7 +79,7 @@ const Home = () => {
                             <div className="space-y-6">
                                 <div className="space-y-1">
                                     <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
-                                    <h3 className="text-xl font-normal text-slate-700 truncate">{user.name}</h3>
+                                    <h3 className="text-xl font-semibold text-slate-700 truncate">{user.name}</h3>
                                 </div>
 
                                 <div className="space-y-3 pt-2">
@@ -94,7 +94,6 @@ const Home = () => {
                                         </Link>
                                     ) : null}
                                     <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-all text-sm shadow-sm shadow-blue-600/10 cursor-pointer active:scale-[0.98]">
-                                        <BookOpen className="w-4 h-4" />
                                         Masuk Ruang Ujian
                                         <ArrowRight className="w-4 h-4" />
                                     </Link>
@@ -102,7 +101,7 @@ const Home = () => {
                                     <button
                                         onClick={() => setIsConfirmOpen(true)}
                                         disabled={loggingOut}
-                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:border-red-200 hover:bg-red-50 text-slate-600 hover:text-red-600 py-3 rounded-lg font-medium transition-all text-sm mt-4 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                                        className="flex items-center justify-center gap-2 w-full bg-white border border-slate-200 hover:border-red-200 hover:bg-red-50 text-slate-600 hover:text-red-600 py-3 rounded-lg font-medium transition-all text-sm mt-2 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                                     >
                                         {loggingOut ? (
                                             <div className="w-4 h-4 border-2 border-slate-300 border-t-red-600 rounded-full animate-spin" />

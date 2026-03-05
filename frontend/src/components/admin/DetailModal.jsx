@@ -5,7 +5,6 @@ import 'katex/dist/katex.min.css';
 import { Card, Button } from '@/components/ui';
 import { renderMath } from '@/utils/utils';
 
-// Decomposed views
 import QuestionDetailView from "./detail/QuestionDetailView";
 import CategoryDetailView from "./detail/CategoryDetailView";
 import ParticipantDetailView from "./detail/ParticipantDetailView";
@@ -54,7 +53,6 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading =
             onMouseUp={handleBackdropMouseUp}
         >
             <Card className="relative w-full max-w-lg bg-white shadow-2xl rounded-2xl border border-zinc-200 animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh] cursor-default" onClick={(e) => e.stopPropagation()}>
-                {/* Header Modal */}
                 <div className="px-6 py-4 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/30 shrink-0">
                     <h3 className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Inspeksi Data</h3>
                     <button onClick={onClose} className="text-zinc-400 hover:text-zinc-900 transition-all p-1 hover:bg-zinc-100 rounded-full cursor-pointer"><X size={20} /></button>

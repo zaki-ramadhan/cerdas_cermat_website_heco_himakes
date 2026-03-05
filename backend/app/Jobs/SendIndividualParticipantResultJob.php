@@ -11,6 +11,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Cache;
 
 class SendIndividualParticipantResultJob implements ShouldQueue
 {
@@ -21,18 +23,23 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     protected $personalResultContent;
     protected $pdfPath;
     protected $excelPath;
+    protected $progressKey;
+    protected $total;
 
-    public function __construct($item, $certContent, $personalResultContent, $pdfPath, $excelPath)
+    public function __construct($item, $certContent, $personalResultContent, $pdfPath, $excelPath, $progressKey = null, $total = null)
     {
         $this->item = $item;
         $this->certContent = $certContent;
         $this->personalResultContent = $personalResultContent;
         $this->pdfPath = $pdfPath;
         $this->excelPath = $excelPath;
+        $this->progressKey = $progressKey;
+        $this->total = $total;
     }
 
     public function handle(): void
     {
+        // 1. Generate Individual Documents if not provided
         if ($this->item['status'] !== 'cheated') {
             try {
                 if (!$this->certContent && view()->exists('reports.certificate')) {
@@ -50,34 +57,49 @@ class SendIndividualParticipantResultJob implements ShouldQueue
                     ])->setPaper('a4', 'portrait')->output();
                 }
             } catch (\Exception $e) {
-                Log::error("Document Gen Failed in Individual Job for {$this->item['email']}: " . $e->getMessage());
+                Log::error("Document Gen Failed for {$this->item['email']}: " . $e->getMessage());
             }
         }
 
+        // 2. Read Shared Reports
         $sharedPdf = null;
         $sharedExcel = null;
         try {
-            if ($this->pdfPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($this->pdfPath)) {
-                $sharedPdf = \Illuminate\Support\Facades\Storage::disk('public')->get($this->pdfPath);
+            if ($this->pdfPath && Storage::disk('public')->exists($this->pdfPath)) {
+                $sharedPdf = Storage::disk('public')->get($this->pdfPath);
             }
-            if ($this->excelPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($this->excelPath)) {
-                $sharedExcel = \Illuminate\Support\Facades\Storage::disk('public')->get($this->excelPath);
+            if ($this->excelPath && Storage::disk('public')->exists($this->excelPath)) {
+                $sharedExcel = Storage::disk('public')->get($this->excelPath);
             }
         } catch (\Exception $e) {
-            Log::error("Failed to read shared reports from storage: " . $e->getMessage());
+            Log::error("Failed to read shared reports: " . $e->getMessage());
         }
 
-        try {
-            \Illuminate\Support\Facades\Mail::to($this->item['email'])->send(new \App\Mail\ExamResultMail(
-                $this->item, 
-                $this->certContent, 
-                $this->personalResultContent,
-                $sharedPdf, 
-                $sharedExcel
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Individual Mail Job Error (Mail to {$this->item['email']}): " . $e->getMessage());
-            throw $e; 
+        // 3. Send Mail
+        Mail::to($this->item['email'])->send(new ExamResultMail(
+            $this->item, 
+            $this->certContent, 
+            $this->personalResultContent,
+            $sharedPdf, 
+            $sharedExcel
+        ));
+
+        // 4. Update Progress & Broadcast
+        if ($this->progressKey && $this->total) {
+            $current = Cache::increment($this->progressKey);
+            
+            broadcast(new \App\Events\EmailProgressUpdated([
+                'total' => $this->total,
+                'current' => $current,
+                'message' => "Mengirim email hasil ujian... ($current/{$this->total})",
+                'type' => 'result'
+            ]));
+
+            // 5. Cleanup if last item
+            if ($current >= $this->total) {
+                Storage::disk('public')->delete([$this->pdfPath, $this->excelPath]);
+                Cache::forget($this->progressKey);
+            }
         }
     }
 }

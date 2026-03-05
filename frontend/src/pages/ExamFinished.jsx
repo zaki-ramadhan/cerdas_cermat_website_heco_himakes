@@ -13,7 +13,6 @@ const ExamFinished = () => {
 
     useEffect(() => {
         localStorage.removeItem('exam_attempt');
-        // Exit fullscreen only once when the component mounts
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(() => {});
         }
@@ -30,7 +29,7 @@ const ExamFinished = () => {
                     <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                         <CheckCircle2 className="w-10 h-10 text-green-600" />
                     </div>
-                    
+
                     <h1 className="text-3xl font-bold text-zinc-900 mb-2">Ujian Selesai!</h1>
                     <p className="text-zinc-500 mb-8 leading-relaxed">
                         Terima kasih telah menyelesaikan ujian ini. Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.
@@ -59,7 +58,6 @@ const ExamFinished = () => {
                             </Button>
                         </Link>
 
-                        {/* HELP SECTION */}
                         <div className="mt-6 pt-6 border-t border-zinc-100">
                             <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">Bantuan & Kendala</p>
                             <p className="text-sm text-zinc-500 max-w-sm mx-auto">

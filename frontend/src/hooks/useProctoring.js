@@ -9,20 +9,29 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     const [isWindowFocused, setIsWindowFocused] = useState(true);
     const [absentSeconds, setAbsentSeconds] = useState(0);
     const absentTimerRef = useRef(null);
-    const violationStartRef = useRef(null); // Track when violation starts
+    const violationStartRef = useRef(null);
 
-    // Sync violation count if initial count changes (e.g. after fetch)
+    useEffect(() => {
+        if (isExamActive) {
+            const timer = setTimeout(() => {
+                setIsGracePeriod(false);
+            }, 30000);
+            return () => clearTimeout(timer);
+        }
+    }, [isExamActive]);
+
     useEffect(() => {
         setViolationCount(initialViolationCount);
     }, [initialViolationCount]);
 
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
+        if (isGracePeriod) return;
         try {
             const formData = new FormData();
             formData.append('event_type', type);
             formData.append('severity', severity);
             formData.append('details', JSON.stringify(details));
-            formData.append('duration', Math.round(duration)); // Send duration
+            formData.append('duration', Math.round(duration));
             if (file) {
                 formData.append('media', file);
                 formData.append('media_type', mediaType);
@@ -35,7 +44,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
 
     const triggerViolationUI = useCallback((msg, countUpdate = true) => {
         if (!isExamActive) return;
-        
+
         if (countUpdate) {
             setViolationCount(prev => {
                 const newCount = prev + 1;
@@ -59,23 +68,18 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         if (!isExamActive) return;
 
         const handleStartViolation = async (msg, severity) => {
-            // Prevent double counting
             if (violationStartRef.current) return;
 
             const now = Date.now();
             violationStartRef.current = now;
-            
-            // Simpan start time ke localStorage untuk anti-refresh cheat
+
             if (!localStorage.getItem('violation_start_time')) {
                 localStorage.setItem('violation_start_time', now);
             }
 
-            triggerViolationUI(msg, true); 
-            // FIXED: Send technical codes 'fullscreen_exit' or 'tab_switch' instead of raw messages
+            triggerViolationUI(msg, true);
             const eventCode = msg === 'Mode Fullscreen wajib aktif!' ? 'fullscreen_exit' : 'tab_switch';
-            
-            // --- BUKTI VISUAL OTOMATIS ---
-            // Ambil snapshot wajah saat pelanggaran terjadi (jika webcam tersedia)
+
             let evidenceFile = null;
             if (captureSnapshot) {
                 try {
@@ -84,7 +88,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
                     console.error("Gagal mengambil bukti visual:", e);
                 }
             }
-            
+
             logEventWithMedia(eventCode, severity, { message: msg }, evidenceFile, 'image');
             setIsWindowFocused(false);
         };
@@ -95,22 +99,21 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
                 logEventWithMedia('tab_switch_return', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
                 violationStartRef.current = null;
             }
-            
-            // Hapus start time dari localStorage
+
             localStorage.removeItem('violation_start_time');
             setAbsentSeconds(0);
             setIsWindowFocused(true);
         };
 
         const handleVisibility = () => {
-            if (document.hidden) { 
+            if (document.hidden) {
                 handleStartViolation('Dilarang berpindah tab!', 'high');
             } else {
                 handleEndViolation();
             }
         };
 
-        const handleBlur = () => { 
+        const handleBlur = () => {
             handleStartViolation('Fokus window hilang!', 'warning');
         };
 
@@ -138,7 +141,6 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         document.addEventListener('paste', preventCopyPaste);
         document.addEventListener('selectstart', preventCopyPaste);
 
-        // Check on mount if there was an ongoing violation (Anti-Refresh Check)
         const savedStart = localStorage.getItem('violation_start_time');
         if (savedStart) {
             const elapsed = Math.floor((Date.now() - parseInt(savedStart)) / 1000);
@@ -162,12 +164,8 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         };
     }, [isExamActive, triggerViolationUI, logEventWithMedia]);
 
-    // Absence detection logic with Anti-Refresh
     useEffect(() => {
-        // Logic: Jika localStorage ada data, berarti sedang violation.
-        // Abaikan isAbsent state lokal React karena bisa reset saat refresh.
-        // Gunakan localStorage sebagai 'Single Source of Truth'.
-        
+
         let interval;
         if (isExamActive) {
             interval = setInterval(() => {
@@ -178,7 +176,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
 
                     if (elapsed >= 12) {
                         clearInterval(interval);
-                        localStorage.removeItem('violation_start_time'); // Cleanup
+                        localStorage.removeItem('violation_start_time');
                         onDisqualified();
                     }
                 } else {

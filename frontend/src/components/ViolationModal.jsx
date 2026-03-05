@@ -21,17 +21,15 @@ const ViolationModal = ({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-                    // Disable click outside to close
                 >
                     <motion.div
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.95, opacity: 0 }}
-                        onClick={(e) => e.stopPropagation()} // Prevent clicks inside modal from propagating
+                        onClick={(e) => e.stopPropagation()}
                         className="bg-white w-full max-w-[400px] rounded-xl shadow-2xl border border-slate-200 p-6"
                     >
                         <div className="flex flex-col gap-4">
-                            {/* Header & Icon */}
                             <div className="flex items-start gap-4">
                                 <div className={cn(
                                     "p-3 rounded-full shrink-0",
@@ -51,10 +49,8 @@ const ViolationModal = ({
                                 </div>
                             </div>
 
-                            {/* Content Body */}
                             <div className="pl-[52px] space-y-4">
 
-                                {/* TIMER MODE */}
                                 {(absentSeconds > 2 && !isDisqualified) && (
                                     <div className="bg-red-50 rounded-lg p-3 border border-red-100 flex items-center justify-between">
                                         <span className="text-xs font-bold text-red-700 uppercase tracking-wider">Waktu Tersisa</span>
@@ -62,7 +58,6 @@ const ViolationModal = ({
                                     </div>
                                 )}
 
-                                {/* NORMAL MODE: Violation Dots */}
                                 {!isDisqualified && absentSeconds <= 2 && (
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wide">
@@ -85,7 +80,6 @@ const ViolationModal = ({
                                     </div>
                                 )}
 
-                                {/* Actions */}
                                 <div className="flex items-center justify-end gap-3 pt-2">
                                     {isDisqualified && redirectTimer > 0 && (
                                         <span className="text-[11px] font-bold text-slate-400 uppercase">

@@ -50,7 +50,7 @@ const NotificationCenter = () => {
 
     useEffect(() => {
         fetchNotifications();
-        const interval = setInterval(fetchNotifications, 30000); // Check every 30s
+        const interval = setInterval(fetchNotifications, 30000);
         return () => clearInterval(interval);
     }, [fetchNotifications]);
 
@@ -101,7 +101,7 @@ const NotificationCenter = () => {
                         <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
                             {notifications.length === 0 ? (
                                 <div className="py-8">
-                                    <StateDisplay 
+                                    <StateDisplay
                                         type="empty"
                                         title="Kotak Masuk Kosong"
                                         description="Belum ada notifikasi baru untuk saat ini."

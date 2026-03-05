@@ -14,7 +14,6 @@ const AuditLogsTable = ({
 }) => {
     const formatLabel = (str) => {
         if (!str) return "";
-        // Jika snake_case atau UPPER_CASE, ubah ke Title Case
         return str.toLowerCase()
             .split(/[_\s]+/)
             .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -86,12 +85,12 @@ const AuditLogsTable = ({
                     data.map((item, index) => {
                         return (
                             <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700 border-b border-zinc-100">
-                                <TableTd.Number 
-                                    index={index} 
-                                    currentPage={currentPage} 
-                                    itemsPerPage={itemsPerPage} 
+                                <TableTd.Number
+                                    index={index}
+                                    currentPage={currentPage}
+                                    itemsPerPage={itemsPerPage}
                                 />
-                                
+
                                 <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>
                                         {formatDateTime(item.created_at)}

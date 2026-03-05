@@ -3,7 +3,12 @@ import { toast } from "react-toastify";
 import api from "@/api/axios";
 
 export const useSettingsLogic = (askConfirmation) => {
-    const [settings, setSettings] = useState({ is_exam_active: true, is_maintenance_mode: false });
+    const [settings, setSettings] = useState({
+        is_exam_active: true,
+        is_maintenance_mode: false,
+        maintenance_duration: '15-20 Menit',
+        maintenance_countdown: 60
+    });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [isError, setIsError] = useState(false);
@@ -43,7 +48,12 @@ export const useSettingsLogic = (askConfirmation) => {
         setSaving(true);
         const toastId = toast.loading("Menyimpan perubahan...");
         try {
-            await api.post("/admin/settings", settings);
+            const payload = {
+                ...settings,
+                duration: settings.maintenance_duration,
+                countdown: settings.maintenance_countdown
+            };
+            await api.post("/admin/settings", payload);
             toast.update(toastId, { render: "Pengaturan berhasil disimpan.", type: "success", isLoading: false, autoClose: 3000 });
         } catch (err) {
             toast.update(toastId, { render: "Gagal menyimpan pengaturan.", type: "error", isLoading: false, autoClose: 3000 });

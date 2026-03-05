@@ -64,7 +64,6 @@ const ConfirmModal = ({
 		<AnimatePresence>
 			{isOpen && (
 				<>
-					{/* Backdrop */}
 					<motion.div
 						initial={{
 							opacity: 0,
@@ -83,7 +82,6 @@ const ConfirmModal = ({
 						}
 						className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4 cursor-default"
 					>
-						{/* Modal Content */}
 						<motion.div
 							initial={{
 								scale: 0.95,
@@ -107,7 +105,6 @@ const ConfirmModal = ({
 							}
 							className="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden cursor-default"
 						>
-							{/* Header */}
 							<div className="flex justify-between items-start p-6 pb-4">
 								<div className="flex items-center gap-4">
 									<div
@@ -136,7 +133,6 @@ const ConfirmModal = ({
 									)}
 							</div>
 
-							{/* Body */}
 							<div className="px-6 py-2 mb-4">
 								<div
 									className={cn(
@@ -212,7 +208,6 @@ const ConfirmModal = ({
 								)}
 							</div>
 
-							{/* Footer */}
 							<div className="p-6 pt-2 flex flex-col sm:flex-row items-center gap-3 justify-end">
 								<div className="flex gap-3 w-full sm:w-auto">
 									{cancelText && (

@@ -16,6 +16,19 @@ class ParticipantResource extends JsonResource
             'role' => $this->role,
             'email_verified_at' => $this->email_verified_at ? $this->email_verified_at->format('Y-m-d H:i:s') : null,
             'registered_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'violations_count' => $this->violations_count ?? 0,
+            'latest_score' => $this->latest_score ?? ($this->latestExamAttempt?->score ?? 0),
+            'latest_exam_attempt' => $this->latestExamAttempt ? [
+                'id' => $this->latestExamAttempt->id,
+                'status' => $this->latestExamAttempt->status,
+                'score' => $this->latestExamAttempt->score,
+                'started_at' => $this->latestExamAttempt->started_at,
+                'submitted_at' => $this->latestExamAttempt->submitted_at,
+                'access_code' => $this->latestExamAttempt->accessCode ? [
+                    'id' => $this->latestExamAttempt->accessCode->id,
+                    'code' => $this->latestExamAttempt->accessCode->code,
+                ] : null,
+            ] : null,
         ];
     }
 }

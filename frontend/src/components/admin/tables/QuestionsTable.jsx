@@ -40,7 +40,7 @@ const QuestionsTable = ({
                         </TableTh>
                     )}
                     <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
-                    <TableTh align="left" minWidth="300px">Pertanyaan</TableTh>
+                    <TableTh align="left" minWidth="400px">Pertanyaan</TableTh>
                     <TableTh width="180px">Kategori</TableTh>
                     <TableTh width="140px">Aksi</TableTh>
                 </tr>
@@ -77,7 +77,7 @@ const QuestionsTable = ({
                                 />
 
                                 <TableTd className="font-semibold text-zinc-900">
-                                    <div className="max-w-[400px] line-clamp-2">
+                                    <div className="max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-4xl line-clamp-2">
                                         <MathContent content={item.question_text} />
                                     </div>
                                 </TableTd>

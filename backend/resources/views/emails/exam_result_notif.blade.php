@@ -1,37 +1,138 @@
-<!DOCTYPE html>
-<html>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-    <h1 style="font-weight: bold; font-size: 20px; color: #18181b;">Hasil Resmi & Laporan Akhir Nilai Ujian HECO by Himakes</h1>
-    <h2 style="font-weight: bold; font-size: 18px;">Halo {{ $data['name'] }}!</h2>
+@extends('emails.layouts.master', ['title' => 'Hasil Resmi Ujian HECO'])
 
-    @if($data['category_type'] === 'top_performer')
-        <p><strong>Selamat!</strong> Kami sangat bangga mengabarkan bahwa Anda berhasil meraih peringkat <strong>#{{ $data['rank'] }}</strong> dalam kompetisi HECO by Himakes. Performa luar biasa dan integritas tinggi yang Anda tunjukkan sangat menginspirasi kami.</p>
-    @elseif($data['category_type'] === 'honest_participant')
-        <p>Terima kasih telah berpartisipasi dengan penuh kejujuran dalam kompetisi HECO by Himakes. Meskipun belum berhasil menempati peringkat teratas, kami sangat menghargai kerja keras dan sportivitas yang Anda tunjukkan selama ujian berlangsung.</p>
-    @elseif($data['category_type'] === 'warning')
-        <p>Terima kasih telah berpartisipasi dalam HECO by Himakes. Melalui laporan sistem proctoring, kami mencatat adanya <strong>{{ $data['violations'] }} kejadian</strong> aktivitas mencurigakan (seperti perpindahan tab atau wajah tidak terdeteksi) selama sesi ujian Anda.</p>
-        <p>Meskipun demikian, kami tetap menyampaikan hasil evaluasi ini sebagai bahan pembelajaran bagi Anda di masa depan untuk selalu menjunjung tinggi integritas dalam ujian online.</p>
-    @elseif($data['category_type'] === 'disqualified')
-        <p>Kami telah melakukan peninjauan mendalam terhadap sesi ujian Anda. Berdasarkan bukti yang terekam pada sistem keamanan kami, dengan berat hati kami menginformasikan bahwa Anda dinyatakan <strong>didiskualifikasi</strong> dari kompetisi HECO by Himakes karena pelanggaran fatal terhadap tata tertib kuis (terdeteksi lebih dari batas toleransi kecurangan).</p>
-    @else
-        <p>Terima kasih telah berpartisipasi dalam kompetisi HECO by Himakes.</p>
-    @endif
+@section('content')
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <!-- Logo & Header -->
+        <tr>
+            <td align="center" style="padding-bottom: 25px;">
+                <img src="https://img.icons8.com/ios-filled/100/1f2937/brain--v1.png" alt="Logo" width="36" height="36" style="margin-bottom: 8px;">
+                <p style="margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.15em; color: #6b7280; text-transform: uppercase;">HIMAKES</p>
+            </td>
+        </tr>
 
-    @if($data['category_type'] !== 'disqualified')
-        <p>Terlampir pada email ini adalah dokumen resmi hasil ujian Anda, termasuk:</p>
-        <ul style="color: #52525b; font-size: 14px;">
-            <li><strong>Sertifikat Penghargaan:</strong> Sebagai bukti partisipasi dan prestasi Anda.</li>
-            <li><strong>Laporan Hasil Detail:</strong> Rekapitulasi poin dan status verifikasi Anda.</li>
-            <li><strong>Laporan Transparansi:</strong> Daftar peringkat 10 besar dan rekap skor seluruh peserta (untuk keterbukaan publik).</li>
-        </ul>
-        <p>Anda mendapatkan skor akhir sebesar <strong>{{ $data['score'] }}</strong> poin.</p>
-    @else
-        <p>Sesuai dengan kebijakan kompetisi, nilai dan sertifikat untuk sesi ujian yang didiskualifikasi tidak dapat diterbitkan sebagai hasil resmi.</p>
-    @endif
+        <!-- Award Icon -->
+        <tr>
+            <td align="center" style="padding-bottom: 30px;">
+                <img src="https://img.icons8.com/ios-filled/100/1f2937/medal2.png" alt="Award" width="36" height="36">
+            </td>
+        </tr>
 
-    <p>Jika Anda memiliki pertanyaan lebih lanjut mengenai hasil ini, silakan hubungi panitia melalui kanal resmi Himakes.</p>
-    <br>
-    <p>Salam hangat,</p>
-    <p><strong>Panitia HECO by Himakes</strong></p>
-</body>
-</html>
+        <!-- Greeting -->
+        <tr>
+            <td align="center" style="padding-bottom: 20px;">
+                <h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #111827; line-height: 1.3;">
+                    Halo {{ $item['name'] }}! 🎓
+                </h1>
+            </td>
+        </tr>
+
+        <!-- Intro Text -->
+        <tr>
+            <td align="center" style="padding-bottom: 40px;">
+                <p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.6; max-width: 440px;">
+                    Terima kasih telah berpartisipasi dalam kompetisi **HECO by Himakes**. Kami mengapresiasi kerja keras yang Anda tunjukkan selama ujian berlangsung.
+                </p>
+            </td>
+        </tr>
+
+        <!-- Score Box (Gray) -->
+        <tr>
+            <td align="center" style="padding-bottom: 25px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                    <tr>
+                        <td align="center" style="background-color: #f9fafb; border: 1px solid #f3f4f6; border-radius: 12px; padding: 40px 20px;">
+                            <p style="margin: 0 0 15px 0; font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.1em;">SKOR AKHIR UJIAN ANDA:</p>
+                            <div style="font-family: 'Play', sans-serif; font-size: 72px; font-weight: 700; color: #111827; letter-spacing: -0.02em; line-height: 1;">
+                                {{ $item['score'] }}
+                            </div>
+                            <p style="margin: 15px 0 0 0; font-size: 14px; color: #6b7280; font-weight: 500;">Poin</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <!-- Achievement Box (Light Blue) -->
+        @if($item['status'] !== 'cheated')
+        <tr>
+            <td align="center" style="padding-bottom: 45px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                    <tr>
+                        <td align="center" style="background-color: #eff6ff; border: 1px solid #dbeafe; border-radius: 12px; padding: 25px;">
+                            <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: 700; color: #1e40af;">
+                                🏆 Prestasi Luar Biasa!
+                            </p>
+                            <p style="margin: 0; font-size: 12px; color: #3b82f6; line-height: 1.5; max-width: 380px;">
+                                Selamat! Anda telah menyelesaikan kompetisi ini dengan baik. Performa Anda mencerminkan dedikasi yang tinggi.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        @else
+        <tr>
+            <td align="center" style="padding-bottom: 45px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                    <tr>
+                        <td align="center" style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 12px; padding: 25px;">
+                            <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: 700; color: #b91c1c;">
+                                ⚠️ Status Verifikasi: Diskualifikasi
+                            </p>
+                            <p style="margin: 0; font-size: 12px; color: #ef4444; line-height: 1.5;">
+                                Mohon maaf, sistem mendeteksi adanya pelanggaran selama ujian berlangsung.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        @endif
+
+        <!-- Divider Line -->
+        <tr>
+            <td style="border-bottom: 1px solid #f3f4f6; padding-bottom: 10px;"></td>
+        </tr>
+
+        <!-- Attached Files List -->
+        <tr>
+            <td align="left" style="padding: 40px 0;">
+                <p style="margin: 0 0 25px 0; font-size: 13px; font-weight: 700; color: #111827; text-align: center; text-transform: uppercase; letter-spacing: 0.05em;">
+                    📂 HASIL RESMI TERLAMPIR:
+                </p>
+                
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 460px; margin: 0 auto;">
+                    @if($item['status'] !== 'cheated')
+                    <tr>
+                        <td width="30" valign="top" style="padding-bottom: 18px; font-size: 14px; color: #2563eb; font-weight: 700;">1.</td>
+                        <td style="padding-bottom: 18px; font-size: 14px; color: #4b5563; line-height: 1.5;">
+                            <strong style="color: #374151;">Sertifikat Penghargaan:</strong> Bukti partisipasi dan prestasi.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td width="30" valign="top" style="padding-bottom: 18px; font-size: 14px; color: #2563eb; font-weight: 700;">2.</td>
+                        <td style="padding-bottom: 18px; font-size: 14px; color: #4b5563; line-height: 1.5;">
+                            <strong style="color: #374151;">Laporan Hasil Detail:</strong> Rekapitulasi poin dan status verifikasi.
+                        </td>
+                    </tr>
+                    @endif
+                    <tr>
+                        <td width="30" valign="top" style="padding-bottom: 18px; font-size: 14px; color: #2563eb; font-weight: 700;">{{ $item['status'] !== 'cheated' ? '3.' : '1.' }}</td>
+                        <td style="padding-bottom: 18px; font-size: 14px; color: #4b5563; line-height: 1.5;">
+                            <strong style="color: #374151;">Laporan Transparansi:</strong> Daftar peringkat 10 besar peserta.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <!-- CTA Button -->
+        <tr>
+            <td align="center" style="padding-bottom: 20px;">
+                <a href="{{ config('app.frontend_url') . '/login' }}" class="btn" style="min-width: 220px;">
+                    Masuk ke Dashboard
+                </a>
+            </td>
+        </tr>
+    </table>
+@endsection

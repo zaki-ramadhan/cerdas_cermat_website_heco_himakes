@@ -7,17 +7,16 @@ import { Button } from "@/components/ui";
  * Komponen standar untuk menampilkan State UI (Kosong, Error, Loading, Tidak Ketemu)
  */
 const StateDisplay = ({
-    variant = 'zinc', // zinc, red, amber, blue
+    variant = 'zinc',
     icon: CustomIcon,
     title,
     description,
-    action, // Slot untuk tombol CTA
+    action,
     className,
-    type = 'empty', // empty, error, search, loading
-    size = 'md', // sm (untuk dropdown), md (standar), lg (full page)
+    type = 'empty',
+    size = 'md',
 }) => {
-    
-    // Default config berdasarkan type
+
     const configs = {
         empty: {
             icon: Filter,
@@ -68,18 +67,18 @@ const StateDisplay = ({
                 config.borderColor,
                 size === 'sm' ? "w-10 h-10" : size === 'lg' ? "w-16 h-16" : "w-12 h-12"
             )}>
-                <Icon 
-                    size={s.icon} 
-                    className={cn(config.color, type === 'loading' && "animate-spin")} 
+                <Icon
+                    size={s.icon}
+                    className={cn(config.color, type === 'loading' && "animate-spin")}
                 />
             </div>
-            
+
             {title && (
                 <h3 className={cn("font-bold text-zinc-900 tracking-tight", s.title)}>
                     {title}
                 </h3>
             )}
-            
+
             {description && (
                 <p className={cn("text-zinc-500 mt-1 max-w-xs mx-auto leading-relaxed", s.desc)}>
                     {description}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { 
+import {
     LayoutDashboard, Users, BookOpen, Key, Settings,
     Shapes, UserCheck, LogOut, ChevronLeft, ChevronRight, ShieldAlert, Trophy, ClipboardList, X, User
 } from 'lucide-react';
@@ -12,13 +12,13 @@ const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveT
     const isProcessingTarget = (label === 'Peserta' || label === 'Kode Akses') && hasActiveTask;
 
     const button = (
-        <button 
-            onClick={onClick} 
+        <button
+            onClick={onClick}
             className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all relative overflow-hidden group", 
-                active ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900", 
+                "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-all relative overflow-hidden group",
+                active ? "bg-zinc-900 text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
                 collapsed && "justify-center px-0 py-3"
-            )} 
+            )}
         >
             <div className="relative flex items-center justify-center shrink-0">
                 <Icon size={18} className={cn(active ? "text-zinc-300" : "text-zinc-400", collapsed && active && "text-white")} />
@@ -30,9 +30,9 @@ const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveT
             </div>
             {!collapsed && <span className="flex-1 text-left">{label}</span>}
             {!collapsed && !isProcessingTarget && (
-                <ChevronRight 
-                    size={14} 
-                    className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-zinc-400" 
+                <ChevronRight
+                    size={14}
+                    className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-zinc-400"
                 />
             )}
             {!collapsed && isProcessingTarget && (
@@ -56,22 +56,19 @@ const SidebarLink = ({ active, label, icon: Icon, onClick, collapsed, hasActiveT
 };
 
 const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, user, loggingOut, hasActiveTask, onLogout, isMobileOpen, setIsMobileOpen }) => {
-    
+
     const handleMenuClick = (id) => {
         setActiveTab(id);
         if (setIsMobileOpen) setIsMobileOpen(false);
     };
 
-    // Helper untuk menentukan apakah link harus collapsed
-    // Di mobile (isMobileOpen=true), JANGAN PERNAH collapsed.
     const shouldCollapse = isCollapsed && !isMobileOpen;
 
     return (
         <>
-            {/* Backdrop for Mobile */}
             <AnimatePresence>
                 {isMobileOpen && (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -86,44 +83,42 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                 isMobileOpen ? "w-[280px] translate-x-0" : "-translate-x-full md:translate-x-0",
                 !isMobileOpen && (isCollapsed ? "md:w-20" : "md:w-72")
             )}>
-                {/* Close Button for Mobile */}
-                <button 
+                <button
                     onClick={() => setIsMobileOpen(false)}
                     className="md:hidden absolute top-4 right-4 p-2 text-zinc-400 hover:text-zinc-900 transition-colors bg-zinc-50 rounded-full"
                 >
                     <X size={20} />
                 </button>
 
-                {/* Collapse Toggle for Desktop */}
-                <button 
-                    onClick={() => setIsCollapsed(!isCollapsed)} 
+                <button
+                    onClick={() => setIsCollapsed(!isCollapsed)}
                     className="hidden md:flex absolute -right-4 top-10 bg-white border border-zinc-200 rounded-full w-8 h-8 items-center justify-center text-zinc-400 hover:text-zinc-900 hover:border-zinc-300 transition-all z-50 shadow-md active:scale-90"
                 >
                     {isCollapsed ? <ChevronRight size={18} strokeWidth={2.5} /> : <ChevronLeft size={18} strokeWidth={2.5} />}
                 </button>
 
                 <div className={cn(
-                    "h-20 flex items-center border-b border-zinc-100 overflow-hidden whitespace-nowrap", 
+                    "h-20 flex items-center border-b border-zinc-100 overflow-hidden whitespace-nowrap",
                     shouldCollapse ? "justify-center px-0" : "px-6"
                 )}>
-                    <button 
+                    <button
                         onClick={() => handleMenuClick('dashboard')}
                         className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer active:scale-95"
                     >
                         <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain shrink-0" />
                         <div className={cn(
-                            "transition-opacity duration-300", 
+                            "transition-opacity duration-300",
                             shouldCollapse ? "opacity-0 w-0" : "opacity-100 text-left"
                         )}>
-                            <h1 className="text-lg font-extrabold text-zinc-900 leading-none">Heco</h1>
+                            <h1 className="text-lg font-extrabold text-zinc-900 -mb-2">Heco</h1>
                             <span className="text-xs font-semibold text-blue-600">Admin Portal</span>
                         </div>
                     </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1 sidebar-scrollbar">
-                    {!shouldCollapse && <div className="mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Menu Utama</div>}
-                    
+                    {!shouldCollapse && <div className="mb-2 px-3 text-sm font-bold text-zinc-700">Menu Utama</div>}
+
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'dashboard'} label="Ringkasan" icon={LayoutDashboard} onClick={() => handleMenuClick('dashboard')} />
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'participants'} label="Peserta" icon={Users} onClick={() => handleMenuClick('participants')} />
                     <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'results'} label="Hasil Ujian" icon={Trophy} onClick={() => handleMenuClick('results')} />
@@ -131,15 +126,15 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'questions'} label="Bank Soal" icon={BookOpen} onClick={() => handleMenuClick('questions')} />
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'categories'} label="Kategori Soal" icon={Shapes} onClick={() => handleMenuClick('categories')} />
                     <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'access-codes'} label="Kode Akses" icon={Key} onClick={() => handleMenuClick('access-codes')} />
-                    
-                    {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Akun</div>}
+
+                    {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-sm font-bold text-zinc-700">Akun</div>}
                     <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
                         <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'profile'} label="Profil Saya" icon={User} onClick={() => handleMenuClick('profile')} />
                     </div>
 
                     {user?.role === 'super_admin' && (
                         <>
-                            {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-sm font-bold text-zinc-400 uppercase tracking-normal">Sistem</div>}
+                            {!shouldCollapse && <div className="mt-6 mb-2 px-3 text-sm font-bold text-zinc-700">Sistem</div>}
                             <div className={cn(shouldCollapse && "mt-4 pt-4 border-t border-zinc-100")}>
                                 <SidebarLink hasActiveTask={false} collapsed={shouldCollapse} active={activeTab === 'settings'} label="Pengaturan" icon={Settings} onClick={() => handleMenuClick('settings')} />
                                 <SidebarLink hasActiveTask={hasActiveTask} collapsed={shouldCollapse} active={activeTab === 'admins'} label="Kelola Admin" icon={Users} onClick={() => handleMenuClick('admins')} />
@@ -151,7 +146,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
 
                 <div className="p-3 border-t border-zinc-100 bg-zinc-50/50">
                     <div className={cn(
-                        "flex transition-all duration-300", 
+                        "flex transition-all duration-300",
                         !shouldCollapse ? "bg-white border border-zinc-200 rounded-xl p-2.5 shadow-sm gap-3 items-center" : "flex-col items-center gap-4 justify-center"
                     )}>
                         <div className={cn(
@@ -160,7 +155,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                         )}>
                             {user?.name?.charAt(0)}
                         </div>
-                        
+
                         <div className={cn(
                             "flex-1 min-w-0 transition-all duration-300",
                             shouldCollapse ? "hidden" : "block"
@@ -175,16 +170,16 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
 
                         <div className="flex items-center">
                             <Tooltip content="Keluar Sesi" side="right" className="ml-2">
-                                <button 
+                                <button
                                     onClick={() => {
                                         onLogout();
                                         if (setIsMobileOpen) setIsMobileOpen(false);
-                                    }} 
+                                    }}
                                     disabled={loggingOut}
                                     className={cn(
                                         "flex items-center justify-center transition-all disabled:opacity-50 cursor-pointer active:scale-90",
-                                        !shouldCollapse 
-                                            ? "w-8 h-8 rounded-full bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100" 
+                                        !shouldCollapse
+                                            ? "w-8 h-8 rounded-full bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100"
                                             : "w-10 h-10 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100"
                                     )}
                                 >

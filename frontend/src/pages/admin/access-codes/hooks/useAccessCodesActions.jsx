@@ -68,8 +68,67 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
         );
     };
 
+    const handleToggleActive = async (id) => {
+        const loadToast = toast.loading("Memproses perubahan status...");
+        try {
+            await api.patch(`/admin/access-codes/toggle/${id}`);
+            toast.update(loadToast, { 
+                render: "Status kode akses berhasil diperbarui", 
+                type: "success", 
+                isLoading: false, 
+                autoClose: 2000 
+            });
+            fetchData();
+        } catch (err) {
+            const errorMessage = err.response?.data?.message || "Gagal mengubah status. Periksa koneksi Anda.";
+            toast.update(loadToast, { 
+                render: errorMessage, 
+                type: "error", 
+                isLoading: false, 
+                autoClose: 3000 
+            });
+        }
+    };
+
+    const handleSend = (item) => {
+        askConfirmation(
+            async () => {
+                const loadToast = toast.loading("Mendaftarkan antrean pengiriman email...");
+                try {
+                    await api.post("/admin/access-codes/send", { id: item.id });
+                    toast.update(loadToast, { 
+                        render: "Proses pengiriman dimulai! Email akan dikirim secara bertahap di latar belakang.", 
+                        type: "success", 
+                        isLoading: false, 
+                        autoClose: 5000 
+                    });
+                } catch (err) {
+                    const errorMessage = err.response?.data?.message || "Gagal memulai pengiriman. Silakan coba lagi nanti.";
+                    toast.update(loadToast, { 
+                        render: errorMessage, 
+                        type: "error", 
+                        isLoading: false, 
+                        autoClose: 3000 
+                    });
+                }
+            },
+            {
+                title: "Kirim Kode Akses?",
+                message: (
+                    <div className="space-y-2">
+                        <p>Kode <strong>{item.code}</strong> akan dikirimkan ke <strong>seluruh peserta</strong> yang belum memulai ujian.</p>
+                        <p className="text-xs text-zinc-500 italic">*Proses ini berjalan di server, Anda bisa menutup halaman ini setelah proses dimulai.</p>
+                    </div>
+                ),
+                confirmText: "Ya, Kirim Sekarang",
+                type: "info",
+            }
+        );
+    };
+
     return { 
         handleFormSubmit, handleDelete, handleBulkDelete, handleSelectAll,
+        handleToggleActive, handleSend,
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode
     };
 };

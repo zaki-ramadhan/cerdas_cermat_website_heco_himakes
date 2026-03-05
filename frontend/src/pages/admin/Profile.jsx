@@ -29,7 +29,6 @@ const Profile = () => {
             const res = await api.post('/me/update', formData);
             toast.success(res.data.message);
 
-            // Clear password fields
             setFormData(prev => ({
                 ...prev,
                 current_password: '',
@@ -37,7 +36,6 @@ const Profile = () => {
                 new_password_confirmation: ''
             }));
 
-            // Refresh user data in context
             await checkAuth();
         } catch (err) {
             if (err.response?.status === 422) {

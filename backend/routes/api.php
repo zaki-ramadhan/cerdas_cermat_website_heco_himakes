@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Http\Request;
 
 // Auth Namespace Controllers
 use App\Http\Controllers\Auth\LoginController;
@@ -27,12 +29,6 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\SettingsController;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-*/
-
 // Public Auth
 Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
 Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
@@ -42,6 +38,9 @@ Route::get('/email/verify/{id}/{hash}', [VerificationController::class, 'verify'
 
 // Protected Routes
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+
+    // Broadcasting Auth
+    Broadcast::routes();
 
     // Auth & Profile
     Route::get('/me', [ProfileController::class, 'me']);

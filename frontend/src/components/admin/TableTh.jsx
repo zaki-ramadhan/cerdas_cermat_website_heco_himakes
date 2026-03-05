@@ -1,4 +1,5 @@
 import React from 'react';
+import { HelpCircle } from "lucide-react";
 import { cn } from "@/utils/utils";
 import { Tooltip } from "@/components/ui";
 
@@ -6,17 +7,16 @@ import { Tooltip } from "@/components/ui";
  * Komponen reusable untuk Header Tabel (th) di Dashboard Admin
  * Mendukung Tooltip otomatis jika props 'tooltip' diberikan.
  */
-const TableTh = ({ 
-    children, 
-    className, 
-    align = 'center', // 'left', 'center', 'right'
-    width, 
+const TableTh = ({
+    children,
+    className,
+    align = 'center',
+    width,
     minWidth,
     tooltip,
     isBulkColumn = false,
-    ...props 
+    ...props
 }) => {
-    // Mapping alignment ke class tailwind
     const alignClass = {
         left: 'text-left',
         center: 'text-center',
@@ -24,26 +24,27 @@ const TableTh = ({
     }[align];
 
     const content = tooltip ? (
-        <div className={cn("group cursor-help flex items-center gap-1", align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-start')}>
+        <div className={cn("group cursor-help flex items-center gap-1.5", align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-start')}>
             <Tooltip content={tooltip} side="top">
-                <span className="border-b border-dashed border-zinc-400">
-                    {children}
-                </span>
+                <div className="flex items-center gap-1.5 border-b border-dashed border-zinc-400">
+                    <span>{children}</span>
+                    <HelpCircle size={12} className="text-zinc-400 group-hover:text-blue-500 transition-colors" />
+                </div>
             </Tooltip>
         </div>
     ) : children;
 
     return (
-        <th 
+        <th
             className={cn(
-                "px-6 py-4 font-semibold text-zinc-500 text-xs",
+                "py-4 px-4 first:pl-6 last:pr-6 font-semibold text-zinc-500 text-xs tracking-wider select-none",
                 alignClass,
-                isBulkColumn && "w-14 pl-4 pr-2",
+                isBulkColumn && "w-16",
                 className
             )}
-            style={{ 
-                width: width || (isBulkColumn ? '56px' : undefined), 
-                minWidth: minWidth 
+            style={{
+                width: width,
+                minWidth: minWidth
             }}
             {...props}
         >

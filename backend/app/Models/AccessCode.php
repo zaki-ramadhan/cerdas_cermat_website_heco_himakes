@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
 use App\Traits\Sortable;
 
 class AccessCode extends Model
@@ -18,7 +17,8 @@ class AccessCode extends Model
         'duration', 
         'start_at', 
         'expires_at',
-        'is_active'
+        'is_active',
+        'description'
     ];
 
     protected $casts = [
@@ -26,4 +26,30 @@ class AccessCode extends Model
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
     ];
+
+    public function isUsable(): bool
+    {
+        if ($this->expires_at && $this->expires_at->isPast()) return false;
+        if ($this->usage_limit > 0 && $this->usage_count >= $this->usage_limit) return false;
+        return true;
+    }
+
+    public function isValid(): bool
+    {
+        if (!$this->is_active) return false;
+        return $this->isUsable();
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        if (!$this->is_active) return 'inactive';
+        if ($this->expires_at && $this->expires_at->isPast()) return 'expired';
+        if ($this->usage_limit > 0 && $this->usage_count >= $this->usage_limit) return 'full';
+        return 'active';
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
 }

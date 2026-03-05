@@ -4,14 +4,14 @@ import { Eye, EyeOff, X } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import { Label, Input } from '@/components/ui';
 
-export const FormField = ({ 
-    label, 
-    error, 
-    type = "text", 
-    className, 
+export const FormField = ({
+    label,
+    error,
+    type = "text",
+    className,
     value,
     onChange,
-    ...props 
+    ...props
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === "password";
@@ -20,7 +20,6 @@ export const FormField = ({
     const handleClear = (e) => {
         e.preventDefault();
         if (onChange) {
-            // Mengirimkan event buatan agar handler onChange di parent tetap bekerja
             onChange({ target: { value: '', name: props.name } });
         }
     };
@@ -34,7 +33,7 @@ export const FormField = ({
                 </Label>
             )}
             <div className="relative group">
-                <Input 
+                <Input
                     type={inputType}
                     value={value}
                     onChange={onChange}
@@ -45,8 +44,7 @@ export const FormField = ({
                     )}
                     {...props}
                 />
-                
-                {/* Tombol Clear (X) - Muncul jika ada isi dan bukan password */}
+
                 {!isPassword && !!value && (
                     <button
                         type="button"

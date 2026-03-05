@@ -1,19 +1,13 @@
-/* 1. Import Google Fonts */
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&display=swap');
 
-/* 2. Import Tailwind */
 @import "tailwindcss";
 
-/* 3. Konfigurasi Theme (Pengganti tailwind.config.js di v4) */
 @theme {
-  /* Override font-sans default menjadi Inter */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  
-  /* Tambahkan utility baru font-heading */
+
   --font-heading: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* 4. Terapkan Global Styles menggunakan Utility Classes (@apply) */
 @layer base {
   body {
     @apply font-sans antialiased text-zinc-950 bg-zinc-50;
@@ -22,15 +16,44 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
   }
+
+  img,
+  button,
+  [role="button"],
+  table,
+  tr,
+  td,
+  th,
+  svg,
+  a:not([href]),
+  .select-none {
+    user-select: none;
+    -webkit-user-select: none;
+    caret-color: transparent;
+  }
+
+  button:focus,
+  [role="button"]:focus,
+  a:focus {
+    caret-color: transparent;
+    outline: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+    caret-color: auto;
+  }
 }
 
-/* 5. Custom React Toastify Style Overrides */
 :root {
   --toastify-toast-bd-radius: 14px !important;
   --toastify-font-family: var(--font-sans) !important;
 }
 
-.Toastify__toast, 
+.Toastify__toast,
 .Toastify__toast-theme--light,
 .Toastify__toast-theme--colored {
   border-radius: 14px !important;
@@ -45,7 +68,6 @@
   overflow: hidden !important;
 }
 
-/* Force Center on Mobile */
 @media only screen and (max-width: 480px) {
   .Toastify__toast-container {
     top: 10px !important;
@@ -60,9 +82,9 @@
     align-items: center !important;
     pointer-events: none !important;
   }
-  
+
   .Toastify__toast {
-    width: 80vw !important; 
+    width: 80vw !important;
     max-width: 260px !important;
     margin-bottom: 12px !important;
     border-radius: 12px !important;
@@ -96,7 +118,6 @@
   @apply opacity-50 hover:opacity-100 transition-opacity;
 }
 
-/* Ensure Spin Animation Works */
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -106,30 +127,28 @@
 }
 
 @keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
-@keyframes loading-bar { 0% { width: 0; left: 0; } 50% { width: 100%; left: 0; } 100% { width: 0; left: 100%; } } 
+@keyframes loading-bar { 0% { width: 0; left: 0; } 50% { width: 100%; left: 0; } 100% { width: 0; left: 100%; } }
 .animate-loading-bar { animation: loading-bar 1.5s infinite ease-in-out; position: absolute; }
 
-/* 6. Custom Scrollbar Utility */
 .custom-scrollbar::-webkit-scrollbar {
   height: 5px;
   width: 5px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #f4f4f5; /* zinc-100 */
+  background: #f4f4f5;
   border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #d4d4d8; /* zinc-300 */
+  background: #d4d4d8;
   border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa; /* zinc-400 */
+  background: #a1a1aa;
 }
 
-/* SIDEBAR SPECIFIC SCROLLBAR (Ultra Thin & Subtle) */
 .sidebar-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
@@ -139,62 +158,59 @@
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb {
-  background: #e4e4e7; /* zinc-200 */
+  background: #e4e4e7;
   border-radius: 10px;
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #d4d4d8; /* zinc-300 */
+  background: #d4d4d8;
 }
 
-/* HORIZONTAL TABLE SCROLLBAR */
 .custom-scrollbar-x {
   overflow-x: auto;
-  scrollbar-width: auto; /* Firefox: auto biar kelihatan */
+  scrollbar-width: auto;
   scrollbar-color: #d4d4d8 #f4f4f5;
 }
 
 .custom-scrollbar-x::-webkit-scrollbar {
-  height: 8px; /* Lebih tinggi biar mudah di-grab/dilihat */
+  height: 8px;
   width: 8px;
 }
 
 .custom-scrollbar-x::-webkit-scrollbar-track {
-  background: #f4f4f5; 
+  background: #f4f4f5;
   border-radius: 4px;
 }
 
 .custom-scrollbar-x::-webkit-scrollbar-thumb {
-  background: #cbd5e1; /* slate-300: Sedikit lebih gelap */
+  background: #cbd5e1;
   border-radius: 4px;
-  border: 2px solid #f4f4f5; /* Memberi efek padding */
+  border: 2px solid #f4f4f5;
 }
 
 .custom-scrollbar-x::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8; /* slate-400 */
+  background: #94a3b8;
 }
 
-/* Memastikan scrollbar muncul di mobile */
 @media (max-width: 768px) {
   .custom-scrollbar, .custom-scrollbar-x {
-    -webkit-overflow-scrolling: touch; /* Momentum scrolling */
+    -webkit-overflow-scrolling: touch;
   }
-  
-  /* Paksa Webkit mobile untuk merender track dan thumb */
+
   .custom-scrollbar-x::-webkit-scrollbar {
     height: 6px !important;
     display: block !important;
     -webkit-appearance: none !important;
   }
-  
+
   .custom-scrollbar-x::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1 !important; /* slate-300 */
+    background-color: #cbd5e1 !important;
     border-radius: 4px !important;
     visibility: visible !important;
   }
 
   .custom-scrollbar-x::-webkit-scrollbar-track {
-    background-color: #f4f4f5 !important; /* zinc-100 */
+    background-color: #f4f4f5 !important;
     visibility: visible !important;
   }
 }

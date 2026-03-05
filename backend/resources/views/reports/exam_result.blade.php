@@ -26,7 +26,6 @@
         }
         .header { margin-top: 20px; }
 
-        /* CSS Stylized Logo as fallback for missing GD extension */
         .text-logo {
             font-size: 32px;
             font-weight: 900;

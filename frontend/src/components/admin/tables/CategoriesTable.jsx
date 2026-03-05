@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from "@/utils/utils";
+import { cn, formatDateTime } from "@/utils/utils";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
 import TableActions from "@/components/admin/TableActions";
@@ -19,7 +19,7 @@ const CategoriesTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const columnCount = (isBulkMode ? 1 : 0) + 5;
+    const columnCount = (isBulkMode ? 1 : 0) + 6;
 
     return (
         <table className="w-full border-collapse">
@@ -41,6 +41,7 @@ const CategoriesTable = ({
                     <TableTh align="left" minWidth="250px">Nama Kategori</TableTh>
                     <TableTh width="150px">Total Soal</TableTh>
                     <TableTh width="150px" tooltip="Rata-rata skor peserta per kategori">Rata-rata</TableTh>
+                    <TableTh minWidth="180px">Waktu Dibuat</TableTh>
                     <TableTh width="150px">Aksi</TableTh>
                 </tr>
             </thead>
@@ -79,12 +80,16 @@ const CategoriesTable = ({
                                     <div className="text-zinc-900 text-sm font-semibold">{item.name}</div>
                                 </TableTd>
 
-                                <TableTd align="center" className="font-semibold text-sm text-zinc-900">
+                                <TableTd align="center" className="font-semibold text-xs text-zinc-900">
                                     {item.questions_count} Soal
                                 </TableTd>
 
-                                <TableTd align="center" className="font-semibold text-zinc-600 text-sm">
+                                <TableTd align="center" className="font-semibold text-zinc-600 text-xs">
                                     {Number(item.avg_score || 0).toFixed(1)}
+                                </TableTd>
+
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                    {formatDateTime(item.created_at)}
                                 </TableTd>
 
                                 <TableTd align="center">

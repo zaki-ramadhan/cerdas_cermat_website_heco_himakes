@@ -38,14 +38,14 @@ const Login = () => {
         setError('');
         setFieldErrors({});
         setIsLoading(true);
-        
+
         const toastId = toast.loading("Sedang memproses login...");
 
         try {
             const data = await login(normalizeInput(email), password);
             const userRole = data.user?.role;
             const isAdmin = userRole === 'admin' || userRole === 'super_admin' || userRole === 'superadmin';
-            
+
             let successMsg = "Berhasil masuk! Selamat datang kembali.";
 
             if (isAdmin) {
@@ -105,7 +105,7 @@ const Login = () => {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-                <FormField 
+                <FormField
                     label="Email"
                     type="email"
                     placeholder="nama@contoh.com"
@@ -115,8 +115,8 @@ const Login = () => {
                     required
                     autoComplete="username"
                 />
-                
-                <FormField 
+
+                <FormField
                     label="Password"
                     type="password"
                     placeholder="••••••••"
@@ -127,7 +127,7 @@ const Login = () => {
                     autoComplete="current-password"
                 />
 
-                <Button className="w-full bg-zinc-700 hover:bg-zinc-800 text-white cursor-pointer active:scale-[0.98]" disabled={isLoading}>
+                <Button className="w-full cursor-pointer active:scale-[0.98]" disabled={isLoading}>
                     {isLoading ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

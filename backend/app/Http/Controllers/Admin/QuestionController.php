@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Question;
-use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class QuestionController extends Controller
 {
@@ -19,28 +17,27 @@ class QuestionController extends Controller
             $sortKey = $request->query('sort_key', 'newest');
             $sortDir = $request->query('sort_dir', 'desc');
 
-            $q = Question::query()
+            $query = Question::query()
                 ->select('id', 'category_id', 'question_text', 'points', 'created_at')
                 ->with(['category:id,name', 'options']);
 
-            if ($search) $q->where('question_text', 'like', "%{$search}%");
-            if ($categoryId && $categoryId !== 'all') $q->where('category_id', $categoryId);
+            if ($search) $query->where('question_text', 'like', "%{$search}%");
+            if ($categoryId && $categoryId !== 'all') $query->where('category_id', $categoryId);
 
-            $q->applySort($sortKey, $sortDir, [
-                'cat_az' => fn($query, $dir) => $query->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
+            $query->applySort($sortKey, $sortDir, [
+                'cat_az' => fn($q, $dir) => $q->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
                     ->orderBy('categories.name', 'asc')
                     ->orderBy('questions.created_at', 'desc')
                     ->select('questions.*'),
-                'cat_za' => fn($query, $dir) => $query->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
+                'cat_za' => fn($q, $dir) => $q->leftJoin('categories', 'questions.category_id', '=', 'categories.id')
                     ->orderBy('categories.name', 'desc')
                     ->orderBy('questions.created_at', 'desc')
                     ->select('questions.*'),
             ]);
 
-            return response()->json($q->paginate($perPage));
+            return $this->success($query->paginate($perPage)->toArray());
         } catch (\Exception $e) {
-            Log::error('Questions Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal memuat soal'], 500);
+            return $this->error('Gagal memuat soal', 500, $e);
         }
     }
 
@@ -48,16 +45,16 @@ class QuestionController extends Controller
     {
         try {
             $question = Question::with(['category:id,name', 'options'])->findOrFail($id);
-            return response()->json($question);
+            return $this->success($question);
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Soal tidak ditemukan'], 404);
+            return $this->error('Soal tidak ditemukan', 404, $e);
         }
     }
 
     public function store(Request $request)
     {
         try {
-            $request->validate([
+            $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required|string',
                 'points' => 'required|numeric|min:0',
@@ -67,14 +64,11 @@ class QuestionController extends Controller
             ]);
 
             $question = Question::create($request->only('category_id', 'question_text', 'points'));
-            foreach ($request->options as $opt) {
-                $question->options()->create($opt);
-            }
+            $question->options()->createMany($request->options);
 
-            return response()->json($question->load('options'), 201);
+            return $this->success($question->load('options'), 'Soal berhasil disimpan', 201);
         } catch (\Exception $e) {
-            Log::error('Store Question Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal menyimpan soal'], 500);
+            return $this->error('Gagal menyimpan soal', 500, $e);
         }
     }
 
@@ -84,14 +78,11 @@ class QuestionController extends Controller
             $question = Question::findOrFail($id);
             $question->update($request->only('category_id', 'question_text', 'points'));
 
-            $question->options()->delete();
-            foreach ($request->options as $opt) {
-                $question->options()->create($opt);
-            }
-            return response()->json($question->load('options'));
+            $question->syncOptions($request->options);
+            
+            return $this->success($question->load('options'), 'Soal berhasil diperbarui');
         } catch (\Exception $e) {
-            Log::error('Update Question Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal memperbarui soal'], 500);
+            return $this->error('Gagal memperbarui soal', 500, $e);
         }
     }
 
@@ -99,10 +90,9 @@ class QuestionController extends Controller
     {
         try {
             Question::destroy($id);
-
-            return response()->json(['message' => 'Soal berhasil dihapus']);
+            return $this->success(null, 'Soal berhasil dihapus');
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Gagal menghapus soal'], 500);
+            return $this->error('Gagal menghapus soal', 500, $e);
         }
     }
 }

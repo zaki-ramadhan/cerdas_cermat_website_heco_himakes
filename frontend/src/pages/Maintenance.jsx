@@ -3,6 +3,8 @@ import { ShieldCheck, Clock, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const Maintenance = () => {
+    const [duration] = React.useState(localStorage.getItem('maintenance_duration') || '15-30 Menit');
+
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-6 text-center">
             <motion.div 
@@ -15,16 +17,24 @@ const Maintenance = () => {
                 </div>
 
                 <h1 className="text-3xl font-black text-zinc-900 mb-4 tracking-tight">Sistem Sedang Pemeliharaan</h1>
-                <p className="text-zinc-500 mb-8 leading-relaxed font-medium">
+                <p className="text-zinc-500 mb-6 leading-relaxed font-medium">
                     Kami sedang melakukan update rutin untuk memastikan pengalaman ujian yang lebih baik dan stabil. Harap tunggu beberapa saat lagi.
                 </p>
+
+                <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 mb-8 text-left flex gap-3">
+                    <RefreshCw size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-800 font-bold leading-relaxed">
+                        PENTING: Progres jawaban Anda telah tersimpan dengan aman di database. Jangan menutup tab ini agar Anda dapat langsung melanjutkan ujian saat sistem kembali aktif.
+                    </p>
+                </div>
 
                 <div className="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm space-y-4">
                     <div className="flex items-center gap-4 text-left">
                         <div className="p-2 bg-zinc-100 rounded-lg text-zinc-500"><Clock size={20} /></div>
                         <div>
                             <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Estimasi Selesai</p>
-                            <p className="text-sm font-bold text-zinc-800">Sekitar 10-15 Menit</p>
+                            <p className="text-sm font-bold text-zinc-800">Sekitar {duration}</p>
+                            <p className="text-[10px] text-zinc-400 font-medium italic mt-1">*Sistem dapat kembali normal lebih cepat jika perbaikan selesai lebih awal.</p>
                         </div>
                     </div>
                     <div className="h-px bg-zinc-100 w-full" />

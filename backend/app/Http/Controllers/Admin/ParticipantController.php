@@ -9,6 +9,8 @@ use App\Jobs\NotifyAndDeleteParticipantJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
+use App\Http\Resources\Admin\ParticipantResource;
+
 class ParticipantController extends Controller
 {
     public function index(Request $request)
@@ -35,13 +37,11 @@ class ParticipantController extends Controller
                 } elseif ($status === 'unverified') {
                     $query->whereNull('email_verified_at');
                 } elseif ($status === 'online') {
-                    // Peserta dianggap online jika sedang mengerjakan ujian dan mengirimkan heartbeat dalam 30 detik terakhir
                     $query->whereHas('examAttempts', function ($q) {
                         $q->where('status', 'in_progress')
                           ->where('last_heartbeat_at', '>=', now()->subSeconds(30));
                     });
                 } elseif ($status === 'offline') {
-                    // Peserta dianggap offline jika tidak punya sesi aktif yang mengirimkan heartbeat
                     $query->where(function($q) {
                         $q->whereDoesntHave('examAttempts', function($sq) {
                             $sq->where('status', 'in_progress')
@@ -80,26 +80,26 @@ class ParticipantController extends Controller
 
             $participants = $query->paginate($perPage);
 
-            $participants->getCollection()->transform(function ($user) {
-                $user->violations_count = $user->violations_count ?? 0;
-                if (isset($user->latest_score)) {
-                    $user->latest_score = $user->latest_score ?? 0;
-                }
-                return $user;
-            });
+            // Kita transform data paginator menggunakan Resource secara manual agar struktur tetap FLAT (sesuai ekspektasi frontend)
+            $resourceCollection = ParticipantResource::collection($participants);
+            
+            $responseData = $participants->toArray();
+            $responseData['data'] = $resourceCollection->toArray($request);
 
-            return response()->json($participants);
+            return $this->success($responseData);
         } catch (\Exception $e) {
-            Log::error('Participants Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal memuat data peserta'], 500);
+            return $this->error('Gagal memuat data peserta', 500, $e);
         }
     }
 
     public function destroy($id)
     {
-        User::where('role', 'user')->findOrFail($id)->delete();
-
-        return response()->json(['message' => 'Peserta berhasil dihapus']);
+        try {
+            User::where('role', 'user')->findOrFail($id)->delete();
+            return $this->success(null, 'Peserta berhasil dihapus');
+        } catch (\Exception $e) {
+            return $this->error('Gagal menghapus peserta', 500, $e);
+        }
     }
 
     public function deleteWithEmail(Request $request, $id)
@@ -112,12 +112,9 @@ class ParticipantController extends Controller
             $user = User::where('role', 'user')->findOrFail($id);
             NotifyAndDeleteParticipantJob::dispatch($user->id, $user->name, $user->email, $adminId, $reason, $forceDelete);
 
-            return response()->json([
-                'message' => 'Penghapusan dijadwalkan. Email akan dikirim sebelum akun dihapus.',
-            ]);
+            return $this->success(null, 'Penghapusan dijadwalkan. Email akan dikirim sebelum akun dihapus.');
         } catch (\Exception $e) {
-            Log::error('DeleteParticipantWithEmail Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal menjadwalkan penghapusan peserta.'], 500);
+            return $this->error('Gagal menjadwalkan penghapusan peserta.', 500, $e);
         }
     }
 
@@ -130,7 +127,7 @@ class ParticipantController extends Controller
             $ids = $request->input('ids', []);
 
             if (!is_array($ids) || count($ids) === 0) {
-                return response()->json(['message' => 'Tidak ada peserta yang dipilih.'], 422);
+                return $this->error('Tidak ada peserta yang dipilih.', 422);
             }
 
             $users = User::where('role', 'user')->whereIn('id', $ids)->get();
@@ -141,13 +138,9 @@ class ParticipantController extends Controller
                 $scheduled++;
             }
 
-            return response()->json([
-                'message' => "Penghapusan dijadwalkan untuk {$scheduled} peserta.",
-                'scheduled' => $scheduled,
-            ]);
+            return $this->success(['scheduled' => $scheduled], "Penghapusan dijadwalkan untuk {$scheduled} peserta.");
         } catch (\Exception $e) {
-            Log::error('BulkDeleteParticipantsWithEmail Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal menjadwalkan penghapusan massal.'], 500);
+            return $this->error('Gagal menjadwalkan penghapusan massal.', 500, $e);
         }
     }
 
@@ -162,7 +155,7 @@ class ParticipantController extends Controller
             ->get();
 
         $headers = [
-            "Content-type"        => "text/csv",
+            "Content-type"        => "text/csv; charset=UTF-8",
             "Content-Disposition" => "attachment; filename=$fileName",
             "Pragma"              => "no-cache",
             "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
@@ -172,7 +165,12 @@ class ParticipantController extends Controller
         $columns = ['ID', 'Nama', 'Email', 'Status Akun', 'Waktu Daftar', 'Status Ujian', 'Skor Terakhir', 'Total Pelanggaran'];
 
         $callback = function() use($participants, $columns) {
+            if (ob_get_level() > 0) ob_end_clean();
             $file = fopen('php://output', 'w');
+            
+            // Add BOM to fix UTF-8 in Excel
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            
             fputcsv($file, $columns);
 
             foreach ($participants as $user) {

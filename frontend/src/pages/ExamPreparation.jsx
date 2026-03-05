@@ -1,8 +1,8 @@
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
-import { 
-    Play, ShieldCheck, Clock, FileText, AlertCircle, 
+import {
+    Play, ShieldCheck, Clock, FileText, AlertCircle,
     CheckCircle2, Key, Info, HelpCircle, Loader2,
     KeyRound, ArrowRight, XCircle, Video, Monitor
 } from 'lucide-react';
@@ -13,7 +13,7 @@ import Webcam from 'react-webcam';
 import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/utils/utils';
-import { Card, CardContent, Button, Badge, Tooltip, Input } from '@/components/ui';
+import { Card, CardContent, Button, Badge, Tooltip, Input, InfoBox } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
 import { FormField } from '@/components/FormField';
 
@@ -22,11 +22,9 @@ const ExamPreparation = () => {
     const [code, setCode] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    
-    // Exam Details
+
     const [examDetails, setExamDetails] = useState({ duration: 0, questions_count: 0 });
-    
-    // Real States
+
     const [cameraReady, setCameraReady] = useState(false);
     const [micReady, setMicReady] = useState(false);
     const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -79,7 +77,7 @@ const ExamPreparation = () => {
         setError('');
         setLoading(true);
         const toastId = toast.loading("Memvalidasi kode akses...");
-        
+
         try {
             const response = await api.post('/exam/validate-code', { code: code.trim() });
             toast.update(toastId, { render: "Kode valid! Silakan lanjutkan.", type: "success", isLoading: false, autoClose: 2000 });
@@ -116,22 +114,20 @@ const ExamPreparation = () => {
             setError("Mohon setujui tata tertib dan pastikan semua perangkat siap.");
             return;
         }
-        
+
         const toastId = toast.loading("Menyiapkan sesi ujian...");
-        
+
         try {
             if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
             setLoading(true);
             const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
             const response = await api.post('/exam/start', { code: code.trim(), device_type: deviceType });
-            
-            // Clear previous session data
+
             localStorage.removeItem('last_question_idx');
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
-            
+
             toast.update(toastId, { render: "Ujian dimulai! Semoga berhasil.", type: "success", isLoading: false, autoClose: 2000 });
-            
-            // Delay navigation slightly to let toast show
+
             setTimeout(() => navigate('/exam/main'), 500);
         } catch (err) {
             const msg = err.response?.data?.message || 'Gagal memulai ujian';
@@ -159,18 +155,18 @@ const ExamPreparation = () => {
                                 <form onSubmit={handleValidateCode} className="space-y-3">
                                     <div>
                                         <label className={cn("mb-2 text-xs font-semibold uppercase tracking-wider", error ? "text-red-600" : "text-slate-500")}>Kode Akses</label>
-                                        <Input 
-                                            className={cn("mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase transition-all rounded-lg bg-white placeholder:text-slate-300", error ? "border-red-500 focus:ring-red-200 ring-2 ring-red-100" : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200")} 
-                                            placeholder="XXXX-XXXX" 
-                                            value={code} 
-                                            onChange={(e) => setCode(e.target.value)} 
-                                            maxLength={12} 
-                                            autoFocus 
+                                        <Input
+                                            className={cn("mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase transition-all rounded-lg bg-white placeholder:text-slate-300", error ? "border-red-500 focus:ring-red-200 ring-2 ring-red-100" : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200")}
+                                            placeholder="XXXX-XXXX"
+                                            value={code}
+                                            onChange={(e) => setCode(e.target.value)}
+                                            maxLength={12}
+                                            autoFocus
                                             disabled={loading}
                                         />
                                         {error && <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
                                     </div>
-                                    <Button variant="blue" className="w-full h-12 text-sm font-semibold rounded-lg transition-all shadow-sm cursor-pointer active:scale-[0.98]" disabled={loading || !code}>
+                                    <Button variant="blue" className="w-full h-12 text-sm font-semibold rounded-lg transition-all shadow-sm" disabled={loading || !code}>
                                         {loading ? (
                                             <>
                                                 <Loader2 className="animate-spin w-4 h-4 mr-2" />
@@ -178,6 +174,17 @@ const ExamPreparation = () => {
                                             </>
                                         ) : 'Validasi Kode'}
                                     </Button>
+
+                                    <div className="mt-2">
+                                        <InfoBox
+                                            icon={HelpCircle}
+                                            title="Belum mendapatkan kode akses?"
+                                            variant="slate"
+                                            className="bg-slate-50 border-slate-100"
+                                        >
+                                            Cek folder <span className="text-blue-600 font-bold">Inbox</span> atau <span className="text-blue-600 font-bold">Spam</span> pada email Anda. Kode otomatis dikirim saat akun terverifikasi. Jika masih ada kendala, hubungi panitia melalui grup koordinasi peserta.
+                                        </InfoBox>
+                                    </div>
                                 </form>
                             </CardContent>
                         </Card>
@@ -237,13 +244,14 @@ const ExamPreparation = () => {
                                     <div className="text-center border-l border-slate-200 space-y-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Pertanyaan</p><p className="text-lg font-bold text-slate-700">{examDetails.questions_count} Soal</p></div>
                                 </div>
                                 <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
-                                    <p className="font-semibold text-slate-800">Mohon perhatikan poin-poin berikut sebelum memulai:</p>
+                                    <p className="font-semibold text-slate-800">Mohon perhatikan poin-poin kritis berikut sebelum memulai:</p>
                                     <ul className="space-y-2.5">
-                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">1</span><span className="text-slate-700"><strong>Mode Layar Penuh:</strong> Wajib aktif selama ujian. Keluar dari mode ini akan dicatat sebagai pelanggaran.</span></li>
-                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">2</span><span className="text-slate-700"><strong>Integritas Browser:</strong> Dilarang berpindah tab atau membuka aplikasi lain. Sistem akan mendeteksi ketidakhadiran Anda secara otomatis.</span></li>
-                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">3</span><span className="text-slate-700"><strong>Sistem Proctoring:</strong> Kamera dan Mikrofon akan aktif. Sistem mengambil snapshot berkala dan merekam video bukti jika terdeteksi anomali.</span></li>
-                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">4</span><span className="text-slate-700"><strong>Sanksi Tegas:</strong> Sistem memiliki batas toleransi pelanggaran yang ketat. Pelanggaran berulang atau meninggalkan ujian tanpa izin akan menyebabkan <strong>Diskualifikasi Otomatis</strong>.</span></li>
-                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-[10px] font-bold">5</span><span className="text-slate-700"><strong>Tips Navigasi:</strong> Gunakan tombol <strong>Panah Kanan/Kiri</strong> keyboard untuk pindah soal, dan tombol <strong>A / B / C / D</strong> untuk memilih jawaban dengan cepat.</span></li>
+                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">1</span><span className="text-slate-700"><strong>Mode Layar Penuh:</strong> Wajib aktif selama ujian. Keluar dari mode ini akan memicu peringatan sistem dan tercatat sebagai pelanggaran formal.</span></li>
+                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">2</span><span className="text-slate-700"><strong>Batas Toleransi Absen:</strong> Dilarang berpindah tab. Meninggalkan halaman ujian lebih dari <strong>12 detik</strong> akan menyebabkan sistem menghentikan sesi Anda secara otomatis.</span></li>
+                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">3</span><span className="text-slate-700"><strong>Bukti Digital Transparan:</strong> Snapshot ber-<strong>Watermark (Nama, IP, Waktu)</strong> akan diambil otomatis saat pelanggaran terjadi dan dilampirkan pada laporan hasil di email Anda.</span></li>
+                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-[10px] font-bold">4</span><span className="text-slate-700"><strong>Sistem 3-Pelanggaran:</strong> Melakukan <strong>3 kali pelanggaran</strong> (keluar layar/tab) akan mengakibatkan <strong>Diskualifikasi Otomatis</strong> tanpa kompromi.</span></li>
+                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-[10px] font-bold">5</span><span className="text-slate-700"><strong>Penentuan Peringkat:</strong> Jika terdapat skor yang sama, peserta dengan <strong>Durasi Pengerjaan Tercepat</strong> akan menempati peringkat yang lebih tinggi.</span></li>
+                                        <li className="flex gap-3"><span className="flex-shrink-0 w-5 h-5 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-[10px] font-bold">6</span><span className="text-slate-700"><strong>Sesi Tunggal:</strong> Satu akun hanya dapat dibuka di <strong>satu tab/perangkat</strong>. Sesi baru akan otomatis memutus sesi yang sudah berjalan.</span></li>
                                     </ul>
                                 </div>
                                 <div className="bg-amber-50 p-4 rounded-lg border border-amber-100 flex items-start gap-3">

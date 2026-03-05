@@ -22,84 +22,79 @@ class ExamFlowController extends Controller
 
     public function validateAccessCode(Request $request)
     {
-        $request->validate(['code' => 'required|string']);
-        $inputCode = strtoupper($request->code);
-        $accessCode = AccessCode::where('code', $inputCode)->first();
+        try {
+            $request->validate(['code' => 'required|string']);
+            $inputCode = strtoupper($request->code);
+            $accessCode = AccessCode::where('code', $inputCode)->first();
 
-        if (!$accessCode) {
-            return response()->json(['message' => 'Kode akses tidak valid.'], 422);
-        }
-
-        $latestAttempt = ExamAttempt::where('user_id', $request->user()->id)->latest()->first();
-
-        if (
-            $latestAttempt &&
-            in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) &&
-            in_array($request->user()->role, ['admin', 'super_admin'])
-        ) {
-            $latestAttempt = null;
-        }
-
-        if ($latestAttempt) {
-            if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
-                $this->examService->forceSubmit($latestAttempt);
-                $latestAttempt->refresh();
+            if (!$accessCode) {
+                return $this->error('Kode akses tidak ditemukan.', 422);
             }
 
-            if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
-                return response()->json(['message' => 'Anda sudah pernah mengikuti ujian sebelumnya.'], 403);
+            $latestAttempt = ExamAttempt::where('user_id', $request->user()->id)->latest()->first();
+
+            // Admin bypass logic
+            if ($latestAttempt && in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && in_array($request->user()->role, ['admin', 'super_admin'])) {
+                $latestAttempt = null;
             }
 
-            if ($latestAttempt->access_code_id !== $accessCode->id) {
-                return response()->json(['message' => 'Sesi aktif di kode lain.'], 403);
+            if ($latestAttempt) {
+                if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
+                    $this->examService->forceSubmit($latestAttempt);
+                    $latestAttempt->refresh();
+                }
+
+                if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
+                    return $this->error('Anda sudah pernah mengikuti ujian sebelumnya.', 403);
+                }
+
+                if ($latestAttempt->access_code_id !== $accessCode->id) {
+                    return $this->error('Sesi aktif di kode lain.', 403);
+                }
             }
-        }
 
-        $realCount = Question::count();
-        $questionsCount = min($realCount, 60);
-        $duration = $accessCode->duration ?? 60;
+            $realCount = Question::count();
+            $questionsCount = min($realCount, 60);
+            $duration = $accessCode->duration ?? 60;
 
-        if ($latestAttempt && $latestAttempt->status === 'in_progress') {
-            return response()->json([
-                'message' => 'Melanjutkan sesi...',
+            if ($latestAttempt && $latestAttempt->status === 'in_progress') {
+                return $this->success([
+                    'code_id' => $accessCode->id,
+                    'is_resume' => true,
+                    'attempt' => $latestAttempt,
+                    'duration' => $duration,
+                    'questions_count' => $questionsCount
+                ], 'Melanjutkan sesi...');
+            }
+
+            // Validasi pusat berbasis Model
+            if (!$accessCode->isValid()) {
+                $reason = $accessCode->status_label === 'expired' ? 'masa berlaku sudah habis' : 'kuota penggunaan sudah penuh';
+                return $this->error("Kode tidak dapat digunakan karena {$reason}.", 422);
+            }
+
+            if ($accessCode->start_at && $accessCode->start_at->isFuture()) {
+                return $this->error('Ujian belum dimulai.', 422);
+            }
+
+            return $this->success([
                 'code_id' => $accessCode->id,
-                'is_resume' => true,
-                'attempt' => $latestAttempt,
                 'duration' => $duration,
                 'questions_count' => $questionsCount
-            ]);
+            ], 'Kode valid');
+        } catch (\Exception $e) {
+            return $this->error('Terjadi kesalahan saat validasi kode.', 500, $e);
         }
-
-        if ($accessCode->start_at && Carbon::parse($accessCode->start_at)->isFuture()) {
-            return response()->json(['message' => 'Ujian belum dimulai.'], 422);
-        }
-
-        if ($accessCode->expires_at && Carbon::parse($accessCode->expires_at)->isPast()) {
-            return response()->json(['message' => 'Masa berlaku kode berakhir.'], 422);
-        }
-
-        if (
-            !in_array($request->user()->role, ['admin', 'super_admin']) &&
-            $accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit
-        ) {
-            return response()->json(['message' => 'Kuota penuh.'], 422);
-        }
-
-        return response()->json([
-            'message' => 'Kode valid',
-            'code_id' => $accessCode->id,
-            'duration' => $duration,
-            'questions_count' => $questionsCount
-        ]);
     }
 
     public function startExam(Request $request)
     {
-        if (
-            !\App\Models\Setting::getValue('is_exam_active', true) &&
-            !in_array($request->user()->role, ['admin', 'super_admin'])
-        ) {
-            return response()->json(['message' => 'Sistem pemeliharaan.'], 403);
+        // Use ExamService to check status, ensuring modularity
+        if (!$this->examService->isExamActive() && !in_array($request->user()->role, ['admin', 'super_admin'])) {
+            return response()->json([
+                'message' => 'Akses pengerjaan ujian sedang ditutup sementara oleh panitia.',
+                'code' => 'EXAM_INACTIVE'
+            ], 403);
         }
 
         $request->validate([
@@ -123,36 +118,36 @@ class ExamFlowController extends Controller
                 $latestAttempt = null;
             }
 
-            if ($latestAttempt) {
-                if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
-                    $this->examService->forceSubmit($latestAttempt);
-                    $latestAttempt->refresh();
-                }
-
-                if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
-                    return response()->json(['message' => 'Ujian sudah selesai.'], 403);
-                }
-
-                if ($latestAttempt->access_code_id !== $accessCode->id) {
-                    return response()->json(['message' => 'Sesi aktif di kode lain.'], 403);
-                }
-            }
+            $sessionToken = (string) \Illuminate\Support\Str::uuid();
 
             if ($latestAttempt && $latestAttempt->status === 'in_progress') {
                 if (now()->gt($latestAttempt->ends_at)) {
                     $this->examService->forceSubmit($latestAttempt);
                     return response()->json(['message' => 'Waktu habis.'], 403);
                 }
-                return response()->json(['message' => 'Sesi dilanjutkan.', 'attempt' => $latestAttempt]);
+                
+                $latestAttempt->update(['session_token' => $sessionToken]);
+                return response()->json([
+                    'message' => 'Sesi dilanjutkan.', 
+                    'attempt' => $latestAttempt,
+                    'session_token' => $sessionToken
+                ]);
             }
 
             if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
                 return response()->json(['message' => 'Kuota penuh.'], 422);
             }
 
+            $questionOrder = \App\Models\Question::pluck('id')
+                ->shuffle()
+                ->take(60)
+                ->toArray();
+
             $attempt = ExamAttempt::create([
                 'user_id' => $user->id,
                 'access_code_id' => $accessCode->id,
+                'session_token' => $sessionToken,
+                'question_order' => $questionOrder,
                 'started_at' => now(),
                 'ends_at' => now()->addMinutes($accessCode->duration ?? 60),
                 'status' => 'in_progress',
@@ -164,7 +159,12 @@ class ExamFlowController extends Controller
                 $accessCode->increment('usage_count');
             }
 
-            return response()->json(['message' => 'Ujian dimulai.', 'attempt' => $attempt, 'ends_at' => $attempt->ends_at]);
+            return response()->json([
+                'message' => 'Ujian dimulai.', 
+                'attempt' => $attempt, 
+                'ends_at' => $attempt->ends_at,
+                'session_token' => $sessionToken
+            ]);
         });
     }
 
@@ -175,11 +175,16 @@ class ExamFlowController extends Controller
             return response()->json(['status' => 'no_session'], 404);
         }
 
+        if ($request->header('X-Session-Token') !== $attempt->session_token) {
+            return response()->json(['status' => 'session_expired', 'message' => 'Sesi di perangkat lain terdeteksi.'], 403);
+        }
+
         $status = $this->examService->updateHeartbeat($attempt, (bool) $request->input('is_violating'));
 
         return response()->json([
             'status' => $status,
             'ends_at' => $attempt->ends_at,
+            'remaining_seconds' => $this->examService->getRemainingSeconds($attempt),
             'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0
         ], $status === 'alive' ? 200 : 403);
     }

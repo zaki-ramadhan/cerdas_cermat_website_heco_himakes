@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, RefreshCw, FileDown, Video, Send } from "lucide-react";
+import { Plus, RefreshCw, FileDown, Video, Send, Loader2 } from "lucide-react";
 import { Button, Tooltip } from "@/components/ui";
 import { cn } from "@/utils/utils";
 
@@ -29,7 +29,7 @@ HeaderActions.Export = ({ onClick, loading, disabled, tooltip = "Ekspor Data ke 
             onClick={onClick}
             className="h-10 w-10 flex items-center justify-center rounded-lg transition-all bg-emerald-600 text-white border border-emerald-600 shadow-sm enabled:cursor-pointer enabled:active:scale-90 enabled:hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-wait"
         >
-            <FileDown size={18} />
+            {loading ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}
         </button>
     </Tooltip>
 );
@@ -45,7 +45,7 @@ HeaderActions.Send = ({ onClick, loading, disabled, tooltip = "Kirim Hasil" }) =
                 !(loading || disabled) && "enabled:cursor-pointer"
             )}
         >
-            <Send size={18} />
+            {loading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
         </button>
     </Tooltip>
 );

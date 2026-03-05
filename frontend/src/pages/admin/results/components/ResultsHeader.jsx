@@ -22,7 +22,7 @@ const ResultsHeader = ({ loading, onRefresh, onExport, onSendResults, hasActiveT
                     onClick={onSendResults}
                     loading={loading}
                     disabled={hasActiveTask}
-                    tooltip={hasActiveTask ? "Proses pengiriman sedang berjalan..." : "Kirim Hasil ke Email Peserta"}
+                    tooltip={hasActiveTask ? "Proses pengiriman sedang berjalan" : "Kirim Hasil ke Email Peserta"}
                 />
             </HeaderActions>
         </div>

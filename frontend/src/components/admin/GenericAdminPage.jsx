@@ -7,7 +7,6 @@ import Pagination from "@/components/admin/Pagination";
 import AdminForms from "@/components/admin/AdminForms";
 import DetailModal from "@/components/admin/DetailModal";
 import StateDisplay from "@/components/admin/StateDisplay";
-import { useAdminActions } from "@/hooks/useAdminActions";
 
 const GenericAdminPage = ({
     type,
@@ -17,6 +16,7 @@ const GenericAdminPage = ({
     ToolbarComponent,
     HeaderComponent,
     extraFormProps = {},
+    footerContent,
 }) => {
     const { user, askConfirmation } = useOutletContext();
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -32,9 +32,10 @@ const GenericAdminPage = ({
         isInitialized, paginatedData, isFetching
     } = dataHook;
 
-    const { 
+    const {
         handleDelete, handleBulkDelete, handleSelectAll,
-        selectedIds, setSelectedIds, isBulkMode, setIsBulkMode 
+        handleToggleActive, handleSend,
+        selectedIds, setSelectedIds, isBulkMode, setIsBulkMode
     } = actionsHook;
 
     const handleAdd = () => {
@@ -58,14 +59,16 @@ const GenericAdminPage = ({
     const totalItems = totalServerItems !== undefined ? totalServerItems : (Array.isArray(data) ? data.length : 0);
 
     return (
-        <div className="flex flex-col gap-6 p-4 md:p-6 min-h-[calc(100vh-80px)]">
+        <div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
             {HeaderComponent && (
-                <HeaderComponent 
-                    loading={loading}
-                    onRefresh={() => fetchData(true)}
-                    onAdd={handleAdd}
-                    {...dataHook}
-                />
+                <div className="mb-2">
+                    <HeaderComponent 
+                        loading={loading}
+                        onRefresh={() => fetchData(true)}
+                        onAdd={handleAdd}
+                        {...dataHook}
+                    />
+                </div>
             )}
 
             <ToolbarComponent 
@@ -77,6 +80,7 @@ const GenericAdminPage = ({
                 setEditMode={(mode) => setFormMode(mode ? "edit" : "add")}
                 setFormData={setEditingItem}
                 setIsModalOpen={setIsFormOpen}
+                hideBulkMode={totalItems === 0}
                 {...dataHook}
             />
 
@@ -99,7 +103,7 @@ const GenericAdminPage = ({
             </AnimatePresence>
 
             {isError ? (
-                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden mt-2">
                     <StateDisplay 
                         type="error" 
                         title={`Gagal Memuat ${subject}`}
@@ -108,27 +112,38 @@ const GenericAdminPage = ({
                     />
                 </div>
             ) : (
-                <AdminTable 
-                    activeTab={type}
-                    data={displayData}
-                    loading={loading}
-                    isFetching={isFetching}
-                    isInitialized={isInitialized}
-                    currentPage={currentPage}
-                    itemsPerPage={itemsPerPage}
-                    isBulkMode={isBulkMode}
-                    selectedIds={selectedIds}
-                    onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-                    onSelectAll={(ids, select) => select ? handleSelectAll(debouncedSearch, dataHook.filterStatus || dataHook.filters) : setSelectedIds([])}
-                    onDetail={handleDetail}
-                    onEdit={handleEdit}
-                    onDelete={(id) => handleDelete(id, data)}
-                />
+                <div className="mt-1">
+                    <AdminTable 
+                        activeTab={type}
+                        data={displayData}
+                        loading={loading}
+                        isFetching={isFetching}
+                        isInitialized={isInitialized}
+                        currentPage={currentPage}
+                        itemsPerPage={itemsPerPage}
+                        isBulkMode={isBulkMode}
+                        selectedIds={selectedIds}
+                        onSelect={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+                        onSelectAll={(ids, select) => {
+                            if (select) {
+                                handleSelectAll(debouncedSearch, dataHook.filterStatus || dataHook.filters);
+                            } else {
+                                setSelectedIds([]);
+                            }
+                        }}
+                        onDetail={handleDetail}
+                        onEdit={handleEdit}
+                        onToggleActive={handleToggleActive}
+                        onSend={handleSend}
+                        onDelete={(id) => handleDelete(id, data)}
+                    />
+                </div>
             )}
 
-            {/* Pagination Footer */}
+            {footerContent}
+
             {!isError && totalItems > 0 && (
-                <div className="border-t border-zinc-100">
+                <div className="border-t border-zinc-100 mt-2">
                     <Pagination 
                         currentPage={currentPage}
                         totalItems={totalItems}

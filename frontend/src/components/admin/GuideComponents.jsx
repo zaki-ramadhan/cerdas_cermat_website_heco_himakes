@@ -23,13 +23,14 @@ export const PageLink = ({ label, to, navigate }) => (
 /**
  * Komponen label UI (seperti tampilan tombol) untuk panduan admin
  */
-export const UIButton = ({ children, className }) => (
+export const UIButton = ({ children, className, icon: Icon }) => (
 	<span
 		className={cn(
-			"inline-flex items-center px-1.5 py-0.5 bg-zinc-100 border border-zinc-200 rounded text-[11px] font-semibold text-zinc-700 uppercase tracking-tight mx-0.5 shadow-sm whitespace-nowrap",
+			"inline-flex items-center gap-1.5 px-1.5 py-0.5 bg-zinc-100 border border-zinc-200 rounded text-[11px] font-semibold text-zinc-700 uppercase tracking-tight mx-0.5 shadow-sm whitespace-nowrap",
 			className,
 		)}
 	>
+		{Icon && <Icon size={12} className="opacity-80" />}
 		{children}
 	</span>
 );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, Trash2, ClipboardList } from "lucide-react";
 import { Tooltip } from "@/components/ui";
-import { cn, maskEmail, formatDateTime } from "@/utils/utils";
+import { cn, maskEmail, formatDateTime, copyToClipboard } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
@@ -18,12 +18,11 @@ const ParticipantsTable = ({
     onSelectAll,
     onDetail,
     onDelete,
-    onCopy,
     currentPage,
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const columnCount = (isBulkMode ? 1 : 0) + 6;
+    const columnCount = (isBulkMode ? 1 : 0) + 7;
 
     return (
         <table className="w-full border-collapse">
@@ -41,11 +40,13 @@ const ParticipantsTable = ({
                             </div>
                         </TableTh>
                     )}
-                    <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
-                    <TableTh align="left" minWidth="250px">Nama Peserta</TableTh>
-                    <TableTh align="left" minWidth="250px">Email</TableTh>
-                    <TableTh width="150px" tooltip="Status verifikasi via email">Status Akun</TableTh>
-                    <TableTh width="200px">Waktu Daftar</TableTh>
+                    <TableTh width="60px">No</TableTh>
+                    <TableTh align="left" minWidth="200px">Nama Peserta</TableTh>
+                    <TableTh align="left" minWidth="220px">Email</TableTh>
+                    <TableTh width="150px" tooltip="Status verifikasi akun via Email atau Google">Akun</TableTh>
+                    <TableTh width="150px">Status Ujian</TableTh>
+                    <TableTh width="120px">Skor</TableTh>
+                    <TableTh width="180px">Waktu Daftar</TableTh>
                     <TableTh width="120px">Aksi</TableTh>
                 </tr>
             </thead>
@@ -67,58 +68,74 @@ const ParticipantsTable = ({
                                     isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
                                 )}
                             >
-                                <TableTd.Checkbox 
-                                    id={item.id} 
-                                    isSelected={isSelected} 
-                                    isBulkMode={isBulkMode} 
-                                    onSelect={onSelect} 
+                                <TableTd.Checkbox
+                                    id={item.id}
+                                    isSelected={isSelected}
+                                    isBulkMode={isBulkMode}
+                                    onSelect={onSelect}
                                 />
-                                
-                                <TableTd.Number 
-                                    index={index} 
-                                    currentPage={currentPage} 
-                                    itemsPerPage={itemsPerPage} 
+
+                                <TableTd.Number
+                                    index={index}
+                                    currentPage={currentPage}
+                                    itemsPerPage={itemsPerPage}
                                 />
 
                                 <TableTd>
-                                    <div className="flex items-center gap-2">
-                                        <EmptyStateWrapper className="font-normal text-zinc-900 leading-tight text-sm truncate max-w-[220px]">
-                                            {item.name}
-                                        </EmptyStateWrapper>
-                                        {(item.latest_exam_attempt?.violations_count > 0 || item.latest_exam_attempt?.status === "cheated") && (
-                                            <StatusBadge type="violation-indicator" />
-                                        )}
-                                    </div>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            copyToClipboard(item.name, "Nama Peserta");
+                                        }}
+                                        className="group flex items-center gap-1.5 font-semibold text-zinc-900 text-sm hover:text-blue-600 transition-colors cursor-pointer active:scale-95 origin-left"
+                                    >
+                                        <span className="truncate max-w-[180px]">{item.name}</span>
+                                        <ClipboardList size={12} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                    </button>
                                 </TableTd>
 
                                 <TableTd>
                                     <Tooltip content={item.email} side="top">
-                                        <span className="text-xs text-zinc-500 truncate max-w-64 cursor-help border-b border-dotted border-zinc-300 hover:text-zinc-900 transition-colors">
-                                            {maskEmail(item.email)}
-                                        </span>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                copyToClipboard(item.email, "Email Peserta");
+                                            }}
+                                            className="group flex items-center gap-1.5 text-zinc-500 text-xs hover:text-blue-500 transition-colors cursor-pointer active:scale-95 origin-left"
+                                        >
+                                            <span className="truncate max-w-[200px]">{maskEmail(item.email)}</span>
+                                            <ClipboardList size={10} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+                                        </button>
                                     </Tooltip>
                                 </TableTd>
 
                                 <TableTd align="center">
-                                    <StatusBadge type="participants" status={item.email_verified_at ? "verified" : "unverified"} />
+                                    <StatusBadge type="participants" status={item.email_verified_at ? 'verified' : 'unverified'} />
+                                </TableTd>
+
+                                <TableTd align="center">
+                                    <StatusBadge type="exam" status={item.latest_exam_attempt?.status} />
+                                </TableTd>
+
+                                <TableTd align="center">
+                                    <span className={cn(
+                                        "px-2 py-1 rounded text-xs font-bold",
+                                        (item.latest_score || item.latest_exam_attempt?.score) >= 70 ? "text-green-600 bg-green-50" : "text-zinc-600 bg-zinc-50"
+                                    )}>
+                                        {item.latest_score ?? (item.latest_exam_attempt?.score ?? 0)}
+                                    </span>
                                 </TableTd>
 
                                 <TableTd align="center" className="text-xs text-zinc-500 font-medium">
                                     <EmptyStateWrapper>
-                                        {formatDateTime(item.created_at)}
+                                        {item.email_verified_at ? formatDateTime(item.email_verified_at) : "Belum Verifikasi"}
                                     </EmptyStateWrapper>
                                 </TableTd>
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        <TableActions.Detail onClick={() => onDetail?.(item)} />
-                                        {onDelete && (
-                                            <TableActions.Delete 
-                                                onClick={() => onDelete(item.id)}
-                                                disabled={item.latest_exam_attempt?.status === "in_progress"}
-                                                title={item.latest_exam_attempt?.status === "in_progress" ? "Peserta sedang mengerjakan ujian" : "Hapus peserta"}
-                                            />
-                                        )}
+                                        <TableActions.Detail onClick={() => onDetail(item)} title="Detail Peserta" />
+                                        <TableActions.Delete onClick={() => onDelete(item.id)} title="Hapus" />
                                     </TableActions>
                                 </TableTd>
                             </tr>

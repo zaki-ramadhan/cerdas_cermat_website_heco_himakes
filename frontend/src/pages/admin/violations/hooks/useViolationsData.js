@@ -6,7 +6,7 @@ import api from "@/api/axios";
 export const useViolationsData = (user) => {
     const location = useLocation();
     const [viewMode, setViewMode] = useState("summary");
-    
+
     const [searchTerm, setSearchTerm] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [filterStatus, setFilterStatus] = useState("all");
@@ -18,7 +18,7 @@ export const useViolationsData = (user) => {
         return `admin_cache_violations_${vMode}_${page}_${items}_${search}_${fltr}_${sConfig.key}_${sConfig.direction}`;
     }, []);
 
-    const currentCacheKey = useMemo(() => 
+    const currentCacheKey = useMemo(() =>
         getCacheKey(viewMode, currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig),
     [getCacheKey, viewMode, currentPage, itemsPerPage, debouncedSearch, filterStatus, sortConfig]);
 
@@ -30,7 +30,6 @@ export const useViolationsData = (user) => {
     const [isInitialized, setIsInitialized] = useState(false);
     const isInitializedRef = useRef(false);
 
-    // Initial Cache Check Effect (Consistent order)
     useEffect(() => {
         const cached = sessionStorage.getItem(currentCacheKey);
         if (cached) {
@@ -43,16 +42,16 @@ export const useViolationsData = (user) => {
                 isInitializedRef.current = true;
             } catch (e) {}
         }
-    }, []); // Only once on mount
+    }, []);
 
     const abortControllerRef = useRef(null);
 
     const fetchData = useCallback(async (mode = "initial") => {
         if (!localStorage.getItem("token")) return;
-        
+
         if (abortControllerRef.current) abortControllerRef.current.abort();
         abortControllerRef.current = new AbortController();
-        
+
         const isSilent = mode === "silent";
         const isRefresh = mode === true || mode === "refresh";
 
@@ -62,14 +61,14 @@ export const useViolationsData = (user) => {
         if (!cachedData && !isSilent) {
             setLoading(true);
         }
-        
+
         if (isRefresh) setLoading(true);
         setIsFetching(true);
         setIsError(false);
 
         try {
             const endpoint = viewMode === "summary" ? "/admin/proctoring-summary" : "/admin/proctoring-logs";
-            
+
             const params = new URLSearchParams({
                 page: currentPage,
                 per_page: itemsPerPage,
@@ -101,7 +100,7 @@ export const useViolationsData = (user) => {
             setData(formatted);
             setTotalServerItems(total);
             sessionStorage.setItem(cacheKey, JSON.stringify({ data: formatted, total }));
-            
+
             setLoading(false);
             setIsFetching(false);
             setIsInitialized(true);

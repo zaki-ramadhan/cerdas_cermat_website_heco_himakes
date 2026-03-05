@@ -2,6 +2,7 @@ import React from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
+import { downloadBlob } from "@/utils/fileUtils";
 
 export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) => {
     const { deleteItem } = useAdminActions(fetchData);
@@ -11,17 +12,15 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
         const name = item?.user?.name || "peserta";
         askConfirmation(
             async () => {
-                await deleteItem("results", id, (deletedId) => {
-                    // Local update is handled by deleteItem usually or via fetchData
-                });
+                await deleteItem("results", id);
             },
             {
                 title: "Hapus Hasil Ujian?",
                 message: (
-                    <>
-                        Tindakan ini akan <strong>menghapus permanen</strong> riwayat nilai dan jawaban milik <strong>{name}</strong>. 
-                        Data ini <strong>tidak dapat dipulihkan</strong>. Peserta dapat memulai ujian baru jika akses masih dibuka.
-                    </>
+                    <div className="space-y-2">
+                        <p>Tindakan ini akan <strong>menghapus permanen</strong> riwayat nilai dan jawaban milik <strong>{name}</strong>.</p>
+                        <p className="text-xs text-red-600 font-medium italic">*Data tidak dapat dipulihkan setelah dihapus.</p>
+                    </div>
                 ),
                 confirmText: "Ya, Hapus Hasil",
                 type: "danger",
@@ -49,7 +48,7 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
                     fetchData();
                 } catch (err) {
                     toast.update(loadToast, {
-                        render: "Gagal menghapus data masal.",
+                        render: "Gagal memproses penghapusan massal.",
                         type: "error",
                         isLoading: false,
                         autoClose: 3000,
@@ -59,10 +58,7 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
             {
                 title: `Hapus ${selectedIds.length} Hasil Sekaligus?`,
                 message: (
-                    <>
-                        Anda akan <strong>menghapus massal</strong> data nilai pengerjaan terpilih. 
-                        Seluruh skor dan catatan ujian mereka akan <strong>hilang permanen</strong> dari database.
-                    </>
+                    <p>Anda akan <strong>menghapus massal</strong> data nilai pengerjaan terpilih. Seluruh skor dan catatan ujian mereka akan <strong>hilang permanen</strong>.</p>
                 ),
                 confirmText: "Ya, Hapus Semua",
                 type: "danger",
@@ -74,50 +70,42 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
         const toastId = toast.loading("Menyiapkan laporan hasil ujian...");
         try {
             const response = await api.get("/admin/exam-results/export", { responseType: "blob" });
-            const url = window.URL.createObjectURL(new Blob([response.data]));
-            const link = document.createElement("a");
-            link.href = url;
-            const contentDisposition = response.headers["content-disposition"];
-            let fileName = "Hasil_Ujian_Peserta.xlsx";
-            if (contentDisposition) {
-                const fileNameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
-                if (fileNameMatch && fileNameMatch.length === 2) fileName = fileNameMatch[1];
-            }
-            link.setAttribute("download", fileName);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+            downloadBlob(response, "Laporan_Hasil_Ujian.xlsx");
             toast.update(toastId, { render: "Laporan berhasil diunduh.", type: "success", isLoading: false, autoClose: 3000 });
         } catch (err) {
-            console.error(err);
-            toast.update(toastId, { render: "Gagal mengunduh laporan.", type: "error", isLoading: false, autoClose: 3000 });
+            toast.update(toastId, { render: "Gagal mengunduh laporan hasil.", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 
-    const handleSendResults = () => {
+    const handleSend = () => {
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Memulai proses pengiriman...");
+                const toastId = toast.loading("Mendaftarkan antrean pengiriman email...");
                 try {
                     await api.post("/admin/participants/send-results");
                     checkQueueStatus?.();
                     toast.update(toastId, {
-                        render: <div className="text-left text-sm font-medium">Proses pengiriman dimulai!<br />Laporan dikirim di latar belakang.</div>,
+                        render: "Proses pengiriman dimulai! Email akan dikirim secara bertahap di latar belakang.",
                         type: "success",
                         isLoading: false,
                         autoClose: 5000,
                     });
                 } catch (err) {
-                    toast.update(toastId, { render: err.response?.data?.message || "Gagal mengirim hasil.", type: "error", isLoading: false, autoClose: 5000 });
+                    toast.update(toastId, { 
+                        render: err.response?.data?.message || "Gagal memulai pengiriman hasil.", 
+                        type: "error", 
+                        isLoading: false, 
+                        autoClose: 5000 
+                    });
                 }
             },
             {
                 title: "Kirim Hasil & Sertifikat?",
                 message: (
-                    <>
-                        Laporan hasil dan sertifikat akan dikirimkan ke <strong>seluruh email peserta</strong>. 
-                        Pastikan data ranking dan skor sudah <strong>final dan akurat</strong> karena email yang sudah terkirim tidak dapat ditarik kembali.
-                    </>
+                    <div className="space-y-2">
+                        <p>Laporan hasil akan dikirimkan ke <strong>seluruh email peserta</strong> yang telah menyelesaikan ujian.</p>
+                        <p className="text-xs text-zinc-500 italic">*Pastikan data nilai sudah akurat sebelum mengirim.</p>
+                    </div>
                 ),
                 type: "info",
                 confirmText: "Ya, Kirim Sekarang",
@@ -125,5 +113,5 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
         );
     };
 
-    return { handleDelete, handleBulkDelete, handleExport, handleSendResults };
+    return { handleDelete, handleBulkDelete, handleExport, handleSend };
 };

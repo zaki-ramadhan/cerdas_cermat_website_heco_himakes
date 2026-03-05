@@ -9,8 +9,8 @@ import echo from "@/api/echo";
 import { Button } from "@/components/ui";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import ConfirmModal from "@/components/ConfirmModal";
+import { cn, copyToClipboard } from "@/utils/utils";
 
-// Modular Layout Components
 import GlobalSearch from "./layout/GlobalSearch";
 import NotificationCenter from "./layout/NotificationCenter";
 import TaskAlertCenter from "./layout/TaskAlertCenter";
@@ -20,19 +20,18 @@ const AdminLayout = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // UI States
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
 
-    // Confirmation Modal State
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null);
     const [confirmConfig, setConfirmConfig] = useState({ title: "", message: "", type: "danger" });
 
-    // Process Info State (passed to Outlet context)
     const [showInfoAlert, setShowInfoAlert] = useState(false);
     const [infoMessage, setInfoMessage] = useState("");
+
+    const [emailProgress, setEmailProgress] = useState(null);
 
     const activeTab = location.pathname.split("/").pop() || "dashboard";
 
@@ -55,25 +54,17 @@ const AdminLayout = () => {
         setTimeout(() => setShowInfoAlert(false), 12000);
     };
 
-    const handleCopy = (text, label = "Teks") => {
-        navigator.clipboard.writeText(text);
-        toast.success(
-            <div className="text-left text-sm font-medium">
-                {label} berhasil disalin!<br />Tersimpan di clipboard.
-            </div>,
-            { position: "top-center", autoClose: 2000 }
-        );
-    };
+    const hasActiveTask = !!emailProgress;
 
-    // Listen for global real-time notifications
+    const handleCopy = (text, label) => copyToClipboard(text, label);
+
     useEffect(() => {
         if (!user) return;
 
         const channel = echo.channel('admin-notifications')
             .listen('.violation.logged', (event) => {
                 const { user_name, event_type } = event.log;
-                
-                // Friendly event messages
+
                 const msg = matchEventToMessage(event_type, user_name);
 
                 toast.error(
@@ -84,16 +75,26 @@ const AdminLayout = () => {
                         </div>
                         <div className="text-xs text-zinc-600 font-medium leading-relaxed">{msg}</div>
                     </div>,
-                    { 
-                        position: "top-right", 
+                    {
+                        position: "top-right",
                         autoClose: 8000,
                         onClick: () => navigate('/admin/violations')
                     }
                 );
+            })
+            .listen('.email.progress', (event) => {
+                const { total, current } = event.data;
+                setEmailProgress(event.data);
+
+                if (current >= total) {
+                    setTimeout(() => setEmailProgress(null), 5000);
+                    toast.success("Pengiriman email massal telah selesai!", { position: "bottom-right" });
+                }
             });
 
         return () => {
             channel.stopListening('.violation.logged');
+            channel.stopListening('.email.progress');
             echo.leaveChannel('admin-notifications');
         };
     }, [user, navigate]);
@@ -145,6 +146,21 @@ const AdminLayout = () => {
                     </div>
                 </header>
 
+                {emailProgress && (
+                    <div className="bg-white border-b border-zinc-200 px-4 py-2 flex flex-col gap-1 animate-in slide-in-from-top duration-300">
+                        <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                            <span>{emailProgress.message}</span>
+                            <span>{Math.round((emailProgress.current / emailProgress.total) * 100)}%</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-blue-600 transition-all duration-500 ease-out"
+                                style={{ width: `${(emailProgress.current / emailProgress.total) * 100}%` }}
+                            />
+                        </div>
+                    </div>
+                )}
+
                 <main className="flex-1 overflow-y-auto scroll-smooth">
                     <div className="max-w-7xl mx-auto">
                         <Outlet
@@ -153,15 +169,16 @@ const AdminLayout = () => {
                                 askConfirmation,
                                 showProcessInfo,
                                 handleCopy,
+                                hasActiveTask,
                             }}
                         />
                     </div>
                 </main>
 
-                <TaskAlertCenter 
-                    showInfoAlert={showInfoAlert} 
-                    setShowInfoAlert={setShowInfoAlert} 
-                    infoMessage={infoMessage} 
+                <TaskAlertCenter
+                    showInfoAlert={showInfoAlert}
+                    setShowInfoAlert={setShowInfoAlert}
+                    infoMessage={infoMessage}
                 />
             </div>
 
