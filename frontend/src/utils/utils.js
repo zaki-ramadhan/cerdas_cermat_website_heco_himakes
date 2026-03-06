@@ -61,7 +61,7 @@ export const sanitizeHtml = (html) => {
     return DOMPurify.sanitize(html, {
         ADD_TAGS: [
             'iframe', 'span', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 
-            'msqrt', 'mfrac', 'mfrac', 'annotation', 'mover', 'munder', 'munderover', 'mtable', 'mtr', 'mtd'
+            'msqrt', 'mfrac', 'annotation', 'mover', 'munder', 'munderover', 'mtable', 'mtr', 'mtd'
         ], 
         ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'target', 'data-value', 'class'],
     });
@@ -71,30 +71,45 @@ export const renderMath = (element) => {
     if (!element) return;
     
     const formulas = element.querySelectorAll('.ql-formula');
-    let hasMathContent = false;
+    let needsTypeset = false;
 
     formulas.forEach(el => {
-        if (el.querySelector('.mjx-container')) return;
-        const tex = el.getAttribute('data-value');
-        if (tex) {
-            if (!el.textContent.includes('$')) {
-                el.textContent = `$${tex}$`;
-                hasMathContent = true;
+        // HANYA proses jika belum ada MathJax container di dalamnya
+        if (!el.querySelector('.mjx-container')) {
+            const tex = el.getAttribute('data-value');
+            if (tex) {
+                // HANYA isi jika textContent masih kosong atau tidak mengandung tanda dolar
+                if (!el.textContent.includes('$')) {
+                    el.textContent = `$${tex}$`;
+                    needsTypeset = true;
+                }
             }
         }
     });
 
-    const textContent = element.textContent || "";
-    if (textContent.includes('$') || textContent.includes('\\(') || textContent.includes('\\[') || textContent.includes('\\begin{')) {
-        hasMathContent = true;
+    // Cek juga apakah ada teks mentah yang mengandung simbol matematika
+    if (!needsTypeset) {
+        const text = element.textContent || "";
+        if (text.includes('$') || text.includes('\\(') || text.includes('\\[')) {
+            needsTypeset = true;
+        }
     }
 
-    if (hasMathContent) {
+    if (needsTypeset) {
         if (window.MathJax && window.MathJax.typesetPromise) {
             window.MathJax.typesetPromise([element])
-                .catch((err) => console.warn("MathJax Typeset Error:", err));
+                .catch((err) => console.warn("MathJax Rendering Error:", err));
         } else {
-            setTimeout(() => renderMath(element), 500);
+            // Fallback ke KaTeX jika MathJax belum siap
+            try {
+                const spans = element.querySelectorAll('.ql-formula');
+                spans.forEach(span => {
+                    const tex = span.getAttribute('data-value');
+                    if (tex && !span.querySelector('.katex')) {
+                        katex.render(tex, span, { throwOnError: false, displayMode: false });
+                    }
+                });
+            } catch (e) {}
         }
     }
 };

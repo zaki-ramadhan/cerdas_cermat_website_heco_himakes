@@ -1,22 +1,24 @@
-import { useState, useEffect, useCallback } from "react";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import api from "@/api/axios";
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
 
 export const useQuestionsData = () => {
-    const [categories, setCategories] = useState([]);
-
-    const fetchCategories = useCallback(async () => {
-        try {
+    // Memuat data kategori menggunakan TanStack Query
+    const { data: categoriesData } = useQuery({
+        queryKey: ['admin_categories_simple'],
+        queryFn: async () => {
             const res = await api.get("/admin/categories?simple=true");
-            setCategories(res.data);
-        } catch (err) {
-            console.error(err);
-        }
-    }, []);
+            // Backend Laravel dengan helper success() biasanya membungkus data di res.data.data
+            // Kita handle kedua kemungkinan (array langsung atau dibungkus object 'data')
+            if (Array.isArray(res.data?.data)) return res.data.data;
+            if (Array.isArray(res.data)) return res.data;
+            return [];
+        },
+        staleTime: 10 * 60 * 1000, 
+    });
 
-    useEffect(() => {
-        fetchCategories();
-    }, [fetchCategories]);
+    const categories = categoriesData || [];
 
     const adminTable = useAdminDataTable({
         endpoint: "/admin/questions",
@@ -25,10 +27,14 @@ export const useQuestionsData = () => {
         initialFilters: { category_id: "all" }
     });
 
+    // Menggabungkan filter kategori ke dalam filter admin table
+    // Jika value-nya 'all', kita kirim string kosong ke API agar menampilkan semua
+    const filterStatus = adminTable.filters.category_id || 'all';
+
     return {
         ...adminTable,
         categories,
-        filterStatus: adminTable.filters.category_id,
-        setFilterStatus: (val) => adminTable.setFilters({ category_id: val })
+        filterStatus,
+        setFilterStatus: (val) => adminTable.setFilters(prev => ({ ...prev, category_id: val }))
     };
 };

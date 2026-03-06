@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLocation } from "react-router";
-import { toast } from "react-toastify";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/api/axios";
 
 export const useAdminDataTable = ({
@@ -12,30 +12,18 @@ export const useAdminDataTable = ({
     dataTransformer = (data) => data
 }) => {
     const location = useLocation();
-    const abortControllerRef = useRef(null);
-    const transformerRef = useRef(dataTransformer);
-    const endpointRef = useRef(endpoint);
-    const subjectRef = useRef(subject);
+    const queryClient = useQueryClient();
 
-    const initialSearchValue = useMemo(() => {
-        return location.state?.initialSearch || "";
-    }, [location.state]);
+    const initialSearchValue = useMemo(() => location.state?.initialSearch || "", [location.state]);
 
     const initialFiltersState = useMemo(() => {
         const params = new URLSearchParams(location.search);
         const urlFilters = {};
         Object.keys(initialFilters).forEach(key => {
-            if (params.has(key)) {
-                urlFilters[key] = params.get(key);
-            }
+            if (params.has(key)) urlFilters[key] = params.get(key);
         });
         return { ...initialFilters, ...urlFilters };
     }, [location.search, initialFilters]);
-
-    const getCacheKey = useCallback((page, items, search, sConfig, fltrs) => {
-        const cleanEndpoint = endpointRef.current.replace(/^\/+|\/+$/g, '');
-        return `admin_cache_${cleanEndpoint}_${page}_${items}_${search}_${sConfig.key}_${sConfig.direction}_${JSON.stringify(fltrs)}`;
-    }, []);
 
     const [searchTerm, setSearchTerm] = useState(initialSearchValue);
     const [debouncedSearch, setDebouncedSearch] = useState(initialSearchValue);
@@ -45,36 +33,31 @@ export const useAdminDataTable = ({
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(defaultItemsPerPage);
 
-    const [data, setData] = useState([]);
-    const [totalServerItems, setTotalServerItems] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [isFetching, setIsFetching] = useState(false);
-    const [isError, setIsError] = useState(false);
-    const [isInitialized, setIsInitialized] = useState(false);
-    const isInitializedRef = useRef(false);
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setCurrentPage(1);
+        }, 500);
+        return () => clearTimeout(handler);
+    }, [searchTerm]);
 
-    const fetchData = useCallback(async (mode = "initial") => {
-        if (!localStorage.getItem("token")) return;
-        
-        if (abortControllerRef.current) abortControllerRef.current.abort();
-        abortControllerRef.current = new AbortController();
-        const signal = abortControllerRef.current.signal;
+    const queryKey = useMemo(() => [
+        'admin_table', 
+        endpoint.replace(/^\/+|\/+$/g, ''), 
+        { currentPage, itemsPerPage, debouncedSearch, sortConfig, filters, isTrashMode }
+    ], [endpoint, currentPage, itemsPerPage, debouncedSearch, sortConfig, filters, isTrashMode]);
 
-        const isSilent = mode === "silent";
-        const isRefresh = mode === true || mode === "refresh";
-        
-        const cacheKey = getCacheKey(currentPage, itemsPerPage, debouncedSearch, sortConfig, filters) + `_trash_${isTrashMode}`;
-        const cachedData = sessionStorage.getItem(cacheKey);
+    const { data: queryData, isLoading: loading, isFetching, isError, refetch } = useQuery({
+        queryKey,
+        queryFn: async ({ signal }) => {
+            // Bersihkan filter dari nilai 'all' sebelum dikirim ke API
+            const cleanFilters = {};
+            Object.keys(filters).forEach(key => {
+                if (filters[key] !== 'all' && filters[key] !== '') {
+                    cleanFilters[key] = filters[key];
+                }
+            });
 
-        if (!cachedData && !isSilent) {
-            setLoading(true);
-        }
-        
-        if (isRefresh) setLoading(true);
-        setIsFetching(true);
-        setIsError(false);
-
-        try {
             const queryParams = new URLSearchParams({
                 page: currentPage,
                 per_page: itemsPerPage,
@@ -82,88 +65,53 @@ export const useAdminDataTable = ({
                 sort_key: sortConfig.key,
                 sort_dir: sortConfig.direction,
                 trash: isTrashMode,
-                ...filters
+                ...cleanFilters
             });
 
-            const res = await api.get(`${endpointRef.current}?${queryParams.toString()}`, { signal });
-            if (signal.aborted) return;
-
+            const res = await api.get(`${endpoint}?${queryParams.toString()}`, { signal });
             const rawData = res.data.data !== undefined ? res.data.data : res.data;
             const total = res.data.total !== undefined ? res.data.total : (Array.isArray(rawData) ? rawData.length : 0);
-            const transformed = transformerRef.current(rawData);
+            
+            return {
+                data: dataTransformer(rawData),
+                total
+            };
+        },
+        enabled: !!localStorage.getItem("token"),
+        staleTime: 2 * 60 * 1000, 
+    });
 
-            setData(transformed);
-            setTotalServerItems(total);
-            sessionStorage.setItem(cacheKey, JSON.stringify({ data: rawData, total }));
-
-            setLoading(false); 
-            setIsFetching(false);
-            setIsInitialized(true);
-            isInitializedRef.current = true;
-        } catch (err) {
-            if (err.name === "CanceledError" || err.code === "ERR_CANCELED") return;
-            setIsError(true);
-            setLoading(false);
-            setIsFetching(false);
-            if (!isSilent) {
-                toast.error(`Gagal memuat data ${subjectRef.current.toLowerCase()}.`);
-            }
-        } finally {
-            if (abortControllerRef.current?.signal === signal) {
-                abortControllerRef.current = null;
-            }
+    const fetchData = useCallback((mode = "initial") => {
+        if (mode === true || mode === "refresh") {
+            queryClient.invalidateQueries({ queryKey: ['admin_table', endpoint.replace(/^\/+|\/+$/g, '')] });
+        } else {
+            refetch();
         }
-    }, [currentPage, itemsPerPage, debouncedSearch, sortConfig, filters, getCacheKey]);
+    }, [queryClient, endpoint, refetch]);
 
-    useEffect(() => {
-        const currentCacheKey = getCacheKey(currentPage, itemsPerPage, debouncedSearch, sortConfig, filters);
-        const cached = sessionStorage.getItem(currentCacheKey);
-        if (cached) {
-            try {
-                const parsed = JSON.parse(cached);
-                setData(parsed.data || []);
-                setTotalServerItems(parsed.total || 0);
-                setLoading(false);
-                setIsInitialized(true);
-                isInitializedRef.current = true;
-            } catch (e) {}
-        }
-    }, []); 
-
-    useEffect(() => {
-        if (location.state?.initialSearch) {
-            window.history.replaceState({ ...location.state, initialSearch: undefined }, '');
-        }
-    }, [location.state]);
-
-    useEffect(() => {
-        transformerRef.current = dataTransformer;
-        endpointRef.current = endpoint;
-        subjectRef.current = subject;
-    }, [dataTransformer, endpoint, subject]);
-
-    useEffect(() => {
-        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 500);
-        return () => clearTimeout(handler);
-    }, [searchTerm]);
-
-    useEffect(() => {
-        fetchData();
-        return () => {
-            if (abortControllerRef.current) abortControllerRef.current.abort();
-        };
-    }, [fetchData]);
-
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [debouncedSearch, filters]);
+    const data = queryData?.data || [];
+    const totalServerItems = queryData?.total || 0;
 
     return {
-        data, setData, totalServerItems, loading, isFetching, isError, isInitialized, fetchData,
-        searchTerm, setSearchTerm, debouncedSearch,
-        filters, setFilters,
-        isTrashMode, setIsTrashMode,
-        sortConfig, setSortConfig,
-        currentPage, setCurrentPage, itemsPerPage, setItemsPerPage
+        data, 
+        totalServerItems, 
+        loading, 
+        isFetching, 
+        isError, 
+        isInitialized: !!queryData, 
+        fetchData,
+        searchTerm, 
+        setSearchTerm, 
+        debouncedSearch,
+        filters, 
+        setFilters,
+        isTrashMode, 
+        setIsTrashMode,
+        sortConfig, 
+        setSortConfig,
+        currentPage, 
+        setCurrentPage, 
+        itemsPerPage, 
+        setItemsPerPage
     };
 };

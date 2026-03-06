@@ -1,25 +1,15 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { X } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 
 import { Card, Button } from '@/components/ui';
-import { renderMath } from '@/utils/utils';
 
 import QuestionDetailView from "./detail/QuestionDetailView";
 import CategoryDetailView from "./detail/CategoryDetailView";
 import ParticipantDetailView from "./detail/ParticipantDetailView";
 
 const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading = false }) => {
-    const contentRef = useRef(null);
     const canCloseRef = useRef(false);
-
-    useEffect(() => {
-        if (isOpen && selectedItem && contentRef.current) {
-            renderMath(contentRef.current);
-            const timer = setTimeout(() => renderMath(contentRef.current), 100);
-            return () => clearTimeout(timer);
-        }
-    }, [isOpen, selectedItem, activeTab]);
 
     if (!isOpen || !selectedItem) return null;
 
@@ -58,7 +48,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading =
                     <button onClick={onClose} className="text-zinc-400 hover:text-zinc-900 transition-all p-1 hover:bg-zinc-100 rounded-full cursor-pointer"><X size={20} /></button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-6 custom-scrollbar" ref={contentRef}>
+                <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
                     {activeTab === 'questions' && <QuestionDetailView item={selectedItem} />}
                     {activeTab === 'categories' && <CategoryDetailView item={selectedItem} />}
                     {(activeTab === 'participants' || activeTab === 'results' || activeTab === 'violations') && (
