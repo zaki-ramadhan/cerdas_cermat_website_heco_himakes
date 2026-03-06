@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 use App\Traits\Sortable;
+use App\Traits\LogsActivity;
 
 class Category extends Model
 {
-    use HasFactory, SoftDeletes, Sortable;
+    use HasFactory, SoftDeletes, Sortable, LogsActivity;
 
     protected $fillable = ['name', 'description'];
 

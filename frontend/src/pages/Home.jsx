@@ -118,7 +118,7 @@ const Home = () => {
                                     <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-lg mx-auto flex items-center justify-center mb-4 text-blue-600">
                                         <LogIn className="w-6 h-6" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-900">Login Peserta</h3>
+                                    <h3 className="text-lg font-bold text-slate-900">Masuk Peserta</h3>
                                     <p className="text-slate-500 text-sm">Silakan masuk untuk akses ujian.</p>
                                 </div>
 
@@ -146,7 +146,7 @@ const Home = () => {
                 onClose={() => setIsConfirmOpen(false)}
                 onConfirm={handleLogout}
                 title="Keluar Akun?"
-                message="Apakah Anda yakin ingin keluar? Anda harus login kembali untuk mengakses ujian atau dashboard."
+                message="Apakah Anda yakin ingin keluar? Anda harus masuk kembali untuk mengakses ujian atau dashboard."
                 type="danger"
                 confirmText="Ya, Keluar"
             />

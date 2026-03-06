@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class CategoryController extends Controller
 {
@@ -13,17 +12,16 @@ class CategoryController extends Controller
     {
         try {
             if ($request->query('simple')) {
-                $categories = Cache::remember('categories_simple_list', 300, function () {
-                    return Category::select('id', 'name')->orderBy('name')->get();
-                });
-                return $this->success($categories);
+                return $this->success(Category::select('id', 'name')->orderBy('name')->get());
             }
 
             $search = $request->query('search');
             $sortKey = $request->query('sort_key', 'newest');
             $sortDir = $request->query('sort_dir', 'desc');
+            $trash = $request->query('trash') === 'true';
 
-            $query = Category::query()->withStats();
+            $query = $trash ? Category::onlyTrashed() : Category::query();
+            $query->withStats();
 
             if ($search) {
                 $query->where('name', 'like', "%{$search}%");
@@ -73,10 +71,32 @@ class CategoryController extends Controller
     public function destroy($id)
     {
         try {
-            Category::destroy($id);
-            return $this->success(null, 'Kategori berhasil dihapus');
+            $category = Category::withTrashed()->findOrFail($id);
+            
+            if (request()->query('force') === 'true') {
+                $category->forceDelete();
+                return $this->success(null, 'Kategori dihapus permanen');
+            }
+
+            if ($category->questions()->exists()) {
+                return $this->error('Gagal menghapus! Kategori ini masih memiliki pertanyaan aktif.', 422);
+            }
+
+            $category->delete();
+            return $this->success(null, 'Kategori dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
             return $this->error('Gagal menghapus kategori', 500, $e);
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $category = Category::onlyTrashed()->findOrFail($id);
+            $category->restore();
+            return $this->success(null, 'Kategori berhasil dipulihkan');
+        } catch (\Exception $e) {
+            return $this->error('Gagal memulihkan kategori', 500, $e);
         }
     }
 }

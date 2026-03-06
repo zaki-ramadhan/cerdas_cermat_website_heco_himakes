@@ -3,11 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Admin\AccessCodeResource;
 use App\Models\AccessCode;
-use App\Jobs\SendAccessCodeJob;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class AccessCodeController extends Controller
 {
@@ -15,55 +12,21 @@ class AccessCodeController extends Controller
     {
         try {
             $search = $request->query('search');
-            $status = $request->query('status', 'all');
             $sortKey = $request->query('sort_key', 'newest');
             $sortDir = $request->query('sort_dir', 'desc');
+            $trash = $request->query('trash') === 'true';
 
-            $query = AccessCode::query();
+            $query = $trash ? AccessCode::onlyTrashed() : AccessCode::query();
 
             if ($search) {
-                $query->where('code', 'like', "%{$search}%");
+                $query->where('code', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%");
             }
 
-            if ($status !== 'all') {
-                $now = now();
-                if ($status === 'active') {
-                    $query->where('is_active', 1)
-                        ->where(function ($q) use ($now) {
-                            $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-                        })
-                        ->where(function ($q) {
-                            $q->where('usage_limit', 0)->orWhereRaw('usage_count < usage_limit');
-                        });
-                } elseif ($status === 'inactive') {
-                    $query->where('is_active', 0);
-                } elseif ($status === 'expired') {
-                    $query->whereNotNull('expires_at')->where('expires_at', '<=', $now);
-                } elseif ($status === 'full') {
-                    $query->where('usage_limit', '>', 0)->whereRaw('usage_count >= usage_limit');
-                }
-            }
-
-            $query->applySort($sortKey, $sortDir, [
-                'az' => fn($q, $dir) => $q->orderBy('code', 'asc'),
-                'za' => fn($q, $dir) => $q->orderBy('code', 'desc'),
-                'usage_desc' => fn($q, $dir) => $q->orderBy('usage_count', 'desc'),
-                'usage_asc' => fn($q, $dir) => $q->orderBy('usage_count', 'asc'),
-                'duration_desc' => fn($q, $dir) => $q->orderBy('duration', 'desc'),
-                'duration_asc' => fn($q, $dir) => $q->orderBy('duration', 'asc'),
-            ]);
-
-            $query->orderBy('id', 'asc');
+            $query->applySort($sortKey, $sortDir);
 
             $perPage = $request->query('per_page', 10);
-            $results = $query->paginate($perPage);
-
-            $resourceCollection = AccessCodeResource::collection($results);
-            
-            $responseData = $results->toArray();
-            $responseData['data'] = $resourceCollection->toArray($request);
-
-            return $this->success($responseData);
+            return $this->success($query->paginate($perPage)->toArray());
         } catch (\Exception $e) {
             return $this->error('Gagal memuat kode akses', 500, $e);
         }
@@ -72,87 +35,79 @@ class AccessCodeController extends Controller
     public function store(Request $request)
     {
         try {
-            $request->validate([
+            $validated = $request->validate([
                 'code' => 'required|string|unique:access_codes,code',
                 'usage_limit' => 'required|integer|min:0',
-                'expires_at' => 'nullable|date',
+                'duration' => 'required|integer|min:1',
+                'start_at' => 'nullable|date',
+                'expires_at' => 'nullable|date|after_or_equal:start_at',
                 'description' => 'nullable|string'
             ]);
 
-            $code = AccessCode::create($request->all());
-            return $this->success(new AccessCodeResource($code), 'Kode akses berhasil disimpan', 201);
+            $accessCode = AccessCode::create($validated);
+            return $this->success($accessCode, 'Kode akses berhasil dibuat', 201);
         } catch (\Exception $e) {
-            return $this->error('Gagal menyimpan kode akses', 500, $e);
+            return $this->error('Gagal membuat kode akses', 500, $e);
         }
     }
 
     public function update(Request $request, $id)
     {
         try {
-            $code = AccessCode::findOrFail($id);
-            $request->validate([
+            $validated = $request->validate([
                 'code' => 'required|string|unique:access_codes,code,' . $id,
                 'usage_limit' => 'required|integer|min:0',
-                'expires_at' => 'nullable|date',
+                'duration' => 'required|integer|min:1',
+                'start_at' => 'nullable|date',
+                'expires_at' => 'nullable|date|after_or_equal:start_at',
                 'description' => 'nullable|string'
             ]);
 
-            $code->update($request->all());
-            return $this->success(new AccessCodeResource($code), 'Kode akses berhasil diperbarui');
+            $accessCode = AccessCode::findOrFail($id);
+            $accessCode->update($validated);
+            return $this->success($accessCode, 'Kode akses berhasil diperbarui');
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui kode akses', 500, $e);
-        }
-    }
-
-    public function destroy($id)
-    {
-        try {
-            AccessCode::destroy($id);
-            return $this->success(null, 'Kode akses berhasil dihapus');
-        } catch (\Exception $e) {
-            return $this->error('Gagal menghapus kode akses', 500, $e);
         }
     }
 
     public function toggle($id)
     {
         try {
-            $code = AccessCode::findOrFail($id);
+            $accessCode = AccessCode::findOrFail($id);
+            $accessCode->update(['is_active' => !$accessCode->is_active]);
             
-            if (!$code->is_active) {
-                if (!$code->isUsable()) {
-                    $reason = $code->status_label === 'expired' ? 'masa berlaku sudah habis' : 'kuota penggunaan sudah penuh';
-                    return $this->error("Gagal mengaktifkan. Kode ini tidak dapat digunakan karena {$reason}.", 422);
-                }
-                
-                AccessCode::where('id', '!=', $id)->update(['is_active' => false]);
-            }
-
-            $code->is_active = !$code->is_active;
-            $code->save();
-            
-            return $this->success(new AccessCodeResource($code), 'Status kode akses berhasil diubah');
+            return $this->success($accessCode, 'Status kode akses berhasil diubah');
         } catch (\Exception $e) {
-            return $this->error('Gagal mengubah status kode akses', 500, $e);
+            return $this->error('Gagal mengubah status', 500, $e);
         }
     }
 
-    public function send(Request $request)
+    public function destroy($id)
     {
         try {
-            $request->validate([
-                'id' => 'required|exists:access_codes,id',
-                'user_ids' => 'nullable|array'
-            ]);
+            $accessCode = AccessCode::withTrashed()->findOrFail($id);
+            
+            if (request()->query('force') === 'true') {
+                $accessCode->forceDelete();
+                return $this->success(null, 'Kode akses dihapus permanen');
+            }
 
-            $code = AccessCode::findOrFail($request->input('id'));
-            $userIds = $request->input('user_ids', []);
-
-            SendAccessCodeJob::dispatch($code, (array)$userIds);
-
-            return $this->success(null, 'Proses pengiriman kode akses dimulai.');
+            $accessCode->delete();
+            return $this->success(null, 'Kode akses dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
-            return $this->error('Gagal mengirim kode akses', 500, $e);
+            return $this->error('Gagal menghapus kode akses', 500, $e);
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $accessCode = AccessCode::onlyTrashed()->findOrFail($id);
+            $accessCode->restore();
+            return $this->success(null, 'Kode akses berhasil dipulihkan');
+        } catch (\Exception $e) {
+            return $this->error('Gagal memulihkan kode akses', 500, $e);
         }
     }
 }

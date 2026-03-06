@@ -39,7 +39,7 @@ const Login = () => {
         setFieldErrors({});
         setIsLoading(true);
 
-        const toastId = toast.loading("Sedang memproses login...");
+        const toastId = toast.loading("Sedang memproses masuk...");
 
         try {
             const data = await login(normalizeInput(email), password);
@@ -133,7 +133,7 @@ const Login = () => {
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             <span>Masuk...</span>
                         </>
-                    ) : 'Login'}
+                    ) : 'Masuk'}
                 </Button>
             </form>
 
@@ -145,7 +145,7 @@ const Login = () => {
             <a href={`${(import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace('/api', '')}/auth/google`} className="w-full">
                 <Button variant="secondary" className="w-full hover:bg-zinc-100 active:bg-zinc-100 active:scale-100 transition-colors">
                     <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-4 h-4 mr-2" alt="Google" />
-                    Login dengan Google
+                    Masuk dengan Google
                 </Button>
             </a>
         </AuthLayout>

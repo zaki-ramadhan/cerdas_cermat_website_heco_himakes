@@ -24,11 +24,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \App\Models\User::observe(\App\Observers\DashboardObserver::class);
-        \App\Models\Question::observe(\App\Observers\DashboardObserver::class);
-        \App\Models\Category::observe(\App\Observers\DashboardObserver::class);
+        $adminModels = [
+            \App\Models\User::class,
+            \App\Models\Question::class,
+            \App\Models\Category::class,
+            \App\Models\AccessCode::class,
+            \App\Models\ExamAttempt::class,
+        ];
+
+        foreach ($adminModels as $model) {
+            $model::observe(\App\Observers\DashboardObserver::class);
+            $model::observe(\App\Observers\GlobalAdminObserver::class);
+        }
+
         \App\Models\Category::observe(\App\Observers\CategoryObserver::class);
-        \App\Models\ExamAttempt::observe(\App\Observers\DashboardObserver::class);
         \App\Models\ProctoringLog::observe(\App\Observers\DashboardObserver::class);
 
         // Rate Limiter untuk Login: 5 percobaan per menit

@@ -78,25 +78,12 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/notifications', [DashboardController::class, 'getNotifications']);
         Route::post('/notifications/read', [DashboardController::class, 'markNotificationsRead']);
 
-        // Participants (Static routes first)
-        Route::get('/participants/export', [ParticipantController::class, 'export']);
-        Route::get('/participants', [ParticipantController::class, 'index']);
-        Route::delete('/participants/{id}', [ParticipantController::class, 'destroy']);
-        Route::post('/participants/delete-with-email/{id}', [ParticipantController::class, 'deleteWithEmail']);
-        Route::post('/participants/bulk-delete-with-email', [ParticipantController::class, 'bulkDeleteWithEmail']);
-
-        // Results & Exports (Static routes first)
-        Route::get('/exam-results/export', [AdminResultController::class, 'export']);
-        Route::get('/exam-results', [AdminResultController::class, 'index']);
-        Route::get('/exam-results/{id}', [AdminResultController::class, 'show']);
-        Route::post('/participants/send-results', [AdminResultController::class, 'sendBatchResults']);
-        Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
-
         // Categories
         Route::get('/categories', [CategoryController::class, 'index']);
         Route::post('/categories', [CategoryController::class, 'store']);
         Route::put('/categories/{id}', [CategoryController::class, 'update']);
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+        Route::post('/categories/restore/{id}', [CategoryController::class, 'restore']);
 
         // Questions
         Route::get('/questions', [QuestionController::class, 'index']);
@@ -104,19 +91,29 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/questions', [QuestionController::class, 'store']);
         Route::put('/questions/{id}', [QuestionController::class, 'update']);
         Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
+        Route::post('/questions/restore/{id}', [QuestionController::class, 'restore']);
 
         // Access Codes
         Route::get('/access-codes', [AccessCodeController::class, 'index']);
         Route::post('/access-codes', [AccessCodeController::class, 'store']);
         Route::put('/access-codes/{id}', [AccessCodeController::class, 'update']);
         Route::delete('/access-codes/{id}', [AccessCodeController::class, 'destroy']);
+        Route::post('/access-codes/restore/{id}', [AccessCodeController::class, 'restore']);
         Route::post('/access-codes/send', [AccessCodeController::class, 'send']);
         Route::patch('/access-codes/toggle/{id}', [AccessCodeController::class, 'toggle']);
 
-        // Proctoring Logs
-        Route::get('/proctoring/export', [ProctoringController::class, 'export']);
-        Route::get('/proctoring-logs', [ProctoringController::class, 'index']);
-        Route::get('/proctoring-summary', [ProctoringController::class, 'summary']);
+        // Participants (Static routes first)
+        Route::get('/participants/export', [ParticipantController::class, 'export']);
+        Route::get('/participants', [ParticipantController::class, 'index']);
+        Route::delete('/participants/{id}', [ParticipantController::class, 'destroy']);
+        Route::post('/participants/restore/{id}', [ParticipantController::class, 'restore']);
+
+        // Results & Exports (Static routes first)
+        Route::get('/exam-results/export', [AdminResultController::class, 'export']);
+        Route::get('/exam-results', [AdminResultController::class, 'index']);
+        Route::get('/exam-results/{id}', [AdminResultController::class, 'show']);
+        Route::post('/participants/send-results', [AdminResultController::class, 'sendBatchResults']);
+        Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
 
         // System Settings & Bulk Actions
         Route::get('/settings', [SettingsController::class, 'index']);

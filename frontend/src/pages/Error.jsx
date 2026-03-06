@@ -37,7 +37,7 @@ const ErrorPage = ({ status = 500, title, message }) => {
             <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
 
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden">
-                <span 
+                <span
                     className="text-[35vh] md:text-[50vw] font-black text-zinc-900 opacity-[0.03] leading-none tracking-tighter"
                     style={{
                         maskImage: 'linear-gradient(to bottom, #18181b 20%, transparent 90%)',
@@ -53,13 +53,13 @@ const ErrorPage = ({ status = 500, title, message }) => {
                     <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-zinc-800">
                         {config.title}
                     </h1>
-                    <p className="text-zinc-500 font-medium text-sm md:text-base leading-relaxed">
+                    <p className="text-zinc-500 text-sm md:text-base leading-relaxed">
                         {config.message}
                     </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full pt-2 px-8 sm:px-0">
-                    <Button 
+                    <Button
                         onClick={() => navigate(-1)}
                         variant="secondary"
                         className="w-full sm:w-auto h-11 px-8 text-sm font-medium bg-white"
@@ -68,7 +68,7 @@ const ErrorPage = ({ status = 500, title, message }) => {
                         Kembali
                     </Button>
                     {status !== 403 && (
-                        <Button 
+                        <Button
                             onClick={() => navigate(getDashboardPath())}
                             className="w-full sm:w-auto h-11 px-8 text-sm font-medium shadow-md"
                         >
@@ -77,7 +77,7 @@ const ErrorPage = ({ status = 500, title, message }) => {
                         </Button>
                     )}
                     {status === 403 && (
-                        <Button 
+                        <Button
                             onClick={() => navigate('/')}
                             className="w-full sm:w-auto h-11 px-8 text-sm font-medium shadow-md"
                         >

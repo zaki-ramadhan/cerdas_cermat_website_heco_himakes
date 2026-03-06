@@ -29,6 +29,9 @@ const AdminToolbar = ({
 
     loading = false,
     hideBulkMode = false,
+    isTrashMode = false,
+    setIsTrashMode,
+    isSuperAdmin = false,
     children,
 }) => {
     const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -99,6 +102,36 @@ const AdminToolbar = ({
                 >
                     <CheckSquare size={16} className={isBulkMode ? "text-blue-600" : "text-zinc-400"} />
                     <span className="hidden sm:inline">Pilih Banyak</span>
+                </button>
+            )}
+
+            {isSuperAdmin && setIsTrashMode && (
+                <button
+                    onClick={() => {
+                        setIsTrashMode(!isTrashMode);
+                        onSearchChange(""); // Clear search when switching modes
+                    }}
+                    title={isTrashMode ? "Lihat Data Aktif" : "Lihat Tempat Sampah"}
+                    className={cn(
+                        "flex items-center gap-2 px-4 py-2.5 border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95",
+                        isTrashMode 
+                            ? "bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800" 
+                            : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300",
+                    )}
+                >
+                    <div className="relative">
+                        <svg 
+                            xmlns="http://www.w3.org/2000/svg" 
+                            width="16" height="16" 
+                            viewBox="0 0 24 24" fill="none" 
+                            stroke="currentColor" strokeWidth="2" 
+                            strokeLinecap="round" strokeLinejoin="round"
+                        >
+                            <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        </svg>
+                        {isTrashMode && <div className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full border border-zinc-900 animate-pulse" />}
+                    </div>
+                    <span className="hidden sm:inline">{isTrashMode ? "Arsip Terhapus" : "Tempat Sampah"}</span>
                 </button>
             )}
 

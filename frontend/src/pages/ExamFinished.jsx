@@ -45,8 +45,7 @@ const ExamFinished = () => {
                         <div>
                             <p className="text-sm font-bold text-blue-800 mb-1">Informasi Hasil Ujian</p>
                             <p className="text-xs text-blue-700 leading-relaxed">
-                                Hasil ujian lengkap akan dikirimkan ke alamat email yang Anda gunakan untuk login dalam waktu <strong>24 jam</strong> dari sekarang.
-                            </p>
+                                Hasil ujian lengkap akan dikirimkan ke alamat email yang Anda gunakan untuk masuk dalam waktu <strong>24 jam</strong> dari sekarang.                            </p>
                         </div>
                     </div>
 

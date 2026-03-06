@@ -8,20 +8,26 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('activity_logs', function (Blueprint $table) {
-            $table->index('user_id');
-            $table->index('created_at');
-        });
+        try {
+            Schema::table('activity_logs', function (Blueprint $table) {
+                $table->index('user_id');
+                $table->index('created_at');
+            });
+        } catch (\Exception $e) {}
 
-        Schema::table('exam_attempts', function (Blueprint $table) {
-            $table->index('status');
-            $table->index(['status', 'has_violation']);
-        });
+        try {
+            Schema::table('exam_attempts', function (Blueprint $table) {
+                $table->index('status');
+                $table->index(['status', 'has_violation']);
+            });
+        } catch (\Exception $e) {}
 
-        Schema::table('proctoring_logs', function (Blueprint $table) {
-            $table->index('event_type');
-            $table->index('created_at');
-        });
+        try {
+            Schema::table('proctoring_logs', function (Blueprint $table) {
+                $table->index('event_type');
+                $table->index('created_at');
+            });
+        } catch (\Exception $e) {}
     }
 
     public function down(): void

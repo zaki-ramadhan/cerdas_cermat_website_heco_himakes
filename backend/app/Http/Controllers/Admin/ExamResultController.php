@@ -18,18 +18,18 @@ class ExamResultController extends Controller
             $search  = $request->query('search');
             $sortKey = $request->query('sort_key', 'score');
             $sortDir = $request->query('sort_dir', 'desc');
-            $status  = $request->query('status', 'all');
+            $trash   = $request->query('trash') === 'true';
             $violationStatus = $request->query('violation_status', 'all');
 
-            // 1. Base Query with optimized select for rank calculation
-            // We use a subquery to calculate rank in SQL to avoid N+1 and large memory usage
-            $query = ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
-                ->with(['user:id,name,email'])
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            
+            $query->with(['user:id,name,email'])
                 ->select('*')
                 ->selectRaw("
                     (SELECT COUNT(*) + 1 
                      FROM exam_attempts ea 
-                     WHERE ea.status IN ('submitted', 'forced_submitted', 'cheated') 
+                     WHERE ea.deleted_at IS NULL
+                     AND ea.status IN ('submitted', 'forced_submitted', 'cheated') 
                      AND (ea.score > exam_attempts.score 
                           OR (ea.score = exam_attempts.score 
                               AND ea.submitted_at < exam_attempts.submitted_at))
@@ -40,7 +40,6 @@ class ExamResultController extends Controller
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
                 }]);
 
-            // 2. Filters
             if ($search) {
                 $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             }
@@ -51,7 +50,6 @@ class ExamResultController extends Controller
                 $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
             }
 
-            // 3. Sorting (Using Scope or manual)
             $query->applySort($sortKey, $sortDir, [
                 'name' => fn($q, $dir) => $q->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $dir)->select('exam_attempts.*'),
                 'duration' => fn($q, $dir) => $q->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $dir),
@@ -61,7 +59,6 @@ class ExamResultController extends Controller
 
             $results = $query->paginate($perPage);
 
-            // 4. Transform for Frontend
             $results->getCollection()->transform(function ($item) {
                 $item->duration_minutes = $item->started_at && $item->submitted_at ? round($item->started_at->diffInSeconds($item->submitted_at) / 60, 1) : 0;
                 $item->rank = $item->calculated_rank;
@@ -69,39 +66,50 @@ class ExamResultController extends Controller
                 return $item;
             });
 
-            return response()->json($results);
+            return $this->success($results->toArray());
         } catch (\Exception $e) {
             Log::error('Results Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal memuat hasil ujian'], 500);
-        }
-    }
-
-    public function show($id)
-    {
-        try {
-            return response()->json(ExamAttempt::with(['user:id,name,email', 'proctoringLogs.media'])->findOrFail($id));
-        } catch (\Exception $e) {
-            Log::error('ExamResult Detail Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal memuat detail hasil'], 500);
+            return $this->error('Gagal memuat hasil ujian', 500, $e);
         }
     }
 
     public function reset($id)
     {
-        DB::transaction(function () use ($id) {
-            $at = ExamAttempt::findOrFail($id);
-            $at->answers()->delete();
-            $at->proctoringLogs()->delete();
-            $at->delete();
-        });
+        try {
+            $at = ExamAttempt::withTrashed()->findOrFail($id);
+            
+            if (request()->query('force') === 'true') {
+                DB::transaction(function () use ($at) {
+                    $at->answers()->delete();
+                    $at->proctoringLogs()->delete();
+                    $at->forceDelete();
+                });
+                return $this->success(null, 'Hasil ujian dihapus permanen');
+            }
 
-        (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
-        return response()->json(['message' => 'Hasil ujian berhasil direset']);
+            $at->delete();
+            (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
+            return $this->success(null, 'Hasil ujian berhasil dipindahkan ke tempat sampah');
+        } catch (\Exception $e) {
+            return $this->error('Gagal mereset hasil', 500, $e);
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $at = ExamAttempt::onlyTrashed()->findOrFail($id);
+            $at->restore();
+            (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
+            return $this->success(null, 'Hasil ujian berhasil dipulihkan');
+        } catch (\Exception $e) {
+            return $this->error('Gagal memulihkan hasil', 500, $e);
+        }
     }
 
     public function sendBatchResults()
     {
         SendExamResultsJob::dispatch();
-        return response()->json(['message' => 'Proses pengiriman hasil ujian dimulai.']);
+        return $this->success(null, 'Proses pengiriman hasil ujian dimulai.');
     }
 }

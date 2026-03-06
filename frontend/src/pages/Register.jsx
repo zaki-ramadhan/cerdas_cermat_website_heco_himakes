@@ -60,7 +60,7 @@ const Register = () => {
             subtitle="Daftar untuk mengikuti ujian online"
             footerText="Sudah punya akun?"
             footerLink="/login"
-            footerLinkText="Login disini"
+            footerLinkText="Masuk disini"
             maxWidth="450px"
         >
             {error && Object.keys(fieldErrors).length === 0 && (

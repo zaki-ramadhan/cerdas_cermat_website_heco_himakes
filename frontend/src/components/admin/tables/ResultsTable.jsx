@@ -86,15 +86,17 @@ const ResultsTable = ({
 
                                 <TableTd align="center">
                                     <span className={cn(
-                                        "inline-flex items-center justify-center gap-1 min-w-[28px] h-7 px-2 rounded-full text-xs font-black border",
-                                        item.rank === 1 ? "bg-amber-50 text-amber-600 border-amber-200" :
-                                        item.rank === 2 ? "bg-zinc-50 text-zinc-500 border-zinc-200" :
-                                        item.rank === 3 ? "bg-orange-50 text-orange-600 border-orange-200" :
+                                        "inline-flex items-center justify-center gap-1 min-w-[32px] h-8 px-2 rounded-full text-xs font-black border transition-transform hover:scale-110",
+                                        item.rank === 1 ? "bg-amber-50 text-amber-700 border-amber-200" :
+                                        item.rank === 2 ? "bg-zinc-50 text-slate-600 border-zinc-200" :
+                                        item.rank === 3 ? "bg-orange-50 text-orange-700 border-orange-200" :
                                         "bg-white text-zinc-400 border-zinc-100"
                                     )}>
-                                        {item.rank === 1 ? <Trophy size={12} fill="currentColor" /> :
-                                         item.rank === 2 ? <Medal size={12} fill="currentColor" /> :
-                                         item.rank === 3 ? <Award size={12} fill="currentColor" /> : null}
+                                        <span className="text-sm">
+                                            {item.rank === 1 ? "🏆" :
+                                             item.rank === 2 ? "🥈" :
+                                             item.rank === 3 ? "🥉" : null}
+                                        </span>
                                         {item.rank}
                                     </span>
                                 </TableTd>

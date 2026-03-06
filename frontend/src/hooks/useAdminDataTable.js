@@ -40,6 +40,7 @@ export const useAdminDataTable = ({
     const [searchTerm, setSearchTerm] = useState(initialSearchValue);
     const [debouncedSearch, setDebouncedSearch] = useState(initialSearchValue);
     const [filters, setFilters] = useState(initialFiltersState);
+    const [isTrashMode, setIsTrashMode] = useState(false);
     const [sortConfig, setSortConfig] = useState(defaultSort);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(defaultItemsPerPage);
@@ -62,7 +63,7 @@ export const useAdminDataTable = ({
         const isSilent = mode === "silent";
         const isRefresh = mode === true || mode === "refresh";
         
-        const cacheKey = getCacheKey(currentPage, itemsPerPage, debouncedSearch, sortConfig, filters);
+        const cacheKey = getCacheKey(currentPage, itemsPerPage, debouncedSearch, sortConfig, filters) + `_trash_${isTrashMode}`;
         const cachedData = sessionStorage.getItem(cacheKey);
 
         if (!cachedData && !isSilent) {
@@ -80,6 +81,7 @@ export const useAdminDataTable = ({
                 search: debouncedSearch,
                 sort_key: sortConfig.key,
                 sort_dir: sortConfig.direction,
+                trash: isTrashMode,
                 ...filters
             });
 
@@ -160,6 +162,7 @@ export const useAdminDataTable = ({
         data, setData, totalServerItems, loading, isFetching, isError, isInitialized, fetchData,
         searchTerm, setSearchTerm, debouncedSearch,
         filters, setFilters,
+        isTrashMode, setIsTrashMode,
         sortConfig, setSortConfig,
         currentPage, setCurrentPage, itemsPerPage, setItemsPerPage
     };

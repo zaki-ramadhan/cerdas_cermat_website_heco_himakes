@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\Sortable;
+use App\Traits\LogsActivity;
 
 class AccessCode extends Model
 {
-    use HasFactory, Sortable;
+    use HasFactory, Sortable, SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'code', 

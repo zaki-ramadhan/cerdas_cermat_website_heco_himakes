@@ -70,7 +70,7 @@ const VerifyEmail = () => {
                     onClick: () => navigate('/login'),
                     icon: LogIn
                 }}
-                footerText={`Otomatis beralih ke login dalam ${countdown} detik...`}
+                footerText={`Otomatis beralih ke halaman masuk dalam ${countdown} detik...`}
             />
         );
     }
@@ -84,7 +84,7 @@ const VerifyEmail = () => {
             title="Verifikasi Gagal"
             message={message}
             primaryAction={{
-                label: "Kembali ke Login",
+                label: "Kembali untuk Masuk",
                 onClick: () => navigate('/login'),
                 icon: LogIn
             }}
