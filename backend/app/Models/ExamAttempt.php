@@ -22,6 +22,7 @@ class ExamAttempt extends Model
         'ends_at', 
         'submitted_at', 
         'status', 
+        'is_simulation',
         'device_type', 
         'last_heartbeat_at',
         'violation_started_at',
@@ -34,7 +35,8 @@ class ExamAttempt extends Model
         'submitted_at' => 'datetime',
         'last_heartbeat_at' => 'datetime',
         'violation_started_at' => 'datetime',
-        'question_order' => 'array'
+        'question_order' => 'array',
+        'is_simulation' => 'boolean'
     ];
 
     public function user()

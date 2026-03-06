@@ -124,6 +124,34 @@ class ExamService
     }
 
     /**
+     * Force submit an exam attempt.
+     */
+    public function forceSubmit(ExamAttempt $attempt)
+    {
+        return DB::transaction(function () use ($attempt) {
+            $attempt->update([
+                'submitted_at' => now(),
+                'status' => 'forced_submitted'
+            ]);
+            
+            $this->calculateScore($attempt);
+            $attempt->refresh();
+
+            $participantData = [
+                'id' => $attempt->id,
+                'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
+                'status' => $attempt->status,
+                'score' => $attempt->score,
+                'updated_at' => $attempt->updated_at->toISOString()
+            ];
+            
+            broadcast(new \App\Events\ParticipantFinished($participantData));
+            
+            return $attempt;
+        });
+    }
+
+    /**
      * Check if the exam is currently active.
      */
     public function isExamActive(): bool

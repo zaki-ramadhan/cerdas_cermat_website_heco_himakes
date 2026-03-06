@@ -1,0 +1,91 @@
+import React from 'react';
+import { Monitor, Video, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
+import Webcam from 'react-webcam';
+import { Card, CardContent, Button, Badge } from '@/components/ui';
+
+const PreparationStep2 = ({ 
+    retryKey, webcamRef, handleUserMedia, handleUserMediaError, 
+    cameraReady, micReady, browserSupported, isOnline, requestMediaAccess, onNext 
+}) => {
+    return (
+        <div className="w-full max-w-3xl">
+            <Card className="border border-slate-200 shadow-sm bg-white overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-white border border-slate-200 rounded-md shadow-sm">
+                            <Monitor className="w-4 h-4 text-slate-600" />
+                        </div>
+                        <h2 className="text-sm font-bold text-slate-700">Persiapan Sesi Ujian</h2>
+                    </div>
+                    <Badge variant={(cameraReady && micReady) ? 'success' : 'secondary'} className="rounded-md font-medium">
+                        {(cameraReady && micReady) ? 'Siap' : 'Menunggu Akses'}
+                    </Badge>
+                </div>
+                <CardContent className="grid lg:grid-cols-5 gap-8 p-6">
+                    <div className="lg:col-span-3 space-y-3">
+                        <div className="bg-slate-900 rounded-lg overflow-hidden aspect-video relative flex items-center justify-center border border-slate-800 shadow-inner">
+                            <Webcam 
+                                key={retryKey} 
+                                audio={true} 
+                                ref={webcamRef} 
+                                mirrored={true} 
+                                screenshotFormat="image/jpeg" 
+                                onUserMedia={handleUserMedia} 
+                                onUserMediaError={handleUserMediaError} 
+                                className="w-full h-full object-cover" 
+                                videoConstraints={{ width: 640, height: 480, facingMode: "user" }} 
+                            />
+                            {!cameraReady && (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                                    <Video className="w-8 h-8 mb-2 opacity-50" />
+                                    <span className="text-xs font-medium">Meminta akses kamera & mikrofon...</span>
+                                </div>
+                            )}
+                        </div>
+                        <p className="text-xs text-slate-500 text-center">Pastikan wajah Anda terlihat jelas dalam kotak di atas.</p>
+                    </div>
+                    <div className="lg:col-span-2 flex flex-col justify-between py-2">
+                        <div className="space-y-4">
+                            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-4">
+                                <h3 className="text-xs font-bold text-blue-700 uppercase tracking-widest mb-2">Panduan Persiapan:</h3>
+                                <ul className="text-[11px] text-blue-600 space-y-1.5 font-medium">
+                                    <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Berpakaian rapi dan sopan</span></li>
+                                    <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Pencahayaan ruangan cukup terang</span></li>
+                                    <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Lingkungan tenang (tidak berisik)</span></li>
+                                    <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Dilarang bertanya/berteriak</span></li>
+                                </ul>
+                            </div>
+                            <div className="space-y-2">
+                                <CheckItem label="Browser Support" status={browserSupported} />
+                                <CheckItem label="Koneksi Internet" status={isOnline} />
+                                <CheckItem label="Akses Kamera" status={cameraReady} onRetry={requestMediaAccess} />
+                                <CheckItem label="Akses Mikrofon" status={micReady} onRetry={requestMediaAccess} />
+                            </div>
+                        </div>
+                        <Button 
+                            className="w-full mt-6 bg-slate-700 hover:bg-slate-800 text-white rounded-lg h-11 text-sm font-medium transition-all" 
+                            disabled={!cameraReady || !micReady || !isOnline || !browserSupported} 
+                            onClick={onNext}
+                        >
+                            Lanjut <ArrowRight className="ml-2 w-4 h-4" />
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
+};
+
+const CheckItem = ({ label, status, onRetry }) => (
+    <div className="flex items-center justify-between text-sm py-2 border-b border-slate-50 last:border-0">
+        <span className="text-slate-600 font-medium">{label}</span>
+        <div className="flex items-center gap-2">
+            {!status && onRetry && (
+                <button onClick={onRetry} className="text-[10px] bg-blue-100 text-blue-700 px-2 py-1 rounded-md hover:bg-blue-200 transition-colors font-bold uppercase">Aktifkan</button>
+            )}
+            {status ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <XCircle className="w-4 h-4 text-red-500" />}
+        </div>
+    </div>
+);
+
+export default PreparationStep2;

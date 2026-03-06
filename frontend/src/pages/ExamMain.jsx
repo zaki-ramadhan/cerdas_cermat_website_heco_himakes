@@ -39,6 +39,7 @@ const ExamMain = () => {
     const [confirmMessage, setConfirmMessage] = useState("");
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
+    const [isSimulation, setIsSimulation] = useState(false);
 
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
     const [violationMessage, setViolationMessage] = useState("");
@@ -243,6 +244,7 @@ const ExamMain = () => {
 
                 setAnswers(response.data.answered_data || {});
                 setInitialViolationCount(response.data.violation_count || 0);
+                setIsSimulation(response.data.is_simulation || false);
 
                 if (response.data.absent_seconds > 0) {
                     syncAbsentSeconds(response.data.absent_seconds);
@@ -465,6 +467,11 @@ const ExamMain = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
+            {isSimulation && (
+                <div className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-[0.2em] py-1 text-center shadow-sm z-[100] animate-pulse">
+                    Mode Simulasi Aktif - Data Pengawasan Tidak Direkam
+                </div>
+            )}
             <ExamModals
                 isViolationModalOpen={isViolationModalOpen}
                 isDisqualified={isDisqualified}

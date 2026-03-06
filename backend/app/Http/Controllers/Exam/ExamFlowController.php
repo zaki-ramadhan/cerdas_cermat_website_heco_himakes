@@ -151,6 +151,7 @@ class ExamFlowController extends Controller
                 'started_at' => now(),
                 'ends_at' => now()->addMinutes($accessCode->duration ?? 60),
                 'status' => 'in_progress',
+                'is_simulation' => (bool) $request->input('is_simulation', false),
                 'device_type' => $request->device_type,
                 'last_heartbeat_at' => now(),
             ]);
@@ -196,15 +197,17 @@ class ExamFlowController extends Controller
             return response()->json(['message' => 'Sesi tidak aktif.'], 403);
         }
 
-        return DB::transaction(function () use ($attempt, $request) {
-            $attempt->update([
-                'submitted_at' => now(),
-                'status' => $request->input('status', 'submitted')
-            ]);
-            
-            $this->examService->calculateScore($attempt);
-            $attempt->refresh();
+        try {
+            if ($request->input('status') === 'cheated') {
+                $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                $this->examService->calculateScore($attempt);
+            } else {
+                $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
+                $this->examService->calculateScore($attempt);
+            }
 
+            $attempt->refresh();
+            
             $participantData = [
                 'id' => $attempt->id,
                 'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
@@ -216,6 +219,8 @@ class ExamFlowController extends Controller
             broadcast(new \App\Events\ParticipantFinished($participantData));
 
             return response()->json(['message' => 'Ujian selesai.', 'score' => $attempt->score]);
-        });
+        } catch (\Exception $e) {
+            return $this->error('Gagal menyelesaikan ujian.', 500, $e);
+        }
     }
 }

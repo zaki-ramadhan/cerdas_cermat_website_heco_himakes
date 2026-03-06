@@ -50,6 +50,7 @@ class ExamQuestionController extends Controller
             'question_ids' => $questionIds,
             'answered_data' => $answeredData,
             'violation_count' => $violationCount,
+            'is_simulation' => (bool) $attempt->is_simulation,
             'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0,
             'ends_at' => $attempt->ends_at,
             'remaining_seconds' => $this->examService->getRemainingSeconds($attempt)
