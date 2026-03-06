@@ -48,7 +48,6 @@ class SendAccessCodeJob implements ShouldQueue
         $progressKey = 'access_code_progress_' . $batchId;
         Cache::put($progressKey, 0, now()->addHours(2));
 
-        // Initial Broadcast to trigger loading UI
         broadcast(new EmailProgressUpdated([
             'total'   => $total,
             'current' => 1,

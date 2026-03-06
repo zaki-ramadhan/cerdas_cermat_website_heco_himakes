@@ -17,8 +17,6 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        // Pastikan response adalah instance dari Illuminate\Http\Response atau Symfony\Component\HttpFoundation\Response
-        // untuk menghindari error pada binary file response jika ada
         if (method_exists($response, 'headers')) {
             $response->headers->set('X-Content-Type-Options', 'nosniff');
             $response->headers->set('X-Frame-Options', 'DENY');

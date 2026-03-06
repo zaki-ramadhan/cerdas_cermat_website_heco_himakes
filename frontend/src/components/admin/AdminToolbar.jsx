@@ -109,22 +109,22 @@ const AdminToolbar = ({
                 <button
                     onClick={() => {
                         setIsTrashMode(!isTrashMode);
-                        onSearchChange(""); // Clear search when switching modes
+                        onSearchChange("");
                     }}
                     title={isTrashMode ? "Lihat Data Aktif" : "Lihat Tempat Sampah"}
                     className={cn(
                         "flex items-center gap-2 px-4 py-2.5 border rounded-xl shadow-sm text-sm font-medium transition-all w-fit cursor-pointer active:scale-95",
-                        isTrashMode 
-                            ? "bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800" 
+                        isTrashMode
+                            ? "bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
                             : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300",
                     )}
                 >
                     <div className="relative">
-                        <svg 
-                            xmlns="http://www.w3.org/2000/svg" 
-                            width="16" height="16" 
-                            viewBox="0 0 24 24" fill="none" 
-                            stroke="currentColor" strokeWidth="2" 
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="16" height="16"
+                            viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" strokeWidth="2"
                             strokeLinecap="round" strokeLinejoin="round"
                         >
                             <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />

@@ -12,10 +12,10 @@ class ExamService
     {
         $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
         $correctAnswers = $attempt->answers()->where('is_correct', true)->count();
-        
+
         $score = $totalQuestions > 0 ? ($correctAnswers / $totalQuestions) * 100 : 0;
         $attempt->update(['score' => round($score, 2)]);
-        
+
         return $score;
     }
 
@@ -32,7 +32,6 @@ class ExamService
 
         if ($attempts->isEmpty()) return collect();
 
-        // Pre-fetch violation counts to avoid N+1
         $violations = ProctoringLog::whereIn('exam_attempt_id', $attempts->pluck('id'))
             ->where('event_type', '!=', 'periodic_snapshot')
             ->selectRaw('exam_attempt_id, count(*) as count')
@@ -64,7 +63,6 @@ class ExamService
             ];
         });
 
-        // Calculate Ranks: Higher score, then faster duration (submitted_at_raw)
         $ranked = $mapped->where('status', '!=', 'cheated')
             ->sort(function($a, $b) {
                 if ($a['score'] !== $b['score']) return $b['score'] <=> $a['score'];
@@ -78,7 +76,6 @@ class ExamService
                 $rank = $ranked->search(fn($r) => $item['id'] === $r['id']) + 1;
             }
 
-            // Assign category based on rules
             if ($item['status'] === 'cheated') $cat = 'disqualified';
             elseif ($item['violations'] > 0) $cat = 'warning';
             elseif ($rank && $rank <= 10 && $item['violations'] === 0) $cat = 'top_performer';
@@ -133,7 +130,7 @@ class ExamService
                 'submitted_at' => now(),
                 'status' => 'forced_submitted'
             ]);
-            
+
             $this->calculateScore($attempt);
             $attempt->refresh();
 
@@ -144,9 +141,9 @@ class ExamService
                 'score' => $attempt->score,
                 'updated_at' => $attempt->updated_at->toISOString()
             ];
-            
+
             broadcast(new \App\Events\ParticipantFinished($participantData));
-            
+
             return $attempt;
         });
     }

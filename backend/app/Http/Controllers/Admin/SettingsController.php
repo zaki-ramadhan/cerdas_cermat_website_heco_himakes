@@ -24,7 +24,6 @@ class SettingsController extends Controller
                 Setting::autoSetValue($key, $value);
             }
 
-            // Real-time lock for participants
             if ($request->hasAny(['is_maintenance_mode', 'is_exam_active'])) {
                 broadcast(new \App\Events\SystemMaintenanceToggled([
                     'is_maintenance' => (bool) Setting::getValue('is_maintenance_mode', false),

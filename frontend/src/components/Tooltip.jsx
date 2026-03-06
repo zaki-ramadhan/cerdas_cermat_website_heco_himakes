@@ -25,20 +25,16 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
             let xOffset = '-50%';
             let arrowOffset = '50%';
             const offset = 10;
-            const padding = 12; // Minimum distance from screen edge
+            const padding = 12;
 
-            // Estimate tooltip width (max 200px as per CSS)
             const estimatedWidth = Math.min(200, viewportWidth - (padding * 2));
             const halfWidth = estimatedWidth / 2;
 
-            // Horizontal boundary check
             if (centerX - halfWidth < padding) {
-                // Too close to left
                 const shift = padding - (centerX - halfWidth);
                 xOffset = `calc(-50% + ${shift}px)`;
                 arrowOffset = `calc(50% - ${shift}px)`;
             } else if (centerX + halfWidth > viewportWidth - padding) {
-                // Too close to right
                 const shift = (viewportWidth - padding) - (centerX + halfWidth);
                 xOffset = `calc(-50% + ${shift}px)`;
                 arrowOffset = `calc(50% - ${shift}px)`;
@@ -163,7 +159,7 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                             )}
                         >
                             {cleanContent}
-                            <div 
+                            <div
                                 style={{ left: (side === 'top' || side === 'bottom') ? coords.arrowOffset : undefined }}
                                 className={cn(
                                     "absolute border-4 border-transparent",
@@ -171,7 +167,7 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
                                     side === 'bottom' && "bottom-full -translate-x-1/2 border-b-zinc-900 -mb-px",
                                     side === 'left' && "left-full top-1/2 -translate-y-1/2 border-l-zinc-900 -ml-px",
                                     side === 'right' && "right-full top-1/2 -translate-y-1/2 border-r-zinc-900 -mr-px"
-                                )} 
+                                )}
                             />
                         </motion.div>
                     )}

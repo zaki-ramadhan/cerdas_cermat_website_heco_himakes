@@ -40,12 +40,10 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Category::observe(\App\Observers\CategoryObserver::class);
         \App\Models\ProctoringLog::observe(\App\Observers\DashboardObserver::class);
 
-        // Rate Limiter untuk Login: 5 percobaan per menit
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by($request->email.$request->ip());
         });
 
-        // Rate Limiter untuk API umum: 180 permintaan per menit (3 per detik) per user
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(180)->by($request->user()?->id ?: $request->ip());
         });

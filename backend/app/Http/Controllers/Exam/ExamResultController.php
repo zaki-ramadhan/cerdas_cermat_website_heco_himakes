@@ -18,8 +18,6 @@ class ExamResultController extends Controller
             return response()->json(['message' => 'Hasil ujian tidak ditemukan.'], 404);
         }
 
-        // Logic download result (PDF generation etc if implemented)
-        // For now, mirroring the legacy placeholder if it was there
         return response()->json(['message' => 'Fitur download sedang disiapkan.']);
     }
 }

@@ -33,7 +33,6 @@ class ExamFlowController extends Controller
 
             $latestAttempt = ExamAttempt::where('user_id', $request->user()->id)->latest()->first();
 
-            // Admin bypass logic
             if ($latestAttempt && in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && in_array($request->user()->role, ['admin', 'super_admin'])) {
                 $latestAttempt = null;
             }
@@ -67,7 +66,6 @@ class ExamFlowController extends Controller
                 ], 'Melanjutkan sesi...');
             }
 
-            // Validasi pusat berbasis Model
             if (!$accessCode->isValid()) {
                 $reason = $accessCode->status_label === 'expired' ? 'masa berlaku sudah habis' : 'kuota penggunaan sudah penuh';
                 return $this->error("Kode tidak dapat digunakan karena {$reason}.", 422);
@@ -89,7 +87,6 @@ class ExamFlowController extends Controller
 
     public function startExam(Request $request)
     {
-        // Use ExamService to check status, ensuring modularity
         if (!$this->examService->isExamActive() && !in_array($request->user()->role, ['admin', 'super_admin'])) {
             return response()->json([
                 'message' => 'Akses pengerjaan ujian sedang ditutup sementara oleh panitia.',
@@ -125,10 +122,10 @@ class ExamFlowController extends Controller
                     $this->examService->forceSubmit($latestAttempt);
                     return response()->json(['message' => 'Waktu habis.'], 403);
                 }
-                
+
                 $latestAttempt->update(['session_token' => $sessionToken]);
                 return response()->json([
-                    'message' => 'Sesi dilanjutkan.', 
+                    'message' => 'Sesi dilanjutkan.',
                     'attempt' => $latestAttempt,
                     'session_token' => $sessionToken
                 ]);
@@ -161,8 +158,8 @@ class ExamFlowController extends Controller
             }
 
             return response()->json([
-                'message' => 'Ujian dimulai.', 
-                'attempt' => $attempt, 
+                'message' => 'Ujian dimulai.',
+                'attempt' => $attempt,
                 'ends_at' => $attempt->ends_at,
                 'session_token' => $sessionToken
             ]);
@@ -207,7 +204,7 @@ class ExamFlowController extends Controller
             }
 
             $attempt->refresh();
-            
+
             $participantData = [
                 'id' => $attempt->id,
                 'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
@@ -215,7 +212,7 @@ class ExamFlowController extends Controller
                 'score' => $attempt->score,
                 'updated_at' => $attempt->updated_at->toISOString()
             ];
-            
+
             broadcast(new \App\Events\ParticipantFinished($participantData));
 
             return response()->json(['message' => 'Ujian selesai.', 'score' => $attempt->score]);

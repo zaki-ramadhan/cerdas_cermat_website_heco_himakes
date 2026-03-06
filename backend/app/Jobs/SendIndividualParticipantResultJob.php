@@ -39,7 +39,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
 
     public function handle(): void
     {
-        // 1. Generate Individual Documents if not provided
         if ($this->item['status'] !== 'cheated') {
             try {
                 if (!$this->certContent && view()->exists('reports.certificate')) {
@@ -61,7 +60,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             }
         }
 
-        // 2. Read Shared Reports
         $sharedPdf = null;
         $sharedExcel = null;
         try {
@@ -75,19 +73,17 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             Log::error("Failed to read shared reports: " . $e->getMessage());
         }
 
-        // 3. Send Mail
         Mail::to($this->item['email'])->send(new ExamResultMail(
-            $this->item, 
-            $this->certContent, 
+            $this->item,
+            $this->certContent,
             $this->personalResultContent,
-            $sharedPdf, 
+            $sharedPdf,
             $sharedExcel
         ));
 
-        // 4. Update Progress & Broadcast
         if ($this->progressKey && $this->total) {
             $current = Cache::increment($this->progressKey);
-            
+
             broadcast(new \App\Events\EmailProgressUpdated([
                 'total' => $this->total,
                 'current' => $current,
@@ -95,7 +91,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
                 'type' => 'result'
             ]));
 
-            // 5. Cleanup if last item
             if ($current >= $this->total) {
                 Storage::disk('public')->delete([$this->pdfPath, $this->excelPath]);
                 Cache::forget($this->progressKey);

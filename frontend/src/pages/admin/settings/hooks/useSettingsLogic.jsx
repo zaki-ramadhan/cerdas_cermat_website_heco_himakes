@@ -7,7 +7,6 @@ export const useSettingsLogic = (askConfirmation) => {
     const queryClient = useQueryClient();
     const [localSettings, setLocalSettings] = useState(null);
 
-    // Ambil data pengaturan dari API
     const { data: settings, isLoading: loading, isError, refetch } = useQuery({
         queryKey: ['admin_settings'],
         queryFn: async () => {
@@ -17,14 +16,12 @@ export const useSettingsLogic = (askConfirmation) => {
         staleTime: 5 * 60 * 1000,
     });
 
-    // Sinkronisasi data API ke state lokal (untuk input form)
     useEffect(() => {
         if (settings && !localSettings) {
             setLocalSettings(settings);
         }
     }, [settings, localSettings]);
 
-    // Mutation untuk menyimpan data
     const { mutate: handleSave, isPending: saving } = useMutation({
         mutationFn: async (payload) => {
             return await api.post("/admin/settings", payload);
@@ -50,7 +47,7 @@ export const useSettingsLogic = (askConfirmation) => {
     const handleToggleMaintenance = () => {
         if (loading || isError) return;
         const nextState = !localSettings.is_maintenance_mode;
-        
+
         askConfirmation(() => setLocalSettings(prev => ({ ...prev, is_maintenance_mode: nextState })), {
             title: nextState ? "Aktifkan Mode Pemeliharaan?" : "Matikan Mode Pemeliharaan?",
             message: nextState ? (
@@ -64,7 +61,7 @@ export const useSettingsLogic = (askConfirmation) => {
     const handleToggleExam = () => {
         if (loading || isError) return;
         const nextState = !localSettings.is_exam_active;
-        
+
         askConfirmation(() => setLocalSettings(prev => ({ ...prev, is_exam_active: nextState })), {
             title: nextState ? "Aktifkan Akses Ujian?" : "Matikan Akses Ujian?",
             message: nextState ? (

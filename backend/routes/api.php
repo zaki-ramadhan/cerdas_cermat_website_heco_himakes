@@ -115,6 +115,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/participants/send-results', [AdminResultController::class, 'sendBatchResults']);
         Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
 
+        // Proctoring / Violations
+        Route::get('/proctoring-summary', [ProctoringController::class, 'summary']);
+        Route::get('/proctoring-logs', [ProctoringController::class, 'index']);
+
         // System Settings & Bulk Actions
         Route::get('/settings', [SettingsController::class, 'index']);
         Route::post('/settings', [SettingsController::class, 'update']);

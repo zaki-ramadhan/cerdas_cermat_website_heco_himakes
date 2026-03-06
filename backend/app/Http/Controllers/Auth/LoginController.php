@@ -35,12 +35,10 @@ class LoginController extends Controller
             ], 403);
         }
 
-        // Single Device Policy
         $user->tokens()->delete();
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        // Auto Send access code (Only for participants/users)
         $now = now();
         $activeCode = AccessCode::where('is_active', true)
             ->where(function ($q) use ($now) {
@@ -55,7 +53,7 @@ class LoginController extends Controller
             ->first();
 
         $codeSent = false;
-        
+
         if ($activeCode && $user->role === 'user') {
             SendAccessCodeJob::dispatch($activeCode, [$user->id]);
             $codeSent = true;

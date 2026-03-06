@@ -57,13 +57,12 @@ class ParticipantController extends Controller
     {
         try {
             $participant = User::withTrashed()->where('role', 'user')->findOrFail($id);
-            
+
             if (request()->query('force') === 'true') {
                 $participant->forceDelete();
                 return $this->success(null, 'Peserta dihapus permanen');
             }
 
-            // Dependency Block
             $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
             if ($activeAttempt) {
                 return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);

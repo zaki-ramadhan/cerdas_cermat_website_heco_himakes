@@ -30,7 +30,6 @@ class GenerateSharedReportsJob implements ShouldQueue
         try {
             $this->updateProgress(2, 'Mengambil & mengolah data peringkat...');
 
-            // Centralized Logic from Service
             $processedData = $service->getLeaderboardData();
 
             if ($processedData->isEmpty()) {
@@ -47,7 +46,6 @@ class GenerateSharedReportsJob implements ShouldQueue
                 Storage::disk('public')->makeDirectory('temp_reports');
             }
 
-            // PDF Generation
             $this->updateProgress(30, 'Menyusun Laporan PDF Transparansi...', $total);
             $pdf = Pdf::loadView('reports.transparency_report', [
                 'top_attempts' => $processedData->whereNotNull('rank')->sortBy('rank')->take(10),
@@ -55,12 +53,10 @@ class GenerateSharedReportsJob implements ShouldQueue
             ]);
             Storage::disk('public')->put($pdfPath, $pdf->output());
 
-            // Excel Generation
             $this->updateProgress(60, 'Menyusun Rekapitulasi Excel...');
             $excelContent = $this->generateExcel($processedData);
             Storage::disk('public')->put($excelPath, $excelContent);
 
-            // Dispatch Emailing Jobs
             $total = count($processedData);
             $progressKey = "email_progress_{$batchId}";
             Cache::put($progressKey, 0, now()->addHours(2));
@@ -83,13 +79,13 @@ class GenerateSharedReportsJob implements ShouldQueue
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Summary');
-        
+
         $headers = ['Nama', 'Email', 'Skor', 'Benar', 'Salah', 'Durasi', 'Pelanggaran', 'Status'];
         $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
         foreach ($headers as $i => $h) {
             $sheet->setCellValue($cols[$i] . '1', $h);
         }
-        
+
         $row = 2;
         foreach ($data as $p) {
             $sheet->setCellValue('A'.$row, $p['name']);
@@ -102,7 +98,7 @@ class GenerateSharedReportsJob implements ShouldQueue
             $sheet->setCellValue('H'.$row, $p['status']);
             $row++;
         }
-        
+
         $writer = new Xlsx($spreadsheet);
         ob_start();
         $writer->save('php://output');

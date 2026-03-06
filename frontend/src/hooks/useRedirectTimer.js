@@ -22,7 +22,7 @@ export const useRedirectTimer = (initialSeconds, targetPath, condition = true) =
         return () => {
             if (timer) clearInterval(timer);
         };
-    }, [condition, navigate, targetPath]); // Kurangi depedensi seconds untuk mencegah reset tak terduga
+    }, [condition, navigate, targetPath]);
 
     return seconds;
 };

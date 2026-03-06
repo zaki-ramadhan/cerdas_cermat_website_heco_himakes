@@ -6,7 +6,7 @@ import api from '@/api/axios';
 export const useMediaRecorder = (user) => {
     const recordRTCRef = useRef(null);
     const startTimeRef = useRef(null);
-    const webcamRef = useRef(null); // Reference to Webcam component
+    const webcamRef = useRef(null);
 
     useEffect(() => {
         return () => {
@@ -24,7 +24,7 @@ export const useMediaRecorder = (user) => {
             const recorder = new RecordRTC(stream, {
                 type: 'video',
                 mimeType: 'video/webm;codecs=vp8',
-                bitsPerSecond: 300000, // 300 kbps
+                bitsPerSecond: 300000,
                 frameRate: 15,
                 video: { width: 480, height: 360 },
                 canvas: { width: 480, height: 360 }

@@ -29,7 +29,6 @@ class ProctoringController extends Controller
                 $query->where('event_type', $status);
             }
 
-            // Normalisasi Sort Key
             if ($sortKey === 'newest') { $sortKey = 'created_at'; $sortDir = 'desc'; }
             if ($sortKey === 'oldest') { $sortKey = 'created_at'; $sortDir = 'asc'; }
 
@@ -78,7 +77,6 @@ class ProctoringController extends Controller
                 $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
             }
 
-            // Normalisasi Sort Key
             if ($sortKey === 'newest') { $sortKey = 'updated_at'; $sortDir = 'desc'; }
             if ($sortKey === 'oldest') { $sortKey = 'updated_at'; $sortDir = 'asc'; }
 
@@ -103,6 +101,5 @@ class ProctoringController extends Controller
 
     public function export()
     {
-        // Placeholder for export logic
     }
 }

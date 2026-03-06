@@ -42,15 +42,14 @@ export const useAdminDataTable = ({
     }, [searchTerm]);
 
     const queryKey = useMemo(() => [
-        'admin_table', 
-        endpoint.replace(/^\/+|\/+$/g, ''), 
+        'admin_table',
+        endpoint.replace(/^\/+|\/+$/g, ''),
         { currentPage, itemsPerPage, debouncedSearch, sortConfig, filters, isTrashMode }
     ], [endpoint, currentPage, itemsPerPage, debouncedSearch, sortConfig, filters, isTrashMode]);
 
     const { data: queryData, isLoading: loading, isFetching, isError, refetch } = useQuery({
         queryKey,
         queryFn: async ({ signal }) => {
-            // Bersihkan filter dari nilai 'all' sebelum dikirim ke API
             const cleanFilters = {};
             Object.keys(filters).forEach(key => {
                 if (filters[key] !== 'all' && filters[key] !== '') {
@@ -71,14 +70,14 @@ export const useAdminDataTable = ({
             const res = await api.get(`${endpoint}?${queryParams.toString()}`, { signal });
             const rawData = res.data.data !== undefined ? res.data.data : res.data;
             const total = res.data.total !== undefined ? res.data.total : (Array.isArray(rawData) ? rawData.length : 0);
-            
+
             return {
                 data: dataTransformer(rawData),
                 total
             };
         },
         enabled: !!localStorage.getItem("token"),
-        staleTime: 2 * 60 * 1000, 
+        staleTime: 2 * 60 * 1000,
     });
 
     const fetchData = useCallback((mode = "initial") => {
@@ -93,25 +92,25 @@ export const useAdminDataTable = ({
     const totalServerItems = queryData?.total || 0;
 
     return {
-        data, 
-        totalServerItems, 
-        loading, 
-        isFetching, 
-        isError, 
-        isInitialized: !!queryData, 
+        data,
+        totalServerItems,
+        loading,
+        isFetching,
+        isError,
+        isInitialized: !!queryData,
         fetchData,
-        searchTerm, 
-        setSearchTerm, 
+        searchTerm,
+        setSearchTerm,
         debouncedSearch,
-        filters, 
+        filters,
         setFilters,
-        isTrashMode, 
+        isTrashMode,
         setIsTrashMode,
-        sortConfig, 
+        sortConfig,
         setSortConfig,
-        currentPage, 
-        setCurrentPage, 
-        itemsPerPage, 
+        currentPage,
+        setCurrentPage,
+        itemsPerPage,
         setItemsPerPage
     };
 };

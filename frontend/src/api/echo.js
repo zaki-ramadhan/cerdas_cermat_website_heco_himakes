@@ -35,7 +35,6 @@ const echo = new Echo({
                 })
                 .then(data => callback(false, data))
                 .catch(error => {
-                    // Log error hanya di mode development
                     if (import.meta.env.DEV) {
                         console.error("Reverb Auth Error:", error);
                     }
@@ -46,7 +45,6 @@ const echo = new Echo({
     },
 });
 
-// Debugging Status Koneksi (Hanya muncul di mode development)
 if (import.meta.env.DEV) {
     echo.connector.pusher.connection.bind('state_change', (states) => {
         console.log("WebSocket State:", states.current);

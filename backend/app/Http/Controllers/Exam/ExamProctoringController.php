@@ -24,7 +24,6 @@ class ExamProctoringController extends Controller
         $attempt = $request->user()->currentExamAttempt;
         if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
 
-        // Bypass logic for simulation
         if ($attempt->is_simulation) {
             return response()->json(['message' => 'Terekam (Simulasi - Log Tidak Disimpan).']);
         }
@@ -37,26 +36,21 @@ class ExamProctoringController extends Controller
         if ($request->hasFile('media')) {
             $file = $request->file('media');
             $folder = $request->media_type === 'video' ? 'proctoring/videos' : 'proctoring/snapshots';
-            
+
             if ($request->media_type !== 'video' && extension_loaded('gd')) {
-                // WATERMARK LOGIC FOR IMAGES
                 $image = imagecreatefromstring(file_get_contents($file));
                 if ($image) {
                     $width = imagesx($image);
                     $height = imagesy($image);
-                    
-                    // Semi-transparent background for text
+
                     $bg = imagecolorallocatealpha($image, 0, 0, 0, 60);
                     imagefilledrectangle($image, 0, $height - 40, $width, $height, $bg);
-                    
-                    // Text color (white)
+
                     $white = imagecolorallocate($image, 255, 255, 255);
                     $text = strtoupper($request->event_type) . " | " . $request->user()->name . " | " . $request->ip() . " | " . now()->format('Y-m-d H:i:s');
-                    
-                    // Add text (using built-in font for compatibility)
+
                     imagestring($image, 3, 10, $height - 25, $text, $white);
-                    
-                    // Save back to temporary path to be stored by Laravel
+
                     $tempPath = tempnam(sys_get_temp_dir(), 'proct_');
                     imagejpeg($image, $tempPath, 85);
                     $mediaPath = \Illuminate\Support\Facades\Storage::disk('public')->putFile($folder, new \Illuminate\Http\File($tempPath));
@@ -123,7 +117,6 @@ class ExamProctoringController extends Controller
         $attempt = $request->user()->currentExamAttempt;
         if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
 
-        // Bypass logic for simulation
         if ($attempt->is_simulation) {
             return response()->json(['message' => 'Terekam (Simulasi - Log Tidak Disimpan).']);
         }

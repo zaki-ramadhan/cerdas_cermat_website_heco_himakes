@@ -16,7 +16,6 @@ class SendExamResultsJob implements ShouldQueue
 
     public function handle(): void
     {
-        // 1. Berikan respon instan ke Dashboard agar UI loading
         broadcast(new EmailProgressUpdated([
             'total'   => 100,
             'current' => 1,
@@ -24,7 +23,6 @@ class SendExamResultsJob implements ShouldQueue
             'type'    => 'result'
         ]));
 
-        // 2. Lempar tugas berat ke Job khusus laporan (GenerateSharedReportsJob)
         GenerateSharedReportsJob::dispatch();
     }
 }
