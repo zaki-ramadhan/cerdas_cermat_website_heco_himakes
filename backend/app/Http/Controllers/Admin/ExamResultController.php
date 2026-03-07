@@ -51,7 +51,12 @@ class ExamResultController extends Controller
             }
 
             $query->applySort($sortKey, $sortDir, [
-                'name' => fn($q, $dir) => $q->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $dir)->select('exam_attempts.*'),
+                'name' => fn($q, $dir) => $q->orderBy(
+                    \App\Models\User::select('name')
+                        ->whereColumn('users.id', 'exam_attempts.user_id')
+                        ->limit(1),
+                    $dir
+                ),
                 'duration' => fn($q, $dir) => $q->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $dir),
                 'score' => fn($q, $dir) => $q->orderBy('score', $dir)->orderBy('submitted_at', 'asc'),
                 'violations' => fn($q, $dir) => $q->orderBy('violations_count', $dir),

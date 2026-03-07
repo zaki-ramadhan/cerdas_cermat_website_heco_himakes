@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router';
 import { ToastContainer, Slide, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -11,6 +11,7 @@ import ExamPreparation from '@/pages/ExamPreparation';
 import ExamMain from '@/pages/ExamMain';
 import ExamFinished from '@/pages/ExamFinished';
 import VerifyEmail from '@/pages/VerifyEmail';
+import FAQ from '@/pages/faq/FAQ';
 import NotFound from '@/pages/NotFound';
 import Maintenance from '@/pages/Maintenance';
 import ErrorPage from '@/pages/Error';
@@ -29,13 +30,19 @@ import AdminAuditLogs from '@/pages/admin/AuditLogs';
 import AdminSettings from '@/pages/admin/Settings';
 import AdminProfile from '@/pages/admin/Profile';
 import SessionExpiredModal from '@/components/SessionExpiredModal';
+import FloatingHelp from '@/components/FloatingHelp';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
 
 function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isMaintenance } = useSystemStatus(user);
   const [appError, setAppError] = React.useState(null);
+
+  useEffect(() => {
+    if (appError) setAppError(null);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleError = (e) => {
@@ -105,6 +112,7 @@ function App() {
       <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
       <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/faq" element={<FAQ />} />
 
       <Route path="/auth/callback" element={<AuthCallback />} />
 
@@ -129,8 +137,11 @@ function App() {
         <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />
       </Route>
 
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={<NotFound onClose={() => setAppError(null)} />} />
     </Routes>
+    {(!user || (user.role !== 'admin' && user.role !== 'super_admin' && user.role !== 'superadmin')) && (
+      <FloatingHelp />
+    )}
     </>
   );
 }

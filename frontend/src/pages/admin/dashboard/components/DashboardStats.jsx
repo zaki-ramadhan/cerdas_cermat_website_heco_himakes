@@ -14,7 +14,7 @@ import StatCard from "@/components/admin/StatCard";
 const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 	const coreStats = [
 		{
-			label: "Pendaftar",
+			label: "Peserta",
 			value: stats.total_participants,
 			icon: Users,
 			color: "blue",
@@ -38,7 +38,7 @@ const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 			info: "Daftar hasil dan nilai ujian peserta.",
 		},
 		{
-			label: "Pelanggar",
+			label: "Pelanggaran",
 			value: stats.violation_count,
 			icon: ShieldAlert,
 			color: "red",

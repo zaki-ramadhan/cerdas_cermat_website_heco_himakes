@@ -2,12 +2,6 @@ import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/utils/utils';
 
-/**
- * StatusBadge Component
- * Merupakan komponen reusable untuk menampilkan label status dengan warna yang sesuai.
- * Menggunakan Object Mapping untuk efisiensi dan kebersihan kode.
- */
-
 const EXAM_STATUS_MAP = {
     in_progress: { text: "Sedang Ujian", color: "bg-blue-50 text-blue-700 border-blue-100" },
     submitted: { text: "Selesai", color: "bg-green-50 text-green-700 border-green-100" },

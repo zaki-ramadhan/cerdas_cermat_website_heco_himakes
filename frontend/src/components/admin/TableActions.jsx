@@ -2,9 +2,6 @@ import React from 'react';
 import { Eye, Edit2, Trash2, Zap, Send, Image } from "lucide-react";
 import { cn } from "@/utils/utils";
 
-/**
- * Komponen Dasar Tombol Aksi
- */
 const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) => {
     const variants = {
         detail: "bg-white border-zinc-200 text-zinc-500 enabled:hover:text-zinc-900 enabled:hover:bg-zinc-50",
@@ -30,9 +27,6 @@ const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) =
     );
 };
 
-/**
- * Kontainer Utama Aksi Tabel
- */
 const TableActions = ({ children, className }) => (
     <div className={cn("flex justify-center gap-1.5 select-none", className)} onClick={(e) => e.stopPropagation()}>
         {children}

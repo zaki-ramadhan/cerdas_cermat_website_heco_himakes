@@ -12,8 +12,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('access_codes', function (Blueprint $table) {
-            // Drop foreign key first if it exists (usually access_codes_user_id_foreign)
-            // We use array syntax to drop index/foreign key safely
             $table->dropForeign(['user_id']);
             $table->dropColumn(['user_id', 'is_used']);
 
@@ -31,7 +29,7 @@ return new class extends Migration
     {
         Schema::table('access_codes', function (Blueprint $table) {
             $table->dropColumn(['usage_limit', 'usage_count', 'duration', 'start_at']);
-            
+
             $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
             $table->boolean('is_used')->default(false);
         });

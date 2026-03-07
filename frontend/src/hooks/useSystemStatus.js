@@ -1,10 +1,6 @@
 import { useState, useEffect } from 'react';
 import echo from '@/api/echo';
 
-/**
- * Custom Hook to handle system-wide status (Maintenance and Exam Access).
- * Centralizes logic to prevent code duplication in App.jsx.
- */
 export const useSystemStatus = (user) => {
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [examInactive, setExamInactive] = useState(false);

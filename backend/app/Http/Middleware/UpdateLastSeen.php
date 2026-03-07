@@ -19,11 +19,8 @@ class UpdateLastSeen
     {
         if (Auth::check()) {
             $user = Auth::user();
-            
-            // Throttling: Hanya update database jika aktivitas terakhir lebih dari 1 menit yang lalu
-            // Ini untuk menjaga performa agar tidak melakukan UPDATE setiap detik
+
             if (!$user->last_seen_at || Carbon::parse($user->last_seen_at)->diffInMinutes(now()) >= 1) {
-                $user->timestamps = false; // Hindari update updated_at standar
                 $user->update(['last_seen_at' => now()]);
             }
         }

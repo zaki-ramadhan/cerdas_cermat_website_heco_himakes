@@ -11,12 +11,11 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
         if (e) e.preventDefault();
         setFormErrors({});
-        
+
         const result = await createOrUpdate("access-codes", editMode, selectedItem?.id, formData);
-        
+
         if (result && result.success) {
             setIsModalOpen(false);
-            // State form biasanya di-handle oleh komponen FormModal itu sendiri atau caller-nya
         } else if (result && result.errors) {
             setFormErrors(result.errors);
         }
@@ -75,20 +74,20 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
         const loadToast = toast.loading("Memproses perubahan status...");
         try {
             await api.patch(`/admin/access-codes/toggle/${id}`);
-            toast.update(loadToast, { 
-                render: "Status kode akses berhasil diperbarui", 
-                type: "success", 
-                isLoading: false, 
-                autoClose: 2000 
+            toast.update(loadToast, {
+                render: "Status kode akses berhasil diperbarui",
+                type: "success",
+                isLoading: false,
+                autoClose: 2000
             });
             fetchData();
         } catch (err) {
             const errorMessage = err.response?.data?.message || "Gagal mengubah status. Periksa koneksi Anda.";
-            toast.update(loadToast, { 
-                render: errorMessage, 
-                type: "error", 
-                isLoading: false, 
-                autoClose: 3000 
+            toast.update(loadToast, {
+                render: errorMessage,
+                type: "error",
+                isLoading: false,
+                autoClose: 3000
             });
         }
     };
@@ -99,19 +98,19 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
                 const loadToast = toast.loading("Mendaftarkan antrean pengiriman email...");
                 try {
                     await api.post("/admin/access-codes/send", { id: item.id });
-                    toast.update(loadToast, { 
-                        render: "Proses pengiriman dimulai! Email akan dikirim secara bertahap di latar belakang.", 
-                        type: "success", 
-                        isLoading: false, 
-                        autoClose: 5000 
+                    toast.update(loadToast, {
+                        render: "Proses pengiriman dimulai! Email akan dikirim secara bertahap di latar belakang.",
+                        type: "success",
+                        isLoading: false,
+                        autoClose: 5000
                     });
                 } catch (err) {
                     const errorMessage = err.response?.data?.message || "Gagal memulai pengiriman. Silakan coba lagi nanti.";
-                    toast.update(loadToast, { 
-                        render: errorMessage, 
-                        type: "error", 
-                        isLoading: false, 
-                        autoClose: 3000 
+                    toast.update(loadToast, {
+                        render: errorMessage,
+                        type: "error",
+                        isLoading: false,
+                        autoClose: 3000
                     });
                 }
             },
@@ -129,7 +128,7 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
         );
     };
 
-    return { 
+    return {
         handleFormSubmit, handleDelete, handleBulkDelete, handleSelectAll,
         handleToggleActive, handleSend,
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode

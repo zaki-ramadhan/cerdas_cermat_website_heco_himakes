@@ -22,7 +22,7 @@ const ParticipantsTable = ({
     itemsPerPage
 }) => {
     const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const columnCount = (isBulkMode ? 1 : 0) + 7;
+    const columnCount = (isBulkMode ? 1 : 0) + 6;
 
     return (
         <table className="w-full border-collapse">
@@ -45,7 +45,6 @@ const ParticipantsTable = ({
                     <TableTh align="left" minWidth="220px">Email</TableTh>
                     <TableTh width="150px" tooltip="Status verifikasi akun via Email atau Google">Akun</TableTh>
                     <TableTh width="150px">Status Ujian</TableTh>
-                    <TableTh width="120px">Skor</TableTh>
                     <TableTh width="180px">Waktu Daftar</TableTh>
                     <TableTh width="120px">Aksi</TableTh>
                 </tr>
@@ -115,15 +114,6 @@ const ParticipantsTable = ({
 
                                 <TableTd align="center">
                                     <StatusBadge type="exam" status={item.latest_exam_attempt?.status} />
-                                </TableTd>
-
-                                <TableTd align="center">
-                                    <span className={cn(
-                                        "px-2 py-1 rounded text-xs font-bold",
-                                        (item.latest_score || item.latest_exam_attempt?.score) >= 70 ? "text-green-600 bg-green-50" : "text-zinc-600 bg-zinc-50"
-                                    )}>
-                                        {item.latest_score ?? (item.latest_exam_attempt?.score ?? 0)}
-                                    </span>
                                 </TableTd>
 
                                 <TableTd align="center" className="text-xs text-zinc-500 font-medium">

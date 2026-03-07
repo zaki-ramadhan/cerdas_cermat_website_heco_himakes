@@ -20,9 +20,9 @@ const ParticipantsToolbar = ({
         { v: "all", l: "Semua Peserta" },
         { v: "verified", l: "Akun Terverifikasi" },
         { v: "unverified", l: "Akun Belum Verifikasi" },
-        { v: "idle", l: "Belum Pernah Ujian" },
-        { v: "in_progress", l: "Sedang Mengerjakan" },
-        { v: "submitted", l: "Sudah Selesai" },
+        { v: "idle", l: "Belum Ujian" },
+        { v: "in_progress", l: "Sedang Ujian" },
+        { v: "submitted", l: "Selesai Ujian" },
         { v: "cheated", l: "Diskualifikasi" },
         { v: "violation", l: "Pernah Melanggar" },
     ];

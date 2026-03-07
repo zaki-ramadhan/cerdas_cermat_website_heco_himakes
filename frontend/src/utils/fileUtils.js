@@ -1,6 +1,3 @@
-/**
- * Utility untuk menangani pengunduhan file dari respon API Blob secara konsisten.
- */
 export const downloadBlob = (response, defaultFileName) => {
     const url = window.URL.createObjectURL(new Blob([response.data]));
     const link = document.createElement("a");

@@ -1,10 +1,6 @@
 import React from 'react';
 import { cn } from '@/utils/utils';
 
-/**
- * Komponen reusable untuk Baris Tabel (td) di Dashboard Admin
- * Memberikan konsistensi padding, font-size, dan alignment.
- */
 const TableTd = ({ children, className, align = 'left', ...props }) => {
     const alignClass = {
         left: 'text-left',
@@ -26,16 +22,13 @@ const TableTd = ({ children, className, align = 'left', ...props }) => {
     );
 };
 
-/**
- * Sub-komponen khusus untuk kolom Nomor
- */
 TableTd.Number = ({ index, currentPage = 1, itemsPerPage = 10, className }) => {
     const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
     return (
         <TableTd
             align="center"
             className={cn(
-                "text-zinc-400 font-bold w-12 select-none", 
+                "text-zinc-400 font-bold w-12 select-none",
                 className
             )}
         >
@@ -44,9 +37,6 @@ TableTd.Number = ({ index, currentPage = 1, itemsPerPage = 10, className }) => {
     );
 };
 
-/**
- * Sub-komponen khusus untuk kolom Checkbox (Bulk Mode)
- */
 TableTd.Checkbox = ({ isSelected, isBulkMode, onSelect, id, className }) => {
     if (!isBulkMode) return null;
 

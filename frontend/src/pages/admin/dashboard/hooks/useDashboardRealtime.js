@@ -2,9 +2,6 @@ import { useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 import echo from "@/api/echo";
 
-/**
- * Custom Hook for Dashboard Real-time synchronization.
- */
 export const useDashboardRealtime = (setStats, setData, setIsProcessing) => {
     const progressToastId = useRef(null);
 

@@ -31,10 +31,8 @@ class Question extends Model
     public function syncOptions(array $options)
     {
         return \DB::transaction(function () use ($options) {
-            // Hapus opsi lama
             $this->options()->delete();
-            
-            // Format data opsi sebelum disimpan
+
             $formattedOptions = collect($options)->map(function ($opt) {
                 return [
                     'option_text' => $opt['option_text'],

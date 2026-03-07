@@ -37,7 +37,6 @@ export const useAdminActions = (fetchData) => {
                 localUpdater(id);
             }
 
-            // Invalidate cache TanStack Query
             queryClient.invalidateQueries({ queryKey: ['admin_table'] });
             if (fetchData) fetchData(true);
 
@@ -63,7 +62,7 @@ export const useAdminActions = (fetchData) => {
         const subject = getSubject(activeTab);
         const actionText = editMode ? 'memperbarui' : 'menambahkan';
         const loadToast = toast.loading(`Sedang ${actionText} ${subject}...`);
-        
+
         try {
             let url = `/admin/${activeTab === 'access-codes' ? 'access-codes' : activeTab}`;
             const payload = { ...formData };
@@ -75,7 +74,6 @@ export const useAdminActions = (fetchData) => {
                 response = await api.post(url, payload);
             }
 
-            // Refresh data & Invalidate Cache
             queryClient.invalidateQueries({ queryKey: ['admin_table'] });
             if (fetchData) fetchData(true);
 

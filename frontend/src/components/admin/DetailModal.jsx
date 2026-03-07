@@ -12,8 +12,6 @@ import ParticipantDetailView from "./detail/ParticipantDetailView";
 const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading = false }) => {
     const canCloseRef = useRef(false);
 
-    // Pastikan pengecekan null dilakukan SETELAH definisi hook (walaupun di sini hanya useRef)
-    // agar urutan hook tetap konsisten saat re-render.
     if (!isOpen || !selectedItem) return null;
 
     const handleBackdropMouseDown = (e) => {

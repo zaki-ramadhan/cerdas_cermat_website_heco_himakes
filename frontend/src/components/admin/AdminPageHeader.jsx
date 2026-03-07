@@ -1,9 +1,6 @@
 import React from "react";
 import { cn } from "@/utils/utils";
 
-/**
- * Komponen Header standar untuk halaman Admin
- */
 const AdminPageHeader = ({ title, description, children, className }) => {
 	return (
 		<div

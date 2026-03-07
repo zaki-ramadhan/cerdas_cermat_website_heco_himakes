@@ -3,10 +3,6 @@ import { HelpCircle } from "lucide-react";
 import { cn } from "@/utils/utils";
 import { Tooltip } from "@/components/ui";
 
-/**
- * Komponen reusable untuk Header Tabel (th) di Dashboard Admin
- * Mendukung Tooltip otomatis jika props 'tooltip' diberikan.
- */
 const TableTh = ({
     children,
     className,

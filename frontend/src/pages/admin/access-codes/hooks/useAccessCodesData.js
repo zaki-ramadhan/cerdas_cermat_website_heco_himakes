@@ -1,8 +1,5 @@
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
 
-/**
- * Hook untuk mengelola data Kode Akses menggunakan utilitas standar AdminDataTable.
- */
 export const useAccessCodesData = () => {
     const adminTable = useAdminDataTable({
         endpoint: "/admin/access-codes",

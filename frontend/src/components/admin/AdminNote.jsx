@@ -2,16 +2,13 @@ import React from 'react';
 import { Info } from 'lucide-react';
 import { cn } from '@/utils/utils';
 
-/**
- * Komponen reusable untuk catatan/informasi penting di dashboard admin.
- */
-const AdminNote = ({ 
-    title, 
-    icon: Icon = Info, 
-    variant = 'zinc', 
-    badge, 
-    children, 
-    className 
+const AdminNote = ({
+    title,
+    icon: Icon = Info,
+    variant = 'zinc',
+    badge,
+    children,
+    className
 }) => {
     const variants = {
         amber: {

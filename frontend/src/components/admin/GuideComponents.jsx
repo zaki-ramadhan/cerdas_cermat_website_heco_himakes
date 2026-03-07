@@ -2,9 +2,6 @@ import React from "react";
 import { SquareArrowOutUpRight } from "lucide-react";
 import { cn } from "@/utils/utils";
 
-/**
- * Komponen link internal untuk panduan admin
- */
 export const PageLink = ({ label, to, navigate }) => (
 	<button
 		onClick={() => navigate(to)}
@@ -20,9 +17,6 @@ export const PageLink = ({ label, to, navigate }) => (
 	</button>
 );
 
-/**
- * Komponen label UI (seperti tampilan tombol) untuk panduan admin
- */
 export const UIButton = ({ children, className, icon: Icon }) => (
 	<span
 		className={cn(
@@ -35,9 +29,6 @@ export const UIButton = ({ children, className, icon: Icon }) => (
 	</span>
 );
 
-/**
- * Komponen satu tahapan dalam alur kerja
- */
 export const WorkflowStage = ({
 	number,
 	title,

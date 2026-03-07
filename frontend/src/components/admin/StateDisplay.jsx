@@ -3,9 +3,6 @@ import { Filter, AlertCircle, Plus, SearchX, Loader2 } from "lucide-react";
 import { cn } from "@/utils/utils";
 import { Button } from "@/components/ui";
 
-/**
- * Komponen standar untuk menampilkan State UI (Kosong, Error, Loading, Tidak Ketemu)
- */
 const StateDisplay = ({
     variant = 'zinc',
     icon: CustomIcon,
