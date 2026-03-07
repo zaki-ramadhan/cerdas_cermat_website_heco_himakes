@@ -9,12 +9,15 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const [isBulkMode, setIsBulkMode] = useState(false);
 
     const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
         setFormErrors({});
+        
         const result = await createOrUpdate("access-codes", editMode, selectedItem?.id, formData);
-        if (result.success) {
+        
+        if (result && result.success) {
             setIsModalOpen(false);
-        } else if (result.errors) {
+            // State form biasanya di-handle oleh komponen FormModal itu sendiri atau caller-nya
+        } else if (result && result.errors) {
             setFormErrors(result.errors);
         }
     };

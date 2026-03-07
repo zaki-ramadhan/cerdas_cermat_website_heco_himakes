@@ -8,6 +8,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     const [violationCount, setViolationCount] = useState(initialViolationCount);
     const [isWindowFocused, setIsWindowFocused] = useState(true);
     const [absentSeconds, setAbsentSeconds] = useState(0);
+    const [isGracePeriod, setIsGracePeriod] = useState(true);
     const absentTimerRef = useRef(null);
     const violationStartRef = useRef(null);
 

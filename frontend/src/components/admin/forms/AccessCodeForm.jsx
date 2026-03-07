@@ -1,87 +1,107 @@
 import React from "react";
-import { FormField } from "@/components/FormField";
 import { cn } from "@/utils/utils";
+import { AlertCircle, Calendar, Hash, Clock, FileText } from "lucide-react";
 
 export const AccessCodeForm = ({ formData, setFormData, errors = {} }) => {
-    const isManuallyActive = !formData.expires_at || new Date(formData.expires_at) > new Date();
-
-    const handleStatusChange = (isActive) => {
-        const date = new Date();
-        if (isActive) {
-            date.setDate(date.getDate() + 7);
-        } else {
-            date.setDate(date.getDate() - 1);
-        }
-        setFormData({ ...formData, expires_at: date.toISOString().slice(0, 16) });
-    };
-
     return (
-        <div className="space-y-4">
-            <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-200 flex items-center justify-between">
-                <span className="text-sm font-bold text-zinc-700">Status Validitas</span>
-                <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => handleStatusChange(true)}
-                        className={cn("px-3 py-1.5 text-xs font-bold rounded-md border", isManuallyActive ? "bg-green-100 text-green-700 border-green-200" : "bg-white text-zinc-400 border-zinc-200")}
-                    >Aktif</button>
-                    <button
-                        type="button"
-                        onClick={() => handleStatusChange(false)}
-                        className={cn("px-3 py-1.5 text-xs font-bold rounded-md border", !isManuallyActive ? "bg-red-100 text-red-700 border-red-200" : "bg-white text-zinc-400 border-zinc-200")}
-                    >Nonaktif</button>
+        <div className="space-y-6">
+            <div className="space-y-2">
+                <label className={cn("text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-2", errors.code ? "text-red-600" : "text-zinc-400")}>
+                    <Hash size={14} /> Kode Akses <span className="text-red-500">*</span>
+                </label>
+                <input
+                    type="text"
+                    value={formData.code || ""}
+                    onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/\s/g, '') })}
+                    className={cn(
+                        "w-full bg-white border rounded-xl h-12 px-4 text-sm font-bold tracking-widest focus:ring-4 outline-none transition-all shadow-sm",
+                        errors.code ? "border-red-500 ring-red-100 ring-4" : "border-zinc-200 focus:ring-zinc-100 focus:border-zinc-400"
+                    )}
+                    placeholder="CONTOH: HECO2026"
+                    required
+                />
+                {errors.code && (
+                    <div className="flex items-center gap-1.5 text-red-600 animate-in slide-in-from-left-1 duration-200">
+                        <AlertCircle size={12} />
+                        <p className="text-[11px] font-semibold">{errors.code[0]}</p>
+                    </div>
+                )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <label className={cn("text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-2", errors.usage_limit ? "text-red-600" : "text-zinc-400")}>
+                        <Hash size={14} /> Limit Penggunaan <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="number"
+                        min="0"
+                        value={formData.usage_limit || 0}
+                        onChange={(e) => setFormData({ ...formData, usage_limit: parseInt(e.target.value) || 0 })}
+                        className={cn(
+                            "w-full bg-white border rounded-xl h-12 px-4 text-sm font-medium focus:ring-4 outline-none transition-all shadow-sm",
+                            errors.usage_limit ? "border-red-500 ring-red-100 ring-4" : "border-zinc-200 focus:ring-zinc-100 focus:border-zinc-400"
+                        )}
+                    />
+                    <p className="text-[10px] text-zinc-400 font-medium px-1">*Isi 0 untuk tidak terbatas</p>
+                </div>
+
+                <div className="space-y-2">
+                    <label className={cn("text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-2", errors.duration ? "text-red-600" : "text-zinc-400")}>
+                        <Clock size={14} /> Durasi Ujian (Menit) <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="number"
+                        min="1"
+                        value={formData.duration || 60}
+                        onChange={(e) => setFormData({ ...formData, duration: parseInt(e.target.value) || 1 })}
+                        className={cn(
+                            "w-full bg-white border rounded-xl h-12 px-4 text-sm font-medium focus:ring-4 outline-none transition-all shadow-sm",
+                            errors.duration ? "border-red-500 ring-red-100 ring-4" : "border-zinc-200 focus:ring-zinc-100 focus:border-zinc-400"
+                        )}
+                    />
                 </div>
             </div>
 
-            <FormField
-                label="Kode Akses"
-                value={formData.code || ""}
-                className="font-mono uppercase tracking-widest h-11"
-                placeholder="TOKEN-2026"
-                onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                error={errors.code}
-                required
-            />
-            <div className="grid grid-cols-1 gap-4">
-                <FormField
-                    label="Durasi (Menit)"
-                    type="number"
-                    value={formData.duration || 60}
-                    min="1" max="1440"
-                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                    error={errors.duration}
-                    required
-                    className="h-11"
-                />
-                <FormField
-                    label="Limit Penggunaan"
-                    type="number"
-                    value={formData.usage_limit || 0}
-                    min="0" max="10000"
-                    placeholder="0 = Tak terbatas"
-                    onChange={(e) => setFormData({ ...formData, usage_limit: e.target.value })}
-                    error={errors.usage_limit}
-                    required
-                    className="h-11"
-                />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <label className={cn("text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2")}>
+                        <Calendar size={14} /> Mulai Berlaku
+                    </label>
+                    <input
+                        type="datetime-local"
+                        value={formData.start_at || ""}
+                        onChange={(e) => setFormData({ ...formData, start_at: e.target.value })}
+                        className="w-full bg-white border border-zinc-200 rounded-xl h-12 px-4 text-sm font-medium focus:ring-4 focus:ring-zinc-100 focus:border-zinc-400 outline-none transition-all shadow-sm"
+                    />
+                </div>
+
+                <div className="space-y-2">
+                    <label className={cn("text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-2", errors.expires_at ? "text-red-600" : "text-zinc-400")}>
+                        <Calendar size={14} /> Berakhir Pada
+                    </label>
+                    <input
+                        type="datetime-local"
+                        value={formData.expires_at || ""}
+                        onChange={(e) => setFormData({ ...formData, expires_at: e.target.value })}
+                        className={cn(
+                            "w-full bg-white border rounded-xl h-12 px-4 text-sm font-medium focus:ring-4 outline-none transition-all shadow-sm",
+                            errors.expires_at ? "border-red-500 ring-red-100 ring-4" : "border-zinc-200 focus:ring-zinc-100 focus:border-zinc-400"
+                        )}
+                    />
+                    {errors.expires_at && <p className="text-[10px] text-red-600 font-semibold px-1">{errors.expires_at[0]}</p>}
+                </div>
             </div>
-            <div className="grid grid-cols-1 gap-4">
-                <FormField
-                    label="Mulai Berlaku"
-                    type="datetime-local"
-                    value={formData.start_at || ""}
-                    onChange={(e) => setFormData({ ...formData, start_at: e.target.value })}
-                    error={errors.start_at}
-                    className="h-11"
-                />
-                <FormField
-                    label="Berakhir"
-                    type="datetime-local"
-                    value={formData.expires_at || ""}
-                    onChange={(e) => setFormData({ ...formData, expires_at: e.target.value })}
-                    error={errors.expires_at}
-                    disabled={!isManuallyActive}
-                    className="h-11"
+
+            <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                    <FileText size={14} /> Keterangan
+                </label>
+                <textarea
+                    value={formData.description || ""}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full bg-white border border-zinc-200 rounded-xl p-4 text-sm font-medium focus:ring-4 focus:ring-zinc-100 focus:border-zinc-400 outline-none transition-all shadow-sm min-h-[80px] resize-none"
+                    placeholder="Contoh: Kode akses untuk gelombang 1..."
                 />
             </div>
         </div>

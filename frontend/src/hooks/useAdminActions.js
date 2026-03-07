@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
-
+import { useQueryClient } from '@tanstack/react-query';
 import api from '@/api/axios';
 
 export const useAdminActions = (fetchData) => {
+    const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
 
     const getSubject = (activeTab) => {
@@ -36,7 +37,9 @@ export const useAdminActions = (fetchData) => {
                 localUpdater(id);
             }
 
-            fetchData();
+            // Invalidate cache TanStack Query
+            queryClient.invalidateQueries({ queryKey: ['admin_table'] });
+            if (fetchData) fetchData(true);
 
             toast.update(loadToast, {
                 render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil dihapus.`,
@@ -58,33 +61,34 @@ export const useAdminActions = (fetchData) => {
 
     const createOrUpdate = async (activeTab, editMode, selectedItemId, formData) => {
         const subject = getSubject(activeTab);
-        const loadToast = toast.loading(editMode ? `Sedang memperbarui ${subject}...` : `Sedang menambahkan ${subject}...`);
+        const actionText = editMode ? 'memperbarui' : 'menambahkan';
+        const loadToast = toast.loading(`Sedang ${actionText} ${subject}...`);
+        
         try {
             let url = `/admin/${activeTab === 'access-codes' ? 'access-codes' : activeTab}`;
             const payload = { ...formData };
 
+            let response;
             if (editMode) {
-                await api.put(`${url}/${selectedItemId}`, payload);
-                fetchData();
-                toast.update(loadToast, {
-                    render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil diperbarui.`,
-                    type: "success",
-                    isLoading: false,
-                    autoClose: 3000
-                });
+                response = await api.put(`${url}/${selectedItemId}`, payload);
             } else {
-                await api.post(url, payload);
-                fetchData();
-                toast.update(loadToast, {
-                    render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} baru berhasil ditambahkan.`,
-                    type: "success",
-                    isLoading: false,
-                    autoClose: 3000
-                });
+                response = await api.post(url, payload);
             }
-            return { success: true };
+
+            // Refresh data & Invalidate Cache
+            queryClient.invalidateQueries({ queryKey: ['admin_table'] });
+            if (fetchData) fetchData(true);
+
+            toast.update(loadToast, {
+                render: response.data?.message || `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil disimpan.`,
+                type: "success",
+                isLoading: false,
+                autoClose: 3000
+            });
+
+            return { success: true, data: response.data?.data };
         } catch (err) {
-            const message = err.response?.data?.message || `Gagal memproses ${subject}.`;
+            const message = err.response?.data?.message || `Gagal ${actionText} ${subject}.`;
             toast.update(loadToast, {
                 render: message,
                 type: "error",
@@ -95,5 +99,5 @@ export const useAdminActions = (fetchData) => {
         }
     };
 
-    return { deleteItem, createOrUpdate };
+    return { deleteItem, createOrUpdate, loading };
 };

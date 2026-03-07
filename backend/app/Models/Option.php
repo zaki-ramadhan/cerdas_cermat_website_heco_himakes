@@ -11,6 +11,15 @@ class Option extends Model
 
     protected $fillable = ['question_id', 'option_text', 'is_correct'];
 
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array
+     */
+    protected $casts = [
+        'is_correct' => 'boolean',
+    ];
+
     public function question()
     {
         return $this->belongsTo(Question::class);

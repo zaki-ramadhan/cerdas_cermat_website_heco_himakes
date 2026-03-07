@@ -11,7 +11,7 @@ const QuestionDetailView = ({ item }) => {
                 <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Isi Pertanyaan</p>
                 <MathContent
                     content={item.question_text}
-                    className="text-sm font-medium text-zinc-800 leading-relaxed !p-0"
+                    className="text-sm font-medium text-zinc-800 leading-relaxed !p-0 break-words overflow-x-auto custom-scrollbar"
                 />
                 <div className="mt-4 flex items-center gap-2">
                     <Badge variant="outline" className="bg-white text-[10px] uppercase font-bold text-zinc-500 border-zinc-200">
@@ -26,7 +26,7 @@ const QuestionDetailView = ({ item }) => {
                     <div
                         key={i}
                         className={cn(
-                            "p-4 rounded-xl border flex items-center gap-4 transition-all shadow-sm",
+                            "p-4 rounded-xl border flex items-center gap-4 transition-all shadow-sm overflow-hidden",
                             opt.is_correct ? "bg-emerald-50/50 border-emerald-200 text-emerald-900" : "bg-white border-zinc-100 text-zinc-600"
                         )}
                     >
@@ -39,7 +39,7 @@ const QuestionDetailView = ({ item }) => {
 
                         <MathContent
                             content={opt.option_text}
-                            className="text-sm font-medium flex-1 min-w-0"
+                            className="text-sm font-medium flex-1 min-w-0 break-words overflow-x-auto custom-scrollbar"
                         />
 
                         {!!opt.is_correct && <CheckCircle2 size={18} className="ml-auto text-emerald-600 shrink-0" />}

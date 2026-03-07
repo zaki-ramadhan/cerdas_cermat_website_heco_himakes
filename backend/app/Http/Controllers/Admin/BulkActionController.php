@@ -29,6 +29,7 @@ class BulkActionController extends Controller
 
             $query = match ($target) {
                 'participants' => User::withTrashed()->where('role', 'user'),
+                'admins'       => User::withTrashed()->whereIn('role', ['admin', 'super_admin']),
                 'questions'    => Question::withTrashed(),
                 'categories'   => Category::withTrashed(),
                 'access-codes' => AccessCode::withTrashed(),
@@ -72,6 +73,7 @@ class BulkActionController extends Controller
 
             $baseQuery = match ($target) {
                 'participants' => User::where('role', 'user'),
+                'admins'       => User::whereIn('role', ['admin', 'super_admin']),
                 'questions'    => Question::query(),
                 'categories'   => Category::query(),
                 'results'      => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted']),
@@ -86,7 +88,7 @@ class BulkActionController extends Controller
                 ? $baseQuery->onlyTrashed() 
                 : $baseQuery;
 
-            if ($target === 'participants') {
+            if ($target === 'participants' || $target === 'admins') {
                 if ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");

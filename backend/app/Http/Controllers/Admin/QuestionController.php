@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Question;
-use App\Models\Option;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class QuestionController extends Controller
 {
@@ -35,22 +35,23 @@ class QuestionController extends Controller
             $perPage = $request->query('per_page', 10);
             return $this->success($query->paginate($perPage)->toArray());
         } catch (\Exception $e) {
-            return $this->error('Gagal memuat pertanyaan', 500, $e);
+            Log::error('Fetch Questions Error: ' . $e->getMessage());
+            return $this->error('Gagal memuat pertanyaan', 500);
         }
     }
 
     public function store(Request $request)
     {
-        try {
-            $validated = $request->validate([
-                'category_id' => 'required|exists:categories,id',
-                'question_text' => 'required|string',
-                'points' => 'required|integer|min:0',
-                'options' => 'required|array|min:2',
-                'options.*.option_text' => 'required|string',
-                'options.*.is_correct' => 'required|boolean',
-            ]);
+        $validated = $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'question_text' => 'required|string',
+            'points' => 'required|integer|min:0',
+            'options' => 'required|array|min:2',
+            'options.*.option_text' => 'required|string',
+            'options.*.is_correct' => 'required',
+        ]);
 
+        try {
             $question = DB::transaction(function () use ($validated) {
                 $question = Question::create([
                     'category_id' => $validated['category_id'],
@@ -58,13 +59,14 @@ class QuestionController extends Controller
                     'points' => $validated['points'],
                 ]);
 
-                $question->options()->createMany($validated['options']);
+                $question->syncOptions($validated['options']);
                 return $question->load('options');
             });
 
             return $this->success($question, 'Pertanyaan berhasil disimpan', 201);
         } catch (\Exception $e) {
-            return $this->error('Gagal menyimpan pertanyaan', 500, $e);
+            Log::error('Store Question Error: ' . $e->getMessage());
+            return $this->error('Gagal menyimpan pertanyaan. Pastikan format data benar.', 500);
         }
     }
 
@@ -80,17 +82,16 @@ class QuestionController extends Controller
 
     public function update(Request $request, $id)
     {
-        try {
-            $validated = $request->validate([
-                'category_id' => 'required|exists:categories,id',
-                'question_text' => 'required|string',
-                'points' => 'required|integer|min:0',
-                'options' => 'required|array|min:2',
-                'options.*.id' => 'nullable|exists:options,id',
-                'options.*.option_text' => 'required|string',
-                'options.*.is_correct' => 'required|boolean',
-            ]);
+        $validated = $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'question_text' => 'required|string',
+            'points' => 'required|integer|min:0',
+            'options' => 'required|array|min:2',
+            'options.*.option_text' => 'required|string',
+            'options.*.is_correct' => 'required',
+        ]);
 
+        try {
             $question = Question::findOrFail($id);
 
             DB::transaction(function () use ($question, $validated) {
@@ -100,13 +101,13 @@ class QuestionController extends Controller
                     'points' => $validated['points'],
                 ]);
 
-                $question->options()->delete();
-                $question->options()->createMany($validated['options']);
+                $question->syncOptions($validated['options']);
             });
 
             return $this->success($question->load('options'), 'Pertanyaan berhasil diperbarui');
         } catch (\Exception $e) {
-            return $this->error('Gagal memperbarui pertanyaan', 500, $e);
+            Log::error('Update Question Error: ' . $e->getMessage());
+            return $this->error('Gagal memperbarui pertanyaan.', 500);
         }
     }
 
@@ -116,6 +117,7 @@ class QuestionController extends Controller
             $question = Question::withTrashed()->findOrFail($id);
             
             if (request()->query('force') === 'true') {
+                $question->options()->delete();
                 $question->forceDelete();
                 return $this->success(null, 'Pertanyaan dihapus permanen');
             }
@@ -123,7 +125,8 @@ class QuestionController extends Controller
             $question->delete();
             return $this->success(null, 'Pertanyaan dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
-            return $this->error('Gagal menghapus pertanyaan', 500, $e);
+            Log::error('Delete Question Error: ' . $e->getMessage());
+            return $this->error('Gagal menghapus pertanyaan', 500);
         }
     }
 
@@ -134,7 +137,8 @@ class QuestionController extends Controller
             $question->restore();
             return $this->success(null, 'Pertanyaan berhasil dipulihkan');
         } catch (\Exception $e) {
-            return $this->error('Gagal memulihkan pertanyaan', 500, $e);
+            Log::error('Restore Question Error: ' . $e->getMessage());
+            return $this->error('Gagal memulihkan pertanyaan', 500);
         }
     }
 }

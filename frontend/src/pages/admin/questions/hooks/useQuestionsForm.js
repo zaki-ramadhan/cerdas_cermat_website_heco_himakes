@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "react-toastify";
 
 export const useQuestionsForm = (createOrUpdate) => {
@@ -17,7 +17,7 @@ export const useQuestionsForm = (createOrUpdate) => {
     };
 
     const handleFormSubmit = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
         setFormErrors({});
 
         const errors = {};
@@ -40,13 +40,49 @@ export const useQuestionsForm = (createOrUpdate) => {
         }
 
         const result = await createOrUpdate("questions", editMode, selectedItem?.id, formData);
-        if (result.success) setIsModalOpen(false);
-        else if (result.errors) setFormErrors(result.errors);
+        
+        if (result && result.success) {
+            setIsModalOpen(false);
+            setFormData({});
+            setSelectedItem(null);
+        } else if (result && result.errors) {
+            setFormErrors(result.errors);
+        }
     };
+
+    const openCreateModal = useCallback(() => {
+        setEditMode(false);
+        setSelectedItem(null);
+        setFormData({
+            question_text: "",
+            category_id: "",
+            points: 1,
+            options: [
+                { option_text: "", is_correct: true },
+                { option_text: "", is_correct: false },
+                { option_text: "", is_correct: false },
+                { option_text: "", is_correct: false }
+            ]
+        });
+        setFormErrors({});
+        setIsModalOpen(true);
+    }, []);
+
+    const openEditModal = useCallback((item) => {
+        setEditMode(true);
+        setSelectedItem(item);
+        setFormData({
+            ...item,
+            category_id: item.category_id?.toString() || ""
+        });
+        setFormErrors({});
+        setIsModalOpen(true);
+    }, []);
 
     return {
         isModalOpen, setIsModalOpen, editMode, setEditMode,
         formData, setFormData, formErrors, setFormErrors,
-        selectedItem, setSelectedItem, handleFormSubmit
+        selectedItem, setSelectedItem, handleFormSubmit,
+        openCreateModal, openEditModal
     };
 };
