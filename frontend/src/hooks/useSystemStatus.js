@@ -13,13 +13,19 @@ export const useSystemStatus = (user) => {
     const channel = echo.channel('system-events')
       .listen('.maintenance.toggled', (event) => {
         const data = event.isMaintenance;
+        
+        const isMaint = !!data.is_maintenance;
+        const isExamOff = !data.is_exam_active;
 
         if (!isAdmin) {
-          setIsMaintenance(!!data.is_maintenance);
-          setExamInactive(!data.is_exam_active);
+          setIsMaintenance(isMaint);
+          setExamInactive(isExamOff);
         } else {
           setIsMaintenance(false);
           setExamInactive(false);
+          window.dispatchEvent(new CustomEvent('admin-system-status', { 
+            detail: { isMaintenance: isMaint, examInactive: isExamOff } 
+          }));
         }
       });
 

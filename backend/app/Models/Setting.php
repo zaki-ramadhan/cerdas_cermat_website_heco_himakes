@@ -27,15 +27,18 @@ class Setting extends Model
         return self::updateOrCreate(['key' => $key], ['value' => $val, 'type' => $type]);
     }
 
-    /**
-     * Set value with automatic type detection.
-     */
     public static function autoSetValue($key, $value)
     {
         $type = 'string';
-        if (is_bool($value)) $type = 'boolean';
-        elseif (is_numeric($value) && !is_string($value)) $type = 'integer';
-        elseif (is_array($value)) $type = 'json';
+        
+        if ($value === 'true' || $value === 'false' || $value === true || $value === false || $value === '1' || $value === '0') {
+            $type = 'boolean';
+            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
+        } elseif (is_numeric($value) && !is_string($value)) {
+            $type = 'integer';
+        } elseif (is_array($value)) {
+            $type = 'json';
+        }
         
         return self::setValue($key, $value, $type);
     }

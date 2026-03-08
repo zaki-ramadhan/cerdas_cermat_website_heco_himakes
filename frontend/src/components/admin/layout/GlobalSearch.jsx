@@ -126,7 +126,15 @@ const GlobalSearch = () => {
                         ) : (
                             <>
                                 {searchResults.participants.length === 0 && searchResults.questions.length === 0 ? (
-                                    <div className="px-4 py-10 text-center text-zinc-500 text-xs font-bold">Tidak ada hasil.</div>
+                                    <div className="px-6 py-12 text-center flex flex-col items-center justify-center">
+                                        <div className="w-14 h-14 bg-zinc-50 rounded-2xl flex items-center justify-center mb-4 border border-zinc-100 shadow-sm">
+                                            <Search size={24} className="text-zinc-300" strokeWidth={1.5} />
+                                        </div>
+                                        <h3 className="text-sm font-bold text-zinc-900 mb-1">Tidak Ada Hasil</h3>
+                                        <p className="text-[11px] text-zinc-500 max-w-[200px] leading-relaxed font-medium">
+                                            Kata kunci "<span className="text-zinc-900 font-bold">{searchQuery}</span>" tidak ditemukan pada data peserta maupun bank soal.
+                                        </p>
+                                    </div>
                                 ) : (
                                     <>
                                         {searchResults.participants.length > 0 && (

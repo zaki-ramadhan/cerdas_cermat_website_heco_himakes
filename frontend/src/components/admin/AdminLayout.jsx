@@ -13,6 +13,7 @@ import { cn, copyToClipboard } from "@/utils/utils";
 
 import GlobalSearch from "./layout/GlobalSearch";
 import NotificationCenter from "./layout/NotificationCenter";
+import SystemStatusDropdown from "./layout/SystemStatusDropdown";
 import TaskAlertCenter from "./layout/TaskAlertCenter";
 
 const AdminLayout = () => {
@@ -34,6 +35,24 @@ const AdminLayout = () => {
     const [emailProgress, setEmailProgress] = useState(null);
 
     const activeTab = location.pathname.split("/").pop() || "dashboard";
+
+    useEffect(() => {
+        const fetchSystemStatus = async () => {
+            try {
+                const res = await api.get("/admin/settings");
+                const data = res.data.data || res.data;
+                
+                window.dispatchEvent(new CustomEvent('admin-system-status', { 
+                    detail: { 
+                        isMaintenance: !!data.is_maintenance_mode, 
+                        examInactive: !data.is_exam_active,
+                        duration: data.maintenance_duration || "15-30 Menit"
+                    } 
+                }));
+            } catch (err) {}
+        };
+        fetchSystemStatus();
+    }, []);
 
     const handleLogout = async () => {
         setLoggingOut(true);
@@ -139,6 +158,7 @@ const AdminLayout = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
+                        <SystemStatusDropdown />
                         <NotificationCenter />
                         <Button variant="outline" size="icon" onClick={() => setIsMobileSidebarOpen(true)} className="md:hidden">
                             <Menu size={20} />
@@ -162,7 +182,7 @@ const AdminLayout = () => {
                 )}
 
                 <main className="flex-1 overflow-y-auto scroll-smooth">
-                    <div className="max-w-7xl mx-auto">
+                    <div className="max-max-w-7xl mx-auto">
                         <Outlet
                             context={{
                                 user,

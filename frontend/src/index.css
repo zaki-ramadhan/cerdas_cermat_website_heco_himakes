@@ -19,6 +19,7 @@
 
   img,
   button,
+  label,
   [role="button"],
   table,
   tr,
@@ -26,10 +27,30 @@
   th,
   svg,
   a:not([href]),
+  .select-none,
+  section,
+  article,
+  aside,
+  div:not([contenteditable="true"]),
+  p,
+  span,
+  h1, h2, h3, h4, h5, h6 {
+    caret-color: transparent;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: auto;
+  }
+
+  img,
+  button,
+  label,
+  [role="button"],
   .select-none {
     user-select: none;
     -webkit-user-select: none;
-    caret-color: transparent;
   }
 
   button:focus,

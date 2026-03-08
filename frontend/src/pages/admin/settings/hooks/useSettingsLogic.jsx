@@ -1,89 +1,112 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/api/axios";
 
 export const useSettingsLogic = (askConfirmation) => {
     const queryClient = useQueryClient();
-    const [localSettings, setLocalSettings] = useState(null);
+    const [isUpdating, setIsUpdating] = useState(false);
 
     const { data: settings, isLoading: loading, isError, refetch } = useQuery({
         queryKey: ['admin_settings'],
         queryFn: async () => {
             const res = await api.get("/admin/settings");
-            return res.data;
+            return res.data.data || res.data;
         },
-        staleTime: 5 * 60 * 1000,
+        staleTime: 0,
     });
 
-    useEffect(() => {
-        if (settings && !localSettings) {
-            setLocalSettings(settings);
-        }
-    }, [settings, localSettings]);
-
-    const { mutate: handleSave, isPending: saving } = useMutation({
+    const { mutateAsync: saveSettings } = useMutation({
         mutationFn: async (payload) => {
-            return await api.post("/admin/settings", payload);
+            const res = await api.post("/admin/settings", payload);
+            return res.data.data || res.data;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['admin_settings'] });
-            toast.success("Pengaturan berhasil disimpan.");
-        },
-        onError: () => {
-            toast.error("Gagal menyimpan pengaturan.");
+        onSuccess: (data) => {
+            window.dispatchEvent(new CustomEvent('admin-system-status', {
+                detail: {
+                    isMaintenance: !!data.is_maintenance_mode,
+                    examInactive: !data.is_exam_active,
+                    duration: data.maintenance_duration || "15-30 Menit"
+                }
+            }));
+            queryClient.setQueryData(['admin_settings'], data);
         }
     });
 
-    const onSave = () => {
-        const payload = {
-            ...localSettings,
-            duration: localSettings.maintenance_duration,
-            countdown: localSettings.maintenance_countdown
-        };
-        handleSave(payload);
+    const updateField = async (newSettings, successMsg) => {
+        setIsUpdating(true);
+        try {
+            await saveSettings(newSettings);
+            if (successMsg) toast.success(successMsg);
+        } catch (err) {
+            toast.error("Gagal menyimpan perubahan.");
+            refetch();
+        } finally {
+            setIsUpdating(false);
+        }
     };
 
     const handleToggleMaintenance = () => {
-        if (loading || isError) return;
-        const nextState = !localSettings.is_maintenance_mode;
+        if (loading || isUpdating) return;
+        const nextState = !settings?.is_maintenance_mode;
 
-        askConfirmation(() => setLocalSettings(prev => ({ ...prev, is_maintenance_mode: nextState })), {
+        askConfirmation(async () => {
+            await updateField({
+                ...settings,
+                is_maintenance_mode: nextState,
+                is_exam_active: nextState ? false : settings.is_exam_active
+            }, nextState ? "Mode Pemeliharaan Aktif" : "Sistem Kembali Normal");
+        }, {
             title: nextState ? "Aktifkan Mode Pemeliharaan?" : "Matikan Mode Pemeliharaan?",
-            message: nextState ? (
-                <>Website akan <strong>terkunci total</strong> untuk seluruh peserta. Hanya Admin yang tetap bisa mengakses Dashboard. Gunakan ini hanya untuk perbaikan mendadak atau update sistem.</>
-            ) : "Website akan kembali normal dan dapat diakses oleh seluruh peserta.",
-            confirmText: nextState ? "Ya, Masuk Mode Maintenance" : "Ya, Normalkan Kembali",
+            message: nextState ?
+                "Aplikasi akan terkunci total dan akses ujian akan otomatis dimatikan." :
+                "Aplikasi akan kembali normal dan dapat diakses oleh seluruh peserta.",
+            confirmText: nextState ? "Ya, Aktifkan" : "Ya, Normalkan",
             type: nextState ? "danger" : "info",
         });
     };
 
     const handleToggleExam = () => {
-        if (loading || isError) return;
-        const nextState = !localSettings.is_exam_active;
+        if (loading || isUpdating) return;
+        const nextState = !settings?.is_exam_active;
 
-        askConfirmation(() => setLocalSettings(prev => ({ ...prev, is_exam_active: nextState })), {
-            title: nextState ? "Aktifkan Akses Ujian?" : "Matikan Akses Ujian?",
-            message: nextState ? (
-                <>Anda akan <strong>membuka kembali</strong> akses login dan pengerjaan ujian untuk seluruh peserta.</>
-            ) : (
-                <>Tindakan ini akan <strong>memutus paksa</strong> pengerjaan ujian yang sedang berlangsung. Seluruh peserta <strong>tidak akan bisa login</strong> atau memulai ujian baru sampai diaktifkan kembali.</>
-            ),
-            confirmText: nextState ? "Ya, Aktifkan" : "Ya, Matikan Sekarang",
+        if (nextState && settings?.is_maintenance_mode) {
+            askConfirmation(async () => {
+                await updateField({ ...settings, is_exam_active: true, is_maintenance_mode: false }, "Maintenance Dimatikan & Ujian Dibuka");
+            }, {
+                title: "Matikan Maintenance & Buka Ujian?",
+                message: "Mode pemeliharaan sedang aktif. Mengaktifkan akses ujian akan otomatis mematikan mode pemeliharaan agar sistem dapat diakses peserta.",
+                confirmText: "Ya, Buka Ujian",
+                type: "warning"
+            });
+            return;
+        }
+
+        askConfirmation(async () => {
+            await updateField({ ...settings, is_exam_active: nextState }, nextState ? "Akses Ujian Dibuka" : "Akses Ujian Ditutup");
+        }, {
+            title: nextState ? "Buka Akses Ujian?" : "Tutup Akses Ujian?",
+            message: nextState ? 
+                "Peserta akan diperbolehkan untuk login dan mulai mengerjakan soal." : 
+                "Tindakan ini akan memutus paksa seluruh pengerjaan yang sedang berlangsung.",
+            confirmText: nextState ? "Ya, Buka" : "Ya, Tutup",
             type: nextState ? "info" : "danger",
         });
     };
 
+    const handleUpdateText = (key, value) => {
+        if (settings[key] === value) return;
+        updateField({ ...settings, [key]: value }, "Detail diperbarui");
+    };
+
     return {
-        settings: localSettings || settings || {},
-        setSettings: setLocalSettings,
-        loading,
-        saving,
+        settings: settings || {},
+        loading: loading || isUpdating,
         isError,
         isInitialized: !!settings,
         fetchSettings: refetch,
-        handleSave: onSave,
         handleToggleMaintenance,
-        handleToggleExam
+        handleToggleExam,
+        handleUpdateText
     };
 };

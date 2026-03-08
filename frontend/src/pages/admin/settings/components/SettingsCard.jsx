@@ -18,7 +18,7 @@ const SettingsCard = ({ icon: Icon, title, subtitle, label, description, isActiv
             <CardContent className="p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-8">
                     <div className="flex-1 space-y-1.5">
-                        <p className="text-base font-bold text-zinc-900">{label}</p>
+                        <p className="text-base font-semibold text-zinc-900">{label}</p>
                         <p className="text-sm text-zinc-500 leading-relaxed max-w-md">{description}</p>
                     </div>
                     <button

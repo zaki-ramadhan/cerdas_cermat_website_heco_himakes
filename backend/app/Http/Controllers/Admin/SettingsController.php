@@ -11,7 +11,12 @@ class SettingsController extends Controller
     public function index()
     {
         try {
-            return $this->success(Setting::all()->pluck('value', 'key'));
+            $settings = Setting::all();
+            $data = [];
+            foreach ($settings as $setting) {
+                $data[$setting->key] = Setting::getValue($setting->key);
+            }
+            return $this->success($data);
         } catch (\Exception $e) {
             return $this->error('Gagal memuat pengaturan', 500, $e);
         }
@@ -20,18 +25,34 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         try {
-            foreach ($request->all() as $key => $value) {
+            $allowedKeys = ['is_maintenance_mode', 'is_exam_active', 'maintenance_duration', 'maintenance_countdown'];
+            $input = $request->only($allowedKeys);
+
+            if (isset($input['is_maintenance_mode']) && filter_var($input['is_maintenance_mode'], FILTER_VALIDATE_BOOLEAN)) {
+                $input['is_exam_active'] = false;
+            }
+
+            foreach ($input as $key => $value) {
                 Setting::autoSetValue($key, $value);
             }
 
-            if ($request->hasAny(['is_maintenance_mode', 'is_exam_active'])) {
-                broadcast(new \App\Events\SystemMaintenanceToggled([
-                    'is_maintenance' => (bool) Setting::getValue('is_maintenance_mode', false),
-                    'is_exam_active' => (bool) Setting::getValue('is_exam_active', true)
-                ]));
-            }
+            $isMaint = Setting::getValue('is_maintenance_mode', false);
+            $isExam = Setting::getValue('is_exam_active', true);
 
-            return $this->success(null, 'Pengaturan berhasil diperbarui');
+            $data = [
+                'is_maintenance' => (bool) $isMaint,
+                'is_exam_active' => (bool) $isExam,
+                'maintenance_duration' => Setting::getValue('maintenance_duration', '15-30 Menit')
+            ];
+
+            broadcast(new \App\Events\SystemMaintenanceToggled($data));
+
+            return $this->success([
+                'is_maintenance_mode' => (bool) $isMaint,
+                'is_exam_active' => (bool) $isExam,
+                'maintenance_duration' => $data['maintenance_duration'],
+                'maintenance_countdown' => (int) Setting::getValue('maintenance_countdown', 60)
+            ], 'Pengaturan berhasil disimpan');
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui pengaturan', 500, $e);
         }
