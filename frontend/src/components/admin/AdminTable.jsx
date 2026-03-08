@@ -141,10 +141,10 @@ const AdminTable = React.memo(({
                             key={activeTab}
                             data={safeData}
                             isLoading={loading || isFetching}
-                            isBulkMode={isBulkMode}
-                            selectedIds={selectedIds}
-                            onSelect={onSelect}
-                            onSelectAll={onSelectAll}
+                            isBulkMode={false}
+                            selectedIds={[]}
+                            onSelect={() => {}}
+                            onSelectAll={() => {}}
                             onDetail={onDetail}
                             onEdit={onEdit}
                             onDelete={onDelete}

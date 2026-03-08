@@ -1,5 +1,4 @@
-/* eslint-disable no-unused-vars */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { Loader2 } from 'lucide-react';
 
@@ -8,6 +7,9 @@ import { useExamTimer } from '@/hooks/useExamTimer';
 import { useProctoring } from '@/hooks/useProctoring';
 import { useMediaRecorder } from '@/hooks/useMediaRecorder';
 import { useExamLogic } from '@/hooks/useExamLogic';
+
+import { useExamKeyboard } from './exam/hooks/useExamKeyboard';
+import { useExamEvents } from './exam/hooks/useExamEvents';
 
 import ExamHeader from './exam/components/ExamHeader';
 import ExamModals from './exam/components/ExamModals';
@@ -19,22 +21,23 @@ const ExamMain = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    const [isOffline, setIsOffline] = useState(!navigator.onLine);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [confirmMessage, setConfirmMessage] = useState("");
     const [violationMessage, setViolationMessage] = useState("");
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
-    const [disqualifiedExitTimer, setDisqualifiedExitTimer] = useState(15);
 
     const {
-        webcamRef,
-        startRecording,
-        stopRecording,
-        captureSnapshot,
-        uploadEvidence,
-        downloadRecording
+        webcamRef, startRecording, stopRecording,
+        captureSnapshot, uploadEvidence, downloadRecording
     } = useMediaRecorder(user);
+
+    const exam = useExamLogic({
+        user, navigate, stopRecording, uploadEvidence,
+        downloadRecording, syncTime: (t) => syncTime(t),
+        syncAbsentSeconds: (s) => syncAbsentSeconds(s),
+        isViolationModalOpen, absentSeconds: 0
+    });
 
     const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => exam.handleAutoSubmit());
 
@@ -53,84 +56,9 @@ const ExamMain = () => {
         captureSnapshot
     );
 
-    const exam = useExamLogic({
-        user,
-        navigate,
-        stopRecording,
-        uploadEvidence,
-        downloadRecording,
-        syncTime,
-        syncAbsentSeconds,
-        isViolationModalOpen,
-        absentSeconds
-    });
+    const { isOffline, disqualifiedExitTimer } = useExamEvents({ exam, navigate });
 
-    useEffect(() => {
-        const handleBeforeUnload = (e) => {
-            if (exam.isSavingAnswer || exam.submitting) {
-                e.preventDefault();
-                e.returnValue = '';
-            }
-        };
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [exam.isSavingAnswer, exam.submitting]);
-
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || exam.isDownloadModalOpen) return;
-            const key = e.key.toLowerCase();
-
-            if (key === 'arrowright' || key === 'enter') {
-                e.preventDefault();
-                if (exam.currentIdx < exam.questions.length - 1) {
-                    exam.setCurrentIdx(prev => prev + 1);
-                } else if (key === 'enter') {
-                    handleManualSubmit();
-                }
-            } else if (key === 'arrowleft') {
-                e.preventDefault();
-                if (exam.currentIdx > 0) {
-                    exam.setCurrentIdx(prev => prev - 1);
-                }
-            } else if (key === ' ') {
-                e.preventDefault();
-                exam.handleToggleFlag();
-            } else if (['a', 'b', 'c', 'd'].includes(key) && exam.currentQuestion?.options) {
-                const mapKeyToIdx = { 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
-                const optIdx = mapKeyToIdx[key];
-                if (exam.currentQuestion.options[optIdx]) exam.handleOptionSelect(exam.currentQuestion.id, exam.currentQuestion.options[optIdx].id);
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [exam, isConfirmOpen, isViolationModalOpen]);
-
-    useEffect(() => {
-        let interval;
-        if (exam.isDisqualified && disqualifiedExitTimer > 0) {
-            interval = setInterval(() => {
-                setDisqualifiedExitTimer(prev => {
-                    if (prev <= 1) { navigate('/exam/finished'); return 0; }
-                    return prev - 1;
-                });
-            }, 1000);
-        }
-        return () => clearInterval(interval);
-    }, [exam.isDisqualified, disqualifiedExitTimer, navigate]);
-
-    useEffect(() => {
-        const handleOnline = () => setIsOffline(false);
-        const handleOffline = () => setIsOffline(true);
-        window.addEventListener('online', handleOnline);
-        window.addEventListener('offline', handleOffline);
-        return () => {
-            window.removeEventListener('online', handleOnline);
-            window.removeEventListener('offline', handleOffline);
-        };
-    }, []);
-
-    const handleManualSubmit = () => {
+    const handleManualSubmit = useCallback(() => {
         const total = exam.questions.length;
         const answeredCount = Object.keys(exam.answers).length;
         const flaggedCount = Object.values(exam.flagged).filter(Boolean).length;
@@ -145,7 +73,9 @@ const ExamMain = () => {
             bottom: "Yakin ingin menyelesaikan ujian sekarang?"
         });
         setIsConfirmOpen(true);
-    };
+    }, [exam.questions.length, exam.answers, exam.flagged, formatTime, timeLeft]);
+
+    useExamKeyboard({ exam, isConfirmOpen, isViolationModalOpen, handleManualSubmit });
 
     if (exam.loading) return (
         <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-4">

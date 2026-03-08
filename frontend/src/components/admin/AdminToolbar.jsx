@@ -12,8 +12,10 @@ const DropdownWrapper = ({ isOpen, onClose, children, className }) => {
 
     if (!isOpen) return null;
     return (
-        <div ref={ref} className={cn("absolute top-full left-0 mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-[100] p-2 animate-in fade-in zoom-in duration-200", className)}>
-            {children}
+        <div ref={ref} className={cn("absolute top-full left-0 mt-2 w-64 bg-white border border-zinc-200 rounded-2xl shadow-2xl z-[100] p-2 animate-in fade-in zoom-in duration-200 overflow-hidden", className)}>
+            <div className="max-h-[380px] overflow-y-auto custom-scrollbar space-y-1">
+                {children}
+            </div>
         </div>
     );
 };
@@ -49,10 +51,6 @@ const AdminToolbar = ({
 
     return (
         <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
-            {!hideBulkMode && (
-                <ToolbarButton onClick={onToggleBulkMode} active={isBulkMode} icon={CheckSquare} label="Pilih Banyak" />
-            )}
-
             {isSuperAdmin && setIsTrashMode && (
                 <button
                     onClick={() => { setIsTrashMode(!isTrashMode); onSearchChange(""); }}

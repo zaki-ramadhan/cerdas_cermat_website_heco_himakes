@@ -6,6 +6,7 @@ import { Card, Button } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
 import ConfirmModal from '@/components/ConfirmModal';
 import { cn } from '@/utils/utils';
+import { getGreeting } from '@/utils/greeting';
 
 const AdminProctoringToggle = () => {
     const [enabled, setEnabled] = useState(() => {
@@ -77,9 +78,9 @@ const Home = () => {
                     <div className="p-8">
                         {user ? (
                             <div className="space-y-6">
-                                <div className="space-y-1">
-                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
-                                    <h3 className="text-xl font-semibold text-slate-700 truncate">{user.name}</h3>
+                                <div className="space-y-1 text-center">
+                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{getGreeting()}</p>
+                                    <h3 className="text-xl font-extrabold text-slate-800 truncate">{user.name}</h3>
                                 </div>
 
                                 <div className="space-y-3 pt-2">

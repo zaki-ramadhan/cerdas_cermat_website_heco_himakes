@@ -1,50 +1,59 @@
 import { KeyRound, Wifi, ShieldAlert, Award, HelpCircle } from 'lucide-react';
+import { getGreeting } from './greeting';
 
 export const HELP_CATEGORIES = [
     {
         id: 'login',
         label: 'Akses Akun & Kode Ujian',
         icon: KeyRound,
-        color: 'text-amber-500'
+        color: 'text-amber-500',
+        requiresAuth: false
     },
     {
         id: 'teknis',
         label: 'Kendala Teknis & Koneksi',
         icon: Wifi,
-        color: 'text-blue-500'
+        color: 'text-blue-500',
+        requiresAuth: true
     },
     {
         id: 'proctoring',
         label: 'Klarifikasi Pelanggaran',
         icon: ShieldAlert,
-        color: 'text-red-500'
+        color: 'text-red-500',
+        requiresAuth: true
     },
     {
         id: 'sertifikat',
         label: 'Hasil & E-Sertifikat',
         icon: Award,
-        color: 'text-emerald-500'
+        color: 'text-emerald-500',
+        requiresAuth: true
     },
     {
         id: 'umum',
         label: 'Informasi & Bantuan Lain',
         icon: HelpCircle,
-        color: 'text-slate-500'
+        color: 'text-slate-500',
+        requiresAuth: false
     }
 ];
 
-export const generateWALink = (categoryLabel, userName = 'Calon Peserta') => {
+export const generateWALink = (categoryLabel, userName = 'Peserta (Belum Login)') => {
     const phoneNumber = '6281221080415';
-    const message = `Halo Panitia HECO Himakes,
+    
+    const message = `*${getGreeting()}, Panitia HECO Himakes*
 
-Nama: ${userName}
-Status: Peserta HECO 2026
+*LAPORAN KENDALA PESERTA*
+---------------------------------------
+*Nama:* ${userName}
+*Status:* Peserta HECO 2026
+*Kategori:* ${categoryLabel}
 
-Saya ingin melaporkan [${categoryLabel.toUpperCase()}]:
------------------------------------
+*Detail Kendala:*
 [Tuliskan detail kendala Anda di sini...]
-
-Mohon bantuannya, terima kasih.`;
+---------------------------------------
+_Mohon bantuannya, terima kasih._`;
 
     return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 };
