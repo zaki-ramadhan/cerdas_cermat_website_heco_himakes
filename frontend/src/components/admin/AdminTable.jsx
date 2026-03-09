@@ -43,16 +43,18 @@ const AdminTable = React.memo(({
     data = [],
     currentPage,
     itemsPerPage,
-    isBulkMode = false,
-    selectedIds = [],
-    onSelect,
-    onSelectAll,
     onCopy,
     onDetail,
     onEdit,
     onSend,
     onDelete,
     onToggleActive,
+    isTrashMode = false,
+    onRestore,
+    isBulkMode = false,
+    selectedIds = [],
+    onSelect,
+    onSelectAll,
 }) => {
     const [previewMedia, setPreviewMedia] = useState(null);
     const [displayPage, setDisplayPage] = useState(currentPage);
@@ -141,13 +143,10 @@ const AdminTable = React.memo(({
                             key={activeTab}
                             data={safeData}
                             isLoading={loading || isFetching}
-                            isBulkMode={false}
-                            selectedIds={[]}
-                            onSelect={() => {}}
-                            onSelectAll={() => {}}
                             onDetail={onDetail}
                             onEdit={onEdit}
                             onDelete={onDelete}
+                            onRestore={onRestore}
                             onCopy={onCopy}
                             onSend={onSend}
                             onToggleActive={onToggleActive}
@@ -155,6 +154,11 @@ const AdminTable = React.memo(({
                             itemsPerPage={itemsPerPage}
                             violationViewMode={violationViewMode}
                             setPreviewMedia={setPreviewMedia}
+                            isTrashMode={isTrashMode}
+                            isBulkMode={isBulkMode}
+                            selectedIds={selectedIds}
+                            onSelect={onSelect}
+                            onSelectAll={onSelectAll}
                         />
                     </Suspense>
                 </div>

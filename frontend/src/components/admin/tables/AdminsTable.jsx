@@ -12,7 +12,7 @@ const AdminsTable = ({
     data = [],
     isLoading = false,
     isBulkMode,
-    selectedIds,
+    selectedIds = [],
     onSelect,
     onSelectAll,
     onEdit,

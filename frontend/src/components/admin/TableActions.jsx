@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Edit2, Trash2, Zap, Send, Image } from "lucide-react";
+import { Eye, Edit2, Trash2, Zap, Send, Image, RotateCcw } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) => {
@@ -7,6 +7,7 @@ const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) =
         detail: "bg-white border-zinc-200 text-zinc-500 enabled:hover:text-zinc-900 enabled:hover:bg-zinc-50",
         edit: "bg-blue-50 border-blue-100 text-blue-600 enabled:hover:bg-blue-100",
         delete: "bg-red-50 border-red-100 text-red-600 enabled:hover:bg-red-100",
+        restore: "bg-emerald-50 border-emerald-100 text-emerald-600 enabled:hover:bg-emerald-100",
         send: "bg-emerald-50 border-emerald-100 text-emerald-600 enabled:hover:bg-emerald-100",
         toggleActive: "bg-amber-500 border-amber-600 text-white shadow-sm",
         toggleInactive: "bg-white border-zinc-200 text-zinc-400 enabled:hover:bg-zinc-50",
@@ -36,6 +37,7 @@ const TableActions = ({ children, className }) => (
 TableActions.Detail = (props) => <ActionButton icon={Eye} variant="detail" {...props} />;
 TableActions.Edit = (props) => <ActionButton icon={Edit2} variant="edit" {...props} />;
 TableActions.Delete = (props) => <ActionButton icon={Trash2} variant="delete" {...props} />;
+TableActions.Restore = (props) => <ActionButton icon={RotateCcw} variant="restore" {...props} />;
 TableActions.Send = (props) => <ActionButton icon={Send} variant="send" {...props} />;
 TableActions.Image = (props) => <ActionButton icon={Image} variant="custom" {...props} />;
 TableActions.Toggle = ({ isActive, ...props }) => (

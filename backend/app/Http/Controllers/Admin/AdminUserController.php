@@ -4,109 +4,67 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Traits\LogsActivity;
+use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 
 class AdminUserController extends Controller
 {
-    use LogsActivity;
+    use HandlesTrash;
+
+    protected $model = User::class;
 
     public function index(Request $request)
     {
         $search = $request->query('search');
-        $sortKey = $request->query('sort_key', 'created_at');
-        $sortDir = $request->query('sort_dir', 'desc');
+        $trash = $request->query('trash') === 'true';
 
         $query = User::where('role', 'admin');
+        if ($trash) $query->onlyTrashed();
 
         if ($search) {
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");
             });
         }
 
-        $query->applySort($sortKey, $sortDir, [
-            'name_asc' => fn($q, $dir) => $q->orderBy('name', 'asc'),
-            'name_desc' => fn($q, $dir) => $q->orderBy('name', 'desc'),
-            'created_at_asc' => fn($q, $dir) => $q->orderBy('created_at', 'asc'),
-            'updated_at_asc' => fn($q, $dir) => $q->orderBy('updated_at', 'asc'),
+        $query->applySort($request->query('sort_key', 'created_at'), $request->query('sort_dir', 'desc'), [
+            'newest' => fn($q) => $q->orderBy('created_at', 'desc'),
+            'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
         ]);
 
-        $query->orderBy('id', 'asc');
-
-        return response()->json($query->get());
-    }
-
-    public function store(Request $request)
-    {
-        try {
-            $request->validate([
-                'name' => 'required|string|max:255',
-                'email' => 'required|email:dns|unique:users,email',
-                'password' => 'required|min:8',
-            ]);
-
-            $admin = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'role' => 'admin',
-                'email_verified_at' => now()
-            ]);
-
-            $this->logActivity('CREATE', 'Admin', "Menambahkan admin baru: {$admin->name} ({$admin->email})");
-
-            return response()->json($admin, 201);
-        } catch (\Exception $e) {
-            Log::error('Store Admin Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal menambahkan admin'], 500);
-        }
-    }
-
-    public function update(Request $request, $id)
-    {
-        try {
-            $admin = User::where('role', 'admin')->findOrFail($id);
-
-            $request->validate([
-                'name' => 'required|string|max:255',
-                'email' => 'required|email:dns|unique:users,email,' . $id,
-            ]);
-
-            $details = "Memperbarui admin {$admin->name}.";
-            if ($admin->email !== $request->email) {
-                $details .= " Email berubah dari {$admin->email} ke {$request->email}.";
-            }
-
-            $admin->update($request->only('name', 'email'));
-            if ($request->password) {
-                $admin->update(['password' => Hash::make($request->password)]);
-                $details .= " Password diperbarui.";
-            }
-
-            $this->logActivity('UPDATE', 'Admin', $details);
-
-            return response()->json($admin);
-        } catch (\Exception $e) {
-            Log::error('Update Admin Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal memperbarui admin'], 500);
-        }
+        return response()->json($query->paginate($request->query('per_page', 10)));
     }
 
     public function destroy($id)
     {
         try {
-            $admin = User::where('role', 'admin')->findOrFail($id);
-            $this->logActivity('DELETE', 'Admin', "Menghapus admin: {$admin->name} ({$admin->email})");
+            $admin = User::withTrashed()->whereIn('role', ['admin', 'super_admin'])->findOrFail($id);
 
+            if ($admin->id === auth()->id()) {
+                return $this->error('Keamanan: Anda tidak diperbolehkan menghapus akun Anda sendiri.', 403);
+            }
+
+            if ($admin->role === 'super_admin' && auth()->user()->role !== 'super_admin') {
+                return $this->error('Akses Ditolak: Hanya Super Admin yang dapat mengelola akun Super Admin lain.', 403);
+            }
+
+            if (request()->query('force') === 'true') {
+                $admin->tokens()->delete();
+                $admin->forceDelete();
+                return $this->success(null, 'Admin dihapus permanen');
+            }
+
+            $admin->tokens()->delete();
             $admin->delete();
-
-            return response()->json(['message' => 'Admin berhasil dihapus']);
+            return $this->success(null, 'Admin dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
-            Log::error('Delete Admin Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Gagal menghapus admin'], 500);
+            return $this->error('Gagal memproses penghapusan admin', 500, $e);
         }
+    }
+
+    public function cleanup(Request $request)
+    {
+        return $this->performCleanup($request);
     }
 }

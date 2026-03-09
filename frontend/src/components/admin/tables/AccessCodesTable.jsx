@@ -12,36 +12,21 @@ import TableSkeleton from "@/components/admin/TableSkeleton";
 const AccessCodesTable = ({
     data = [],
     isLoading = false,
-    isBulkMode,
-    selectedIds = [],
-    onSelect,
-    onSelectAll,
     onEdit,
     onDelete,
+    onRestore,
     onSend,
     onToggleActive,
     currentPage,
-    itemsPerPage
+    itemsPerPage,
+    isTrashMode
 }) => {
-    const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const columnCount = (isBulkMode ? 1 : 0) + 7;
+    const columnCount = 7;
 
     return (
         <table className="w-full border-collapse">
             <thead>
                 <tr className="border-b border-zinc-100">
-                    {isBulkMode && (
-                        <TableTh isBulkColumn>
-                            <div className="flex items-center justify-center">
-                                <input
-                                    type="checkbox"
-                                    checked={isAllSelected}
-                                    onChange={(e) => onSelectAll?.(null, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer"
-                                />
-                            </div>
-                        </TableTh>
-                    )}
                     <TableTh width="60px">No</TableTh>
                     <TableTh align="left" minWidth="220px">Kode Akses</TableTh>
                     <TableTh width="120px">Durasi</TableTh>
@@ -56,32 +41,16 @@ const AccessCodesTable = ({
                     <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
                 ) : (
                     data.map((item, index) => {
-                        const isSelected = selectedIds.includes(item.id);
-                        const handleRowClick = () => isBulkMode && onSelect?.(item.id);
-
                         const isExpired = item.expires_at && new Date(item.expires_at) <= new Date();
                         const isFull = item.usage_limit > 0 && item.usage_count >= item.usage_limit;
                         const isUsable = !isExpired && !isFull;
-                        
                         const canToggle = item.is_active || isUsable;
 
                         return (
                             <tr
                                 key={item.id}
-                                onClick={handleRowClick}
-                                className={cn(
-                                    "transition-colors group text-zinc-700 border-b border-zinc-50",
-                                    isBulkMode && "cursor-pointer",
-                                    isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
-                                )}
+                                className="transition-colors group text-zinc-700 border-b border-zinc-50 hover:bg-zinc-50/50"
                             >
-                                <TableTd.Checkbox 
-                                    id={item.id} 
-                                    isSelected={isSelected} 
-                                    isBulkMode={isBulkMode} 
-                                    onSelect={() => onSelect?.(item.id)} 
-                                />
-                                
                                 <TableTd.Number 
                                     index={index} 
                                     currentPage={currentPage} 
@@ -122,13 +91,17 @@ const AccessCodesTable = ({
                                 </TableTd>
 
                                 <TableTd align="center">
-                                    <StatusBadge
-                                        type="access-codes"
-                                        usage={item.usage_count}
-                                        limit={item.usage_limit}
-                                        isActive={item.is_active}
-                                        expiresAt={item.expires_at}
-                                    />
+                                    {isTrashMode ? (
+                                        <StatusBadge type="trash" />
+                                    ) : (
+                                        <StatusBadge
+                                            type="access-codes"
+                                            usage={item.usage_count}
+                                            limit={item.usage_limit}
+                                            isActive={item.is_active}
+                                            expiresAt={item.expires_at}
+                                        />
+                                    )}
                                 </TableTd>
 
                                 <TableTd align="center" className="font-semibold text-xs text-zinc-900">
@@ -137,30 +110,46 @@ const AccessCodesTable = ({
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        <Tooltip 
-                                            content={!canToggle ? "Perbarui kuota/masa berlaku untuk mengaktifkan" : (item.is_active ? "Matikan Pengiriman Otomatis" : "Jadikan Kode Pengiriman Otomatis")} 
-                                            side="top"
-                                        >
-                                            <div className={cn(!canToggle && "cursor-not-allowed")}>
-                                                <TableActions.Toggle 
-                                                    isActive={item.is_active} 
-                                                    onClick={() => canToggle && onToggleActive?.(item.id)}
-                                                    disabled={!canToggle}
-                                                    className={cn(!canToggle && "opacity-40 grayscale pointer-events-none")}
-                                                />
-                                            </div>
-                                        </Tooltip>
-                                        <Tooltip content="Kirim Kode Secara Manual ke Peserta" side="top">
-                                            <TableActions.Send 
-                                                onClick={() => onSend?.(item)} 
-                                            />
-                                        </Tooltip>
-                                        <TableActions.Edit 
-                                            onClick={() => onEdit?.(item)} 
-                                        />
-                                        <TableActions.Delete 
-                                            onClick={() => onDelete?.(item.id)} 
-                                        />
+                                        {!isTrashMode ? (
+                                            <>
+                                                {onToggleActive && (
+                                                    <Tooltip 
+                                                        content={!canToggle ? "Perbarui kuota/masa berlaku untuk mengaktifkan" : (item.is_active ? "Matikan Pengiriman Otomatis" : "Jadikan Kode Pengiriman Otomatis")} 
+                                                        side="top"
+                                                    >
+                                                        <div className={cn(!canToggle && "cursor-not-allowed")}>
+                                                            <TableActions.Toggle 
+                                                                isActive={item.is_active} 
+                                                                onClick={() => canToggle && onToggleActive(item.id)}
+                                                                disabled={!canToggle}
+                                                                className={cn(!canToggle && "opacity-40 grayscale pointer-events-none")}
+                                                            />
+                                                        </div>
+                                                    </Tooltip>
+                                                )}
+                                                {onSend && (
+                                                    <Tooltip content="Kirim Kode Secara Manual ke Peserta" side="top">
+                                                        <TableActions.Send 
+                                                            onClick={() => onSend(item)} 
+                                                        />
+                                                    </Tooltip>
+                                                )}
+                                                {onEdit && (
+                                                    <TableActions.Edit 
+                                                        onClick={() => onEdit(item)} 
+                                                    />
+                                                )}
+                                                {onDelete && (
+                                                    <TableActions.Delete 
+                                                        onClick={() => onDelete(item.id)} 
+                                                    />
+                                                )}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {onRestore && <TableActions.Restore onClick={() => onRestore(item.id)} />}
+                                            </>
+                                        )}
                                     </TableActions>
                                 </TableTd>
                             </tr>

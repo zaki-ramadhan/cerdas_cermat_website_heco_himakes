@@ -12,34 +12,17 @@ import TableSkeleton from "@/components/admin/TableSkeleton";
 const ResultsTable = ({
     data = [],
     isLoading = false,
-    isBulkMode,
-    selectedIds,
-    onSelect,
-    onSelectAll,
     onDetail,
     onDelete,
     currentPage,
     itemsPerPage
 }) => {
-    const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
-    const columnCount = (isBulkMode ? 1 : 0) + 9;
+    const columnCount = 10;
 
     return (
         <table className="w-full border-collapse">
             <thead>
                 <tr className="border-b border-zinc-100">
-                    {isBulkMode && (
-                        <TableTh isBulkColumn>
-                            <div className="flex items-center justify-center">
-                                <input
-                                    type="checkbox"
-                                    checked={isAllSelected}
-                                    onChange={(e) => onSelectAll?.(null, e.target.checked)}
-                                    className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus:ring-blue-500 cursor-pointer"
-                                />
-                            </div>
-                        </TableTh>
-                    )}
                     <TableTh width="60px">No</TableTh>
                     <TableTh width="60px">Rank</TableTh>
                     <TableTh align="left" minWidth="200px">Nama Peserta</TableTh>
@@ -58,26 +41,11 @@ const ResultsTable = ({
                     <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
                 ) : (
                     data.map((item, index) => {
-                        const isSelected = selectedIds.includes(item.id);
-                        const handleRowClick = () => isBulkMode && onSelect(item.id);
-
                         return (
                             <tr
                                 key={item.id}
-                                onClick={handleRowClick}
-                                className={cn(
-                                    "transition-colors group text-zinc-700 border-b border-zinc-50",
-                                    isBulkMode && "cursor-pointer",
-                                    isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50/50",
-                                )}
+                                className="transition-colors group text-zinc-700 border-b border-zinc-50 hover:bg-zinc-50/50"
                             >
-                                <TableTd.Checkbox 
-                                    id={item.id} 
-                                    isSelected={isSelected} 
-                                    isBulkMode={isBulkMode} 
-                                    onSelect={() => onSelect(item.id)} 
-                                />
-                                
                                 <TableTd.Number 
                                     index={index} 
                                     currentPage={currentPage} 
@@ -169,8 +137,8 @@ const ResultsTable = ({
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        <TableActions.Detail onClick={() => onDetail(item)} title="Lihat Detail Jawaban" />
-                                        <TableActions.Delete onClick={() => onDelete(item.id)} title="Hapus Hasil" />
+                                        {onDetail && <TableActions.Detail onClick={() => onDetail(item)} title="Lihat Detail Jawaban" />}
+                                        {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} title="Hapus Hasil" />}
                                     </TableActions>
                                 </TableTd>
                             </tr>

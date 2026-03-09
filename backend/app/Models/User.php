@@ -31,6 +31,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'avatar',
         'notifications_read_at',
         'email_verified_at',
+        'last_seen_at',
     ];
 
     /**

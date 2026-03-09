@@ -9,8 +9,12 @@ use App\Jobs\SendAccessCodeJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
+use App\Traits\LogsActivity;
+
 class LoginController extends Controller
 {
+    use LogsActivity;
+
     public function login(Request $request)
     {
         $request->validate([
@@ -38,6 +42,10 @@ class LoginController extends Controller
         $user->tokens()->delete();
 
         $token = $user->createToken('auth_token')->plainTextToken;
+
+        if (in_array($user->role, ['admin', 'super_admin'])) {
+            $this->logActivity('LOGIN', 'User', "Admin {$user->name} logged in.");
+        }
 
         $now = now();
         $activeCode = AccessCode::where('is_active', true)
@@ -69,6 +77,10 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
+        $user = $request->user();
+        if ($user && in_array($user->role, ['admin', 'super_admin'])) {
+            $this->logActivity('LOGOUT', 'User', "Admin {$user->name} logged out.");
+        }
         $request->user()->currentAccessToken()->delete();
         return response()->json(['message' => 'Berhasil keluar akun.']);
     }

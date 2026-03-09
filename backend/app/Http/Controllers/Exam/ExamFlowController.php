@@ -52,7 +52,7 @@ class ExamFlowController extends Controller
                 }
             }
 
-            $realCount = Question::count();
+            $realCount = Question::whereHas('category')->count();
             $questionsCount = min($realCount, 60);
             $duration = $accessCode->duration ?? 60;
 
@@ -135,7 +135,8 @@ class ExamFlowController extends Controller
                 return response()->json(['message' => 'Kuota penuh.'], 422);
             }
 
-            $questionOrder = \App\Models\Question::pluck('id')
+            $questionOrder = \App\Models\Question::whereHas('category')
+                ->pluck('id')
                 ->shuffle()
                 ->take(60)
                 ->toArray();

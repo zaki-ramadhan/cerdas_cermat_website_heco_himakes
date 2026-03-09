@@ -29,7 +29,7 @@ class BulkActionController extends Controller
 
             $query = match ($target) {
                 'participants' => User::withTrashed()->where('role', 'user'),
-                'admins'       => User::withTrashed()->whereIn('role', ['admin', 'super_admin']),
+                'admins'       => User::withTrashed()->where('role', 'admin'), // Jangan libatkan super_admin
                 'questions'    => Question::withTrashed(),
                 'categories'   => Category::withTrashed(),
                 'access-codes' => AccessCode::withTrashed(),
@@ -39,11 +39,29 @@ class BulkActionController extends Controller
 
             if (!$query) return $this->error('Target tidak valid', 400);
 
-            DB::transaction(function () use ($query, $ids, $type, $force) {
+            DB::transaction(function () use ($query, $ids, $type, $force, $target) {
                 $items = $query->whereIn('id', $ids)->get();
 
                 foreach ($items as $item) {
                     if ($type === 'delete') {
+                        if ($target === 'participants' && !$force) {
+                            \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
+                                $item->id,
+                                $item->name,
+                                $item->email,
+                                auth()->id()
+                            );
+                            continue;
+                        }
+
+                        if ($target === 'categories' && !$force) {
+                            if ($item->questions()->exists()) continue;
+                        }
+
+                        if ($item instanceof \App\Models\User) {
+                            $item->tokens()->delete();
+                        }
+
                         $force ? $item->forceDelete() : $item->delete();
                     } elseif ($type === 'restore') {
                         $item->restore();
@@ -73,7 +91,7 @@ class BulkActionController extends Controller
 
             $baseQuery = match ($target) {
                 'participants' => User::where('role', 'user'),
-                'admins'       => User::whereIn('role', ['admin', 'super_admin']),
+                'admins'       => User::where('role', 'admin'), // Jangan libatkan super_admin
                 'questions'    => Question::query(),
                 'categories'   => Category::query(),
                 'results'      => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted']),
@@ -84,8 +102,8 @@ class BulkActionController extends Controller
 
             if (!$baseQuery) return response()->json([], 400);
 
-            $query = $trash && method_exists($baseQuery->getModel(), 'onlyTrashed') 
-                ? $baseQuery->onlyTrashed() 
+            $query = $trash && method_exists($baseQuery->getModel(), 'onlyTrashed')
+                ? $baseQuery->onlyTrashed()
                 : $baseQuery;
 
             if ($target === 'participants' || $target === 'admins') {

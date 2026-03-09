@@ -37,9 +37,8 @@ class SendIndividualMaintenanceJob implements ShouldQueue
             Log::error("Failed to send maintenance email to {$this->user->email}: " . $e->getMessage());
         }
 
-        // Update Progress
         $current = Cache::increment($this->progressKey);
-        
+
         broadcast(new \App\Events\EmailProgressUpdated([
             'total'   => $this->total,
             'current' => $current,

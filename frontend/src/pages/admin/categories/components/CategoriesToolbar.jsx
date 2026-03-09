@@ -1,7 +1,8 @@
 import React from "react";
+import { Trash2, RotateCcw } from "lucide-react";
 import HeaderActions from "@/components/admin/HeaderActions";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import AdminToolbar from "@/components/admin/AdminToolbar";
+import AdminToolbar, { TrashManagementDropdown } from "@/components/admin/AdminToolbar";
 
 const CategoriesToolbar = ({
 	loading,
@@ -10,12 +11,12 @@ const CategoriesToolbar = ({
 	setSearchTerm,
 	sortConfig,
 	setSortConfig,
-	isBulkMode,
-	setIsBulkMode,
-	setSelectedIds,
 	setIsModalOpen,
 	setEditMode,
 	setFormData,
+	onOpenCleanup,
+    isTrashMode, setIsTrashMode, isSuperAdmin,
+    hasTrashData = false
 }) => {
 	const sortOptions = [
 		{ v: "newest", l: "Data Terbaru", d: "desc" },
@@ -28,6 +29,13 @@ const CategoriesToolbar = ({
 		{ v: "name_desc", l: "Nama Z-A", d: "desc" },
 	];
 
+	const cleanupOptions = isTrashMode 
+        ? [
+            { v: 'restore_all', l: 'Pulihkan Semua Kategori', icon: <RotateCcw size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+          ]
+        : [{ v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }];
+
 	return (
 		<div className="space-y-6">
 			<AdminPageHeader
@@ -39,58 +47,38 @@ const CategoriesToolbar = ({
 						loading={loading}
 						onClick={() => fetchData(true)}
 					/>
-					<HeaderActions.Add 
-						label="Tambah Kategori"
-						onClick={() => {
-							setEditMode(false);
-							setFormData({});
-							setIsModalOpen(true);
-						}}
-						loading={loading}
-					/>
+					{!isTrashMode && (
+						<HeaderActions.Add 
+							label="Tambah Kategori"
+							onClick={() => {
+								setEditMode(false);
+								setFormData({});
+								setIsModalOpen(true);
+							}}
+							loading={loading}
+						/>
+					)}
 				</HeaderActions>
 			</AdminPageHeader>
 
 			<AdminToolbar
-				searchTerm={
-					searchTerm
-				}
-				onSearchChange={
-					setSearchTerm
-				}
+				searchTerm={searchTerm}
+				onSearchChange={setSearchTerm}
 				searchPlaceholder="Cari kategori..."
-				isBulkMode={
-					isBulkMode
-				}
-				onToggleBulkMode={() => {
-					setIsBulkMode(
-						!isBulkMode,
-					);
-					setSelectedIds(
-						[],
-					);
-				}}
-				sortOptions={
-					sortOptions
-				}
-				currentSort={
-					sortConfig.key
-				}
-				onSortChange={(
-					key,
-					direction,
-				) =>
-					setSortConfig(
-						{
-							key,
-							direction,
-						},
-					)
-				}
-				loading={
-					loading
-				}
-			/>
+				sortOptions={sortOptions}
+				currentSort={sortConfig.key}
+				onSortChange={(key, direction) => setSortConfig({ key, direction })}
+				loading={loading}
+			>
+				<TrashManagementDropdown 
+                    isTrashMode={isTrashMode} 
+                    setIsTrashMode={setIsTrashMode} 
+                    cleanupOptions={isSuperAdmin ? cleanupOptions : []}
+                    onCleanupSelect={onOpenCleanup}
+                    onSearchClear={setSearchTerm}
+                    hasTrashData={hasTrashData}
+                />
+			</AdminToolbar>
 		</div>
 	);
 };

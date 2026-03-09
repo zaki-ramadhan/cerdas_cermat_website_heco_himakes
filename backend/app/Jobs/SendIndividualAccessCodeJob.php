@@ -33,9 +33,8 @@ class SendIndividualAccessCodeJob implements ShouldQueue
     {
         Mail::to($this->user->email)->send(new AccessCodeMail($this->user, $this->accessCode));
 
-        // Update Progress
         $current = Cache::increment($this->progressKey);
-        
+
         broadcast(new \App\Events\EmailProgressUpdated([
             'total'   => $this->total,
             'current' => $current,

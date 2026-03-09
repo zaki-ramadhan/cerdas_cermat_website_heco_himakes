@@ -1,13 +1,16 @@
 import React from "react";
-import AdminToolbar from "@/components/admin/AdminToolbar";
+import { UserX, UserMinus, Trash2, RotateCcw } from "lucide-react";
+import AdminToolbar, { TrashManagementDropdown } from "@/components/admin/AdminToolbar";
 
 const ParticipantsToolbar = ({
     searchTerm, setSearchTerm,
     filterStatus, setFilterStatus,
     sortConfig, setSortConfig,
-    isBulkMode, setIsBulkMode, setSelectedIds,
     loading,
-    setCurrentPage
+    setCurrentPage,
+    onOpenCleanup,
+    isTrashMode, setIsTrashMode, isSuperAdmin,
+    hasTrashData = false
 }) => {
     const sortOptions = [
         { v: "newest", l: "Pendaftaran Terbaru", d: "desc" },
@@ -27,13 +30,21 @@ const ParticipantsToolbar = ({
         { v: "violation", l: "Pernah Melanggar" },
     ];
 
+    const cleanupOptions = isTrashMode 
+        ? [
+            { v: 'restore_all', l: 'Pulihkan Semua Peserta', icon: <RotateCcw size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+          ]
+        : [
+            { v: 'unverified', l: 'Akun Belum Verifikasi', icon: <UserX size={14} /> },
+            { v: 'no_login', l: 'Akun Belum Pernah Login', icon: <UserMinus size={14} /> },
+        ];
+
     return (
         <AdminToolbar
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
             searchPlaceholder="Cari nama atau email peserta..."
-            isBulkMode={isBulkMode}
-            onToggleBulkMode={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }}
             sortOptions={sortOptions}
             currentSort={sortConfig.key}
             onSortChange={(key, direction) => setSortConfig({ key, direction })}
@@ -42,7 +53,16 @@ const ParticipantsToolbar = ({
             currentFilter={filterStatus}
             onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
             loading={loading}
-        />
+        >
+            <TrashManagementDropdown 
+                isTrashMode={isTrashMode} 
+                setIsTrashMode={setIsTrashMode} 
+                cleanupOptions={isSuperAdmin ? cleanupOptions : []}
+                onCleanupSelect={onOpenCleanup}
+                onSearchClear={setSearchTerm}
+                hasTrashData={hasTrashData}
+            />
+        </AdminToolbar>
     );
 };
 

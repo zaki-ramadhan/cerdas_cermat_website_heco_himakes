@@ -84,6 +84,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('/categories/{id}', [CategoryController::class, 'update']);
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
         Route::post('/categories/restore/{id}', [CategoryController::class, 'restore']);
+        Route::delete('/categories/cleanup', [CategoryController::class, 'cleanup']);
 
         // Questions
         Route::get('/questions', [QuestionController::class, 'index']);
@@ -92,6 +93,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('/questions/{id}', [QuestionController::class, 'update']);
         Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
         Route::post('/questions/restore/{id}', [QuestionController::class, 'restore']);
+        Route::delete('/questions/cleanup', [QuestionController::class, 'cleanup']);
 
         // Access Codes
         Route::get('/access-codes', [AccessCodeController::class, 'index']);
@@ -101,12 +103,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/access-codes/restore/{id}', [AccessCodeController::class, 'restore']);
         Route::post('/access-codes/send', [AccessCodeController::class, 'send']);
         Route::patch('/access-codes/toggle/{id}', [AccessCodeController::class, 'toggle']);
+        Route::delete('/access-codes/cleanup', [AccessCodeController::class, 'cleanup']);
 
         // Participants (Static routes first)
         Route::get('/participants/export', [ParticipantController::class, 'export']);
         Route::get('/participants', [ParticipantController::class, 'index']);
+        Route::post('/participants/delete-with-email/{id}', [ParticipantController::class, 'deleteWithEmail']);
+        Route::post('/participants/bulk-delete-with-email', [ParticipantController::class, 'bulkDeleteWithEmail']);
         Route::delete('/participants/{id}', [ParticipantController::class, 'destroy']);
         Route::post('/participants/restore/{id}', [ParticipantController::class, 'restore']);
+        Route::delete('/participants/cleanup', [ParticipantController::class, 'cleanup']);
 
         // Results & Exports (Static routes first)
         Route::get('/exam-results/export', [AdminResultController::class, 'export']);

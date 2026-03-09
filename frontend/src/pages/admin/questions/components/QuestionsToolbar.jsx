@@ -1,7 +1,8 @@
 import React from "react";
+import { Trash2, Eraser, RotateCcw } from "lucide-react";
 import HeaderActions from "@/components/admin/HeaderActions";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import AdminToolbar from "@/components/admin/AdminToolbar";
+import AdminToolbar, { TrashManagementDropdown } from "@/components/admin/AdminToolbar";
 
 const QuestionsToolbar = ({
 	loading,
@@ -10,15 +11,15 @@ const QuestionsToolbar = ({
 	setSearchTerm,
 	sortConfig,
 	setSortConfig,
-	isBulkMode,
-	setIsBulkMode,
-	setSelectedIds,
 	setIsModalOpen,
 	setEditMode,
 	setFormData,
 	filterStatus,
 	setFilterStatus,
 	categories,
+	onOpenCleanup,
+    isTrashMode, setIsTrashMode, isSuperAdmin,
+    hasTrashData = false
 }) => {
 	const sortOptions = [
 		{ v: "newest", l: "Data Terbaru", d: "desc" },
@@ -31,6 +32,13 @@ const QuestionsToolbar = ({
 		{ v: "cat_za", l: "Kategori Z-A", d: "desc" },
 	];
 
+	const cleanupOptions = isTrashMode 
+		? [
+            { v: 'restore_all', l: 'Pulihkan Semua Pertanyaan', icon: <RotateCcw size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+          ]
+		: [{ v: 'all', l: 'Pindahkan Semua ke Sampah', icon: <Eraser size={14} /> }];
+
 	return (
 		<div className="space-y-6">
 			<AdminPageHeader
@@ -42,23 +50,25 @@ const QuestionsToolbar = ({
 						loading={loading}
 						onClick={() => fetchData("manual")}
 					/>
-					<HeaderActions.Add
-						label="Tambah Soal"
-						onClick={() => {
-							setEditMode(false);
-							setFormData({
-								category_id: "",
-								question_text: "",
-								options: Array.from({ length: 4 }).map((_, i) => ({
-									option_text: "",
-									is_correct: i === 0,
-								})),
-								points: 1,
-							});
-							setIsModalOpen(true);
-						}}
-						loading={loading}
-					/>
+					{!isTrashMode && (
+						<HeaderActions.Add
+							label="Tambah Soal"
+							onClick={() => {
+								setEditMode(false);
+								setFormData({
+									category_id: "",
+									question_text: "",
+									options: Array.from({ length: 4 }).map((_, i) => ({
+										option_text: "",
+										is_correct: i === 0,
+									})),
+									points: 1,
+								});
+								setIsModalOpen(true);
+							}}
+							loading={loading}
+						/>
+					)}
 				</HeaderActions>
 			</AdminPageHeader>
 
@@ -66,8 +76,6 @@ const QuestionsToolbar = ({
 				searchTerm={searchTerm}
 				onSearchChange={setSearchTerm}
 				searchPlaceholder="Cari pertanyaan..."
-				isBulkMode={isBulkMode}
-				onToggleBulkMode={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }}
 				sortOptions={sortOptions}
 				currentSort={sortConfig.key}
 				onSortChange={(key, direction) => setSortConfig({ key, direction })}
@@ -79,7 +87,16 @@ const QuestionsToolbar = ({
 				currentFilter={filterStatus}
 				onFilterChange={(val) => setFilterStatus(val)}
 				loading={loading}
-			/>
+			>
+				<TrashManagementDropdown 
+                    isTrashMode={isTrashMode} 
+                    setIsTrashMode={setIsTrashMode} 
+                    cleanupOptions={isSuperAdmin ? cleanupOptions : []}
+                    onCleanupSelect={onOpenCleanup}
+                    onSearchClear={setSearchTerm}
+                    hasTrashData={hasTrashData}
+                />
+			</AdminToolbar>
 		</div>
 	);
 };

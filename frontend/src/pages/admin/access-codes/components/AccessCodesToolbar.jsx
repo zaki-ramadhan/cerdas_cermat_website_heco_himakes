@@ -1,11 +1,17 @@
 import React from "react";
-import AdminToolbar from "@/components/admin/AdminToolbar";
+import { Clock, Ban, Trash2, RotateCcw } from "lucide-react";
+import AdminToolbar, { TrashManagementDropdown } from "@/components/admin/AdminToolbar";
+import HeaderActions from "@/components/admin/HeaderActions";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const AccessCodesToolbar = ({
-    isBulkMode, setIsBulkMode, setSelectedIds,
     filterStatus, setFilterStatus, setCurrentPage,
     sortConfig, setSortConfig,
-    searchTerm, setSearchTerm, loading
+    searchTerm, setSearchTerm, loading,
+    onOpenCleanup,
+    isTrashMode, setIsTrashMode, isSuperAdmin,
+    setIsModalOpen, setEditMode, setFormData,
+    hasTrashData = false
 }) => {
     const sortOptions = [
         { v: "newest", l: "Data Terbaru", d: "desc" },
@@ -26,22 +32,69 @@ const AccessCodesToolbar = ({
         { v: "full", l: "Kuota Penuh" },
     ];
 
+    const cleanupOptions = isTrashMode 
+        ? [
+            { v: 'restore_all', l: 'Pulihkan Semua Kode', icon: <RotateCcw size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+          ]
+        : [
+            { v: 'expired', l: 'Kode Sudah Kedaluwarsa', icon: <Clock size={14} /> },
+            { v: 'fully_used', l: 'Kode Sudah Habis Kuota', icon: <Ban size={14} /> },
+        ];
+
     return (
-        <AdminToolbar
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Cari kode..."
-            isBulkMode={isBulkMode}
-            onToggleBulkMode={() => { setIsBulkMode(!isBulkMode); setSelectedIds([]); }}
-            sortOptions={sortOptions}
-            currentSort={sortConfig.key}
-            onSortChange={(key, direction) => setSortConfig({ key, direction })}
-            filterOptions={filterOptions}
-            filterTitle="Filter Kode"
-            currentFilter={filterStatus}
-            onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
-            loading={loading}
-        />
+        <div className="space-y-6">
+            <AdminPageHeader
+                title="Kode Akses"
+                description="Manajemen kode masuk untuk pengerjaan ujian"
+            >
+                <HeaderActions>
+                    <HeaderActions.Refresh 
+                        loading={loading}
+                        onClick={() => setCurrentPage(1)}
+                    />
+                    {!isTrashMode && (
+                        <HeaderActions.Add 
+                            label="Buat Kode"
+                            onClick={() => {
+                                setEditMode(false);
+                                setFormData({
+                                    code: "",
+                                    usage_limit: 1,
+                                    duration: 60,
+                                    expires_at: ""
+                                });
+                                setIsModalOpen(true);
+                            }}
+                            loading={loading}
+                        />
+                    )}
+                </HeaderActions>
+            </AdminPageHeader>
+
+            <AdminToolbar
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                searchPlaceholder="Cari kode..."
+                sortOptions={sortOptions}
+                currentSort={sortConfig.key}
+                onSortChange={(key, direction) => setSortConfig({ key, direction })}
+                filterOptions={filterOptions}
+                filterTitle="Filter Kode"
+                currentFilter={filterStatus}
+                onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
+                loading={loading}
+            >
+                <TrashManagementDropdown 
+                    isTrashMode={isTrashMode} 
+                    setIsTrashMode={setIsTrashMode} 
+                    cleanupOptions={isSuperAdmin ? cleanupOptions : []}
+                    onCleanupSelect={onOpenCleanup}
+                    onSearchClear={setSearchTerm}
+                    hasTrashData={hasTrashData}
+                />
+            </AdminToolbar>
+        </div>
     );
 };
 

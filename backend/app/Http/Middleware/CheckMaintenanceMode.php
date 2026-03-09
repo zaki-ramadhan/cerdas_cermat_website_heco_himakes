@@ -9,9 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckMaintenanceMode
 {
-    /**
-     * Handle an incoming request.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $examService = app(\App\Services\ExamService::class);

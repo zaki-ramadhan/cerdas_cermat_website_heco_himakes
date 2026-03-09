@@ -2,63 +2,90 @@ import React, { useState, useCallback } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 
-export const useQuestionsActions = (fetchData, askConfirmation, deleteItem) => {
-    const [selectedIds, setSelectedIds] = useState([]);
-    const [isBulkMode, setIsBulkMode] = useState(false);
+export const useQuestionsActions = (fetchData, askConfirmation) => {
+    const [isProcessing, setIsProcessing] = useState(false);
 
-    const handleDelete = useCallback((id, data) => {
-        const item = data?.find(q => q.id === id);
-        askConfirmation(
-            async () => {
-                await deleteItem("questions", id);
-            },
-            {
-                title: "Hapus Pertanyaan?",
-                message: <>Menghapus soal ini akan melenyapkannya dari bank soal secara <strong>permanen</strong>. Data ini <strong>tidak dapat dipulihkan</strong>.</>,
-                confirmText: "Ya, Hapus Sekarang",
-                type: "danger",
-            }
-        );
-    }, [askConfirmation, deleteItem]);
-
-    const handleSelectAll = useCallback(async (debouncedSearch, filterStatus) => {
-        const loadToast = toast.loading("Memilih seluruh data dari server...");
+    const handleSave = async (formData, editMode) => {
+        setIsProcessing(true);
+        const toastId = toast.loading(editMode ? "Memperbarui pertanyaan..." : "Menyimpan pertanyaan...");
         try {
-            const res = await api.get(`/admin/all-ids?target=questions&search=${debouncedSearch}&category_id=${filterStatus}`);
-            setSelectedIds(res.data);
-            toast.update(loadToast, { render: `${res.data.length} pertanyaan terpilih`, type: "success", isLoading: false, autoClose: 2000 });
-        } catch (err) {
-            toast.update(loadToast, { render: "Gagal memilih seluruh data", type: "error", isLoading: false, autoClose: 3000 });
+            if (editMode) {
+                await api.put(`/admin/questions/${formData.id}`, formData);
+                toast.update(toastId, { render: "Pertanyaan berhasil diperbarui", type: "success", isLoading: false, autoClose: 3000 });
+            } else {
+                await api.post("/admin/questions", formData);
+                toast.update(toastId, { render: "Pertanyaan berhasil ditambahkan", type: "success", isLoading: false, autoClose: 3000 });
+            }
+            fetchData();
+            return true;
+        } catch (error) {
+            toast.update(toastId, {
+                render: error.response?.data?.message || "Gagal menyimpan pertanyaan",
+                type: "error",
+                isLoading: false,
+                autoClose: 3000
+            });
+            return false;
+        } finally {
+            setIsProcessing(false);
         }
-    }, []);
+    };
 
-    const handleBulkDelete = useCallback((selectedIds, data, setSelectedIds, setIsBulkMode) => {
-        if (selectedIds.length === 0) return;
+    const handleDelete = useCallback((id, data, isTrashMode = false) => {
+        const item = data?.find(q => q.id === id);
+        const isPermanent = isTrashMode;
+
         askConfirmation(
             async () => {
-                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} soal...`);
+                const toastId = toast.loading(isPermanent ? "Menghapus permanen..." : "Memindahkan ke sampah...");
                 try {
-                    await api.post("/admin/bulk-action", { type: "delete", target: "questions", ids: selectedIds });
-                    toast.update(loadToast, { render: `Berhasil menghapus ${selectedIds.length} soal terpilih.`, type: "success", isLoading: false, autoClose: 3000 });
-                    setSelectedIds([]);
-                    setIsBulkMode(false);
-                    fetchData("silent");
+                    const url = `/admin/questions/${id}${isPermanent ? '?force=true' : ''}`;
+                    await api.delete(url);
+                    toast.update(toastId, {
+                        render: isPermanent ? "Pertanyaan dihapus selamanya." : "Berhasil dipindahkan ke tempat sampah.",
+                        type: "success",
+                        isLoading: false,
+                        autoClose: 3000
+                    });
+                    fetchData();
                 } catch (err) {
-                    toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus data", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {
-                title: `Hapus ${selectedIds.length} Soal?`,
-                message: <>Anda akan menghapus secara massal seluruh pertanyaaan terpilih. Masukan ini tidak dapat dibatalkan.</>,
+                title: isPermanent ? "HAPUS PERMANEN?" : "Hapus Pertanyaan?",
+                message: isPermanent
+                    ? <>Pertanyaan ini akan dihapus selamanya dari database. Tindakan ini <strong>tidak dapat dibatalkan</strong>.</>
+                    : <>Pertanyaan akan dipindahkan ke tempat sampah dan dapat dipulihkan nanti.</>,
+                confirmText: isPermanent ? "Ya, Hapus Selamanya" : "Ya, Hapus",
                 type: "danger",
-                confirmText: "Ya, Hapus Massal",
+            }
+        );
+    }, [askConfirmation, fetchData]);
+
+    const handleRestore = useCallback((id) => {
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Memulihkan pertanyaan...");
+                try {
+                    await api.post(`/admin/questions/restore/${id}`);
+                    toast.update(toastId, { render: "Pertanyaan berhasil dipulihkan.", type: "success", isLoading: false, autoClose: 3000 });
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: "Gagal memulihkan data", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: "PULIHKAN PERTANYAAN?",
+                message: "Soal ini akan dikembalikan ke daftar bank soal aktif.",
+                confirmText: "YA, PULIHKAN",
+                type: "success",
             }
         );
     }, [askConfirmation, fetchData]);
 
     return {
-        selectedIds, setSelectedIds,
-        isBulkMode, setIsBulkMode,
-        handleDelete, handleSelectAll, handleBulkDelete
+        handleSave, handleDelete, handleRestore,
+        isProcessing
     };
 };

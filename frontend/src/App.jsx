@@ -139,7 +139,8 @@ function App() {
 
       <Route path="*" element={<NotFound onClose={() => setAppError(null)} />} />
     </Routes>
-    {(!user || (user.role !== 'admin' && user.role !== 'super_admin' && user.role !== 'superadmin')) && (
+    {(!user || (user.role !== 'admin' && user.role !== 'super_admin' && user.role !== 'superadmin')) && 
+     !['/exam/main', '/exam/prep', '/exam/finished'].includes(location.pathname) && (
       <FloatingHelp />
     )}
     </>

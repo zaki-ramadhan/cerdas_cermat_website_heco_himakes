@@ -13,7 +13,30 @@ class GlobalAdminObserver
         if (Auth::check()) {
             $modelName = class_basename($model);
             $identifier = $model->name ?? $model->code ?? $model->id;
-            
+
+            $changes = $action === 'updated' ? $model->getChanges() : null;
+if ($changes) {
+    $unimportant = [
+        'last_seen_at',
+        'notifications_read_at',
+        'updated_at',
+        'created_at',
+        'password',
+        'remember_token',
+        'two_factor_recovery_codes',
+        'two_factor_secret',
+        'google_id'
+    ];
+
+    foreach ($unimportant as $field) {
+        if (isset($changes[$field])) unset($changes[$field]);
+    }
+
+    if (empty($changes)) {
+        return;
+    }
+}
+
             ActivityLog::create([
                 'user_id' => Auth::id(),
                 'action' => $action,
@@ -21,7 +44,7 @@ class GlobalAdminObserver
                 'details' => json_encode([
                     'id' => $model->id,
                     'label' => $identifier,
-                    'attributes' => $action === 'updated' ? $model->getChanges() : null
+                    'attributes' => !empty($changes) ? $changes : null
                 ]),
                 'ip_address' => Request::ip(),
             ]);

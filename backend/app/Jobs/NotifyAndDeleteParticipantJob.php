@@ -22,16 +22,14 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
     protected $participantEmail;
     protected $adminId;
     protected $reason;
-    protected $forceDeleteOnEmailFail;
 
-    public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null, $forceDeleteOnEmailFail = false)
+    public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null)
     {
         $this->participantId = $participantId;
         $this->participantName = $participantName;
         $this->participantEmail = $participantEmail;
         $this->adminId = $adminId;
         $this->reason = $reason;
-        $this->forceDeleteOnEmailFail = $forceDeleteOnEmailFail;
     }
 
     public function handle(): void
@@ -46,29 +44,14 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
                 $emailSent = true;
             }
         } catch (\Exception $e) {
-            Log::error("Participant deletion email failed ({$this->participantEmail}): " . $e->getMessage());
-            $this->logActivity('EMAIL_FAILED', 'Participant', "Gagal kirim email hapus ke {$this->participantEmail}");
-
-            if (!$this->forceDeleteOnEmailFail) {
-                throw $e;
-            }
+            Log::error("Participant deletion email notification failed ({$this->participantEmail}): " . $e->getMessage());
         }
 
-        try {
-            $deleted = User::where('id', $this->participantId)
-                ->where('role', 'user')
-                ->delete();
-
-            if ($deleted) {
-                $this->logActivity('DELETE', 'Participant', "Akun dihapus: {$this->participantName} ({$this->participantEmail}). Email: " . ($emailSent ? 'terkirim' : 'tidak terkirim'));
-            } else {
-                $this->logActivity('DELETE_FAILED', 'Participant', "Akun tidak ditemukan saat hapus: {$this->participantName} ({$this->participantEmail})");
-            }
-        } catch (\Exception $e) {
-            Log::error("Participant deletion failed ({$this->participantId}): " . $e->getMessage());
-            $this->logActivity('DELETE_FAILED', 'Participant', "Gagal hapus akun: {$this->participantName} ({$this->participantEmail})");
-            throw $e;
-        }
+        $this->logActivity(
+            'DELETE',
+            'Participant',
+            "Peserta dipindahkan ke sampah: {$this->participantName} ({$this->participantEmail}). Notifikasi Email: " . ($emailSent ? 'Sukses' : 'Gagal')
+        );
     }
 
     protected function logActivity($action, $target, $details = null): void
@@ -81,10 +64,10 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
                 'action' => $action,
                 'target' => $target,
                 'details' => $details,
-                'ip_address' => request()->ip(),
+                'ip_address' => '127.0.0.1',
             ]);
         } catch (\Exception $e) {
-            Log::error("Failed to log activity: " . $e->getMessage());
+            Log::error("Failed to log activity in Job: " . $e->getMessage());
         }
     }
 }

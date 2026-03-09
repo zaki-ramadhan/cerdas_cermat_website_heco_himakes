@@ -84,6 +84,10 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
             };
             break;
 
+        case 'trash':
+            content = { text: "Terhapus", color: "bg-red-50 text-red-600 border-red-200" };
+            break;
+
         default:
             content = { text: status || "-", color: "bg-zinc-100 text-zinc-500 border-zinc-200" };
     }

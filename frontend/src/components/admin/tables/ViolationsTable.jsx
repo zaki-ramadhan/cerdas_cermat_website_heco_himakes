@@ -13,7 +13,7 @@ const ViolationsTable = ({
     data = [],
     isLoading = false,
     isBulkMode,
-    selectedIds,
+    selectedIds = [],
     onSelect,
     onSelectAll,
     onDetail,
@@ -141,7 +141,7 @@ const ViolationsTable = ({
 
                                     <TableTd align="center">
                                         <TableActions>
-                                            <TableActions.Detail onClick={() => onDetail?.(item)} />
+                                            {onDetail && <TableActions.Detail onClick={() => onDetail(item)} />}
                                             {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
                                         </TableActions>
                                     </TableTd>
@@ -215,7 +215,7 @@ const ViolationsTable = ({
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        <TableActions.Detail onClick={() => onDetail?.(item)} />
+                                        {onDetail && <TableActions.Detail onClick={() => onDetail(item)} />}
                                         {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
                                     </TableActions>
                                 </TableTd>

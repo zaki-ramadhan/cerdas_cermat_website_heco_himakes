@@ -29,7 +29,6 @@ class AppServiceProvider extends ServiceProvider
             \App\Models\Question::class,
             \App\Models\Category::class,
             \App\Models\AccessCode::class,
-            \App\Models\ExamAttempt::class,
         ];
 
         foreach ($adminModels as $model) {
@@ -37,8 +36,10 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(\App\Observers\GlobalAdminObserver::class);
         }
 
+        \App\Models\ExamAttempt::observe(\App\Observers\DashboardObserver::class);
         \App\Models\Category::observe(\App\Observers\CategoryObserver::class);
         \App\Models\ProctoringLog::observe(\App\Observers\DashboardObserver::class);
+        \App\Models\ActivityLog::observe(\App\Observers\DashboardObserver::class);
 
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by($request->email.$request->ip());

@@ -3,7 +3,11 @@ import { X } from 'lucide-react';
 
 import { cn } from '@/utils/utils';
 import { Card, Button } from '@/components/ui';
-import { AdminForm, CategoryForm, QuestionForm, AccessCodeForm } from '@/components/admin/AdminForms';
+
+import AdminForm from "@/pages/admin/admins/components/AdminForm";
+import CategoryForm from "@/pages/admin/categories/components/CategoryForm";
+import QuestionForm from "@/pages/admin/questions/components/QuestionForm";
+import AccessCodeForm from "@/pages/admin/access-codes/components/AccessCodeForm";
 
 const FormModal = ({ 
     isOpen, 

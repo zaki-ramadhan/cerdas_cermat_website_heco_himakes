@@ -1,26 +1,81 @@
-import React from "react";
+import React, { useState } from "react";
 import { useOutletContext } from "react-router";
-import GenericAdminPage from "@/components/admin/GenericAdminPage";
+import AdminTable from "@/components/admin/AdminTable";
+import Pagination from "@/components/admin/Pagination";
+import FormModal from "@/components/admin/FormModal";
+import StateDisplay from "@/components/admin/StateDisplay";
+import TrashCleanupModal from "@/components/admin/TrashCleanupModal";
 import QuestionsToolbar from "./questions/components/QuestionsToolbar";
 import { useQuestionsData } from "./questions/hooks/useQuestionsData";
 import { useQuestionsActions } from "./questions/hooks/useQuestionsActions";
-import { useAdminActions } from "@/hooks/useAdminActions";
+import { useAdminTrash } from "@/hooks/useAdminTrash";
 
 const Questions = () => {
-    const { askConfirmation } = useOutletContext();
+	const { user, askConfirmation } = useOutletContext();
+	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [editMode, setEditMode] = useState(false);
+	const [formData, setFormData] = useState({});
+    
 	const dataHook = useQuestionsData();
-    const { fetchData } = dataHook;
-    const { deleteItem } = useAdminActions(fetchData);
-    const actionsHook = useQuestionsActions(fetchData, askConfirmation, deleteItem);
+	const {
+		data, totalServerItems, loading, isFetching, isError, fetchData,
+		searchTerm, setSearchTerm, filterStatus, setFilterStatus,
+		sortConfig, setSortConfig, currentPage, setCurrentPage,
+		itemsPerPage, setItemsPerPage, categories, isInitialized, isTrashMode, setIsTrashMode
+	} = dataHook;
+
+	const { handleSave, handleDelete, handleRestore, isProcessing } = useQuestionsActions(fetchData, askConfirmation);
+    const trash = useAdminTrash("/admin/questions", fetchData);
+
+	const handleEdit = (item) => {
+		setEditMode(true);
+		setFormData({
+			id: item.id,
+			category_id: item.category_id,
+			question_text: item.question_text,
+			points: item.points,
+			options: item.options.map(opt => ({
+				option_text: opt.option_text,
+				is_correct: opt.is_correct === 1 || opt.is_correct === true
+			})),
+		});
+		setIsModalOpen(true);
+	};
 
 	return (
-		<GenericAdminPage 
-			type="questions"
-			subject="Soal"
-			dataHook={dataHook}
-			actionsHook={actionsHook}
-			ToolbarComponent={QuestionsToolbar}
-		/>
+		<div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
+			<QuestionsToolbar
+				loading={loading} fetchData={fetchData} searchTerm={searchTerm} setSearchTerm={setSearchTerm}
+				sortConfig={sortConfig} setSortConfig={setSortConfig} setIsModalOpen={setIsModalOpen}
+				setEditMode={setEditMode} setFormData={setFormData} filterStatus={filterStatus}
+				setFilterStatus={setFilterStatus} categories={categories}
+                onOpenCleanup={trash.handleCleanupOpen} isTrashMode={isTrashMode} setIsTrashMode={setIsTrashMode}
+                isSuperAdmin={user?.role === 'super_admin'}
+                hasTrashData={totalServerItems > 0}
+			/>
+
+			{isError ? (
+				<div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden mt-2">
+					<StateDisplay type="error" title="Gagal Memuat Data Pertanyaan" size="md" />
+				</div>
+			) : (
+				<div className="mt-1 flex flex-col gap-2">
+					<AdminTable
+						activeTab="questions" data={data} loading={loading} isFetching={isFetching} isInitialized={isInitialized}
+						currentPage={currentPage} itemsPerPage={itemsPerPage} onEdit={handleEdit}
+						onDelete={(id) => handleDelete(id, data, isTrashMode)} onRestore={handleRestore} isTrashMode={isTrashMode}
+					/>
+					{!isError && totalServerItems > 0 && (
+						<div className="border-t border-zinc-100 mt-2">
+							<Pagination currentPage={currentPage} totalItems={totalServerItems} totalPages={Math.ceil(totalServerItems / itemsPerPage)} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} onItemsPerPageChange={setItemsPerPage} />
+						</div>
+					)}
+				</div>
+			)}
+
+			<FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSave} selectedItem={formData} isProcessing={isProcessing} activeTab="questions" editMode={editMode} categories={categories} />
+            <TrashCleanupModal trash={trash} targetName="soal" />
+		</div>
 	);
 };
 

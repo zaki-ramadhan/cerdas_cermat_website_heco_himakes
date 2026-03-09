@@ -3,6 +3,8 @@ import { cn, formatDateTime } from "@/utils/utils";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
+import { Info } from "lucide-react";
+import { Tooltip } from "@/components/ui";
 
 import TableSkeleton from "@/components/admin/TableSkeleton";
 
@@ -21,22 +23,12 @@ const AuditLogsTable = ({
     };
 
     const translateAction = (action) => {
-        const map = {
-            CREATE: "Tambah",
-            UPDATE: "Ubah",
-            DELETE: "Hapus",
-            LOGIN: "Masuk",
-            LOGOUT: "Keluar",
-            RESET: "Reset",
-            SEND: "Kirim",
-            EXPORT: "Ekspor",
-            TOGGLE: "Status",
-            BULK_DELETE: "Hapus Masal",
-            BULK_RESET: "Reset Masal",
-            EMAIL_FAILED: "Email Gagal",
-            DELETE_FAILED: "Hapus Gagal",
-        };
-        return map[action] || formatLabel(action);
+        if (!action) return "";
+        return action.replace(/_/g, ' ')
+            .toLowerCase()
+            .split(' ')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
     };
 
     const translateTarget = (target) => {
@@ -45,25 +37,83 @@ const AuditLogsTable = ({
             Question: "Soal",
             AccessCode: "Kode Akses",
             Participant: "Peserta",
-            User: "Administrator",
-            Admin: "Admin",
-            Settings: "Sistem",
-            ExamResults: "Hasil Ujian",
+            User: "Admin",
+            Settings: "Pengaturan",
+            ExamResults: "Nilai",
             Violation: "Pelanggaran",
-            ProctoringLog: "Log Pelanggaran",
-            ExamAttempt: "Sesi Ujian",
+            ProctoringLog: "Log",
+            ExamAttempt: "Ujian",
+            AuditLog: "Log Audit"
         };
-        return map[target] || formatLabel(target);
+        return map[target] || target;
     };
 
     const getActionColor = (action) => {
-        if (action.includes("DELETE") || action.includes("FAILED")) return "bg-red-50 text-red-700 border-red-100";
-        if (action.includes("CREATE")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
-        if (action.includes("UPDATE") || action.includes("TOGGLE")) return "bg-amber-50 text-amber-700 border-amber-100";
-        if (action.includes("LOGIN") || action.includes("LOGOUT")) return "bg-blue-50 text-blue-700 border-blue-100";
-        if (action.includes("RESET")) return "bg-purple-50 text-purple-700 border-purple-100";
-        if (action.includes("SEND") || action.includes("EXPORT")) return "bg-indigo-50 text-indigo-700 border-indigo-100";
+        const act = action.toUpperCase();
+        if (act.includes("DELETE") || act.includes("FAILED")) return "bg-red-50 text-red-700 border-red-100";
+        if (act.includes("CREATE") || act.includes("CREATED")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (act.includes("UPDATE") || act.includes("UPDATED") || act.includes("TOGGLE")) return "bg-amber-50 text-amber-700 border-amber-100";
+        if (act.includes("RESTORED")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (act.includes("LOGIN") || act.includes("LOGOUT")) return "bg-blue-50 text-blue-700 border-blue-100";
+        if (act.includes("RESET")) return "bg-purple-50 text-purple-700 border-purple-100";
+        if (act.includes("SEND") || act.includes("EXPORT")) return "bg-indigo-50 text-indigo-700 border-indigo-100";
         return "bg-zinc-50 text-zinc-700 border-zinc-100";
+    };
+
+    const renderDetails = (details, action, target) => {
+        if (!details) return "-";
+
+        try {
+            const parsed = JSON.parse(details);
+            const label = parsed.label || `#${parsed.id || '?'}`;
+            const targetName = translateTarget(target);
+
+            let description = "";
+            const actionLower = action.toLowerCase();
+
+            if (actionLower === 'created') {
+                description = `Menambah ${targetName} baru: ${label}`;
+            } else if (actionLower === 'deleted') {
+                description = `Menghapus ${targetName}: ${label}`;
+            } else if (actionLower === 'restored') {
+                description = `Memulihkan ${targetName}: ${label}`;
+            } else if (actionLower === 'updated') {
+                const changes = parsed.attributes ? Object.keys(parsed.attributes) : [];
+                if (changes.length > 0) {
+                    const fields = changes.map(f => {
+                        const fieldMap = {
+                            name: "Nama",
+                            description: "Deskripsi",
+                            code: "Kode",
+                            usage_limit: "Kuota",
+                            duration: "Durasi",
+                            is_active: "Status",
+                            expires_at: "Masa Berlaku",
+                            points: "Bobot",
+                            question_text: "Teks Soal",
+                            category_id: "Kategori",
+                            email: "Email",
+                            role: "Hak Akses",
+                            avatar: "Foto"
+                        };
+                        return fieldMap[f] || f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    }).join(", ");
+                    description = `Mengubah ${fields} pada ${targetName}: ${label}`;
+                } else {
+                    description = `Memperbarui ${targetName}: ${label}`;
+                }
+            } else {
+                description = details.startsWith('{') ? `Aktivitas pada ${targetName} ${label}` : details;
+            }
+
+            return (
+                <span className="font-medium text-zinc-600 line-clamp-1" title={description}>
+                    {description}
+                </span>
+            );
+        } catch (e) {
+            return <span className="text-zinc-500">{details}</span>;
+        }
     };
 
     return (
@@ -71,11 +121,11 @@ const AuditLogsTable = ({
             <thead>
                 <tr className="border-b border-zinc-100">
                     <TableTh width="48px" className="px-2 text-zinc-400 font-bold">No</TableTh>
-                    <TableTh width="200px">Waktu</TableTh>
+                    <TableTh width="180px">Waktu</TableTh>
                     <TableTh align="left" minWidth="150px">Admin</TableTh>
                     <TableTh width="120px">Aksi</TableTh>
                     <TableTh width="150px">Target</TableTh>
-                    <TableTh align="left" minWidth="250px">Detail</TableTh>
+                    <TableTh align="left" minWidth="300px">Detail Aktivitas</TableTh>
                 </tr>
             </thead>
             <tbody>
@@ -118,9 +168,9 @@ const AuditLogsTable = ({
                                     </span>
                                 </TableTd>
 
-                                <TableTd className="text-xs text-zinc-600 truncate max-w-xs" title={item.details}>
+                                <TableTd className="text-xs text-zinc-600 max-w-md">
                                     <EmptyStateWrapper>
-                                        {item.details}
+                                        {renderDetails(item.details, item.action, item.target)}
                                     </EmptyStateWrapper>
                                 </TableTd>
                             </tr>

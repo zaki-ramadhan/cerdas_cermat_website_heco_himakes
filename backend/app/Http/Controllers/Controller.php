@@ -7,9 +7,6 @@ use Illuminate\Support\Facades\Log;
 
 abstract class Controller
 {
-    /**
-     * Standardized success response.
-     */
     protected function success($data = null, string $message = null, int $code = 200): JsonResponse
     {
         $response = [];
@@ -25,9 +22,6 @@ abstract class Controller
         return response()->json($response, $code);
     }
 
-    /**
-     * Standardized error response with logging.
-     */
     protected function error(string $message, int $code = 500, \Exception $exception = null): JsonResponse
     {
         if ($exception) {

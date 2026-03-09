@@ -4,64 +4,63 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
+    use HandlesTrash;
+
+    protected $model = Category::class;
+
+    protected function checkUniqueConflict($item)
+    {
+        if (Category::where('name', $item->name)->whereNull('deleted_at')->exists()) {
+            return "Gagal memulihkan! Kategori dengan nama '{$item->name}' sudah ada di daftar aktif.";
+        }
+        return false;
+    }
+
     public function index(Request $request)
     {
-        try {
-            if ($request->query('simple')) {
-                return $this->success(Category::select('id', 'name')->orderBy('name')->get());
-            }
+        $search = $request->query('search');
+        $sortKey = $request->query('sort_key', 'created_at');
+        $sortDir = $request->query('sort_dir', 'desc');
+        $trash = $request->query('trash') === 'true';
 
-            $search = $request->query('search');
-            $sortKey = $request->query('sort_key', 'newest');
-            $sortDir = $request->query('sort_dir', 'desc');
-            $trash = $request->query('trash') === 'true';
+        $query = Category::withCount('questions');
+        if ($trash) $query->onlyTrashed();
+        if ($search) $query->where('name', 'like', "%{$search}%");
 
-            $query = $trash ? Category::onlyTrashed() : Category::query();
-            $query->withStats();
+        $query->applySort($sortKey, $sortDir, [
+            'name_asc' => fn($q) => $q->orderBy('name', 'asc'),
+            'name_desc' => fn($q) => $q->orderBy('name', 'desc'),
+            'count_asc' => fn($q) => $q->orderBy('questions_count', 'asc'),
+            'count_desc' => fn($q) => $q->orderBy('questions_count', 'desc'),
+            'newest' => fn($q) => $q->orderBy('created_at', 'desc'),
+            'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
+        ]);
 
-            if ($search) {
-                $query->where('name', 'like', "%{$search}%");
-            }
-
-            $query->applySort($sortKey, $sortDir);
-            $query->orderBy('categories.id', 'asc');
-
-            $perPage = $request->query('per_page', 10);
-            return $this->success($query->paginate($perPage)->toArray());
-        } catch (\Exception $e) {
-            return $this->error('Gagal memuat kategori', 500, $e);
-        }
+        return response()->json($query->paginate($request->query('per_page', 10)));
     }
 
     public function store(Request $request)
     {
         try {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'description' => 'nullable|string'
-            ]);
-
-            $category = Category::create($validated);
-            return $this->success($category, 'Kategori berhasil disimpan', 201);
+            $request->validate(['name' => 'required|string|max:255|unique:categories,name', 'description' => 'nullable|string']);
+            $category = Category::create($request->all());
+            return $this->success($category, 'Kategori berhasil dibuat', 201);
         } catch (\Exception $e) {
-            return $this->error('Gagal menyimpan kategori', 500, $e);
+            return $this->error('Gagal membuat kategori', 500, $e);
         }
     }
 
     public function update(Request $request, $id)
     {
         try {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'description' => 'nullable|string'
-            ]);
-
             $category = Category::findOrFail($id);
-            $category->update($validated);
+            $request->validate(['name' => 'required|string|max:255|unique:categories,name,' . $id, 'description' => 'nullable|string']);
+            $category->update($request->all());
             return $this->success($category, 'Kategori berhasil diperbarui');
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui kategori', 500, $e);
@@ -72,16 +71,13 @@ class CategoryController extends Controller
     {
         try {
             $category = Category::withTrashed()->findOrFail($id);
-            
             if (request()->query('force') === 'true') {
                 $category->forceDelete();
                 return $this->success(null, 'Kategori dihapus permanen');
             }
-
             if ($category->questions()->exists()) {
                 return $this->error('Gagal menghapus! Kategori ini masih memiliki pertanyaan aktif.', 422);
             }
-
             $category->delete();
             return $this->success(null, 'Kategori dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
@@ -89,14 +85,8 @@ class CategoryController extends Controller
         }
     }
 
-    public function restore($id)
+    public function cleanup(Request $request)
     {
-        try {
-            $category = Category::onlyTrashed()->findOrFail($id);
-            $category->restore();
-            return $this->success(null, 'Kategori berhasil dipulihkan');
-        } catch (\Exception $e) {
-            return $this->error('Gagal memulihkan kategori', 500, $e);
-        }
+        return $this->performCleanup($request);
     }
 }

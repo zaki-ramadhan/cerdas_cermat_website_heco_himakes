@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Search, Filter, SortAsc, CheckSquare, X, Check, ChevronDown, Trash2 } from "lucide-react";
+import { Search, Filter, SortAsc, X, Check, ChevronDown, Trash2, RotateCcw, ShieldAlert, Sparkles } from "lucide-react";
 import { cn } from "@/utils/utils";
 
-const DropdownWrapper = ({ isOpen, onClose, children, className }) => {
+export const DropdownWrapper = ({ isOpen, onClose, children, className }) => {
     const ref = useRef(null);
     useEffect(() => {
         const handleClick = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
@@ -20,52 +20,166 @@ const DropdownWrapper = ({ isOpen, onClose, children, className }) => {
     );
 };
 
-const ToolbarButton = ({ onClick, active, icon: Icon, label, children, className }) => (
+export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, className, variant = 'default' }) => (
     <button
         onClick={onClick}
         className={cn(
             "flex items-center gap-2.5 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all cursor-pointer active:scale-95",
-            active ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300",
+            variant === 'danger'
+                ? (active ? "border-red-400 text-red-600 bg-red-50/50" : "border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200")
+                : (active ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300"),
             className
         )}
     >
         <div className="flex items-center gap-2">
-            <Icon size={16} className={active ? "text-blue-600" : "text-zinc-400"} />
+            <Icon size={16} className={variant === 'danger' ? "text-red-500" : (active ? "text-blue-600" : "text-zinc-400")} />
             <span className="hidden sm:inline">{label}</span>
         </div>
         {children}
     </button>
 );
 
+export const TrashManagementDropdown = ({ isTrashMode, setIsTrashMode, cleanupOptions = [], onCleanupSelect, onSearchClear, hasTrashData = true }) => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    const handleToggleView = () => {
+        setIsTrashMode(!isTrashMode);
+        onSearchClear?.("");
+        setIsOpen(false);
+    };
+
+    return (
+        <div className="relative">
+            <ToolbarButton
+                onClick={() => setIsOpen(!isOpen)}
+                active={isTrashMode || isOpen}
+                icon={Trash2}
+                label={isTrashMode ? "Mode Sampah" : "Hapus & Sampah"}
+                variant="danger"
+            >
+                <ChevronDown size={14} className={cn("transition-transform text-red-300", isOpen && "rotate-180 text-red-600")} />
+            </ToolbarButton>
+
+            <DropdownWrapper isOpen={isOpen} onClose={() => setIsOpen(false)} className="w-72">
+                <div className="px-3 py-2 text-[10px] font-bold text-zinc-400 uppercase tracking-widest text-left">Navigasi Data</div>
+                <button
+                    onClick={handleToggleView}
+                    className={cn(
+                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all cursor-pointer text-left mb-2",
+                        isTrashMode
+                            ? "bg-blue-50 text-blue-600 hover:bg-blue-100"
+                            : "bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+                    )}
+                >
+                    <div className={cn("p-1.5 rounded-md", isTrashMode ? "bg-blue-600 text-white" : "bg-red-100 text-red-500")}>
+                        {isTrashMode ? <Sparkles size={14} /> : <Trash2 size={14} />}
+                    </div>
+                    <div className="flex flex-col">
+                        <span className="font-medium">{isTrashMode ? "Lihat Data Aktif" : "Buka Tempat Sampah"}</span>
+                        <span className="text-[10px] font-normal opacity-70">
+                            {isTrashMode ? "Kembali ke daftar utama" : "Lihat data yang dihapus sementara"}
+                        </span>
+                    </div>
+                </button>
+
+                {cleanupOptions.length > 0 && (
+                    <>
+                        <div className="px-3 py-2 mt-2 border-t border-zinc-100 text-[10px] font-bold text-zinc-400 uppercase tracking-widest text-left">Aksi Pembersihan</div>
+                        <div className="space-y-1">
+                            {cleanupOptions.map((opt) => {
+                                const isTrashAction = opt.v === 'all_trash' || opt.v === 'restore_all';
+                                const isDisabled = isTrashMode && isTrashAction && !hasTrashData;
+
+                                const isRestore = opt.v === 'restore_all';
+
+                                return (
+                                    <button
+                                        key={opt.v}
+                                        onClick={() => { if(!isDisabled) { onCleanupSelect(opt); setIsOpen(false); } }}
+                                        disabled={isDisabled}
+                                        className={cn(
+                                            "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left",
+                                            isDisabled
+                                                ? "opacity-40 cursor-not-allowed text-zinc-400 grayscale"
+                                                : (isRestore
+                                                    ? "text-zinc-600 hover:bg-emerald-50 hover:text-emerald-600"
+                                                    : "text-zinc-600 hover:bg-red-50 hover:text-red-600"),
+                                            "cursor-pointer"
+                                        )}
+                                    >
+                                        <span className={cn(
+                                            isDisabled ? "text-zinc-300" : (isRestore ? "text-emerald-500" : "text-red-500")
+                                        )}>
+                                            {opt.icon}
+                                        </span>
+                                        {opt.l}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </>
+                )}
+            </DropdownWrapper>
+        </div>
+    );
+};
+
+export const AdminToolbarFilter = ({ options = [], title = "Filter", currentValue, onValueChange, placeholder = "Filter", label }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const isActive = currentValue && currentValue !== "all";
+
+    return (
+        <div className="relative">
+            <ToolbarButton
+                onClick={() => setIsOpen(!isOpen)}
+                active={isOpen || isActive}
+                icon={Filter}
+                label={label || options.find(o => o.v === currentValue)?.l || placeholder}
+            >
+                <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isOpen && "rotate-180 text-blue-600")} />
+            </ToolbarButton>
+            <DropdownWrapper isOpen={isOpen} onClose={() => setIsOpen(false)} className="w-72 p-4">
+                <div className="flex items-center justify-between pb-2 border-b border-zinc-100 mb-3">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{title}</span>
+                    {isActive && (
+                        <button
+                            onClick={() => { onValueChange("all"); setIsOpen(false); }}
+                            className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
+                        >
+                            RESET
+                        </button>
+                    )}
+                </div>
+                <div className="max-h-60 overflow-y-auto space-y-1 custom-scrollbar">
+                    {options.map((opt) => (
+                        <button
+                            key={opt.v}
+                            onClick={() => { onValueChange(opt.v); setIsOpen(false); }}
+                            className={cn(
+                                "w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors",
+                                currentValue === opt.v ? "bg-blue-50 text-blue-600 font-semibold shadow-sm" : "text-zinc-600 hover:bg-zinc-50"
+                            )}
+                        >
+                            {opt.l} {currentValue === opt.v && <Check size={14} />}
+                        </button>
+                    ))}
+                </div>
+            </DropdownWrapper>
+        </div>
+    );
+};
+
 const AdminToolbar = ({
     searchTerm, onSearchChange, searchPlaceholder = "Cari data...",
-    isBulkMode, onToggleBulkMode,
     filterOptions = [], filterTitle = "Filter", currentFilter, onFilterChange, filterLabel,
     sortOptions = [], currentSort, onSortChange,
-    loading = false, hideBulkMode = false, isTrashMode = false, setIsTrashMode, isSuperAdmin = false, children,
+    loading = false, isTrashMode = false, setIsTrashMode, isSuperAdmin = false, children,
 }) => {
-    const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [isSortOpen, setIsSortOpen] = useState(false);
-
-    const isFilterActive = currentFilter && currentFilter !== "all";
 
     return (
         <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
-            {isSuperAdmin && setIsTrashMode && (
-                <button
-                    onClick={() => { setIsTrashMode(!isTrashMode); onSearchChange(""); }}
-                    className={cn(
-                        "flex items-center gap-2 px-4 py-2.5 border rounded-xl shadow-sm text-sm font-medium transition-all cursor-pointer active:scale-95",
-                        isTrashMode ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300"
-                    )}
-                >
-                    <div className="relative">
-                        <Trash2 size={16} />
-                        {isTrashMode && <div className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full border border-zinc-900 animate-pulse" />}
-                    </div>
-                    <span className="hidden sm:inline">{isTrashMode ? "Arsip Terhapus" : "Tempat Sampah"}</span>
-                </button>
-            )}
+            {children}
 
             {sortOptions.length > 0 && (
                 <div className="relative">
@@ -84,27 +198,14 @@ const AdminToolbar = ({
             )}
 
             {filterOptions.length > 0 && (
-                <div className="relative">
-                    <ToolbarButton onClick={() => setIsFilterOpen(!isFilterOpen)} active={isFilterOpen || isFilterActive} icon={Filter} label={filterLabel || filterOptions.find(o => o.v === currentFilter)?.l || "Filter"}>
-                        <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isFilterOpen && "rotate-180 text-blue-600")} />
-                    </ToolbarButton>
-                    <DropdownWrapper isOpen={isFilterOpen} onClose={() => setIsFilterOpen(false)} className="w-72 p-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-100 mb-3">
-                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{filterTitle}</span>
-                            {isFilterActive && <button onClick={() => { onFilterChange("all"); setIsFilterOpen(false); }} className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">RESET</button>}
-                        </div>
-                        <div className="max-h-60 overflow-y-auto space-y-1 custom-scrollbar">
-                            {filterOptions.map((opt) => (
-                                <button key={opt.v} onClick={() => { onFilterChange(opt.v); setIsFilterOpen(false); }} className={cn("w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors", currentFilter === opt.v ? "bg-blue-50 text-blue-600 font-semibold shadow-sm" : "text-zinc-600 hover:bg-zinc-50")}>
-                                    {opt.l} {currentFilter === opt.v && <Check size={14} />}
-                                </button>
-                            ))}
-                        </div>
-                    </DropdownWrapper>
-                </div>
+                <AdminToolbarFilter
+                    options={filterOptions}
+                    title={filterTitle}
+                    currentValue={currentFilter}
+                    onValueChange={onFilterChange}
+                    label={filterLabel}
+                />
             )}
-
-            {children}
 
             <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
@@ -117,30 +218,6 @@ const AdminToolbar = ({
     );
 };
 
-AdminToolbar.Filter = ({ options, currentValue, onValueChange, placeholder = "Filter", className }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const isActive = currentValue && currentValue !== "all";
-
-    return (
-        <div className={cn("relative w-fit", className)}>
-            <ToolbarButton onClick={() => setIsOpen(!isOpen)} active={isOpen || isActive} icon={Filter} label={options.find(o => o.v === currentValue)?.l || placeholder}>
-                <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isOpen && "rotate-180 text-blue-600")} />
-            </ToolbarButton>
-            <DropdownWrapper isOpen={isOpen} onClose={() => setIsOpen(false)}>
-                <div className="px-3 py-2 mb-1 border-b border-zinc-50 flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{placeholder}</span>
-                    {isActive && <button onClick={() => { onValueChange("all"); setIsOpen(false); }} className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer">RESET</button>}
-                </div>
-                <div className="max-h-60 overflow-y-auto space-y-1 custom-scrollbar">
-                    {options.map((opt) => (
-                        <button key={opt.v} onClick={() => { onValueChange(opt.v); setIsOpen(false); }} className={cn("w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors", currentValue === opt.v ? "bg-blue-50 text-blue-600 font-semibold shadow-sm" : "text-zinc-600 hover:bg-zinc-50")}>
-                            {opt.l} {currentValue === opt.v && <Check size={14} />}
-                        </button>
-                    ))}
-                </div>
-            </DropdownWrapper>
-        </div>
-    );
-};
+AdminToolbar.Filter = AdminToolbarFilter;
 
 export default AdminToolbar;

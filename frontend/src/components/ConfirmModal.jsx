@@ -195,11 +195,11 @@ const ConfirmModal = ({
 								</div>
 
 								{footerNote && (
-									<div className="mt-4 p-3 bg-amber-50 border border-amber-100 rounded-lg flex gap-3 items-start">
-										<div className="p-1 bg-amber-100 rounded-md shrink-0">
-											<AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+									<div className="mt-4 p-3 bg-amber-50 border border-amber-100 rounded-lg flex gap-2 items-start">
+										<div className="p-1 rounded-md shrink-0">
+											<AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
 										</div>
-										<p className="text-xs text-amber-700 font-normal leading-normal italic">
+										<p className="text-xs text-amber-700 font-medium">
 											{
 												footerNote
 											}

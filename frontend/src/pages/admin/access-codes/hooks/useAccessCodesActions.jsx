@@ -128,9 +128,30 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
         );
     };
 
+    const handleRestore = (id) => {
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Memulihkan kode akses...");
+                try {
+                    await api.post(`/admin/access-codes/restore/${id}`);
+                    toast.update(toastId, { render: "Kode akses berhasil dipulihkan.", type: "success", isLoading: false, autoClose: 3000 });
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: "Gagal memulihkan kode akses", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: "PULIHKAN KODE AKSES?",
+                message: "Kode akses ini akan dikembalikan ke daftar aktif dan dapat digunakan kembali.",
+                confirmText: "YA, PULIHKAN",
+                type: "success",
+            }
+        );
+    };
+
     return {
         handleFormSubmit, handleDelete, handleBulkDelete, handleSelectAll,
-        handleToggleActive, handleSend,
+        handleToggleActive, handleSend, handleRestore,
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode
     };
 };

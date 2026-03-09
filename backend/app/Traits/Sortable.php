@@ -8,7 +8,6 @@ trait Sortable
 {
     public function scopeApplySort(Builder $query, string $sortKey, string $sortDir = 'desc', array $customMappings = [])
     {
-        // Bersihkan sortKey dari suffix _asc atau _desc jika ada (dikirim oleh frontend tertentu)
         if (str_ends_with($sortKey, '_asc')) {
             $sortKey = str_replace('_asc', '', $sortKey);
             $sortDir = 'asc';
