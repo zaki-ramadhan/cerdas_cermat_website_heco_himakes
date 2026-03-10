@@ -118,11 +118,13 @@ const Pagination = ({
                                     <button
                                         key={num}
                                         onClick={() => handleItemsPerPageChange(num)}
+                                        disabled={disabled}
                                         className={cn(
-                                            "w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold rounded-lg transition-colors cursor-pointer text-left",
+                                            "w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-left",
                                             itemsPerPage === num
                                                 ? "bg-zinc-100 text-zinc-950"
-                                                : "text-zinc-500 enabled:hover:bg-zinc-50 enabled:hover:text-zinc-950"
+                                                : "text-zinc-500 enabled:hover:bg-zinc-50 enabled:hover:text-zinc-950",
+                                            disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
                                         )}
                                     >
                                         {num}

@@ -20,14 +20,16 @@ export const DropdownWrapper = ({ isOpen, onClose, children, className }) => {
     );
 };
 
-export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, className, variant = 'default' }) => (
+export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, className, variant = 'default', disabled = false }) => (
     <button
         onClick={onClick}
+        disabled={disabled}
         className={cn(
-            "flex items-center gap-2.5 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all cursor-pointer active:scale-95",
+            "flex items-center gap-2.5 px-4 py-2.5 bg-white border rounded-xl shadow-sm text-sm font-medium transition-all active:scale-95",
             variant === 'danger'
                 ? (active ? "border-red-400 text-red-600 bg-red-50/50" : "border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200")
                 : (active ? "border-blue-400 text-blue-600 bg-blue-50/50" : "border-zinc-200 text-zinc-600 hover:border-zinc-300"),
+            disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
             className
         )}
     >
@@ -65,7 +67,7 @@ export const TrashManagementDropdown = ({ isTrashMode, setIsTrashMode, cleanupOp
                 <button
                     onClick={handleToggleView}
                     className={cn(
-                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all cursor-pointer text-left mb-2",
+                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all text-left mb-2 cursor-pointer",
                         isTrashMode
                             ? "bg-blue-50 text-blue-600 hover:bg-blue-100"
                             : "bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
@@ -102,9 +104,8 @@ export const TrashManagementDropdown = ({ isTrashMode, setIsTrashMode, cleanupOp
                                             isDisabled
                                                 ? "opacity-40 cursor-not-allowed text-zinc-400 grayscale"
                                                 : (isRestore
-                                                    ? "text-zinc-600 hover:bg-emerald-50 hover:text-emerald-600"
-                                                    : "text-zinc-600 hover:bg-red-50 hover:text-red-600"),
-                                            "cursor-pointer"
+                                                    ? "text-zinc-600 hover:bg-emerald-50 hover:text-emerald-600 cursor-pointer"
+                                                    : "text-zinc-600 hover:bg-red-50 hover:text-red-600 cursor-pointer")
                                         )}
                                     >
                                         <span className={cn(

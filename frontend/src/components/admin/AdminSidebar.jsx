@@ -52,7 +52,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                 </button>
 
                 <div className={cn("h-20 flex items-center border-b border-zinc-100 overflow-hidden whitespace-nowrap", shouldCollapse ? "justify-center px-0" : "px-6")}>
-                    <button onClick={() => handleMenuClick('dashboard')} className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer active:scale-95">
+                    <button onClick={() => handleMenuClick('dashboard')} className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer active:scale-95 outline-none">
                         <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain shrink-0" />
                         <div className={cn("transition-opacity duration-300", shouldCollapse ? "opacity-0 w-0" : "opacity-100 text-left")}>
                             <h1 className="text-lg font-extrabold text-zinc-900 -mb-2">Heco</h1>

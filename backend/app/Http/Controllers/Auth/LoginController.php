@@ -44,7 +44,8 @@ class LoginController extends Controller
         $token = $user->createToken('auth_token')->plainTextToken;
 
         if (in_array($user->role, ['admin', 'super_admin'])) {
-            $this->logActivity('LOGIN', 'User', "Admin {$user->name} logged in.");
+            $roleLabel = $user->role === 'super_admin' ? 'Super Admin' : 'Admin';
+            $this->logActivity('LOGIN', 'User', "{$roleLabel} {$user->name} logged in.");
         }
 
         $now = now();
@@ -79,7 +80,8 @@ class LoginController extends Controller
     {
         $user = $request->user();
         if ($user && in_array($user->role, ['admin', 'super_admin'])) {
-            $this->logActivity('LOGOUT', 'User', "Admin {$user->name} logged out.");
+            $roleLabel = $user->role === 'super_admin' ? 'Super Admin' : 'Admin';
+            $this->logActivity('LOGOUT', 'User', "{$roleLabel} {$user->name} logged out.");
         }
         $request->user()->currentAccessToken()->delete();
         return response()->json(['message' => 'Berhasil keluar akun.']);

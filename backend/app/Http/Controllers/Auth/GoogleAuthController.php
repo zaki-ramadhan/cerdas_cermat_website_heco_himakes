@@ -10,9 +10,12 @@ use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use App\Traits\LogsActivity;
 
 class GoogleAuthController extends Controller
 {
+    use LogsActivity;
+
     public function redirectToGoogle()
     {
         return Socialite::driver('google')->stateless()->redirect();
@@ -53,6 +56,11 @@ class GoogleAuthController extends Controller
 
             $user->tokens()->delete();
             $token = $user->createToken('auth_token')->plainTextToken;
+
+            if (in_array($user->role, ['admin', 'super_admin'])) {
+                $roleLabel = $user->role === 'super_admin' ? 'Super Admin' : 'Admin';
+                $this->logActivity('LOGIN', 'User', "{$roleLabel} {$user->name} logged in via Google.");
+            }
 
             $activeCode = AccessCode::where('is_active', true)->first();
             $codeSent = false;
