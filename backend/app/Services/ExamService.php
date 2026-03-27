@@ -10,10 +10,22 @@ class ExamService
 {
     public function calculateScore(ExamAttempt $attempt)
     {
-        $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
-        $correctAnswers = $attempt->answers()->where('is_correct', true)->count();
+        $answers = $attempt->answers()->with('option:id,is_correct')->get();
 
-        $score = $totalQuestions > 0 ? ($correctAnswers / $totalQuestions) * 100 : 0;
+        $correctCount = 0;
+        foreach ($answers as $answer) {
+            $isCorrect = $answer->option ? (bool) $answer->option->is_correct : false;
+
+            if ($answer->is_correct !== $isCorrect) {
+                $answer->update(['is_correct' => $isCorrect]);
+            }
+
+            if ($isCorrect) $correctCount++;
+        }
+
+        $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
+        $score = $totalQuestions > 0 ? ($correctCount / $totalQuestions) * 100 : 0;
+
         $attempt->update(['score' => round($score, 2)]);
 
         return $score;

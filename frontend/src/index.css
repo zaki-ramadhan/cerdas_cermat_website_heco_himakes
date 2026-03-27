@@ -72,6 +72,11 @@
 :root {
   --toastify-toast-bd-radius: 14px !important;
   --toastify-font-family: var(--font-sans) !important;
+  --toastify-z-index: 99999 !important;
+}
+
+.Toastify__toast-container {
+  z-index: var(--toastify-z-index) !important;
 }
 
 .Toastify__toast,

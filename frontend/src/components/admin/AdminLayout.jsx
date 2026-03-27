@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router";
 import { Menu, AlertTriangle } from "lucide-react";
 import { toast } from "react-toastify";
@@ -77,37 +77,42 @@ const AdminLayout = () => {
 
     const handleCopy = (text, label) => copyToClipboard(text, label);
 
+    const progressToastId = useRef(null);
+
     useEffect(() => {
         if (!user) return;
 
-        const channel = echo.channel('admin-notifications')
+        const channel = echo.private('admin-notifications')
             .listen('.violation.logged', (event) => {
-                const { user_name, event_type } = event.log;
-
-                const msg = matchEventToMessage(event_type, user_name);
-
-                toast.error(
-                    <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2 font-bold text-red-600">
-                            <AlertTriangle size={16} />
-                            Pelanggaran Baru!
-                        </div>
-                        <div className="text-xs text-zinc-600 font-medium leading-relaxed">{msg}</div>
-                    </div>,
-                    {
-                        position: "top-right",
-                        autoClose: 8000,
-                        onClick: () => navigate('/admin/violations')
-                    }
-                );
             })
             .listen('.email.progress', (event) => {
-                const { total, current } = event.data;
+                const { total, current, message, type } = event.data;
                 setEmailProgress(event.data);
 
-                if (current >= total) {
-                    setTimeout(() => setEmailProgress(null), 5000);
-                    toast.success("Pengiriman email massal telah selesai!", { position: "bottom-right" });
+                if (type === 'result' || type === 'access_code') {
+                    const isOngoing = current < total;
+
+                    if (!progressToastId.current) {
+                        progressToastId.current = toast.info(message, {
+                            autoClose: false,
+                            closeOnClick: false,
+                            draggable: false,
+                            position: "bottom-right",
+                        });
+                    } else {
+                        toast.update(progressToastId.current, {
+                            render: message,
+                            type: isOngoing ? "info" : "success",
+                            autoClose: isOngoing ? false : 5000,
+                        });
+
+                        if (!isOngoing) {
+                            setTimeout(() => {
+                                progressToastId.current = null;
+                                setEmailProgress(null);
+                            }, 5000);
+                        }
+                    }
                 }
             });
 
@@ -115,6 +120,7 @@ const AdminLayout = () => {
             channel.stopListening('.violation.logged');
             channel.stopListening('.email.progress');
             echo.leaveChannel('admin-notifications');
+            if (progressToastId.current) toast.dismiss(progressToastId.current);
         };
     }, [user, navigate]);
 

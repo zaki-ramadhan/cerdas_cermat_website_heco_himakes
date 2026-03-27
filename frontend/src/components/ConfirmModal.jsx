@@ -70,12 +70,9 @@ const ConfirmModal = ({
                     )}
                     {confirmText && (
                         <Button
-                            variant={type === "danger" ? "danger" : "primary"}
+                            variant={type === "danger" ? "danger" : type === "info" ? "primary" : "dark"}
                             onClick={onConfirm}
-                            className={cn(
-                                "flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold",
-                                type === "info" && "bg-blue-600 border-blue-600",
-                            )}
+                            className="flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold"
                         >
                             {confirmText}
                         </Button>

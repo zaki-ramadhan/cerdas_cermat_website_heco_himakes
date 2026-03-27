@@ -12,7 +12,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
     const [recordedBlob, setRecordedBlob] = useState(null);
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
-    
+
     const heartbeatIntervalRef = useRef(null);
     const channelRef = useRef(null);
     const toastIdRef = useRef(null);
@@ -33,45 +33,74 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         return () => channelRef.current?.close();
     }, [user, navigate]);
 
-    const handleDisqualified = useCallback(async () => {
-        if (isDisqualified) return;
-        setIsDisqualified(true);
-        setIsExamComplete(true);
-        if (!toastIdRef.current) toastIdRef.current = toast.loading("DISKUALIFIKASI! Mengamankan bukti rekaman...", { autoClose: false });
-
-        const finalize = async () => {
-            try {
-                await api.post('/exam/finish', { status: 'cheated' });
-                localStorage.removeItem('exam_attempt');
-                if (toastIdRef.current) toast.update(toastIdRef.current, { render: "Sesi ujian telah dihentikan secara paksa.", type: "error", isLoading: false, autoClose: 3000 });
-            } catch (e) { localStorage.removeItem('exam_attempt'); }
-        };
-
-        const blob = await stopRecording();
-        await uploadEvidence(blob);
-        await finalize();
-    }, [isDisqualified, stopRecording, uploadEvidence]);
-
-    const handleAutoSubmit = useCallback(async () => {
+    const endExamSession = useCallback(async ({ status = 'submitted', message = 'Ujian Selesai', toastMsg = 'Memproses hasil...', showDownload = true, evidenceBlob = null }) => {
         if (submitting || isExamComplete) return;
         setSubmitting(true);
-        const toastId = toast.loading("Sedang memproses hasil ujian...");
+
+        const tid = toast.loading(toastMsg, { position: "top-center" });
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 
         try {
-            await api.post('/exam/finish');
-            toast.update(toastId, { render: "Ujian berhasil diselesaikan!", type: "success", isLoading: false, autoClose: 2000 });
+            const token = localStorage.getItem('exam_session_token');
+            await api.post('/exam/finish', { status }, {
+                headers: { 'X-Session-Token': token },
+                timeout: 10000
+            });
+
             setIsExamComplete(true);
             localStorage.removeItem('exam_attempt');
-            const blob = await stopRecording();
-            setRecordedBlob(blob);
-            setIsDownloadModalOpen(true);
+
+            const blob = evidenceBlob || await stopRecording();
+
+            toast.update(tid, {
+                render: message,
+                type: status === 'cheated' ? "error" : "success",
+                isLoading: false,
+                autoClose: 2000
+            });
+
+            if (showDownload && blob) {
+                setRecordedBlob(blob);
+                setIsDownloadModalOpen(true);
+
+                setTimeout(() => {
+                    if (!isDownloadModalOpen) navigate('/exam/finished');
+                }, 10000);
+            } else {
+                setTimeout(() => navigate('/exam/finished'), 2000);
+            }
         } catch (e) {
-            setSubmitting(false);
+            console.error("End session error:", e);
             localStorage.removeItem('exam_attempt');
-            navigate('/exam/finished');
+            toast.update(tid, { render: "Sesi berakhir.", type: "info", isLoading: false, autoClose: 2000 });
+            setTimeout(() => navigate('/exam/finished'), 1500);
         }
-    }, [submitting, isExamComplete, navigate, stopRecording]);
+    }, [submitting, isExamComplete, navigate, stopRecording, isDownloadModalOpen]);
+
+    const handleDisqualified = useCallback(async () => {
+        if (isDisqualified) return;
+        setIsDisqualified(true);
+
+        const blob = await stopRecording();
+        if (blob) await uploadEvidence(blob);
+
+        await endExamSession({
+            status: 'cheated',
+            message: 'Sesi dihentikan karena pelanggaran.',
+            toastMsg: 'Diskualifikasi terdeteksi...',
+            showDownload: true,
+            evidenceBlob: blob
+        });
+    }, [isDisqualified, stopRecording, uploadEvidence, endExamSession]);
+
+    const handleAutoSubmit = useCallback(async () => {
+        await endExamSession({
+            status: 'submitted',
+            message: 'Ujian berhasil diselesaikan!',
+            toastMsg: 'Menyimpan lembar ujian...',
+            showDownload: true
+        });
+    }, [endExamSession]);
 
     const startHeartbeat = useCallback(() => {
         if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);

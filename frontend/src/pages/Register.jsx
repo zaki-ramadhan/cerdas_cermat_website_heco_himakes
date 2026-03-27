@@ -70,9 +70,9 @@ const Register = () => {
                 </div>
             )}
             <form onSubmit={handleSubmit} className="space-y-4">
-                <FormField 
+                <FormField
                     label="Nama Lengkap"
-                    placeholder="Nama sesuai identitas" 
+                    placeholder="Nama sesuai identitas"
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     error={fieldErrors.name}
@@ -80,10 +80,10 @@ const Register = () => {
                     autoComplete="name"
                 />
 
-                <FormField 
+                <FormField
                     label="Email"
-                    type="email" 
-                    placeholder="nama@contoh.com" 
+                    type="email"
+                    placeholder="nama@contoh.com"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
                     error={fieldErrors.email}
@@ -92,7 +92,7 @@ const Register = () => {
                 />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField 
+                    <FormField
                         label="Password"
                         type="password"
                         placeholder="••••••••"
@@ -103,7 +103,7 @@ const Register = () => {
                         minLength={8}
                         autoComplete="new-password"
                     />
-                    <FormField 
+                    <FormField
                         label="Konfirmasi"
                         type="password"
                         placeholder="••••••••"
@@ -115,7 +115,7 @@ const Register = () => {
                     />
                 </div>
 
-                <Button className="w-full mt-2 cursor-pointer active:scale-[0.98]" disabled={isLoading}>
+                <Button variant="dark" className="w-full mt-2 cursor-pointer active:scale-[0.98]" disabled={isLoading}>
                     {isLoading ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

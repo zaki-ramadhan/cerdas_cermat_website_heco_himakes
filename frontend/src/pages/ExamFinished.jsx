@@ -3,12 +3,10 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Mail } from 'lucide-react';
 
 import { Card } from '@/components/ui';
-import { useRedirectTimer } from '@/hooks/useRedirectTimer';
 import NavActions from '@/components/NavActions';
+import PublicLayout from '@/components/PublicLayout';
 
 const ExamFinished = () => {
-    const seconds = useRedirectTimer(15, '/');
-
     useEffect(() => {
         localStorage.removeItem('exam_attempt');
         if (document.fullscreenElement) {
@@ -17,42 +15,48 @@ const ExamFinished = () => {
     }, []);
 
     return (
-        <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4">
+        <PublicLayout>
             <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.5 }}
+                className="w-full max-w-lg"
             >
-                <Card className="w-full max-w-lg text-center p-8 border-green-100 shadow-green-50/50">
-                    <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <CheckCircle2 className="w-10 h-10 text-green-600" />
+                <Card className="text-center rounded-2xl p-8 border-green-100 shadow-lg shadow-zinc-700/10">
+                    <div className="w-13 h-13 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <CheckCircle2 className="w-9 h-9 text-green-600" />
                     </div>
 
-                    <h1 className="text-3xl font-bold text-zinc-900 mb-2 text-center">Ujian Selesai!</h1>
+                    <h1 className="text-2xl font-semibold text-zinc-900 mb-2 text-center">Ujian Selesai!</h1>
                     <p className="text-zinc-500 mb-8 leading-relaxed text-center">
-                        Terika kasih telah menyelesaikan ujian ini. Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.
+                        Terima kasih telah menyelesaikan ujian ini. Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.
                     </p>
 
-                    <div className="bg-zinc-50 rounded-xl p-6 border border-zinc-100 mb-6">
-                        <p className="text-sm text-zinc-400 uppercase tracking-wider font-semibold mb-1 text-center">Status</p>
-                        <p className="text-lg font-medium text-zinc-900 text-center">Menunggu Penilaian Juri</p>
+                    <div className="bg-slate-50 rounded-xl p-6 border border-zinc-200 mb-3">
+                        <p className="text-sm text-zinc-400 tracking-wider font-semibold mb-1 text-center">Status</p>
+                        <p className="text-lg font-semibold text-zinc-900 text-center">Menunggu Penilaian Juri</p>
                     </div>
 
-                    <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 mb-8 text-left flex gap-3 items-start">
-                        <div className="mt-0.5 shrink-0"><Mail className="w-5 h-5 text-blue-600" /></div>
-                        <div>
-                            <p className="text-sm font-bold text-blue-800 mb-1">Informasi Hasil Ujian</p>
-                            <p className="text-xs text-blue-700 leading-relaxed">
-                                Hasil ujian lengkap akan dikirimkan ke alamat email yang Anda gunakan untuk masuk dalam waktu <strong>24 jam</strong> dari sekarang.
-                            </p>
+                    <div className="bg-white rounded-xl p-4 py-6 border border-zinc-200 shadow-sm mb-5 text-left relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50/50 rounded-full -mr-14 -mt-16 transition-transform group-hover:scale-110 duration-500" />
+                        <div className="relative flex gap-4 items-start">
+                            <div className="mt-0.5 shrink-0 w-9 h-9 bg-zinc-800 rounded-lg flex items-center justify-center">
+                                <Mail className="w-5 h-5 text-white" />
+                            </div>
+                            <div>
+                                <p className="text-md font-semibold text-zinc-800 mb-1">Informasi Hasil Ujian</p>
+                                <p className="text-sm text-zinc-500 leading-relaxed font-medium">
+                                    Hasil ujian lengkap akan dikirimkan secara otomatis ke alamat email Anda dalam waktu maksimal <strong className="text-blue-600">48 jam</strong>.
+                                </p>
+                            </div>
                         </div>
                     </div>
 
                     <div className="space-y-6">
-                        <NavActions 
-                            homeLabel="Beranda" 
-                            homePath="/" 
-                            backLabel="Kembali"
+                        <NavActions
+                            homeLabel="Kembali ke Beranda"
+                            homePath="/"
+                            showBack={false}
                         />
 
                         <div className="pt-6 border-t border-zinc-100">
@@ -61,14 +65,10 @@ const ExamFinished = () => {
                                 Jika Anda mengalami kendala teknis, silakan gunakan tombol <strong>Bantuan</strong> di pojok kanan bawah layar.
                             </p>
                         </div>
-
-                        <p className="text-xs text-zinc-400 italic mt-2 text-center">
-                            Otomatis kembali ke beranda dalam {seconds} detik...
-                        </p>
                     </div>
                 </Card>
             </motion.div>
-        </div>
+        </PublicLayout>
     );
 };
 

@@ -5,23 +5,27 @@ import ConfirmModal from "@/components/ConfirmModal";
 const ExamModals = ({
     isViolationModalOpen, isDisqualified, absentSeconds, violationCountDisplay, violationMessage, onViolationAcknowledge, disqualifiedExitTimer,
     isConfirmOpen, setIsConfirmOpen, confirmMessage, onAutoSubmit,
-    isDownloadModalOpen, onDownloadCancel, onDownloadConfirm
+    isDownloadModalOpen, onDownloadCancel, onDownloadConfirm,
+    isSimulation
 }) => {
     return (
         <>
             <ViolationModal 
-                isOpen={isViolationModalOpen || isDisqualified || absentSeconds > 0} 
+                isOpen={isViolationModalOpen || isDisqualified || (!isSimulation && absentSeconds > 0)} 
                 violationCount={isDisqualified ? 3 : violationCountDisplay} 
                 message={isDisqualified ? "Sesi ujian Anda telah dihentikan otomatis karena pelanggaran serius terhadap tata tertib." : violationMessage} 
                 onAcknowledge={onViolationAcknowledge} 
                 isDisqualified={isDisqualified}
                 redirectTimer={disqualifiedExitTimer}
-                absentSeconds={absentSeconds}
+                absentSeconds={isSimulation ? 0 : absentSeconds}
             />
             <ConfirmModal 
                 isOpen={isConfirmOpen} 
                 onClose={() => setIsConfirmOpen(false)} 
-                onConfirm={onAutoSubmit} 
+                onConfirm={() => {
+                    setIsConfirmOpen(false);
+                    onAutoSubmit();
+                }} 
                 title="Selesaikan Ujian?" 
                 message={confirmMessage} 
                 confirmText="Ya, Selesai" 

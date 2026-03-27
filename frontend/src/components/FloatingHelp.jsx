@@ -27,6 +27,8 @@ const FloatingHelp = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [isOpen]);
 
+    if (user?.role === 'admin' || user?.role === 'super_admin') return null;
+
     const handleContactClick = (categoryLabel) => {
         const link = generateWALink(categoryLabel, user?.name);
         window.open(link, '_blank');
@@ -48,14 +50,14 @@ const FloatingHelp = () => {
             )}>
                 <HelpHeader view={view} onBack={() => setView('menu')} />
 
-                <div className="p-2 min-h-[160px] flex flex-col justify-center">
+                <div className="p-2 min-h-40 flex flex-col justify-center">
                     {view === 'menu' ? (
                         <HelpMenuView onSelectWhatsApp={() => setView('whatsapp')} />
                     ) : (
-                        <HelpWhatsAppView 
-                            user={user} 
-                            onContactClick={handleContactClick} 
-                            onRestrictedClick={handleRestrictedClick} 
+                        <HelpWhatsAppView
+                            user={user}
+                            onContactClick={handleContactClick}
+                            onRestrictedClick={handleRestrictedClick}
                         />
                     )}
                 </div>
@@ -64,7 +66,7 @@ const FloatingHelp = () => {
                     <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Pusat Bantuan Resmi HECO</p>
                 </div>
             </div>
-            
+
             <HelpToggle isOpen={isOpen} onClick={() => {
                 setIsOpen(!isOpen);
                 if (isOpen) setTimeout(() => setView('menu'), 300);

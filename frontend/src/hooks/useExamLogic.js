@@ -1,11 +1,11 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api from '@/api/axios';
 import { useExamSession } from './exam/useExamSession';
 import { useExamQuestions } from './exam/useExamQuestions';
 import { useExamAnswers } from './exam/useExamAnswers';
 
-export const useExamLogic = ({ 
+export const useExamLogic = ({
     user, navigate, stopRecording, uploadEvidence, downloadRecording,
     syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds
 }) => {
@@ -13,11 +13,19 @@ export const useExamLogic = ({
     const quest = useExamQuestions();
     const ans = useExamAnswers({ syncTime });
 
+    const isInitiating = useRef(false);
+
     const initExam = useCallback(async () => {
+        if (!session.loading || isInitiating.current) return;
+        isInitiating.current = true;
+
         try {
-            const response = await api.get('/exam/questions');
+            const token = localStorage.getItem('exam_session_token');
+            const response = await api.get('/exam/questions', {
+                headers: { 'X-Session-Token': token }
+            });
             const ids = response.data.question_ids || [];
-            
+
             quest.setQuestions(ids.map(id => ({ id, is_placeholder: true })));
             ans.setAnswers(response.data.answered_data || {});
             session.setInitialViolationCount(response.data.violation_count || 0);
@@ -30,6 +38,7 @@ export const useExamLogic = ({
 
             session.startHeartbeat();
         } catch (error) {
+            console.error("Exam initialization failed:", error);
             if (error.response?.status === 403) {
                 toast.error(error.response.data.message || "Akses ditolak.");
                 navigate('/');
@@ -39,7 +48,7 @@ export const useExamLogic = ({
         } finally {
             session.setLoading(false);
         }
-    }, [navigate, syncAbsentSeconds, syncTime, quest, ans, session]);
+    }, [navigate, syncAbsentSeconds, syncTime]);
 
     useEffect(() => {
         initExam();
@@ -47,7 +56,7 @@ export const useExamLogic = ({
             if (session.heartbeatIntervalRef.current) clearInterval(session.heartbeatIntervalRef.current);
             stopRecording();
         };
-    }, [initExam, stopRecording, session.heartbeatIntervalRef]);
+    }, [initExam, stopRecording]);
 
     const handleActualDownload = async () => {
         if (session.recordedBlob) await downloadRecording(session.recordedBlob);

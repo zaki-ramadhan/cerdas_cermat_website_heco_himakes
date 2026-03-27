@@ -3,29 +3,49 @@ import { Loader2, CloudOff, Check, WifiOff, Maximize, Clock } from "lucide-react
 import { Button } from "@/components/ui";
 import { cn } from "@/utils/utils";
 
+const SyncStatus = ({ status }) => {
+    const configs = {
+        saving: {
+            icon: Loader2,
+            text: "Menyimpan...",
+            color: "text-blue-600",
+            animate: "animate-pulse",
+            iconAnimate: "animate-spin"
+        },
+        error: {
+            icon: CloudOff,
+            text: "Gagal Simpan",
+            color: "text-red-600",
+            animate: "",
+            iconAnimate: ""
+        },
+        synced: {
+            icon: Check,
+            text: "Tersimpan",
+            color: "text-green-600",
+            animate: "",
+            iconAnimate: ""
+        }
+    };
+
+    const config = configs[status] || configs.synced;
+    const Icon = config.icon;
+
+    return (
+        <div className={cn("flex items-center gap-2", config.color, config.animate)}>
+            <Icon size={12} className={config.iconAnimate} />
+            <span className="text-[10px] font-bold uppercase tracking-wider">{config.text}</span>
+        </div>
+    );
+};
+
 const ExamHeader = ({ syncStatus, isOffline, isFullScreen, requestFullscreen, timeLeft, formatTime, loading }) => {
     return (
         <header className="h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
-            <div className="flex items-center gap-4">
-                <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-8 h-8 object-contain" />
-                <div className="font-bold text-lg tracking-tight">Heco <span className="text-blue-600">by Himakes</span></div>
-                <div className="hidden md:flex items-center ml-4 px-3 py-1 bg-zinc-50 rounded-full border border-zinc-100">
-                    {syncStatus === 'saving' ? (
-                        <div className="flex items-center gap-2 text-blue-600 animate-pulse">
-                            <Loader2 size={12} className="animate-spin" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">Menyimpan...</span>
-                        </div>
-                    ) : syncStatus === 'error' ? (
-                        <div className="flex items-center gap-2 text-red-600">
-                            <CloudOff size={12} />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">Gagal Simpan</span>
-                        </div>
-                    ) : (
-                        <div className="flex items-center gap-2 text-green-600">
-                            <Check size={12} />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">Tersimpan</span>
-                        </div>
-                    )}
+            <div className="flex items-center gap-2">
+                <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-10 h-10 object-contain" />
+                <div className="hidden md:flex items-center px-3 py-1 bg-zinc-50 rounded-full border border-zinc-100">
+                    <SyncStatus status={syncStatus} />
                 </div>
             </div>
             <div className="flex items-center gap-4">
@@ -36,7 +56,17 @@ const ExamHeader = ({ syncStatus, isOffline, isFullScreen, requestFullscreen, ti
                     </div>
                 )}
                 {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-100 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
-                {!loading && <div className={cn("px-4 py-1.5 rounded-md font-mono font-bold text-lg border", timeLeft < 300 ? "text-red-600 border-red-50 bg-red-50" : "text-zinc-700 border-zinc-100 bg-white")}><Clock className="inline-block w-4 h-4 mr-2 mb-0.5" />{formatTime(timeLeft)}</div>}
+                {!loading && (
+                    <div className={cn(
+                        "px-3 py-1.5 rounded-lg font-bold text-base shadow-sm border flex items-center gap-2 transition-all",
+                        timeLeft < 300
+                            ? "bg-red-600 text-white border-red-500 animate-pulse"
+                            : "bg-zinc-50 text-zinc-800 border-zinc-200"
+                    )}>
+                        <Clock size={16} className={cn(timeLeft < 300 ? "text-white" : "text-blue-600")} />
+                        <span className="tracking-tight tabular-nums">{formatTime(timeLeft)}</span>
+                    </div>
+                )}
             </div>
         </header>
     );

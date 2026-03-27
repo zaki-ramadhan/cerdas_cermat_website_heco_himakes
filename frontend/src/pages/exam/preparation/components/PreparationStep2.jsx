@@ -5,7 +5,8 @@ import { Card, CardContent, Button, Badge } from '@/components/ui';
 
 const PreparationStep2 = ({ 
     retryKey, webcamRef, handleUserMedia, handleUserMediaError, 
-    cameraReady, micReady, browserSupported, isOnline, requestMediaAccess, onNext 
+    cameraReady, micReady, screenReady, browserSupported, isOnline, 
+    requestMediaAccess, requestScreenShare, onNext 
 }) => {
     return (
         <div className="w-full max-w-3xl">
@@ -17,8 +18,8 @@ const PreparationStep2 = ({
                         </div>
                         <h2 className="text-sm font-bold text-slate-700">Persiapan Sesi Ujian</h2>
                     </div>
-                    <Badge variant={(cameraReady && micReady) ? 'success' : 'secondary'} className="rounded-md font-medium">
-                        {(cameraReady && micReady) ? 'Siap' : 'Menunggu Akses'}
+                    <Badge variant={(cameraReady && micReady && screenReady) ? 'success' : 'secondary'} className="rounded-md font-medium">
+                        {(cameraReady && micReady && screenReady) ? 'Siap' : 'Menunggu Akses'}
                     </Badge>
                 </div>
                 <CardContent className="grid lg:grid-cols-5 gap-8 p-6">
@@ -42,6 +43,15 @@ const PreparationStep2 = ({
                                 </div>
                             )}
                         </div>
+                        <div className="bg-blue-50/80 p-3 rounded-lg border border-blue-100 flex items-start gap-3">
+                            <div className="p-1.5 bg-blue-100 rounded-md">
+                                <Monitor className="w-3.5 h-3.5 text-blue-600" />
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-[11px] font-bold text-blue-800 leading-tight">SYARAT WAJIB: BERBAGI LAYAR</p>
+                                <p className="text-[10px] text-blue-600 leading-tight">Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.</p>
+                            </div>
+                        </div>
                         <p className="text-xs text-slate-500 text-center">Pastikan wajah Anda terlihat jelas dalam kotak di atas.</p>
                     </div>
                     <div className="lg:col-span-2 flex flex-col justify-between py-2">
@@ -60,11 +70,12 @@ const PreparationStep2 = ({
                                 <CheckItem label="Koneksi Internet" status={isOnline} />
                                 <CheckItem label="Akses Kamera" status={cameraReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Mikrofon" status={micReady} onRetry={requestMediaAccess} />
+                                <CheckItem label="Akses Layar" status={screenReady} onRetry={requestScreenShare} />
                             </div>
                         </div>
                         <Button 
                             className="w-full mt-6 bg-slate-700 hover:bg-slate-800 text-white rounded-lg h-11 text-sm font-medium transition-all" 
-                            disabled={!cameraReady || !micReady || !isOnline || !browserSupported} 
+                            disabled={!cameraReady || !micReady || !screenReady || !isOnline || !browserSupported} 
                             onClick={onNext}
                         >
                             Lanjut <ArrowRight className="ml-2 w-4 h-4" />

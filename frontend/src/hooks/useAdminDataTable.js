@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/api/axios";
+import echo from "@/api/echo";
 
 export const useAdminDataTable = ({
     endpoint,
@@ -9,7 +10,8 @@ export const useAdminDataTable = ({
     defaultSort = { key: "created_at", direction: "desc" },
     defaultItemsPerPage = window.innerWidth < 768 ? 5 : 10,
     initialFilters = {},
-    dataTransformer = (data) => data
+    dataTransformer = (data) => data,
+    realtime = []
 }) => {
     const location = useLocation();
     const queryClient = useQueryClient();
@@ -87,6 +89,35 @@ export const useAdminDataTable = ({
             refetch();
         }
     }, [queryClient, endpoint, refetch]);
+
+    useEffect(() => {
+        const specificChannels = {};
+        if (realtime && realtime.length > 0) {
+            realtime.forEach(({ channel, event, usePrivate = true }) => {
+                if (!specificChannels[channel]) {
+                    specificChannels[channel] = usePrivate ? echo.private(channel) : echo.channel(channel);
+                }
+                specificChannels[channel].listen(event, () => fetchData("refresh"));
+            });
+        }
+
+        const adminNotifChannel = echo.private('admin-notifications');
+        adminNotifChannel.listen('.database.changed', (event) => {
+            const currentTable = endpoint.split('/').pop();
+            if (event.table === currentTable) {
+                fetchData("refresh");
+            }
+        });
+
+        return () => {
+            Object.keys(specificChannels).forEach(channelName => {
+                realtime.filter(r => r.channel === channelName).forEach(({ event }) => {
+                    specificChannels[channelName].stopListening(event);
+                });
+            });
+            adminNotifChannel.stopListening('.database.changed');
+        };
+    }, [realtime, fetchData, endpoint]);
 
     const data = queryData?.data || [];
     const totalServerItems = queryData?.total || 0;

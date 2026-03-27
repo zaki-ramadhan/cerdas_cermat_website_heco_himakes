@@ -29,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
             \App\Models\Question::class,
             \App\Models\Category::class,
             \App\Models\AccessCode::class,
+            \App\Models\Setting::class,
+            \App\Models\ActivityLog::class,
         ];
 
         foreach ($adminModels as $model) {

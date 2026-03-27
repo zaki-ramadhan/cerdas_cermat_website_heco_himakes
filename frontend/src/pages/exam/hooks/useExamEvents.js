@@ -30,13 +30,16 @@ export const useExamEvents = ({ exam, navigate }) => {
         let interval;
         if (exam.isDisqualified && disqualifiedExitTimer > 0) {
             interval = setInterval(() => {
-                setDisqualifiedExitTimer(prev => {
-                    if (prev <= 1) { navigate('/exam/finished'); return 0; }
-                    return prev - 1;
-                });
+                setDisqualifiedExitTimer(prev => prev - 1);
             }, 1000);
         }
         return () => clearInterval(interval);
+    }, [exam.isDisqualified]);
+
+    useEffect(() => {
+        if (exam.isDisqualified && disqualifiedExitTimer <= 0) {
+            navigate('/exam/finished');
+        }
     }, [exam.isDisqualified, disqualifiedExitTimer, navigate]);
 
     return { isOffline, disqualifiedExitTimer };

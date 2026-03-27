@@ -7,6 +7,7 @@ export const useMediaRecorder = (user) => {
     const recordRTCRef = useRef(null);
     const startTimeRef = useRef(null);
     const webcamRef = useRef(null);
+    const screenStreamRef = useRef(null);
 
     useEffect(() => {
         return () => {
@@ -17,17 +18,22 @@ export const useMediaRecorder = (user) => {
         };
     }, []);
 
+    const setScreenStream = useCallback((stream) => {
+        screenStreamRef.current = stream;
+    }, []);
+
     const startRecording = useCallback((stream) => {
         if (!recordRTCRef.current) {
             startTimeRef.current = Date.now();
 
+            // Gunakan RecordRTC dengan pengaturan yang lebih optimal untuk metadata
             const recorder = new RecordRTC(stream, {
                 type: 'video',
-                mimeType: 'video/webm;codecs=vp8',
-                bitsPerSecond: 300000,
-                frameRate: 15,
-                video: { width: 480, height: 360 },
-                canvas: { width: 480, height: 360 }
+                mimeType: 'video/webm;codecs=vp8,opus', // Tambahkan opus untuk audio metadata
+                bitsPerSecond: 128000, // Kecilkan bit rate agar file tidak terlalu besar tapi tetap jelas
+                frameRate: 10, // Frame rate rendah cukup untuk bukti proctoring
+                video: { width: 1280, height: 720 },
+                canvas: { width: 1280, height: 720 }
             });
 
             recorder.startRecording();
@@ -48,49 +54,61 @@ export const useMediaRecorder = (user) => {
         });
     }, []);
 
-    const compressImage = (base64) => {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const MAX_WIDTH = 640;
-                const MAX_HEIGHT = 480;
-                let width = img.width;
-                let height = img.height;
-
-                if (width > height) {
-                    if (width > MAX_WIDTH) {
-                        height *= MAX_WIDTH / width;
-                        width = MAX_WIDTH;
-                    }
-                } else {
-                    if (height > MAX_HEIGHT) {
-                        width *= MAX_HEIGHT / height;
-                        height = MAX_HEIGHT;
-                    }
-                }
-
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-                canvas.toBlob((blob) => {
-                    resolve(new File([blob], "evidence.jpg", { type: "image/jpeg" }));
-                }, 'image/jpeg', 0.7);
-            };
-            img.src = base64;
-        });
-    };
-
     const captureSnapshot = useCallback(async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext('2d');
+
+        if (screenStreamRef.current) {
+            const video = document.createElement('video');
+            video.srcObject = screenStreamRef.current;
+            video.muted = true;
+            try {
+                await video.play();
+                await new Promise(r => setTimeout(r, 150));
+                ctx.drawImage(video, 0, 0, 1280, 720);
+            } catch (e) {
+                console.error("Screen capture frame error", e);
+            }
+            video.pause();
+            video.srcObject = null;
+        } else {
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, 1280, 720);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "24px Arial";
+            ctx.fillText("SCREEN SHARE TIDAK AKTIF", 450, 360);
+        }
+
         if (webcamRef.current) {
-            const imageSrc = webcamRef.current.getScreenshot();
-            if (imageSrc) {
-                return await compressImage(imageSrc);
+            const faceBase64 = webcamRef.current.getScreenshot();
+            if (faceBase64) {
+                const faceImg = new Image();
+                faceImg.src = faceBase64;
+                await new Promise(r => faceImg.onload = r);
+                const faceW = 320;
+                const faceH = 240;
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 4;
+                ctx.strokeRect(canvas.width - faceW - 20, canvas.height - faceH - 20, faceW, faceH);
+                ctx.drawImage(faceImg, canvas.width - faceW - 20, canvas.height - faceH - 20, faceW, faceH);
             }
         }
-        return null;
-    }, []);
+
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.fillRect(0, 680, 1280, 40);
+        ctx.fillStyle = "white";
+        ctx.font = "14px monospace";
+        const text = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${new Date().toLocaleString('id-ID')}`;
+        ctx.fillText(text, 20, 705);
+
+        return new Promise((resolve) => {
+            canvas.toBlob((blob) => {
+                resolve(new File([blob], "evidence.jpg", { type: "image/jpeg" }));
+            }, 'image/jpeg', 0.8);
+        });
+    }, [user]);
 
     const uploadEvidence = useCallback(async (blob) => {
         if (!blob) return false;
@@ -98,6 +116,7 @@ export const useMediaRecorder = (user) => {
         const duration = Date.now() - (startTimeRef.current || Date.now());
 
         return new Promise((resolve) => {
+            // FIX: Suntikkan metadata durasi agar video bisa di-skip oleh Admin
             fixWebmDuration(blob, duration, async (fixedBlob) => {
                 const formData = new FormData();
                 formData.append('video', fixedBlob, 'evidence_dq.webm');
@@ -116,17 +135,14 @@ export const useMediaRecorder = (user) => {
 
     const downloadRecording = useCallback((blob) => {
         if (!blob) return Promise.resolve();
-
         const duration = Date.now() - (startTimeRef.current || Date.now());
-
         return new Promise((resolve) => {
             fixWebmDuration(blob, duration, (fixedBlob) => {
                 const userName = user?.name?.replace(/\s+/g, '_') || 'Peserta';
                 const now = new Date();
                 const dateStr = now.toLocaleDateString('id-ID').replace(/\//g, '-');
                 const timeStr = now.getHours() + '-' + now.getMinutes() + '-' + now.getSeconds();
-                const fileName = `HECO_EXAM_RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
-
+                const fileName = `RECORDING_${userName}_${dateStr}_${timeStr}.webm`;
                 const url = URL.createObjectURL(fixedBlob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -142,6 +158,7 @@ export const useMediaRecorder = (user) => {
 
     return {
         webcamRef,
+        setScreenStream,
         startRecording,
         stopRecording,
         captureSnapshot,

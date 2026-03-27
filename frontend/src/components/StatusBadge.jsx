@@ -25,12 +25,14 @@ const VIOLATION_TYPE_MAP = {
     fullscreen_exit: { text: "Keluar Layar Penuh", color: "bg-orange-50 text-orange-700 border-orange-200" },
     window_blur: { text: "Buka Aplikasi Lain", color: "bg-amber-50 text-amber-700 border-amber-200" },
     window_blur_start: { text: "Buka Aplikasi Lain", color: "bg-amber-50 text-amber-700 border-amber-200" },
-    "Meninggalkan Tab": { text: "Buka Aplikasi Lain", color: "bg-amber-50 text-amber-700 border-amber-200" },
     window_blur_end: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
     window_blur_return: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
-    "Kembali ke Tab": { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
+    tab_switch_return: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
     periodic_snapshot: { text: "Snapshot Kamera", color: "bg-blue-50 text-blue-700 border-blue-200" },
     copy_paste_detected: { text: "Copy-Paste", color: "bg-zinc-100 text-zinc-700 border-zinc-200" },
+    full_recording_evidence: { text: "Rekaman Bukti", color: "bg-purple-50 text-purple-700 border-purple-200" },
+    camera_error: { text: "Kamera Mati", color: "bg-red-50 text-red-700 border-red-200" },
+    disqualified: { text: "Diskualifikasi", color: "bg-red-600 text-white border-red-700" }
 };
 
 export const StatusBadge = ({ type, status, category, usage, limit, isActive = true, expiresAt = null }) => {
@@ -68,7 +70,7 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
 
         case 'violation-indicator':
             content = {
-                text: <AlertTriangle size={13} strokeWidth={2.5} />,
+                text: <AlertTriangle size={14} strokeWidth={2.5} />,
                 color: "bg-red-50 text-red-700 border-red-100"
             };
             break;

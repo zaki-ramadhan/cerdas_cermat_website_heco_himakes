@@ -60,9 +60,16 @@ class AccessCodeController extends Controller
     public function store(Request $request)
     {
         try {
-            $request->validate(['code' => 'required|string|max:20|unique:access_codes,code', 'usage_limit' => 'required|integer|min:0', 'duration' => 'required|integer|min:1', 'expires_at' => 'nullable|date']);
-            $code = AccessCode::create($request->all());
+            $validated = $request->validate([
+                'code' => 'required|string|max:20|unique:access_codes,code',
+                'usage_limit' => 'required|integer|min:0',
+                'duration' => 'required|integer|min:1',
+                'expires_at' => 'nullable|date'
+            ]);
+            $code = AccessCode::create($validated);
             return $this->success($code, 'Kode akses berhasil dibuat', 201);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return $this->error('Gagal membuat kode akses', 500, $e);
         }
@@ -72,9 +79,16 @@ class AccessCodeController extends Controller
     {
         try {
             $code = AccessCode::findOrFail($id);
-            $request->validate(['code' => 'required|string|max:20|unique:access_codes,code,' . $id, 'usage_limit' => 'required|integer|min:0', 'duration' => 'required|integer|min:1', 'expires_at' => 'nullable|date']);
-            $code->update($request->all());
+            $validated = $request->validate([
+                'code' => 'required|string|max:20|unique:access_codes,code,' . $id,
+                'usage_limit' => 'required|integer|min:0',
+                'duration' => 'required|integer|min:1',
+                'expires_at' => 'nullable|date'
+            ]);
+            $code->update($validated);
             return $this->success($code, 'Kode akses berhasil diperbarui');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui kode akses', 500, $e);
         }

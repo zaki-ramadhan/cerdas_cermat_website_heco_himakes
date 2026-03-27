@@ -31,6 +31,7 @@ import AdminSettings from '@/pages/admin/Settings';
 import AdminProfile from '@/pages/admin/Profile';
 import SessionExpiredModal from '@/components/SessionExpiredModal';
 import FloatingHelp from '@/components/FloatingHelp';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
 
 function App() {
@@ -85,7 +86,7 @@ function App() {
   }
 
   return (
-    <>
+    <ErrorBoundary>
       <ConnectionStatus />
       <SessionExpiredModal
         isOpen={isSessionExpired}
@@ -109,41 +110,40 @@ function App() {
       />
       <Routes>
         <Route path="/" element={<Home />} />
-      <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
-      <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/faq" element={<FAQ />} />
+        <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
+        <Route path="/register" element={!user ? <Register /> : <Navigate to="/" />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/faq" element={<FAQ />} />
 
-      <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
 
-      <Route path="/exam/prep" element={user ? <ExamPreparation /> : <Navigate to="/login" />} />
-      <Route path="/exam/main" element={user ? <ExamMain /> : <Navigate to="/login" />} />
-      <Route path="/exam/finished" element={user ? <ExamFinished /> : <Navigate to="/login" />} />
+        <Route path="/exam/prep" element={user ? <ExamPreparation /> : <Navigate to="/login" />} />
+        <Route path="/exam/main" element={user ? <ExamMain /> : <Navigate to="/login" />} />
+        <Route path="/exam/finished" element={user ? <ExamFinished /> : <Navigate to="/login" />} />
 
-      <Route
-        path="/admin"
-        element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminLayout /> : <Navigate to="/" />}
-      >
-        <Route index element={<AdminDashboardSummary />} />
-        <Route path="participants" element={<AdminParticipants />} />
-        <Route path="results" element={<AdminResults />} />
-        <Route path="questions" element={<AdminQuestions />} />
-        <Route path="categories" element={<AdminCategories />} />
-        <Route path="access-codes" element={<AdminAccessCodes />} />
-        <Route path="violations" element={<AdminViolations />} />
-        <Route path="profile" element={<AdminProfile />} />
-        <Route path="settings" element={user?.role === 'super_admin' ? <AdminSettings /> : <Navigate to="/admin" />} />
-        <Route path="admins" element={user?.role === 'super_admin' ? <AdminAdmins /> : <Navigate to="/admin" />} />
-        <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />
-      </Route>
+        <Route
+          path="/admin"
+          element={user && (user.role === 'admin' || user.role === 'super_admin') ? <AdminLayout /> : <Navigate to="/" />}
+        >
+          <Route index element={<AdminDashboardSummary />} />
+          <Route path="participants" element={<AdminParticipants />} />
+          <Route path="results" element={<AdminResults />} />
+          <Route path="questions" element={<AdminQuestions />} />
+          <Route path="categories" element={<AdminCategories />} />
+          <Route path="access-codes" element={<AdminAccessCodes />} />
+          <Route path="violations" element={<AdminViolations />} />
+          <Route path="profile" element={<AdminProfile />} />
+          <Route path="settings" element={user?.role === 'super_admin' ? <AdminSettings /> : <Navigate to="/admin" />} />
+          <Route path="admins" element={user?.role === 'super_admin' ? <AdminAdmins /> : <Navigate to="/admin" />} />
+          <Route path="audit-logs" element={user?.role === 'super_admin' ? <AdminAuditLogs /> : <Navigate to="/admin" />} />
+        </Route>
 
-      <Route path="*" element={<NotFound onClose={() => setAppError(null)} />} />
-    </Routes>
-    {(!user || (user.role !== 'admin' && user.role !== 'super_admin' && user.role !== 'superadmin')) && 
-     !['/exam/main', '/exam/prep', '/exam/finished'].includes(location.pathname) && (
-      <FloatingHelp />
-    )}
-    </>
+        <Route path="*" element={<NotFound onClose={() => setAppError(null)} />} />
+      </Routes>
+      {!['/exam/main', '/exam/prep'].includes(location.pathname) && (
+        <FloatingHelp />
+      )}
+    </ErrorBoundary>
   );
 }
 

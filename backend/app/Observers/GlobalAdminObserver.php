@@ -10,32 +10,35 @@ class GlobalAdminObserver
 {
     private function log($model, $action)
     {
-        if (Auth::check()) {
-            $modelName = class_basename($model);
-            $identifier = $model->name ?? $model->code ?? $model->id;
+        $modelName = class_basename($model);
+        $tableName = $model->getTable();
+        $identifier = $model->name ?? $model->code ?? $model->id;
 
+        broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
+
+        if ($modelName !== 'ActivityLog' && Auth::check()) {
             $changes = $action === 'updated' ? $model->getChanges() : null;
-if ($changes) {
-    $unimportant = [
-        'last_seen_at',
-        'notifications_read_at',
-        'updated_at',
-        'created_at',
-        'password',
-        'remember_token',
-        'two_factor_recovery_codes',
-        'two_factor_secret',
-        'google_id'
-    ];
+            if ($changes) {
+                $unimportant = [
+                    'last_seen_at',
+                    'notifications_read_at',
+                    'updated_at',
+                    'created_at',
+                    'password',
+                    'remember_token',
+                    'two_factor_recovery_codes',
+                    'two_factor_secret',
+                    'google_id'
+                ];
 
-    foreach ($unimportant as $field) {
-        if (isset($changes[$field])) unset($changes[$field]);
-    }
+                foreach ($unimportant as $field) {
+                    if (isset($changes[$field])) unset($changes[$field]);
+                }
 
-    if (empty($changes)) {
-        return;
-    }
-}
+                if (empty($changes)) {
+                    return;
+                }
+            }
 
             ActivityLog::create([
                 'user_id' => Auth::id(),

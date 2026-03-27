@@ -8,6 +8,11 @@ use App\Jobs\SendExamResultsJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use Carbon\Carbon;
 
 class ExamResultController extends Controller
 {
@@ -23,7 +28,10 @@ class ExamResultController extends Controller
 
             $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
             
-            $query->with(['user:id,name,email'])
+            $query->with([
+                'user:id,name,email',
+                'proctoringLogs' => fn($q) => $q->orderBy('created_at', 'desc') // Tambahkan ini agar modal sinkron
+            ])
                 ->select('*')
                 ->selectRaw("
                     (SELECT COUNT(*) + 1 
@@ -78,11 +86,102 @@ class ExamResultController extends Controller
         }
     }
 
+    public function export(Request $request)
+    {
+        try {
+            $search  = $request->query('search');
+            $trash   = $request->query('trash') === 'true';
+
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            
+            $query->with(['user:id,name,email'])
+                ->select('*')
+                ->selectRaw("
+                    (SELECT COUNT(*) + 1 
+                     FROM exam_attempts ea 
+                     WHERE ea.deleted_at IS NULL
+                     AND ea.status IN ('submitted', 'forced_submitted', 'cheated') 
+                     AND (ea.score > exam_attempts.score 
+                          OR (ea.score = exam_attempts.score 
+                              AND ea.submitted_at < exam_attempts.submitted_at))
+                    ) as calculated_rank
+                ")
+                ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
+                ->withCount(['proctoringLogs as violations_count' => function ($q) {
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                }]);
+
+            if ($search) {
+                $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            }
+
+            $attempts = $query->orderBy('score', 'desc')->orderBy('submitted_at', 'asc')->get();
+
+            if ($attempts->isEmpty()) {
+                return response()->json(['message' => 'Tidak ada data hasil ujian yang dapat diekspor.'], 404);
+            }
+
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Laporan Hasil Ujian');
+
+            $headers = ['Peringkat', 'Nama Peserta', 'Alamat Email', 'Skor Akhir', 'Benar', 'Salah', 'Waktu Mulai', 'Waktu Selesai', 'Durasi (Menit)', 'Jumlah Pelanggaran', 'Status Kelulusan'];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+            
+            foreach ($headers as $i => $h) {
+                $cell = $cols[$i] . '1';
+                $sheet->setCellValue($cell, $h);
+                $sheet->getStyle($cell)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFF'));
+                $sheet->getStyle($cell)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('4472C4');
+                $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            }
+
+            $statusMapping = [ 'submitted' => 'Selesai Tepat Waktu', 'forced_submitted' => 'Selesai (Waktu Habis)', 'cheated' => 'Diskualifikasi (Kecurangan)', ];
+
+            $row = 2;
+            foreach ($attempts as $at) {
+                $startedAt = $at->started_at ? Carbon::parse($at->started_at) : null;
+                $submittedAt = $at->submitted_at ? Carbon::parse($at->submitted_at) : null;
+                $duration = $startedAt && $submittedAt ? round($startedAt->diffInSeconds($submittedAt) / 60, 2) : 0;
+                $totalQuestions = is_array($at->question_order) ? count($at->question_order) : 60;
+                $wrongCount = $totalQuestions - $at->correct_count;
+
+                $sheet->setCellValue('A'.$row, $at->calculated_rank);
+                $sheet->setCellValue('B'.$row, $at->user->name);
+                $sheet->setCellValue('C'.$row, $at->user->email);
+                $sheet->setCellValue('D'.$row, $at->score);
+                $sheet->getStyle('D'.$row)->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->setCellValue('E'.$row, $at->correct_count);
+                $sheet->setCellValue('F'.$row, $wrongCount);
+                $sheet->setCellValue('G'.$row, $startedAt ? $startedAt->format('d/m/Y H:i') : '-');
+                $sheet->setCellValue('H'.$row, $submittedAt ? $submittedAt->format('d/m/Y H:i') : '-');
+                $sheet->setCellValue('I'.$row, $duration);
+                $sheet->getStyle('I'.$row)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->setCellValue('J'.$row, $at->violations_count);
+                $sheet->getStyle('J'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->setCellValue('K'.$row, $statusMapping[$at->status] ?? $at->status);
+                $row++;
+            }
+
+            foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
+            $sheet->freezePane('A2'); $sheet->setAutoFilter('A1:K1');
+
+            $writer = new Xlsx($spreadsheet);
+            $fileName = 'Hasil_Ujian_Peserta_' . date('d-m-Y_H-i') . '.xlsx';
+            
+            return response()->streamDownload(function() use ($writer) { $writer->save('php://output'); }, $fileName, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Export Results Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal export data hasil ujian'], 500);
+        }
+    }
+
     public function reset($id)
     {
         try {
             $at = ExamAttempt::withTrashed()->findOrFail($id);
-            
             if (request()->query('force') === 'true') {
                 DB::transaction(function () use ($at) {
                     $at->answers()->delete();
@@ -91,13 +190,10 @@ class ExamResultController extends Controller
                 });
                 return $this->success(null, 'Hasil ujian dihapus permanen');
             }
-
             $at->delete();
             (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
             return $this->success(null, 'Hasil ujian berhasil dipindahkan ke tempat sampah');
-        } catch (\Exception $e) {
-            return $this->error('Gagal mereset hasil', 500, $e);
-        }
+        } catch (\Exception $e) { return $this->error('Gagal mereset hasil', 500, $e); }
     }
 
     public function restore($id)
@@ -107,9 +203,7 @@ class ExamResultController extends Controller
             $at->restore();
             (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
             return $this->success(null, 'Hasil ujian berhasil dipulihkan');
-        } catch (\Exception $e) {
-            return $this->error('Gagal memulihkan hasil', 500, $e);
-        }
+        } catch (\Exception $e) { return $this->error('Gagal memulihkan hasil', 500, $e); }
     }
 
     public function sendBatchResults()

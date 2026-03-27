@@ -7,26 +7,111 @@ use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use Carbon\Carbon;
 
 class ProctoringController extends Controller
 {
-    public function index(Request $request)
+    public function export(Request $request)
     {
         try {
-            $perPage = $request->query('per_page', 20);
             $search = $request->query('search');
-            $status = $request->query('status', 'all');
-            $sortKey = $request->query('sort_key', 'created_at');
-            $sortDir = $request->query('sort_dir', 'desc');
-
-            $query = ProctoringLog::with(['attempt.user:id,name,email', 'media']);
+            
+            $query = ProctoringLog::with(['attempt.user:id,name,email'])
+                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence']);
 
             if ($search) {
                 $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%"));
             }
 
-            if ($status !== 'all') {
+            $logs = $query->orderBy('created_at', 'desc')->get();
+
+            if ($logs->isEmpty()) {
+                return response()->json(['message' => 'Tidak ada data log pelanggaran untuk diekspor.'], 404);
+            }
+
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Laporan Pelanggaran');
+
+            $headers = ['Nama Peserta', 'Alamat Email', 'Jenis Pelanggaran', 'Tingkat Bahaya', 'Keterangan Sistem', 'Waktu Kejadian', 'Link Bukti Visual'];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+            
+            foreach ($headers as $i => $h) {
+                $cell = $cols[$i] . '1';
+                $sheet->setCellValue($cell, $h);
+                $sheet->getStyle($cell)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFF'));
+                $sheet->getStyle($cell)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('C00000');
+                $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            }
+
+            $eventMapping = [
+                'tab_switch' => 'Membuka Tab Baru/Aplikasi Lain',
+                'fullscreen_exit' => 'Keluar Mode Layar Penuh',
+                'window_blur' => 'Kehilangan Fokus Jendela',
+            ];
+
+            $severityMapping = [ 'low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi / Bahaya', 'warning' => 'Peringatan' ];
+
+            $row = 2;
+            foreach ($logs as $log) {
+                $details = is_array($log->details) ? ($log->details['message'] ?? json_encode($log->details)) : $log->details;
+                $sheet->setCellValue('A'.$row, $log->attempt->user->name);
+                $sheet->setCellValue('B'.$row, $log->attempt->user->email);
+                $sheet->setCellValue('C'.$row, $eventMapping[$log->event_type] ?? $log->event_type);
+                $sheet->setCellValue('D'.$row, $severityMapping[$log->severity] ?? $log->severity);
+                $sheet->setCellValue('E'.$row, $details);
+                $sheet->setCellValue('F'.$row, Carbon::parse($log->created_at)->format('d/m/Y H:i:s'));
+                
+                if ($log->media_path) {
+                    $url = config('app.url') . Storage::url($log->media_path);
+                    $sheet->setCellValue('G'.$row, 'KLIK UNTUK LIHAT FOTO');
+                    $sheet->getCell('G'.$row)->getHyperlink()->setUrl($url);
+                    $sheet->getStyle('G'.$row)->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_BLUE);
+                    $sheet->getStyle('G'.$row)->getFont()->setUnderline(true);
+                } else { $sheet->setCellValue('G'.$row, '-'); }
+                $row++;
+            }
+
+            foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
+            $sheet->freezePane('A2'); $sheet->setAutoFilter('A1:G1');
+
+            $writer = new Xlsx($spreadsheet);
+            $fileName = 'Log_Pelanggaran_Peserta_' . date('d-m-Y_H-i') . '.xlsx';
+            
+            return response()->streamDownload(function() use ($writer) { $writer->save('php://output'); }, $fileName, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Export Violations Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal export data pelanggaran'], 500);
+        }
+    }
+
+    public function index(Request $request)
+    {
+        try {
+            $perPage = $request->query('per_page', 20);
+            $search = $request->query('search');
+            $status = $request->query('status', 'all'); // Digunakan sebagai event_type
+            $sortKey = $request->query('sort_key', 'created_at');
+            $sortDir = $request->query('sort_dir', 'desc');
+
+            $query = ProctoringLog::with(['attempt.user:id,name,email', 'media']);
+
+            // Jika status 'all', sembunyikan snapshot rutin. Jika spesifik, filter berdasarkan event_type.
+            if ($status === 'all') {
+                $query->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+            } else {
                 $query->where('event_type', $status);
+            }
+
+            if ($search) {
+                $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%"));
             }
 
             if ($sortKey === 'newest') { $sortKey = 'created_at'; $sortDir = 'desc'; }
@@ -37,14 +122,9 @@ class ProctoringController extends Controller
                     ->join('users', 'exam_attempts.user_id', '=', 'users.id')
                     ->orderBy('users.name', $sortDir)
                     ->orderBy('proctoring_logs.created_at', 'desc')
-                    ->orderBy('proctoring_logs.id', 'desc')
                     ->select('proctoring_logs.*');
-            } elseif ($sortKey === 'created_at' || $sortKey === 'updated_at') {
-                $query->orderBy('proctoring_logs.' . $sortKey, $sortDir)
-                      ->orderBy('proctoring_logs.id', 'desc');
             } else {
-                $query->orderBy($sortKey, $sortDir)
-                      ->orderBy('proctoring_logs.id', 'desc');
+                $query->orderBy($sortKey, $sortDir)->orderBy('proctoring_logs.id', 'desc');
             }
 
             return response()->json($query->paginate($perPage));
@@ -59,37 +139,39 @@ class ProctoringController extends Controller
         try {
             $perPage = $request->query('per_page', 10);
             $search = $request->query('search');
+            $status = $request->query('status', 'all'); // Digunakan sebagai attempt status
             $sortKey = $request->query('sort_key', 'updated_at');
             $sortDir = $request->query('sort_dir', 'desc');
 
-            $query = ExamAttempt::whereHas(
-                'proctoringLogs',
-                fn($q) =>
-                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'])
-            )
-                ->with(['user:id,name,email'])
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'];
+
+            $query = ExamAttempt::whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
+                $q->whereNotIn('event_type', $excludedEvents);
+            })
+                ->with([
+                    'user:id,name,email',
+                    'proctoringLogs' => fn($q) => $q->orderBy('created_at', 'desc')
+                ])
                 ->withCount([
                     'proctoringLogs as violations_count' => fn($q) =>
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'])
+                    $q->whereNotIn('event_type', $excludedEvents)
                 ]);
 
-            if ($search) {
-                $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+            if ($status !== 'all') {
+                if ($status === 'in_progress') $query->where('status', 'in_progress');
+                elseif ($status === 'finished') $query->whereIn('status', ['submitted', 'forced_submitted']);
+                elseif ($status === 'cheated') $query->where('status', 'cheated');
             }
+
+            if ($search) { $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%")); }
 
             if ($sortKey === 'newest') { $sortKey = 'updated_at'; $sortDir = 'desc'; }
             if ($sortKey === 'oldest') { $sortKey = 'updated_at'; $sortDir = 'asc'; }
 
             if ($sortKey === 'name') {
-                $query->join('users', 'exam_attempts.user_id', '=', 'users.id')
-                    ->orderBy('users.name', $sortDir)
-                    ->select('exam_attempts.*');
-            } elseif ($sortKey === 'violations_count') {
-                $query->orderBy('violations_count', $sortDir);
-            } elseif ($sortKey === 'updated_at' || $sortKey === 'created_at') {
-                $query->orderBy('exam_attempts.' . $sortKey, $sortDir);
+                $query->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $sortDir)->select('exam_attempts.*');
             } else {
-                $query->orderBy('exam_attempts.updated_at', 'desc');
+                $query->orderBy($sortKey, $sortDir);
             }
 
             return response()->json($query->paginate($perPage));
@@ -97,9 +179,5 @@ class ProctoringController extends Controller
             Log::error('Proctoring Summary Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal memuat ringkasan pelanggaran'], 500);
         }
-    }
-
-    public function export()
-    {
     }
 }

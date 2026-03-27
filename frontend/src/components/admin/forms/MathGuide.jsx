@@ -85,7 +85,7 @@ const MathGuide = ({ onCopy }) => {
                     <div className="px-5 py-3 bg-blue-50/50 border-b border-blue-100 text-xs text-blue-800 font-medium flex items-center gap-2">
                         <Lightbulb size={16} className="text-blue-600" /> Variabel (a, b, x, y) dapat diganti angka. Langsung tempel di editor.
                     </div>
-                    <div className="divide-y divide-zinc-100 max-h-[300px] overflow-y-auto custom-scrollbar">
+                    <div className="divide-y divide-zinc-100 max-h-75 overflow-y-auto custom-scrollbar">
                         {filteredFormulas.length > 0 ? (
                             filteredFormulas.map((item, idx) => {
                                 return (
@@ -109,7 +109,7 @@ const MathGuide = ({ onCopy }) => {
                             <div className="p-12 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in-95 duration-300">
                                 <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-4 border border-zinc-100"><X className="w-8 h-8 text-zinc-200" /></div>
                                 <h5 className="text-sm font-bold text-zinc-900 mb-1">Rumus Tidak Ditemukan</h5>
-                                <p className="text-xs text-zinc-500 max-w-[200px] leading-relaxed">Tidak ada hasil untuk kata kunci <span className="text-zinc-900 font-bold">"{searchTerm}"</span>.</p>
+                                <p className="text-xs text-zinc-500 max-w-50 leading-relaxed">Tidak ada hasil untuk kata kunci <span className="text-zinc-900 font-bold">"{searchTerm}"</span>.</p>
                             </div>
                         )}
                     </div>

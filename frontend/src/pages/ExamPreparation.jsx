@@ -21,6 +21,7 @@ const ExamPreparation = () => {
 
     const [cameraReady, setCameraReady] = useState(false);
     const [micReady, setMicReady] = useState(false);
+    const [screenReady, setScreenReady] = useState(false);
     const [isOnline, setIsOnline] = useState(navigator.onLine);
     const [browserSupported, setBrowserSupported] = useState(false);
     const [retryKey, setRetryKey] = useState(0);
@@ -28,6 +29,7 @@ const ExamPreparation = () => {
     const [agreed, setAgreed] = useState(false);
 
     const webcamRef = useRef(null);
+    const screenStreamRef = useRef(null);
     const navigate = useNavigate();
 
     const requestMediaAccess = useCallback(async () => {
@@ -36,9 +38,33 @@ const ExamPreparation = () => {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
             handleUserMedia(stream);
             setRetryKey(prev => prev + 1);
-            toast.success("Akses perangkat berhasil diaktifkan.");
+            toast.success("Akses kamera & mikrofon berhasil.");
         } catch (err) {
             handleUserMediaError(err);
+        }
+    }, []);
+
+    const requestScreenShare = useCallback(async () => {
+        setError('');
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({ 
+                video: { cursor: "always" },
+                audio: false 
+            });
+            
+            stream.getVideoTracks()[0].onended = () => {
+                setScreenReady(false);
+                window.examScreenStream = null;
+                toast.error("Berbagi layar dihentikan! Anda wajib berbagi layar untuk ujian.");
+            };
+
+            setScreenReady(true);
+            window.examScreenStream = stream;
+            toast.success("Berbagi layar aktif.");
+        } catch (err) {
+            console.error(err);
+            toast.error("Gagal mengakses layar. Pastikan Anda memberi izin Berbagi Layar.");
+            setScreenReady(false);
         }
     }, []);
 
@@ -74,8 +100,14 @@ const ExamPreparation = () => {
 
         try {
             const response = await api.post('/exam/validate-code', { code: code.trim() });
+            const result = response.data.data;
+            
             toast.update(toastId, { render: "Kode valid! Silakan lanjutkan.", type: "success", isLoading: false, autoClose: 2000 });
-            setExamDetails({ duration: response.data.duration, questions_count: response.data.questions_count });
+            
+            setExamDetails({ 
+                duration: result?.duration || 60, 
+                questions_count: result?.questions_count || 0 
+            });
             setStep(2);
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
@@ -104,8 +136,8 @@ const ExamPreparation = () => {
     }, []);
 
     const handleStartExam = async () => {
-        if (!cameraReady || !micReady || !isOnline || !browserSupported || !agreed) {
-            setError("Mohon setujui tata tertib dan pastikan semua perangkat siap.");
+        if (!cameraReady || !micReady || !screenReady || !isOnline || !browserSupported || !agreed) {
+            setError("Mohon setujui tata tertib dan pastikan semua perangkat (kamera, mikrofon, layar) siap.");
             return;
         }
 
@@ -115,7 +147,12 @@ const ExamPreparation = () => {
             if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
             setLoading(true);
             const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-            const isSimulation = localStorage.getItem('admin_proctoring_enabled') === 'true';
+            const isProctoringEnabled = localStorage.getItem('admin_proctoring_enabled') === 'true';
+            const isSimulation = !isProctoringEnabled;
+
+            if (isSimulation) {
+                localStorage.removeItem('violation_start_time');
+            }
 
             const response = await api.post('/exam/start', { 
                 code: code.trim(), 
@@ -125,6 +162,9 @@ const ExamPreparation = () => {
 
             localStorage.removeItem('last_question_idx');
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
+            if (response.data.session_token) {
+                localStorage.setItem('exam_session_token', response.data.session_token);
+            }
 
             toast.update(toastId, { render: "Ujian dimulai! Semoga berhasil.", type: "success", isLoading: false, autoClose: 2000 });
 
@@ -164,9 +204,11 @@ const ExamPreparation = () => {
                             handleUserMediaError={handleUserMediaError}
                             cameraReady={cameraReady}
                             micReady={micReady}
+                            screenReady={screenReady}
                             browserSupported={browserSupported}
                             isOnline={isOnline}
                             requestMediaAccess={requestMediaAccess}
+                            requestScreenShare={requestScreenShare}
                             onNext={() => setStep(3)}
                         />
                     </motion.div>

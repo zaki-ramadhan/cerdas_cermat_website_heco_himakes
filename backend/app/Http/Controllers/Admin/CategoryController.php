@@ -28,7 +28,8 @@ class CategoryController extends Controller
         $sortDir = $request->query('sort_dir', 'desc');
         $trash = $request->query('trash') === 'true';
 
-        $query = Category::withCount('questions');
+        // Gunakan scope withStats untuk mendapatkan avg_score dan statistik lainnya
+        $query = Category::withStats();
         if ($trash) $query->onlyTrashed();
         if ($search) $query->where('name', 'like', "%{$search}%");
 
@@ -47,9 +48,14 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         try {
-            $request->validate(['name' => 'required|string|max:255|unique:categories,name', 'description' => 'nullable|string']);
-            $category = Category::create($request->all());
+            $validated = $request->validate([
+                'name' => 'required|string|max:255|unique:categories,name',
+                'description' => 'nullable|string'
+            ]);
+            $category = Category::create($validated);
             return $this->success($category, 'Kategori berhasil dibuat', 201);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return $this->error('Gagal membuat kategori', 500, $e);
         }
@@ -59,9 +65,14 @@ class CategoryController extends Controller
     {
         try {
             $category = Category::findOrFail($id);
-            $request->validate(['name' => 'required|string|max:255|unique:categories,name,' . $id, 'description' => 'nullable|string']);
-            $category->update($request->all());
+            $validated = $request->validate([
+                'name' => 'required|string|max:255|unique:categories,name,' . $id,
+                'description' => 'nullable|string'
+            ]);
+            $category->update($validated);
             return $this->success($category, 'Kategori berhasil diperbarui');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui kategori', 500, $e);
         }

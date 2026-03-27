@@ -20,10 +20,10 @@ const AdminProctoringToggle = () => {
     };
 
     return (
-        <div className="flex items-center justify-between px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-lg mb-5">
+        <div className="flex items-center justify-between px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-lg mb-4">
             <div className="flex flex-col items-start text-left gap-0.5">
                 <span className="text-xs font-bold text-zinc-700 uppercase">Simulasi Pengawasan</span>
-                <span className="text-xs text-zinc-500 font-medium">Aktifkan fitur anti-curang untuk admin</span>
+                <span className="text-xs text-zinc-500 font-medium">Aktifkan deteksi pelanggaran</span>
             </div>
             <button
                 onClick={toggle}
@@ -77,10 +77,10 @@ const Home = () => {
                 <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
                     <div className="p-8">
                         {user ? (
-                            <div className="space-y-6">
+                            <div className="space-y-3">
                                 <div className="space-y-1 text-center">
-                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{getGreeting()}</p>
-                                    <h3 className="text-xl font-extrabold text-slate-800 truncate">{user.name}</h3>
+                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
+                                    <h3 className="text-xl font-semibold text-slate-800 truncate">{user.name}</h3>
                                 </div>
 
                                 <div className="space-y-3 pt-2">

@@ -56,6 +56,8 @@ class ExamFlowController extends Controller
             $questionsCount = min($realCount, 60);
             $duration = $accessCode->duration ?? 60;
 
+            $isAdmin = in_array($request->user()->role, ['admin', 'super_admin']);
+
             if ($latestAttempt && $latestAttempt->status === 'in_progress') {
                 return $this->success([
                     'code_id' => $accessCode->id,
@@ -66,12 +68,12 @@ class ExamFlowController extends Controller
                 ], 'Melanjutkan sesi...');
             }
 
-            if (!$accessCode->isValid()) {
+            if (!$isAdmin && !$accessCode->isValid()) {
                 $reason = $accessCode->status_label === 'expired' ? 'masa berlaku sudah habis' : 'kuota penggunaan sudah penuh';
                 return $this->error("Kode tidak dapat digunakan karena {$reason}.", 422);
             }
 
-            if ($accessCode->start_at && $accessCode->start_at->isFuture()) {
+            if (!$isAdmin && $accessCode->start_at && $accessCode->start_at->isFuture()) {
                 return $this->error('Ujian belum dimulai.', 422);
             }
 
@@ -131,7 +133,9 @@ class ExamFlowController extends Controller
                 ]);
             }
 
-            if ($accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
+            $isAdmin = in_array($user->role, ['admin', 'super_admin']);
+
+            if (!$isAdmin && $accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
                 return response()->json(['message' => 'Kuota penuh.'], 422);
             }
 
@@ -195,26 +199,33 @@ class ExamFlowController extends Controller
             return response()->json(['message' => 'Sesi tidak aktif.'], 403);
         }
 
+        if ($request->header('X-Session-Token') !== $attempt->session_token) {
+            return response()->json(['message' => 'Sesi tidak valid.'], 403);
+        }
+
         try {
-            if ($request->input('status') === 'cheated') {
-                $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+            DB::transaction(function() use ($request, $attempt) {
+                if ($request->input('status') === 'cheated') {
+                    $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                } else {
+                    $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
+                }
                 $this->examService->calculateScore($attempt);
-            } else {
-                $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
-                $this->examService->calculateScore($attempt);
-            }
+            });
 
             $attempt->refresh();
 
-            $participantData = [
-                'id' => $attempt->id,
-                'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
-                'status' => $attempt->status,
-                'score' => $attempt->score,
-                'updated_at' => $attempt->updated_at->toISOString()
-            ];
-
-            broadcast(new \App\Events\ParticipantFinished($participantData));
+            try {
+                $participantData = [
+                    'id' => $attempt->id,
+                    'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
+                    'status' => $attempt->status,
+                    'score' => $attempt->score,
+                    'updated_at' => $attempt->updated_at->toISOString()
+                ];
+                broadcast(new \App\Events\ParticipantFinished($participantData));
+            } catch (\Exception $e) {
+            }
 
             return response()->json(['message' => 'Ujian selesai.', 'score' => $attempt->score]);
         } catch (\Exception $e) {

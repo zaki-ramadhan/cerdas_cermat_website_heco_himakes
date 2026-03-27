@@ -26,11 +26,11 @@ const AdminHero = ({ user }) => {
 
                 <div className="flex-1 text-center md:text-left">
                     <div className="flex flex-col md:flex-row md:items-center gap-3 mb-4">
-                        <h2 className="text-3xl font-extrabold text-zinc-900 tracking-tight">
+                        <h2 className="text-3xl font-semibold text-zinc-900 tracking-tight">
                             {user?.name}
                         </h2>
                         <Badge variant="success" className="w-fit mx-auto md:mx-0 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-                            {user?.role?.replace('_', ' ')} Aktif
+                            Akun Aktif
                         </Badge>
                     </div>
 

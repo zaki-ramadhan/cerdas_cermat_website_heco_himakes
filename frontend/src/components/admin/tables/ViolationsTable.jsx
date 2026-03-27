@@ -68,13 +68,13 @@ const ViolationsTable = ({
                     <TableTh align="left">Email</TableTh>
                     {violationViewMode === "summary" ? (
                         <>
-                            <TableTh width="150px">Total</TableTh>
-                            <TableTh width="120px">Status</TableTh>
-                            <TableTh minWidth="180px">Waktu Terakhir</TableTh>
+                            <TableTh width="150px">Total Pelanggaran</TableTh>
+                            <TableTh width="120px">Status Sesi</TableTh>
+                            <TableTh minWidth="180px">Pelanggaran Terakhir</TableTh>
                         </>
                     ) : (
                         <>
-                            <TableTh width="150px">Jenis</TableTh>
+                            <TableTh width="180px">Jenis Pelanggaran</TableTh>
                             <TableTh width="100px">Durasi</TableTh>
                             <TableTh width="120px">Waktu</TableTh>
                             <TableTh width="80px">Bukti</TableTh>

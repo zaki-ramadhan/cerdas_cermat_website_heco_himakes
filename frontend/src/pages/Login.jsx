@@ -88,7 +88,7 @@ const Login = () => {
             subtitle="Masukan email dan password untuk masuk"
             footerText="Belum punya akun?"
             footerLink="/register"
-            footerLinkText="Daftar sekarang"
+            footerLinkText="Daftar di sini"
         >
             {successMessage && (
                 <div className="bg-blue-50 text-blue-600 text-sm p-3 rounded-md flex items-center gap-3 mb-6 border border-blue-100 animate-in fade-in slide-in-from-top-2 duration-500">
@@ -127,7 +127,7 @@ const Login = () => {
                     autoComplete="current-password"
                 />
 
-                <Button className="w-full cursor-pointer active:scale-[0.98]" disabled={isLoading}>
+                <Button variant="dark" className="w-full cursor-pointer active:scale-[0.98]" disabled={isLoading}>
                     {isLoading ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

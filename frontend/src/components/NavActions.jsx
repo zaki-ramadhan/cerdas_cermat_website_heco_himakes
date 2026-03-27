@@ -9,7 +9,8 @@ const NavActions = ({
     onClose,
     backLabel = "Kembali",
     homeLabel = "Dashboard",
-    homePath
+    homePath,
+    showBack = true
 }) => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -42,14 +43,16 @@ const NavActions = ({
 
     return (
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full pt-2 px-8 sm:px-0">
-            <Button
-                onClick={handleBack}
-                variant="secondary"
-                className="w-full sm:w-auto h-11 px-8 text-sm font-medium bg-white shadow-sm"
-            >
-                <ArrowLeft className="mr-2 w-4 h-4" />
-                {backLabel}
-            </Button>
+            {showBack && (
+                <Button
+                    onClick={handleBack}
+                    variant="secondary"
+                    className="w-full sm:w-auto h-11 px-8 text-sm font-medium bg-white shadow-sm"
+                >
+                    <ArrowLeft className="mr-2 w-4 h-4" />
+                    {backLabel}
+                </Button>
+            )}
 
             {!isForbidden ? (
                 <Button

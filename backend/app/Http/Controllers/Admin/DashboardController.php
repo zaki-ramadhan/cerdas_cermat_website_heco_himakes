@@ -17,7 +17,7 @@ class DashboardController extends Controller
     public function getDashboardStats(Request $request)
     {
         $isSuperAdmin = $request->user()->role === 'super_admin';
-        
+
         if ($request->query('refresh')) {
             $this->clearCache($isSuperAdmin);
         }
@@ -30,22 +30,29 @@ class DashboardController extends Controller
         $cacheKey = $isSuperAdmin ? 'admin_dashboard_stats_sa' : 'admin_dashboard_stats';
 
         return Cache::remember($cacheKey, 30, function () use ($isSuperAdmin) {
+            // Gunakan Query Builder untuk performa optimal pada statistik utama
             $stats = DB::table('exam_attempts')
+                ->whereNull('deleted_at')
                 ->selectRaw("
                     COUNT(*) as total_attempts,
                     SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as active_exams,
-                    SUM(CASE WHEN status IN ('submitted', 'forced_submitted') THEN 1 ELSE 0 END) as completed_exams,
-                    SUM(CASE WHEN status = 'cheated' THEN 1 ELSE 0 END) as cheating_count,
-                    AVG(CASE WHEN status IN ('submitted', 'forced_submitted') THEN score ELSE NULL END) as avg_score
+                    SUM(CASE WHEN status IN ('submitted', 'forced_submitted', 'cheated') THEN 1 ELSE 0 END) as completed_exams,
+                    AVG(CASE WHEN status IN ('submitted', 'forced_submitted', 'cheated') THEN score ELSE NULL END) as avg_score
                 ")
                 ->first();
+
+            // Sinkronisasi Perhitungan Pelanggaran dengan Halaman Ringkasan Pelanggaran (Proctoring Summary)
+            // Menghitung berapa banyak peserta/upaya yang memiliki log pelanggaran valid (bukan snapshot rutin)
+            $violationCount = ExamAttempt::whereHas('proctoringLogs', function ($q) {
+                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+            })->count();
 
             $baseStats = [
                 'total_participants' => User::where('role', 'user')->count(),
                 'active_exams'       => (int) ($stats->active_exams ?? 0),
                 'completed_exams'    => (int) ($stats->completed_exams ?? 0),
                 'total_questions'    => Question::count(),
-                'violation_count'    => (int) ($stats->cheating_count ?? 0),
+                'violation_count'    => (int) $violationCount,
                 'average_score'      => round((float) ($stats->avg_score ?? 0), 1),
             ];
 
@@ -63,7 +70,7 @@ class DashboardController extends Controller
     {
         $failed = DB::table('failed_jobs')->count();
         $pending = DB::table('jobs')->count();
-        
+
         return response()->json([
             'pending' => $pending,
             'failed' => $failed,
@@ -75,7 +82,7 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         return response()->json([
-            'unread_count' => 0, // Placeholder or implement logic if needed
+            'unread_count' => 0,
             'notifications' => []
         ]);
     }
@@ -89,7 +96,7 @@ class DashboardController extends Controller
     {
         $this->clearCache(true);
         $this->clearCache(false);
-        
+
         broadcast(new DashboardStatsUpdated($this->calculateStats(true), true));
         broadcast(new DashboardStatsUpdated($this->calculateStats(false), false));
     }

@@ -39,7 +39,7 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading =
 
     return (
         <div
-            className="fixed inset-0 z-[110] flex items-center justify-center p-4 md:p-6 bg-zinc-950/40 backdrop-blur-sm animate-in fade-in duration-200 cursor-default"
+            className="fixed inset-0 z-110 flex items-center justify-center p-4 md:p-6 bg-zinc-950/40 backdrop-blur-sm animate-in fade-in duration-200 cursor-default"
             onMouseDown={handleBackdropMouseDown}
             onMouseUp={handleBackdropMouseUp}
         >
@@ -61,7 +61,13 @@ const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading =
                 </div>
 
                 <div className="p-6 border-t border-zinc-100 bg-white shrink-0">
-                    <Button onClick={onClose} className="w-full bg-zinc-950 text-white rounded-xl h-12 font-bold shadow-none hover:bg-zinc-900 transition-all cursor-pointer text-xs capitalize tracking-wide">Tutup Inspeksi</Button>
+                    <Button
+                        onClick={onClose}
+                        variant="dark"
+                        className="w-full py-3 bg-zinc-800! hover:bg-zinc-900! rounded-lg font-semibold shadow-none transition-all cursor-pointer text-sm capitalize tracking-wide"
+                    >
+                        Tutup Inspeksi
+                    </Button>
                 </div>
             </Card>
         </div>

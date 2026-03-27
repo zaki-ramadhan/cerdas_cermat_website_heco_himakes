@@ -18,6 +18,7 @@ const Categories = () => {
 	const [isDetailOpen, setIsDetailOpen] = useState(false);
 	const [editMode, setEditMode] = useState(false);
 	const [formData, setFormData] = useState({});
+    const [errors, setErrors] = useState({});
 
 	const dataHook = useCategoriesData();
 	const {
@@ -27,8 +28,17 @@ const Categories = () => {
         isTrashMode, setIsTrashMode
 	} = dataHook;
 
-	const { handleDelete, handleRestore } = useCategoriesActions(fetchData, askConfirmation);
+	const { handleFormSubmit, handleDelete, handleRestore } = useCategoriesActions(fetchData, askConfirmation);
     const trash = useAdminTrash("/admin/categories", fetchData);
+
+    const handleEdit = (item) => {
+        setEditMode(true);
+        setFormData(item);
+        setErrors({});
+        setIsModalOpen(true);
+    };
+
+    const handleSave = (e) => handleFormSubmit(e, formData, editMode, formData, setErrors, setIsModalOpen);
 
 	return (
 		<div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
@@ -49,7 +59,7 @@ const Categories = () => {
 					<AdminTable
 						activeTab="categories" data={data} loading={loading} isFetching={isFetching} isInitialized={isInitialized}
 						currentPage={currentPage} itemsPerPage={itemsPerPage} onDetail={(item) => { setSelectedItem(item); setIsDetailOpen(true); }}
-						onEdit={(item) => { setEditMode(true); setFormData(item); setIsModalOpen(true); }}
+						onEdit={handleEdit}
 						onDelete={(id) => handleDelete(id, data, isTrashMode)} onRestore={handleRestore} isTrashMode={isTrashMode}
 					/>
 					{!isError && totalServerItems > 0 && (
@@ -60,8 +70,17 @@ const Categories = () => {
 				</div>
 			)}
 
-			<FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={() => fetchData()} selectedItem={formData} activeTab="categories" editMode={editMode} />
-			<DetailModal isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} selectedItem={selectedItem} activeTab="categories" />
+			<FormModal 
+                isOpen={isModalOpen} 
+                onClose={() => setIsModalOpen(false)} 
+                onSubmit={handleSave} 
+                formData={formData} 
+                setFormData={setFormData}
+                errors={errors}
+                activeTab="categories" 
+                editMode={editMode} 
+            />
+            <DetailModal isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} selectedItem={selectedItem} activeTab="categories" />
             <TrashCleanupModal trash={trash} targetName="kategori" />
 		</div>
 	);

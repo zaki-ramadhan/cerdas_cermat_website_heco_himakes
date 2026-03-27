@@ -5,12 +5,12 @@ import { Card, Tooltip } from '@/components/ui';
 import { cn } from '@/utils/utils';
 
 const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info, loading = false, error = false }) => {
-    const colorMap = { 
-        blue: "text-blue-600 bg-blue-50 border-blue-100", 
-        green: "text-green-600 bg-green-50 border-green-100", 
-        amber: "text-amber-600 bg-amber-50 border-amber-100", 
-        red: "text-red-600 bg-red-50 border-red-100", 
-        indigo: "text-indigo-600 bg-indigo-50 border-indigo-100", 
+    const colorMap = {
+        blue: "text-blue-600 bg-blue-50 border-blue-100",
+        green: "text-green-600 bg-green-50 border-green-100",
+        amber: "text-amber-600 bg-amber-50 border-amber-100",
+        red: "text-red-600 bg-red-50 border-red-100",
+        indigo: "text-indigo-600 bg-indigo-50 border-indigo-100",
         zinc: "text-zinc-600 bg-zinc-50 border-zinc-100",
         cyan: "text-cyan-600 bg-cyan-50 border-cyan-100",
         slate: "text-slate-600 bg-slate-50 border-slate-100",
@@ -23,7 +23,7 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
     const activeColorClass = colorMap[color] || colorMap['blue'];
 
     return (
-        <Card 
+        <Card
             onClick={onClick}
             onKeyDown={(e) => {
                 if (onClick && (e.key === 'Enter' || e.key === ' ')) {
@@ -41,21 +41,21 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
             )}
         >
             <div className={cn(
-                "absolute -right-4 -bottom-4 opacity-[0.08] transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6", 
+                "absolute -right-4 -bottom-4 opacity-[0.08] transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6",
                 activeColorClass?.split(' ')[0]
             )}
             style={{
                 maskImage: 'linear-gradient(to bottom, #09090b 50%, transparent 95%)',
                 WebkitMaskImage: 'linear-gradient(to bottom, #09090b 50%, transparent 95%)'
             }}>
-                <Icon className="w-20 h-20 md:w-[110px] md:h-[110px]" strokeWidth={1.5} />
+                <Icon className="w-20 h-20 md:w-27.5 md:h-27.5" strokeWidth={1.5} />
             </div>
 
             {(onClick || info) && (
                 <div className="absolute top-3 right-3 md:top-4 md:right-4 z-30 flex items-center gap-1.5 md:gap-2">
                     {info && (
                         <Tooltip content={info} side="top">
-                            <button 
+                            <button
                                 type="button"
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -68,13 +68,13 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
                                 className="cursor-help text-zinc-400 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40 focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:ring-offset-1 focus:text-zinc-600 focus:bg-zinc-100"
                                 aria-label={`Informasi bantuan untuk ${label}`}
                             >
-                                <HelpCircle size={16} className="md:w-[18px] md:h-[18px]" />
+                                <HelpCircle size={16} className="md:w-4.5 md:h-4.5" />
                             </button>
                         </Tooltip>
                     )}
                     {onClick && (
                         <div className="text-zinc-300 group-hover:text-zinc-900 group-focus-visible:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 transition-all p-1">
-                            <ArrowUpRight size={16} className="md:w-[18px] md:h-[18px]" />
+                            <ArrowUpRight size={16} className="md:w-4.5 md:h-4.5" />
                         </div>
                     )}
                 </div>

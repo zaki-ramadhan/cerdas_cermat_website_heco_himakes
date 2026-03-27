@@ -8,7 +8,11 @@ export const useParticipantsData = (user) => {
         endpoint: "/admin/participants",
         subject: "Peserta",
         defaultSort: { key: "newest", direction: "desc" },
-        initialFilters: { status: initialStatus }
+        initialFilters: { status: initialStatus },
+        realtime: [
+            { channel: 'admin-notifications', event: '.participant.registered' },
+            { channel: 'dashboard-stats', event: '.participant.finished' }
+        ]
     });
 
     return {

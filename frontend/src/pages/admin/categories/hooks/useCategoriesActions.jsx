@@ -1,8 +1,24 @@
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import { useAdminActions } from "@/hooks/useAdminActions";
 
 export const useCategoriesActions = (fetchData, askConfirmation) => {
+    const { createOrUpdate } = useAdminActions(fetchData);
+
+    const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
+        if (e) e.preventDefault();
+        setFormErrors({});
+
+        const result = await createOrUpdate("categories", editMode, selectedItem?.id, formData);
+
+        if (result && result.success) {
+            setIsModalOpen(false);
+        } else if (result && result.errors) {
+            setFormErrors(result.errors);
+        }
+    };
+
     const handleDelete = (id, data, isTrashMode = false) => {
         const item = data.find(c => c.id === id);
         const title = isTrashMode ? "HAPUS PERMANEN?" : "HAPUS KATEGORI INI?";
@@ -53,6 +69,6 @@ export const useCategoriesActions = (fetchData, askConfirmation) => {
     };
 
     return {
-        handleDelete, handleRestore
+        handleFormSubmit, handleDelete, handleRestore
     };
 };

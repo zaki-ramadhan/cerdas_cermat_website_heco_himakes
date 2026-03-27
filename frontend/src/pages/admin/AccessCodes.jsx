@@ -15,6 +15,7 @@ const AccessCodes = () => {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [editMode, setEditMode] = useState(false);
 	const [formData, setFormData] = useState({});
+    const [errors, setErrors] = useState({});
 
 	const dataHook = useAccessCodesData();
 	const {
@@ -24,14 +25,17 @@ const AccessCodes = () => {
         isTrashMode, setIsTrashMode
 	} = dataHook;
 
-	const { handleSave, handleDelete, handleToggleActive, handleSend, handleRestore } = useAccessCodesActions(fetchData, askConfirmation);
+	const { handleFormSubmit, handleDelete, handleToggleActive, handleSend, handleRestore } = useAccessCodesActions(fetchData, askConfirmation);
     const trash = useAdminTrash("/admin/access-codes", fetchData);
 
     const handleEdit = (item) => {
         setEditMode(true);
         setFormData(item);
+        setErrors({});
         setIsModalOpen(true);
     };
+
+    const handleSave = (e) => handleFormSubmit(e, formData, editMode, formData, setErrors, setIsModalOpen);
 
 	return (
 		<div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
@@ -67,8 +71,10 @@ const AccessCodes = () => {
 			<FormModal 
                 isOpen={isModalOpen} 
                 onClose={() => setIsModalOpen(false)} 
-                onSave={handleSave} 
-                selectedItem={formData} 
+                onSubmit={handleSave} 
+                formData={formData}
+                setFormData={setFormData}
+                errors={errors}
                 activeTab="access-codes" 
                 editMode={editMode} 
             />

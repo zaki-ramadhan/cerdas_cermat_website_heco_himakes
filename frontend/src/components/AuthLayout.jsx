@@ -13,11 +13,11 @@ const AuthLayout = ({
     maxWidth = "400px"
 }) => {
     return (
-        <div className="flex items-center justify-center min-h-screen bg-zinc-50 p-4">
+        <div className="flex items-center justify-center min-h-screen bg-zinc-100 p-4">
             <Card className="w-full" style={{ maxWidth }}>
                 <CardHeader className="text-center pb-2">
-                    <div className="flex justify-center mb-4">
-                        <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-16 h-16 object-contain" />
+                    <div className="flex justify-center mb-3">
+                        <img src="/LOGO HIMAKES.PNG" alt="Logo" className="w-13 h-13 object-contain" />
                     </div>
                     <h1 className="text-2xl font-bold tracking-tight text-zinc-800">{title}</h1>
                     <p className="text-sm text-zinc-500">{subtitle}</p>

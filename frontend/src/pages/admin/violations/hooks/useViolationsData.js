@@ -30,7 +30,10 @@ export const useViolationsData = () => {
         endpoint,
         subject: "Pelanggaran",
         defaultSort: { key: "updated_at", direction: "desc" },
-        dataTransformer
+        dataTransformer,
+        realtime: [
+            { channel: 'admin-notifications', event: '.violation.logged' }
+        ]
     });
 
     return {

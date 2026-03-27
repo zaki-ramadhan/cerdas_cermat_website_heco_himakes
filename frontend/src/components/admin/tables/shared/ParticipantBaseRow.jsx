@@ -19,14 +19,14 @@ const ParticipantBaseRow = ({
     onDelete,
     onRestore,
     isTrashMode = false,
-    type = 'participants', // 'participants' | 'violation-summary' | 'violation-detail' | 'result'
-    extraColumns = [], // Array of function(item) that returns JSX for columns between Email and Actions
+    type = 'participants',
+    extraColumns = [],
     setPreviewMedia,
 }) => {
     const handleRowClick = () => isBulkMode && onSelect && onSelect(item.id);
     const email = item.email || item.user?.email || item.attempt?.user?.email;
     const name = item.name || item.user?.name || item.attempt?.user?.name || "Unknown";
-    
+
     return (
         <tr
             onClick={handleRowClick}

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import api from '@/api/axios';
 
 export const useExamAnswers = ({ syncTime }) => {
@@ -7,7 +7,7 @@ export const useExamAnswers = ({ syncTime }) => {
     const [isSavingAnswer, setIsSavingAnswer] = useState(false);
     const pendingRequests = useRef({});
 
-    const handleOptionSelect = async (questionId, optionId) => {
+    const handleOptionSelect = useCallback(async (questionId, optionId) => {
         setAnswers(prev => ({ ...prev, [questionId]: optionId }));
         setSyncStatus('saving');
         setIsSavingAnswer(true);
@@ -38,7 +38,7 @@ export const useExamAnswers = ({ syncTime }) => {
         } finally {
             if (pendingRequests.current[questionId] === controller) setIsSavingAnswer(false);
         }
-    };
+    }, [syncTime]);
 
     return {
         answers, setAnswers,

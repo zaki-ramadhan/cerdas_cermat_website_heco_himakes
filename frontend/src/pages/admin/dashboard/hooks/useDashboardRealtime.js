@@ -30,40 +30,26 @@ export const useDashboardRealtime = (setStats, setData, setIsProcessing) => {
         const notifChannel = echo.private('admin-notifications');
 
         const handleProgress = (event) => {
-            const { current, total, message, type } = event.data;
-
+            const { current, total, type } = event.data;
             if (type === 'result' || type === 'access_code') {
                 const isOngoing = current < total;
                 setIsProcessing(isOngoing);
-
-                if (!progressToastId.current) {
-                    progressToastId.current = toast.info(message, {
-                        autoClose: false,
-                        closeOnClick: false,
-                        draggable: false,
-                        position: "bottom-right",
-                        progress: total > 0 ? (current / total) : 0,
-                    });
-                } else {
-                    toast.update(progressToastId.current, {
-                        render: message,
-                        type: isOngoing ? "info" : "success",
-                        autoClose: isOngoing ? false : 5000,
-                        progress: total > 0 ? (current / total) : 1,
-                    });
-
-                    if (!isOngoing) {
-                        progressToastId.current = null;
-                    }
-                }
             }
         };
 
-        notifChannel.listen('.email.progress', handleProgress);
+        notifChannel.listen('.participant.registered', (event) => {
+            setData(prev => {
+                const user = event.user;
+                const newList = [user, ...prev.filter(p => p.id !== user.id)].slice(0, 5);
+                return newList;
+            });
+        }).listen('.email.progress', handleProgress);
 
         return () => {
             statsChannel.stopListening('.stats.updated').stopListening('.participant.finished');
-            notifChannel.stopListening('.email.progress');
+            notifChannel.stopListening('.participant.registered').stopListening('.email.progress');
+            echo.leaveChannel('dashboard-stats');
+            echo.leaveChannel('admin-notifications');
         };
     }, [setStats, setData, setIsProcessing]);
 };

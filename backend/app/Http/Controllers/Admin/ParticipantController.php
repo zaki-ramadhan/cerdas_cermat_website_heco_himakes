@@ -6,6 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class ParticipantController extends Controller
 {
@@ -58,6 +64,94 @@ class ParticipantController extends Controller
         ]);
 
         return response()->json($query->with(['latestExamAttempt'])->paginate($request->query('per_page', 10)));
+    }
+
+    public function export(Request $request)
+    {
+        try {
+            $search = $request->query('search');
+            $status = $request->query('status', 'all');
+            $trash  = $request->query('trash') === 'true';
+
+            $query = User::where('role', 'user');
+            if ($trash) $query->onlyTrashed();
+
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");
+                });
+            }
+
+            $participants = $query->with(['latestExamAttempt'])->orderBy('name', 'asc')->get();
+
+            if ($participants->isEmpty()) {
+                return response()->json(['message' => 'Tidak ada data peserta yang cocok untuk diekspor.'], 404);
+            }
+
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Daftar Peserta');
+
+            $headers = ['Nama Lengkap', 'Alamat Email', 'Metode Pendaftaran', 'Status Verifikasi', 'Status Ujian Terakhir', 'Skor', 'Tgl Registrasi'];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+            foreach ($headers as $i => $h) {
+                $cell = $cols[$i] . '1';
+                $sheet->setCellValue($cell, $h);
+                $sheet->getStyle($cell)->getFont()->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFF'));
+                $sheet->getStyle($cell)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('4472C4');
+                $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            }
+
+            $statusMapping = [
+                'in_progress' => 'Sedang Mengerjakan',
+                'submitted' => 'Selesai',
+                'forced_submitted' => 'Selesai (Otomatis)',
+                'cheated' => 'Diskualifikasi',
+            ];
+
+            $row = 2;
+            foreach ($participants as $p) {
+                $statusUjian = 'Belum Mengikuti';
+                $skor = 0;
+                if ($p->latestExamAttempt) {
+                    $statusUjian = $statusMapping[$p->latestExamAttempt->status] ?? $p->latestExamAttempt->status;
+                    $skor = $p->latestExamAttempt->score;
+                }
+
+                $sheet->setCellValue('A'.$row, $p->name);
+                $sheet->setCellValue('B'.$row, $p->email);
+                $sheet->setCellValue('C'.$row, $p->google_id ? 'Akun Google' : 'Email & Password');
+
+                $verifiedAt = $p->email_verified_at ? 'Terverifikasi (' . Carbon::parse($p->email_verified_at)->format('d/m/Y H:i') . ')' : 'Belum Verifikasi';
+                $sheet->setCellValue('D'.$row, $verifiedAt);
+                $sheet->setCellValue('E'.$row, $statusUjian);
+
+                $sheet->setCellValue('F'.$row, $skor);
+                $sheet->getStyle('F'.$row)->getNumberFormat()->setFormatCode('#,##0');
+
+                $createdAt = $p->created_at ? Carbon::parse($p->created_at)->format('d/m/Y H:i') : '-';
+                $sheet->setCellValue('G'.$row, $createdAt);
+
+                $row++;
+            }
+
+            foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
+            $sheet->freezePane('A2');
+            $sheet->setAutoFilter('A1:G1');
+
+            $writer = new Xlsx($spreadsheet);
+            $fileName = 'Data_Peserta_HECO_' . date('d-m-Y_H-i') . '.xlsx';
+
+            return response()->streamDownload(function() use ($writer) {
+                $writer->save('php://output');
+            }, $fileName, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Export Participants Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal export data peserta'], 500);
+        }
     }
 
     public function destroy($id)

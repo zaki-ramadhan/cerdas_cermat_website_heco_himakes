@@ -73,7 +73,7 @@ const NotificationCenter = () => {
                     <button className={cn("w-10 h-10 flex items-center justify-center rounded-xl transition-all cursor-pointer relative group", isOpen ? "bg-zinc-100 text-zinc-900 shadow-inner" : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100")}>
                         <Bell size={20} className={cn("transition-transform group-active:scale-90", isOpen && "fill-current")} />
                         {unreadCount > 0 && (
-                            <span className="absolute top-1.5 right-1.5 min-w-[18px] h-4.5 px-1.5 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                            <span className="absolute top-1.5 right-1.5 min-w-4.5 h-4.5 px-1.5 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white">
                                 {unreadCount > 9 ? "9+" : unreadCount}
                             </span>
                         )}
@@ -87,7 +87,7 @@ const NotificationCenter = () => {
                         <h4 className="text-xs font-bold text-zinc-900 uppercase">Pusat Notifikasi</h4>
                         {unreadCount > 0 && <button onClick={markAllAsRead} className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer">Bersihkan Semua</button>}
                     </div>
-                    <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+                    <div className="max-h-100 overflow-y-auto custom-scrollbar">
                         {isLoading ? (
                             <div className="py-12 flex justify-center"><Loader2 size={24} className="animate-spin text-zinc-300" /></div>
                         ) : notifications.length === 0 ? (

@@ -40,13 +40,13 @@ const QuestionsTable = ({
                                 key={item.id}
                                 className="transition-colors group text-zinc-700 border-b border-zinc-50 hover:bg-zinc-50/50"
                             >
-                                <TableTd.Number 
-                                    index={index} 
-                                    currentPage={currentPage} 
-                                    itemsPerPage={itemsPerPage} 
+                                <TableTd.Number
+                                    index={index}
+                                    currentPage={currentPage}
+                                    itemsPerPage={itemsPerPage}
                                 />
 
-                                <TableTd className="font-semibold text-zinc-900">
+                                <TableTd className="font-medium text-zinc-900">
                                     <div className="max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-4xl line-clamp-2">
                                         <MathContent content={item.question_text} />
                                     </div>

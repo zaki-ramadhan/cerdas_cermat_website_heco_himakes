@@ -19,11 +19,11 @@ const SidebarProfile = ({ user, collapsed, onLogout, loggingOut }) => {
 
                 {!collapsed && (
                     <div className="flex-1 min-w-0 transition-all duration-300">
-                        <p className="text-[13px] font-bold text-zinc-900 truncate leading-tight">
+                        <p className="text-[13px] font-semibold text-zinc-900 truncate leading-tight">
                             {user?.name}
                         </p>
-                        <p className="text-[10px] font-bold text-zinc-400 truncate mt-0.5 uppercase tracking-tight">
-                            {user?.role?.replace('_', ' ')}
+                        <p className="text-[10px] font-bold text-emerald-600 truncate mt-0.5 uppercase tracking-tight">
+                            Akun Aktif
                         </p>
                     </div>
                 )}

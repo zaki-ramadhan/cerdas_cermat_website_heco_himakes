@@ -1,116 +1,115 @@
-import React from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
-import { useAdminActions } from "@/hooks/useAdminActions";
-import { downloadBlob } from "@/utils/fileUtils";
 
 export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) => {
-    const { deleteItem } = useAdminActions(fetchData);
+    const handleDelete = async (id, data) => {
+        const item = data.find(p => p.id === id);
+        if (!item) return;
 
-    const handleDelete = (id, data) => {
-        const item = data.find(d => d.id === id);
-        const name = item?.user?.name || "peserta";
-        askConfirmation(
-            async () => {
-                await deleteItem("results", id);
-            },
-            {
-                title: "Hapus Hasil Ujian?",
-                message: (
-                    <div className="space-y-2">
-                        <p>Tindakan ini akan <strong>menghapus permanen</strong> riwayat nilai dan jawaban milik <strong>{name}</strong>.</p>
-                        <p className="text-xs text-red-600 font-medium italic">*Data tidak dapat dipulihkan setelah dihapus.</p>
-                    </div>
-                ),
-                confirmText: "Ya, Hapus Hasil",
-                type: "danger",
+        const isConfirmed = await askConfirmation({
+            title: "Hapus Hasil?",
+            message: `Hasil ujian "${item.user.name}" akan dihapus permanen.`,
+            type: "danger",
+            confirmText: "Hapus"
+        });
+
+        if (isConfirmed) {
+            const toastId = toast.loading("Menghapus hasil...");
+            try {
+                await api.delete(`/admin/participants/reset/${id}?force=true`);
+                toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                fetchData();
+            } catch (err) {
+                toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus hasil", type: "error", isLoading: false, autoClose: 3000 });
             }
-        );
+        }
     };
 
-    const handleBulkDelete = (selectedIds, data, setSelectedIds, setIsBulkMode) => {
-        if (selectedIds.length === 0) return;
+    const handleBulkDelete = async (ids, data, setSelectedIds, setIsBulkMode) => {
+        const isConfirmed = await askConfirmation({
+            title: `Hapus ${ids.length} Hasil?`,
+            message: "Seluruh hasil ujian terpilih akan dihapus permanen.",
+            type: "danger",
+            confirmText: "Hapus Semua"
+        });
 
-        askConfirmation(
-            async () => {
-                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} data hasil pengerjaan...`);
-                try {
-                    const userIds = data.filter(d => selectedIds.includes(d.id)).map(d => d.user_id);
-                    await api.post("/admin/bulk-action", { type: "reset", target: "participants", ids: userIds });
-                    toast.update(loadToast, {
-                        render: `Berhasil menghapus ${selectedIds.length} data hasil ujian.`,
-                        type: "success",
-                        isLoading: false,
-                        autoClose: 3000,
-                    });
-                    setSelectedIds([]);
-                    setIsBulkMode(false);
-                    fetchData();
-                } catch (err) {
-                    toast.update(loadToast, {
-                        render: "Gagal memproses penghapusan massal.",
-                        type: "error",
-                        isLoading: false,
-                        autoClose: 3000,
-                    });
-                }
-            },
-            {
-                title: `Hapus ${selectedIds.length} Hasil Sekaligus?`,
-                message: (
-                    <p>Anda akan <strong>menghapus massal</strong> data nilai pengerjaan terpilih. Seluruh skor dan catatan ujian mereka akan <strong>hilang permanen</strong>.</p>
-                ),
-                confirmText: "Ya, Hapus Semua",
-                type: "danger",
+        if (isConfirmed) {
+            const toastId = toast.loading("Menghapus terpilih...");
+            try {
+                await api.post('/admin/bulk-action', {
+                    action: 'delete_permanently',
+                    ids: ids,
+                    type: 'results'
+                });
+                toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                setSelectedIds([]);
+                setIsBulkMode(false);
+                fetchData();
+            } catch (err) {
+                toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus masal", type: "error", isLoading: false, autoClose: 3000 });
             }
-        );
+        }
     };
 
     const handleExport = async () => {
         const toastId = toast.loading("Menyiapkan laporan hasil ujian...");
         try {
-            const response = await api.get("/admin/exam-results/export", { responseType: "blob" });
-            downloadBlob(response, "Laporan_Hasil_Ujian.xlsx");
-            toast.update(toastId, { render: "Laporan berhasil diunduh.", type: "success", isLoading: false, autoClose: 3000 });
+            const urlParams = new URLSearchParams(window.location.search);
+            const response = await api.get('/admin/exam-results/export', { 
+                responseType: 'blob',
+                params: {
+                    search: urlParams.get('search') || '',
+                    trash: urlParams.get('trash') || 'false'
+                }
+            });
+            
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            const contentDisposition = response.headers['content-disposition'];
+            let fileName = 'Hasil_Ujian_HECO.xlsx';
+            if (contentDisposition) {
+                const fileNameMatch = contentDisposition.match(/filename="(.+)"/);
+                if (fileNameMatch && fileNameMatch.length === 2) fileName = fileNameMatch[1];
+            }
+            link.setAttribute('download', fileName);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+            
+            toast.update(toastId, { render: "Laporan berhasil diunduh", type: "success", isLoading: false, autoClose: 2000 });
         } catch (err) {
-            toast.update(toastId, { render: "Gagal mengunduh laporan hasil.", type: "error", isLoading: false, autoClose: 3000 });
+            if (err.response?.status === 404) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const errorData = JSON.parse(reader.result);
+                    toast.update(toastId, { render: errorData.message || "Data hasil ujian belum tersedia", type: "warning", isLoading: false, autoClose: 3000 });
+                };
+                reader.readAsText(err.response.data);
+                return;
+            }
+            toast.update(toastId, { render: "Gagal mengunduh laporan", type: "error", isLoading: false, autoClose: 3000 });
         }
     };
 
-    const handleSend = () => {
-        askConfirmation(
-            async () => {
-                const toastId = toast.loading("Mendaftarkan antrean pengiriman email...");
-                try {
-                    await api.post("/admin/participants/send-results");
-                    checkQueueStatus?.();
-                    toast.update(toastId, {
-                        render: "Proses pengiriman dimulai! Email akan dikirim secara bertahap di latar belakang.",
-                        type: "success",
-                        isLoading: false,
-                        autoClose: 5000,
-                    });
-                } catch (err) {
-                    toast.update(toastId, { 
-                        render: err.response?.data?.message || "Gagal memulai pengiriman hasil.", 
-                        type: "error", 
-                        isLoading: false, 
-                        autoClose: 5000 
-                    });
-                }
-            },
-            {
-                title: "Kirim Hasil & Sertifikat?",
-                message: (
-                    <div className="space-y-2">
-                        <p>Laporan hasil akan dikirimkan ke <strong>seluruh email peserta</strong> yang telah menyelesaikan ujian.</p>
-                        <p className="text-xs text-zinc-500 italic">*Pastikan data nilai sudah akurat sebelum mengirim.</p>
-                    </div>
-                ),
-                type: "info",
-                confirmText: "Ya, Kirim Sekarang",
+    const handleSend = async () => {
+        const isConfirmed = await askConfirmation({
+            title: "Kirim Semua Hasil?",
+            message: "Sistem akan mengirimkan hasil ujian ke email seluruh peserta yang sudah selesai. Proses ini berjalan di latar belakang.",
+            type: "info",
+            confirmText: "Kirim Sekarang"
+        });
+
+        if (isConfirmed) {
+            try {
+                await api.post('/admin/participants/send-results');
+                toast.success("Antrean pengiriman hasil dimulai.");
+                if (checkQueueStatus) checkQueueStatus();
+            } catch (err) {
+                toast.error(err.response?.data?.message || "Gagal memulai pengiriman");
             }
-        );
+        }
     };
 
     return { handleDelete, handleBulkDelete, handleExport, handleSend };

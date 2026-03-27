@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 import { useAuth } from '@/context/AuthContext';
 import { useExamTimer } from '@/hooks/useExamTimer';
@@ -27,23 +28,44 @@ const ExamMain = () => {
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
 
-    const {
-        webcamRef, startRecording, stopRecording,
-        captureSnapshot, uploadEvidence, downloadRecording
-    } = useMediaRecorder(user);
+    const { webcamRef, setScreenStream, startRecording, stopRecording, captureSnapshot, uploadEvidence, downloadRecording } = useMediaRecorder(user);
+
+    const examRef = React.useRef(null);
+    const syncTimeRef = React.useRef(null);
+    const syncAbsentSecondsRef = React.useRef(null);
+
+    // Load screen stream from window object (set during preparation)
+    React.useEffect(() => {
+        if (window.examScreenStream) {
+            setScreenStream(window.examScreenStream);
+            
+            window.examScreenStream.getVideoTracks()[0].onended = () => {
+                toast.error("Berbagi layar dihentikan! Sesi Anda akan segera berakhir.", { autoClose: false });
+                setTimeout(() => {
+                    examRef.current?.handleDisqualified();
+                }, 3000);
+            };
+        } else if (!import.meta.env.DEV) {
+            toast.error("Layar tidak dibagikan. Ujian tidak dapat dilanjutkan.");
+            setTimeout(() => navigate('/'), 3000);
+        }
+    }, [setScreenStream, navigate]);
+
+    const handleSyncTime = React.useCallback((t) => syncTimeRef.current?.(t), []);
+    const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);
 
     const exam = useExamLogic({
         user, navigate, stopRecording, uploadEvidence,
-        downloadRecording, syncTime: (t) => syncTime(t),
-        syncAbsentSeconds: (s) => syncAbsentSeconds(s),
+        downloadRecording, syncTime: handleSyncTime,
+        syncAbsentSeconds: handleSyncAbsentSeconds,
         isViolationModalOpen, absentSeconds: 0
     });
+    examRef.current = exam;
 
-    const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => exam.handleAutoSubmit());
-
+    const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => examRef.current?.handleAutoSubmit());
     const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds } = useProctoring(
-        true,
-        () => exam.handleDisqualified(),
+        !exam.isSimulation,
+        () => examRef.current?.handleDisqualified(),
         (msg, count) => {
             setIsConfirmOpen(false);
             setTimeout(() => {
@@ -55,6 +77,11 @@ const ExamMain = () => {
         0,
         captureSnapshot
     );
+
+    React.useEffect(() => {
+        syncTimeRef.current = syncTime;
+        syncAbsentSecondsRef.current = syncAbsentSeconds;
+    }, [syncTime, syncAbsentSeconds]);
 
     const { isOffline, disqualifiedExitTimer } = useExamEvents({ exam, navigate });
 
@@ -87,11 +114,11 @@ const ExamMain = () => {
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
             {exam.isSimulation && (
-                <div className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-[0.2em] py-1 text-center shadow-sm z-[100] animate-pulse">
+                <div className="bg-red-500 text-white text-xs font-semibold py-1 text-center shadow-sm z-[100] animate-pulse">
                     Mode Simulasi Aktif - Data Pengawasan Tidak Direkam
                 </div>
             )}
-            
+
             <ExamModals
                 isViolationModalOpen={isViolationModalOpen}
                 isDisqualified={exam.isDisqualified}
@@ -107,6 +134,7 @@ const ExamMain = () => {
                 isDownloadModalOpen={exam.isDownloadModalOpen}
                 onDownloadCancel={() => navigate('/exam/finished')}
                 onDownloadConfirm={exam.handleActualDownload}
+                isSimulation={exam.isSimulation}
             />
 
             <ExamHeader
@@ -139,8 +167,9 @@ const ExamMain = () => {
                 <div className="lg:col-span-3 flex flex-col gap-6 h-fit sticky top-24">
                     <ExamProctoringCard
                         webcamRef={webcamRef}
-                        startRecording={startRecording}
+                        startRecording={!exam.isSimulation ? startRecording : undefined}
                         user={user}
+                        isSimulation={exam.isSimulation}
                     />
                     <ExamNavigation
                         questions={exam.questions}

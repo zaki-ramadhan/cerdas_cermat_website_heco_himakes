@@ -4,10 +4,10 @@ import { Card, Button } from "@/components/ui";
 import { cn } from "@/utils/utils";
 import { QuestionRenderer, OptionRenderer } from "./Renderers";
 
-const ExamQuestionCard = ({ 
-    currentQuestion, currentIdx, totalQuestions, 
+const ExamQuestionCard = ({
+    currentQuestion, currentIdx, totalQuestions,
     fetchingQuestion, answers, flagged, isSavingAnswer,
-    onOptionSelect, onToggleFlag, onPrev, onNext, onFinish 
+    onOptionSelect, onToggleFlag, onPrev, onNext, onFinish
 }) => {
     return (
         <Card className="flex-1 flex flex-col min-h-[500px] border-zinc-100 shadow-sm">
@@ -19,7 +19,7 @@ const ExamQuestionCard = ({
                 {fetchingQuestion && (
                     <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center gap-3">
                         <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-                        <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Sinkronisasi...</span>
+                        <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Memuat soal...</span>
                     </div>
                 )}
                 {currentQuestion ? (
@@ -31,17 +31,17 @@ const ExamQuestionCard = ({
                             {currentQuestion.options.map((opt, idx) => {
                                 const isSelected = answers[currentQuestion.id] === opt.id;
                                 return (
-                                    <div 
-                                        key={opt.id} 
-                                        onClick={() => onOptionSelect(currentQuestion.id, opt.id)} 
+                                    <div
+                                        key={opt.id}
+                                        onClick={() => onOptionSelect(currentQuestion.id, opt.id)}
                                         className={cn(
-                                            "group p-4 rounded-xl border transition-all cursor-pointer", 
+                                            "group p-4 rounded-xl border transition-all cursor-pointer",
                                             isSelected ? "border-blue-600 bg-blue-50" : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50"
                                         )}
                                     >
                                         <div className="flex items-center gap-4">
                                             <div className={cn(
-                                                "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold", 
+                                                "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 font-bold",
                                                 isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400",
                                                 isSavingAnswer && isSelected && "animate-pulse"
                                             )}>{String.fromCharCode(65 + idx)}</div>
@@ -74,8 +74,8 @@ const ExamQuestionCard = ({
                     </Button>
                 </div>
                 <div className="flex justify-end">
-                    {currentIdx === totalQuestions - 1 ? 
-                        <Button variant="blue" className="px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={onFinish}>Selesai Ujian</Button> : 
+                    {currentIdx === totalQuestions - 1 ?
+                        <Button variant="blue" className="px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={onFinish}>Selesai Ujian</Button> :
                         <Button className="bg-zinc-800 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={onNext}>Selanjutnya</Button>
                     }
                 </div>

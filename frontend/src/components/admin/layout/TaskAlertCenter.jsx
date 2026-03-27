@@ -9,6 +9,7 @@ const TaskAlertCenter = ({ showInfoAlert, setShowInfoAlert, infoMessage }) => {
     const [isVisible, setIsVisible] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const isInitialized = React.useRef(false);
+    const stateRef = useRef({ hasActiveTask: false, activeJobsCount: 0 });
 
     const checkQueueStatus = useCallback(async () => {
         if (!localStorage.getItem("token")) return;
@@ -16,40 +17,49 @@ const TaskAlertCenter = ({ showInfoAlert, setShowInfoAlert, infoMessage }) => {
             const res = await api.get("/admin/queue-status");
             const count = res.data.active_jobs || 0;
             const isActive = count > 0;
-            
+
             if (!isInitialized.current) {
                 setHasActiveTask(isActive);
                 setActiveJobsCount(count);
+                stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
                 isInitialized.current = true;
                 return;
             }
 
-            if (hasActiveTask && !isActive) {
+            const { hasActiveTask: prevIsActive, activeJobsCount: prevCount } = stateRef.current;
+
+            if (prevIsActive && !isActive) {
                 setShowSuccess(true);
                 setIsVisible(false);
                 setTimeout(() => setShowSuccess(false), 5000);
             }
-            
-            if (count > activeJobsCount) {
+
+            if (count > prevCount) {
                 setIsVisible(true);
                 setShowSuccess(false);
             }
 
             setHasActiveTask(isActive);
             setActiveJobsCount(count);
+            stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
         } catch (err) {
             console.error("Queue check failed");
         }
-    }, [hasActiveTask, activeJobsCount]);
+    }, []);
 
     useEffect(() => {
-        checkQueueStatus();
+        const timer = setTimeout(() => {
+            checkQueueStatus();
+        }, 0);
         const interval = setInterval(checkQueueStatus, 15000);
-        return () => clearInterval(interval);
+        return () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+        };
     }, [checkQueueStatus]);
 
     return (
-        <div className="fixed bottom-4 inset-x-0 md:inset-x-auto md:right-4 z-[60] flex flex-col items-center md:items-end gap-2.5 select-none pointer-events-none px-4">
+        <div className="fixed bottom-4 inset-x-0 md:inset-x-auto md:right-4 z-60 flex flex-col items-center md:items-end gap-2.5 select-none pointer-events-none px-4">
             <AnimatePresence mode="popLayout">
                 {showInfoAlert && (
                     <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="pointer-events-auto w-full max-w-sm">

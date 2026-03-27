@@ -131,7 +131,7 @@ const GlobalSearch = () => {
                                             <Search size={24} className="text-zinc-300" strokeWidth={1.5} />
                                         </div>
                                         <h3 className="text-sm font-bold text-zinc-900 mb-1">Tidak Ada Hasil</h3>
-                                        <p className="text-[11px] text-zinc-500 max-w-[200px] leading-relaxed font-medium">
+                                        <p className="text-[11px] text-zinc-500 max-w-50 leading-relaxed font-medium">
                                             Kata kunci "<span className="text-zinc-900 font-bold">{searchQuery}</span>" tidak ditemukan pada data peserta maupun bank soal.
                                         </p>
                                     </div>

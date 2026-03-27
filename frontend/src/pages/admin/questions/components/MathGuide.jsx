@@ -45,8 +45,8 @@ const MathGuide = ({ onCopy }) => {
         setIsOpen(!isOpen);
     };
 
-    const filteredFormulas = FORMULAS.filter(f => 
-        f.label.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    const filteredFormulas = FORMULAS.filter(f =>
+        f.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
         f.code.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
@@ -84,7 +84,7 @@ const MathGuide = ({ onCopy }) => {
                     <div className="px-5 py-3 bg-blue-50/50 border-b border-blue-100 text-xs text-blue-800 font-medium flex items-center gap-2">
                         <Lightbulb size={16} className="text-blue-600" /> Variabel (a, b, x, y) dapat diganti angka.
                     </div>
-                    <div className="divide-y divide-zinc-100 max-h-[300px] overflow-y-auto custom-scrollbar">
+                    <div className="divide-y divide-zinc-100 max-h-75 overflow-y-auto custom-scrollbar">
                         {filteredFormulas.length > 0 ? filteredFormulas.map((item, idx) => (
                             <div key={idx} onClick={() => handleCopy(item.code, item.label)} className="flex items-center justify-between px-6 py-4 transition-all cursor-pointer group hover:bg-zinc-100">
                                 <div className="flex flex-col gap-1.5">

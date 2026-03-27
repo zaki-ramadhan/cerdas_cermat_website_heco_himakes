@@ -5,27 +5,34 @@ import api from "@/api/axios";
 export const useQuestionsActions = (fetchData, askConfirmation) => {
     const [isProcessing, setIsProcessing] = useState(false);
 
-    const handleSave = async (formData, editMode) => {
+    const handleFormSubmit = async (e, formData, editMode, selectedItem, setFormErrors, setIsModalOpen) => {
+        if (e) e.preventDefault();
+        setFormErrors({});
         setIsProcessing(true);
+
         const toastId = toast.loading(editMode ? "Memperbarui pertanyaan..." : "Menyimpan pertanyaan...");
         try {
             if (editMode) {
-                await api.put(`/admin/questions/${formData.id}`, formData);
+                await api.put(`/admin/questions/${selectedItem.id}`, formData);
                 toast.update(toastId, { render: "Pertanyaan berhasil diperbarui", type: "success", isLoading: false, autoClose: 3000 });
             } else {
                 await api.post("/admin/questions", formData);
                 toast.update(toastId, { render: "Pertanyaan berhasil ditambahkan", type: "success", isLoading: false, autoClose: 3000 });
             }
             fetchData();
-            return true;
+            setIsModalOpen(false);
         } catch (error) {
-            toast.update(toastId, {
-                render: error.response?.data?.message || "Gagal menyimpan pertanyaan",
-                type: "error",
-                isLoading: false,
-                autoClose: 3000
-            });
-            return false;
+            if (error.response?.data?.errors) {
+                setFormErrors(error.response.data.errors);
+                toast.dismiss(toastId);
+            } else {
+                toast.update(toastId, {
+                    render: error.response?.data?.message || "Gagal menyimpan pertanyaan",
+                    type: "error",
+                    isLoading: false,
+                    autoClose: 3000
+                });
+            }
         } finally {
             setIsProcessing(false);
         }
@@ -85,7 +92,7 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
     }, [askConfirmation, fetchData]);
 
     return {
-        handleSave, handleDelete, handleRestore,
+        handleFormSubmit, handleDelete, handleRestore,
         isProcessing
     };
 };

@@ -15,6 +15,7 @@ const Questions = () => {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [editMode, setEditMode] = useState(false);
 	const [formData, setFormData] = useState({});
+    const [errors, setErrors] = useState({});
     
 	const dataHook = useQuestionsData();
 	const {
@@ -24,7 +25,7 @@ const Questions = () => {
 		itemsPerPage, setItemsPerPage, categories, isInitialized, isTrashMode, setIsTrashMode
 	} = dataHook;
 
-	const { handleSave, handleDelete, handleRestore, isProcessing } = useQuestionsActions(fetchData, askConfirmation);
+	const { handleFormSubmit, handleDelete, handleRestore, isProcessing } = useQuestionsActions(fetchData, askConfirmation);
     const trash = useAdminTrash("/admin/questions", fetchData);
 
 	const handleEdit = (item) => {
@@ -39,8 +40,11 @@ const Questions = () => {
 				is_correct: opt.is_correct === 1 || opt.is_correct === true
 			})),
 		});
+        setErrors({});
 		setIsModalOpen(true);
 	};
+
+    const handleSave = (e) => handleFormSubmit(e, formData, editMode, formData, setErrors, setIsModalOpen);
 
 	return (
 		<div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
@@ -73,7 +77,18 @@ const Questions = () => {
 				</div>
 			)}
 
-			<FormModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSave} selectedItem={formData} isProcessing={isProcessing} activeTab="questions" editMode={editMode} categories={categories} />
+			<FormModal 
+                isOpen={isModalOpen} 
+                onClose={() => setIsModalOpen(false)} 
+                onSubmit={handleSave} 
+                formData={formData} 
+                setFormData={setFormData}
+                errors={errors}
+                isProcessing={isProcessing} 
+                activeTab="questions" 
+                editMode={editMode} 
+                categories={categories} 
+            />
             <TrashCleanupModal trash={trash} targetName="soal" />
 		</div>
 	);

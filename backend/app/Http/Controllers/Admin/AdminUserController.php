@@ -19,7 +19,7 @@ class AdminUserController extends Controller
         $search = $request->query('search');
         $trash = $request->query('trash') === 'true';
 
-        $query = User::where('role', 'admin');
+        $query = User::whereIn('role', ['admin', 'super_admin']);
         if ($trash) $query->onlyTrashed();
 
         if ($search) {
@@ -34,6 +34,65 @@ class AdminUserController extends Controller
         ]);
 
         return response()->json($query->paginate($request->query('per_page', 10)));
+    }
+
+    public function store(Request $request)
+    {
+        try {
+            $rules = [
+                'name' => 'required|string|max:255',
+                'email' => 'required|email|unique:users,email',
+                'password' => 'required|string|min:8',
+                'role' => 'required|in:admin,super_admin'
+            ];
+
+            if ($request->role === 'super_admin' && auth()->user()->role !== 'super_admin') {
+                return $this->error('Akses Ditolak: Hanya Super Admin yang dapat membuat Super Admin baru.', 403);
+            }
+
+            $validated = $request->validate($rules);
+            $validated['password'] = Hash::make($validated['password']);
+
+            $admin = User::create($validated);
+            return $this->success($admin, 'Administrator berhasil ditambahkan', 201);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return $this->error('Gagal menambahkan admin', 500, $e);
+        }
+    }
+
+    public function update(Request $request, $id)
+    {
+        try {
+            $admin = User::findOrFail($id);
+
+            $rules = [
+                'name' => 'required|string|max:255',
+                'email' => 'required|email|unique:users,email,' . $id,
+                'password' => 'nullable|string|min:8',
+                'role' => 'required|in:admin,super_admin'
+            ];
+
+            if (($request->role === 'super_admin' || $admin->role === 'super_admin') && auth()->user()->role !== 'super_admin') {
+                return $this->error('Akses Ditolak: Hanya Super Admin yang dapat mengubah akun Super Admin.', 403);
+            }
+
+            $validated = $request->validate($rules);
+
+            if (!empty($validated['password'])) {
+                $validated['password'] = Hash::make($validated['password']);
+            } else {
+                unset($validated['password']);
+            }
+
+            $admin->update($validated);
+            return $this->success($admin, 'Data administrator berhasil diperbarui');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return $this->error('Gagal memperbarui data admin', 500, $e);
+        }
     }
 
     public function destroy($id)

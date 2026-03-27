@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Trash2, Trophy, Medal, Award, ClipboardList } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { cn, maskEmail, formatDateTime, copyToClipboard } from "@/utils/utils";
 import { Tooltip } from "@/components/ui";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -17,7 +17,7 @@ const ResultsTable = ({
     currentPage,
     itemsPerPage
 }) => {
-    const columnCount = 10;
+    const columnCount = 9;
 
     return (
         <table className="w-full border-collapse">
@@ -27,7 +27,6 @@ const ResultsTable = ({
                     <TableTh width="60px">Rank</TableTh>
                     <TableTh align="left" minWidth="200px">Nama Peserta</TableTh>
                     <TableTh align="left" minWidth="220px">Email</TableTh>
-                    <TableTh width="120px" className="whitespace-nowrap">Benar/Total</TableTh>
                     <TableTh width="100px">Skor</TableTh>
                     <TableTh width="100px">Durasi</TableTh>
                     <TableTh width="100px">Pelanggaran</TableTh>
@@ -95,10 +94,6 @@ const ResultsTable = ({
                                             <ClipboardList size={10} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
                                         </button>
                                     </Tooltip>
-                                </TableTd>
-
-                                <TableTd align="center" className="text-xs font-semibold text-zinc-600 whitespace-nowrap">
-                                    {item.correct_count} / {item.total_questions}
                                 </TableTd>
 
                                 <TableTd align="center">

@@ -57,7 +57,7 @@ class QuestionController extends Controller
     public function store(Request $request)
     {
         try {
-            $request->validate([
+            $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required',
                 'points' => 'required|integer|min:1',
@@ -66,13 +66,15 @@ class QuestionController extends Controller
                 'options.*.is_correct' => 'required|boolean',
             ]);
 
-            return DB::transaction(function () use ($request) {
+            return DB::transaction(function () use ($request, $validated) {
                 $question = Question::create($request->only(['category_id', 'question_text', 'points']));
-                foreach ($request->options as $option) {
+                foreach ($validated['options'] as $option) {
                     $question->options()->create($option);
                 }
                 return $this->success($question->load('options'), 'Pertanyaan berhasil dibuat', 201);
             });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return $this->error('Gagal membuat pertanyaan', 500, $e);
         }
@@ -82,7 +84,7 @@ class QuestionController extends Controller
     {
         try {
             $question = Question::findOrFail($id);
-            $request->validate([
+            $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required',
                 'points' => 'required|integer|min:1',
@@ -91,14 +93,16 @@ class QuestionController extends Controller
                 'options.*.is_correct' => 'required|boolean',
             ]);
 
-            return DB::transaction(function () use ($request, $question) {
+            return DB::transaction(function () use ($request, $question, $validated) {
                 $question->update($request->only(['category_id', 'question_text', 'points']));
                 $question->options()->delete();
-                foreach ($request->options as $option) {
+                foreach ($validated['options'] as $option) {
                     $question->options()->create($option);
                 }
                 return $this->success($question->load('options'), 'Pertanyaan berhasil diperbarui');
             });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui pertanyaan', 500, $e);
         }
