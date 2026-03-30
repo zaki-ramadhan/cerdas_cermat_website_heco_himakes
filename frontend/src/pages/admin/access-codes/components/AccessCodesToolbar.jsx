@@ -62,7 +62,9 @@ const AccessCodesToolbar = ({
                                     code: "",
                                     usage_limit: 1,
                                     duration: 60,
-                                    expires_at: ""
+                                    start_at: "",
+                                    expires_at: "",
+                                    is_active: true
                                 });
                                 setIsModalOpen(true);
                             }}

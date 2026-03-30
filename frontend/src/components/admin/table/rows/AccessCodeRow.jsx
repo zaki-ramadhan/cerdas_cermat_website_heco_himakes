@@ -36,7 +36,7 @@ const AccessCodeRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isS
                         onClick={(e) => { stopProp(e); onCopy(item.code, "Kode Akses"); }}
                         className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-colors text-left cursor-pointer"
                     >
-                        {item.code?.length === 8 ? `${item.code.slice(0, 4)}-${item.code.slice(4)}` : item.code}
+                        {item.code?.includes('-') ? item.code : (item.code?.length === 8 ? `${item.code.slice(0, 4)}-${item.code.slice(4)}` : item.code)}
                         <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
                     </button>
                     {item.is_active && (

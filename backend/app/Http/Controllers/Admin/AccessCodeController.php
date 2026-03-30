@@ -64,7 +64,9 @@ class AccessCodeController extends Controller
                 'code' => 'required|string|max:20|unique:access_codes,code',
                 'usage_limit' => 'required|integer|min:0',
                 'duration' => 'required|integer|min:1',
-                'expires_at' => 'nullable|date'
+                'start_at' => 'nullable|date',
+                'expires_at' => 'nullable|date',
+                'is_active' => 'boolean'
             ]);
             $code = AccessCode::create($validated);
             return $this->success($code, 'Kode akses berhasil dibuat', 201);
@@ -83,7 +85,9 @@ class AccessCodeController extends Controller
                 'code' => 'required|string|max:20|unique:access_codes,code,' . $id,
                 'usage_limit' => 'required|integer|min:0',
                 'duration' => 'required|integer|min:1',
-                'expires_at' => 'nullable|date'
+                'start_at' => 'nullable|date',
+                'expires_at' => 'nullable|date',
+                'is_active' => 'boolean'
             ]);
             $code->update($validated);
             return $this->success($code, 'Kode akses berhasil diperbarui');

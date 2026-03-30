@@ -118,24 +118,24 @@ const ExamPreparation = () => {
         return () => clearInterval(interval);
     }, [step, readTimer, agreed]);
 
-    const handleValidateCode = async (e) => {
-        if (e) e.preventDefault();
+    const handleValidateCode = async (bypassData = null) => {
+        const useBypass = bypassData === true || isBypass;
         setError('');
         setLoading(true);
-        const loadingMsg = isBypass ? "Menyiapkan akses admin..." : "Memvalidasi kode akses...";
+        const loadingMsg = useBypass ? "Menyiapkan akses admin..." : "Memvalidasi kode akses...";
         const toastId = toast.loading(loadingMsg);
 
         try {
             const response = await api.post('/exam/validate-code', {
-                code: code.replace(/-/g, '').trim(),
-                is_bypass: isBypass
+                code: useBypass ? '' : code.replace(/-/g, '').trim(),
+                is_bypass: useBypass
             });
             const result = response.data.data;
 
-            const successMsg = isBypass ? "Akses admin berhasil! Silakan lanjutkan." : "Kode valid! Silakan lanjutkan.";
+            const successMsg = useBypass ? "Akses admin berhasil! Silakan lanjutkan." : "Kode valid! Silakan lanjutkan.";
             toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 2000 });
 
-            if (isBypass && result.code) setCode(formatCode(result.code));
+            if (useBypass && result.code) setCode(formatCode(result.code));
 
             setExamDetails({
                 duration: result?.duration || 60,
@@ -154,11 +154,8 @@ const ExamPreparation = () => {
 
     const handleBypassCode = () => {
         setIsBypass(true);
+        handleValidateCode(true);
     };
-
-    useEffect(() => {
-        if (isBypass) handleValidateCode();
-    }, [isBypass]);
 
     const handleUserMedia = useCallback((stream) => {
         setCameraReady(true);

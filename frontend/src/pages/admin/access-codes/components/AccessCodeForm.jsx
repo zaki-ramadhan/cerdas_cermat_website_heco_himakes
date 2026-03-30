@@ -10,10 +10,18 @@ export const AccessCodeForm = ({ formData, setFormData, errors = {} }) => {
     const handleStatusChange = (isActive) => {
         if (isActive) {
             const nextWeek = new Date(); nextWeek.setDate(nextWeek.getDate() + 7);
-            setFormData({ ...formData, expires_at: nextWeek.toISOString().slice(0, 16) });
+            setFormData({ 
+                ...formData, 
+                is_active: true,
+                expires_at: nextWeek.toISOString().slice(0, 16) 
+            });
         } else {
             const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-            setFormData({ ...formData, expires_at: yesterday.toISOString().slice(0, 16) });
+            setFormData({ 
+                ...formData, 
+                is_active: false,
+                expires_at: yesterday.toISOString().slice(0, 16) 
+            });
         }
     };
 
@@ -23,14 +31,14 @@ export const AccessCodeForm = ({ formData, setFormData, errors = {} }) => {
                 <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-bold text-zinc-700">Status Validitas</span>
                     <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => handleStatusChange(true)} className={cn("px-3 py-1.5 text-xs font-bold rounded-md border transition-all cursor-pointer", isManuallyActive ? "bg-green-100 text-green-700 border-green-200" : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50")}>Aktif</button>
-                        <button type="button" onClick={() => handleStatusChange(false)} className={cn("px-3 py-1.5 text-xs font-bold rounded-md border transition-all cursor-pointer", !isManuallyActive ? "bg-red-100 text-red-700 border-red-200" : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50")}>Nonaktif</button>
+                        <button type="button" onClick={() => handleStatusChange(true)} className={cn("px-3 py-1.5 text-xs font-bold rounded-md border transition-all cursor-pointer", formData.is_active ? "bg-green-100 text-green-700 border-green-200" : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50")}>Aktif</button>
+                        <button type="button" onClick={() => handleStatusChange(false)} className={cn("px-3 py-1.5 text-xs font-bold rounded-md border transition-all cursor-pointer", !formData.is_active ? "bg-red-100 text-red-700 border-red-200" : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50")}>Nonaktif</button>
                     </div>
                 </div>
                 <div className="flex items-start gap-2 pt-2 border-t border-zinc-200/60">
                     <Info size={14} className="text-zinc-400 mt-0.5 shrink-0" />
                     <p className="text-[10px] md:text-[11px] text-zinc-500 leading-relaxed font-medium">
-                        {isManuallyActive
+                        {formData.is_active
                             ? "Kode dapat digunakan oleh peserta untuk masuk ke sesi ujian selama masa berlaku masih ada."
                             : "Kode terkunci otomatis. Peserta tidak akan bisa masuk meskipun memasukkan kode yang benar."
                         }
