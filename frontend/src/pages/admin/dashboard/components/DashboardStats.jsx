@@ -6,6 +6,7 @@ import {
 	ShieldAlert,
 	Target,
 	Shapes,
+	Zap,
 	UserCheck,
 	ClipboardList,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import StatCard from "@/components/admin/StatCard";
 const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 	const coreStats = [
 		{
-			label: "Peserta",
+			label: "Total Peserta",
 			value: stats.total_participants,
 			icon: Users,
 			color: "blue",
@@ -54,6 +55,14 @@ const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 			suffix: "Poin",
 		},
 		{
+			label: "Kode Akses",
+			value: stats.total_access_codes,
+			icon: Zap,
+			color: "amber",
+			path: "/admin/access-codes",
+			info: "Total token/kode akses yang tersedia.",
+		},
+		{
 			label: "Total Soal",
 			value: stats.total_questions,
 			icon: Shapes,
@@ -66,11 +75,11 @@ const DashboardStats = ({ stats, loading, isError, user, navigate }) => {
 	const adminStats = [
 		{
 			label: "Total Admin",
-			value: stats.total_admins,
+			value: stats.total_admins || 0,
 			icon: UserCheck,
 			color: "cyan",
 			path: "/admin/admins",
-			info: "Jumlah admin sistem yang aktif.",
+			info: "Jumlah administrator.",
 		},
 		{
 			label: "Log Aktivitas",

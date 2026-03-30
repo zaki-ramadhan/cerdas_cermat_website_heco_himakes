@@ -1,7 +1,7 @@
 import React from "react";
 import HeaderActions from "@/components/admin/HeaderActions";
 
-const ParticipantsHeader = ({ loading, onRefresh, onExport }) => {
+const ParticipantsHeader = ({ loading, onRefresh, onExport, hasData = true }) => {
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
             <div>
@@ -16,6 +16,8 @@ const ParticipantsHeader = ({ loading, onRefresh, onExport }) => {
                 <HeaderActions.Export 
                     onClick={onExport}
                     loading={loading}
+                    disabled={!hasData}
+                    title={!hasData ? "Tidak ada data untuk diekspor" : "Ekspor ke Excel"}
                 />
             </HeaderActions>
         </div>

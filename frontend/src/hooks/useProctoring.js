@@ -123,6 +123,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         };
 
         const handleFullscreen = () => {
+            if (!isExamActive) return;
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
             if (!isFull) {

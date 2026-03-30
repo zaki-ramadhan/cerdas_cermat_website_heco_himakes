@@ -52,6 +52,7 @@ const Results = () => {
                     onExport={handleExportResults}
                     onSendResults={handleSend}
                     hasActiveTask={dataHook.hasActiveTask}
+                    hasData={totalServerItems > 0}
                 />
             </div>
 

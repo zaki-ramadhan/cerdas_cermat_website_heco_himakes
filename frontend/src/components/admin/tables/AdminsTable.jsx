@@ -106,7 +106,7 @@ const AdminsTable = ({
                                 </TableTd>
 
                                 <TableTd align="center">
-                                    <StatusBadge type="admins" />
+                                    <StatusBadge type="admins" status={item.role} />
                                 </TableTd>
 
                                 <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">

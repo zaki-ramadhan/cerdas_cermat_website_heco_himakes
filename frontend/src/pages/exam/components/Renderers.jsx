@@ -13,7 +13,7 @@ export const QuestionRenderer = React.memo(({ htmlContent }) => {
     return (
         <div
             ref={containerRef}
-            className="text-xl md:text-2xl font-semibold leading-relaxed text-zinc-800 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
+            className="text-xl md:text-2xl font-normal leading-relaxed text-zinc-700 [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(htmlContent) }}
         />
     );

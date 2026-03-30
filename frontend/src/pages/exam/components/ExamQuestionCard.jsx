@@ -76,7 +76,7 @@ const ExamQuestionCard = ({
                 <div className="flex justify-end">
                     {currentIdx === totalQuestions - 1 ?
                         <Button variant="blue" className="px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={onFinish}>Selesai Ujian</Button> :
-                        <Button className="bg-zinc-800 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={onNext}>Selanjutnya</Button>
+                        <Button className="bg-zinc-800 hover:bg-zinc-900 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={onNext}>Selanjutnya</Button>
                     }
                 </div>
             </div>

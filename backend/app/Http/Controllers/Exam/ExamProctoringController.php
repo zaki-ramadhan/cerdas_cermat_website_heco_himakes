@@ -24,10 +24,6 @@ class ExamProctoringController extends Controller
         $attempt = $request->user()->currentExamAttempt;
         if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
 
-        if ($attempt->is_simulation) {
-            return response()->json(['message' => 'Terekam (Simulasi - Log Tidak Disimpan).']);
-        }
-
         if ($request->hasFile('media') && $this->checkUploadRateLimit($attempt->id)) {
             return response()->json(['message' => 'Terlalu banyak permintaan.'], 429);
         }
@@ -116,10 +112,6 @@ class ExamProctoringController extends Controller
         $request->validate(['video' => 'required|file|mimes:webm,mp4|max:256000']);
         $attempt = $request->user()->currentExamAttempt;
         if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
-
-        if ($attempt->is_simulation) {
-            return response()->json(['message' => 'Terekam (Simulasi - Log Tidak Disimpan).']);
-        }
 
         $path = $request->file('video')->store('proctoring/recordings', 'public');
         $log = ProctoringLog::create([

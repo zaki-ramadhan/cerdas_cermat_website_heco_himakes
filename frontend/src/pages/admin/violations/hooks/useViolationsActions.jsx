@@ -2,53 +2,55 @@ import { toast } from "react-toastify";
 import api from "@/api/axios";
 
 export const useViolationsActions = (fetchData, askConfirmation, setData) => {
-    const handleDelete = async (id, data) => {
+    const handleDelete = (id, data) => {
         const item = data.find(p => p.id === id);
         if (!item) return;
 
-        const isConfirmed = await askConfirmation({
-            title: "Hapus Log?",
-            message: `Log pelanggaran untuk "${item.attempt.user.name}" akan dihapus permanen.`,
-            type: "danger",
-            confirmText: "Hapus"
-        });
-
-        if (isConfirmed) {
-            const toastId = toast.loading("Menghapus log...");
-            try {
-                await api.delete(`/admin/audit-logs/${id}`);
-                toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
-                fetchData();
-            } catch (err) {
-                toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus log", type: "error", isLoading: false, autoClose: 3000 });
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Menghapus log...");
+                try {
+                    await api.delete(`/admin/audit-logs/${id}`);
+                    toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus log", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: "Hapus Log?",
+                message: <>Log pelanggaran untuk <strong>"{item.attempt.user.name}"</strong> akan dihapus permanen.</>,
+                type: "danger",
+                confirmText: "Hapus"
             }
-        }
+        );
     };
 
-    const handleBulkDelete = async (ids, data, setSelectedIds, setIsBulkMode) => {
-        const isConfirmed = await askConfirmation({
-            title: `Hapus ${ids.length} Log?`,
-            message: "Seluruh log pelanggaran terpilih akan dihapus permanen.",
-            type: "danger",
-            confirmText: "Hapus Semua"
-        });
-
-        if (isConfirmed) {
-            const toastId = toast.loading("Menghapus terpilih...");
-            try {
-                await api.post('/admin/bulk-action', {
-                    action: 'delete_permanently',
-                    ids: ids,
-                    type: 'violations'
-                });
-                toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
-                setSelectedIds([]);
-                setIsBulkMode(false);
-                fetchData();
-            } catch (err) {
-                toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus masal", type: "error", isLoading: false, autoClose: 3000 });
+    const handleBulkDelete = (ids, data, setSelectedIds, setIsBulkMode) => {
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Menghapus terpilih...");
+                try {
+                    await api.post('/admin/bulk-action', {
+                        action: 'delete_permanently',
+                        ids: ids,
+                        type: 'violations'
+                    });
+                    toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                    setSelectedIds([]);
+                    setIsBulkMode(false);
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus masal", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: `Hapus ${ids.length} Log?`,
+                message: <>Seluruh <strong>{ids.length} log pelanggaran</strong> terpilih akan dihapus permanen.</>,
+                type: "danger",
+                confirmText: "Hapus Semua"
             }
-        }
+        );
     };
 
     const handleExportViolations = async () => {

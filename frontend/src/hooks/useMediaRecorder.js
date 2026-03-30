@@ -26,12 +26,11 @@ export const useMediaRecorder = (user) => {
         if (!recordRTCRef.current) {
             startTimeRef.current = Date.now();
 
-            // Gunakan RecordRTC dengan pengaturan yang lebih optimal untuk metadata
             const recorder = new RecordRTC(stream, {
                 type: 'video',
-                mimeType: 'video/webm;codecs=vp8,opus', // Tambahkan opus untuk audio metadata
-                bitsPerSecond: 128000, // Kecilkan bit rate agar file tidak terlalu besar tapi tetap jelas
-                frameRate: 10, // Frame rate rendah cukup untuk bukti proctoring
+                mimeType: 'video/webm;codecs=vp8,opus',
+                bitsPerSecond: 128000,
+                frameRate: 10,
                 video: { width: 1280, height: 720 },
                 canvas: { width: 1280, height: 720 }
             });
@@ -116,7 +115,6 @@ export const useMediaRecorder = (user) => {
         const duration = Date.now() - (startTimeRef.current || Date.now());
 
         return new Promise((resolve) => {
-            // FIX: Suntikkan metadata durasi agar video bisa di-skip oleh Admin
             fixWebmDuration(blob, duration, async (fixedBlob) => {
                 const formData = new FormData();
                 formData.append('video', fixedBlob, 'evidence_dq.webm');

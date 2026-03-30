@@ -91,7 +91,13 @@ const ParticipantBaseRow = ({
                     ) : (
                         <>
                             {onDetail && <TableActions.Detail onClick={() => onDetail(item)} />}
-                            {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} />}
+                            {onDelete && (
+                                <TableActions.Delete 
+                                    onClick={() => onDelete(item.id)} 
+                                    disabled={item.latest_exam_attempt?.status === 'in_progress'}
+                                    title={item.latest_exam_attempt?.status === 'in_progress' ? "Peserta sedang mengerjakan ujian" : "Hapus"}
+                                />
+                            )}
                         </>
                     )}
                 </TableActions>

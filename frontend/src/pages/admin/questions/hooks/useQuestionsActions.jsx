@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const useQuestionsActions = (fetchData, askConfirmation) => {
     const [isProcessing, setIsProcessing] = useState(false);
@@ -41,6 +42,7 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
     const handleDelete = useCallback((id, data, isTrashMode = false) => {
         const item = data?.find(q => q.id === id);
         const isPermanent = isTrashMode;
+        if (!item) return;
 
         askConfirmation(
             async () => {
@@ -60,10 +62,31 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
                 }
             },
             {
-                title: isPermanent ? "HAPUS PERMANEN?" : "Hapus Pertanyaan?",
-                message: isPermanent
-                    ? <>Pertanyaan ini akan dihapus selamanya dari database. Tindakan ini <strong>tidak dapat dibatalkan</strong>.</>
-                    : <>Pertanyaan akan dipindahkan ke tempat sampah dan dapat dipulihkan nanti.</>,
+                title: isPermanent ? "Hapus Permanen?" : "Hapus Pertanyaan?",
+                message: (
+                    <div className="space-y-4">
+                        <div className="text-zinc-600 leading-relaxed text-left text-xs md:text-sm">
+                            {isPermanent 
+                                ? <>Pertanyaan ini akan dihapus secara permanen dari bank soal.</>
+                                : <>Pertanyaan akan dipindahkan ke tempat sampah sementara.</>
+                            }
+                        </div>
+                        
+                        <ActionImpactNotice 
+                            title="Dampak Terhadap Data Lain"
+                            items={[
+                                { label: "Riwayat", desc: `Jawaban peserta pada soal ini akan ${isPermanent ? 'hilang' : 'ikut disembunyikan'}.` },
+                                { label: "Statistik", desc: "Laporan performa kategori mungkin akan mengalami sedikit perubahan nilai." }
+                            ]}
+                        />
+
+                        {isPermanent && (
+                            <p className="text-[11px] text-red-600 font-bold italic underline">
+                                * Tindakan ini tidak dapat dibatalkan setelah diproses.
+                            </p>
+                        )}
+                    </div>
+                ),
                 confirmText: isPermanent ? "Ya, Hapus Selamanya" : "Ya, Hapus",
                 type: "danger",
             }
@@ -83,9 +106,21 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
                 }
             },
             {
-                title: "PULIHKAN PERTANYAAN?",
-                message: "Soal ini akan dikembalikan ke daftar bank soal aktif.",
-                confirmText: "YA, PULIHKAN",
+                title: "Pulihkan Pertanyaan?",
+                message: (
+                    <div className="space-y-3 text-left">
+                        <p className="text-zinc-600 text-xs md:text-sm">Soal ini akan dikembalikan ke daftar bank soal aktif.</p>
+                        <ActionImpactNotice 
+                            type="success"
+                            title="Informasi Pemulihan"
+                            items={[
+                                { label: "Data", desc: "Soal dapat kembali muncul dalam paket ujian jika terpilih." },
+                                { label: "Riwayat", desc: "Jawaban peserta terkait soal ini akan muncul kembali di laporan." }
+                            ]}
+                        />
+                    </div>
+                ),
+                confirmText: "Ya, Pulihkan",
                 type: "success",
             }
         );

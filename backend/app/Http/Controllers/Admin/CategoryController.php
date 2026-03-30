@@ -28,8 +28,7 @@ class CategoryController extends Controller
         $sortDir = $request->query('sort_dir', 'desc');
         $trash = $request->query('trash') === 'true';
 
-        // Gunakan scope withStats untuk mendapatkan avg_score dan statistik lainnya
-        $query = Category::withStats();
+        $query = Category::withStats()->with(['questions']);
         if ($trash) $query->onlyTrashed();
         if ($search) $query->where('name', 'like', "%{$search}%");
 

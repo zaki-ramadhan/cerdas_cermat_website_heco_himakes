@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
+import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const useAdminsActions = (fetchData, askConfirmation) => {
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
@@ -21,14 +22,31 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
 
     const handleDelete = (id, data) => {
         const item = data.find(a => a.id === id);
+        if (!item) return;
+
         askConfirmation(
             async () => {
                 await deleteItem("admins", id);
             },
             {
                 title: "Hapus Administrator?",
-                message: <>Akun admin <strong>{item?.name}</strong> akan dihapus permanen. Pengguna ini akan <strong>kehilangan seluruh hak akses</strong> ke dashboard manajemen sistem.</>,
-                confirmText: "Ya, Cabut Akses",
+                message: (
+                    <div className="space-y-4">
+                        <div className="text-zinc-600 leading-relaxed text-left text-xs md:text-sm">
+                            Akun administrator <strong>{item.name}</strong> akan dihapus secara permanen.
+                        </div>
+                        
+                        <ActionImpactNotice 
+                            title="Dampak Penghapusan"
+                            items={[
+                                { label: "Hak Akses", desc: "Pengguna tidak akan bisa lagi login ke dashboard." },
+                                { label: "Sesi Aktif", desc: "Jika sedang login, sesi mereka akan otomatis terhenti." },
+                                { label: "Aktivitas", desc: "Jejak aktivitas tetap ada namun akun berstatus dihapus." }
+                            ]}
+                        />
+                    </div>
+                ),
+                confirmText: "Ya, Hapus Permanen",
                 type: "danger",
             }
         );
@@ -60,8 +78,22 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
                 }
             },
             {
-                title: `Hapus ${selectedIds.length} Admin Sekaligus?`,
-                message: <>Anda akan menghapus <strong>{selectedIds.length} administrator</strong> terpilih secara massal. Seluruh <strong>hak akses sistem</strong> mereka akan dicabut permanen.</>,
+                title: `Hapus ${selectedIds.length} Admin?`,
+                message: (
+                    <div className="space-y-4">
+                        <div className="text-zinc-600 leading-relaxed text-left text-xs md:text-sm">
+                            Anda akan menghapus <strong>{selectedIds.length} administrator</strong> terpilih secara massal.
+                        </div>
+                        
+                        <ActionImpactNotice 
+                            title="Peringatan Aksi Masal"
+                            items={[
+                                { label: "Hak Akses", desc: "Seluruh admin terpilih akan kehilangan akses seketika." },
+                                { label: "Permanen", desc: "Tindakan ini tidak dapat dibatalkan setelah diproses." }
+                            ]}
+                        />
+                    </div>
+                ),
                 confirmText: "Ya, Cabut Semua Akses",
                 type: "danger",
             }

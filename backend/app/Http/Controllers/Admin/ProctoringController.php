@@ -20,8 +20,9 @@ class ProctoringController extends Controller
     {
         try {
             $search = $request->query('search');
-            
+
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
+                ->whereHas('attempt', fn($q) => $q->where('is_simulation', false))
                 ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence']);
 
             if ($search) {
@@ -40,7 +41,7 @@ class ProctoringController extends Controller
 
             $headers = ['Nama Peserta', 'Alamat Email', 'Jenis Pelanggaran', 'Tingkat Bahaya', 'Keterangan Sistem', 'Waktu Kejadian', 'Link Bukti Visual'];
             $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-            
+
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
                 $sheet->setCellValue($cell, $h);
@@ -66,7 +67,7 @@ class ProctoringController extends Controller
                 $sheet->setCellValue('D'.$row, $severityMapping[$log->severity] ?? $log->severity);
                 $sheet->setCellValue('E'.$row, $details);
                 $sheet->setCellValue('F'.$row, Carbon::parse($log->created_at)->format('d/m/Y H:i:s'));
-                
+
                 if ($log->media_path) {
                     $url = config('app.url') . Storage::url($log->media_path);
                     $sheet->setCellValue('G'.$row, 'KLIK UNTUK LIHAT FOTO');
@@ -82,7 +83,7 @@ class ProctoringController extends Controller
 
             $writer = new Xlsx($spreadsheet);
             $fileName = 'Log_Pelanggaran_Peserta_' . date('d-m-Y_H-i') . '.xlsx';
-            
+
             return response()->streamDownload(function() use ($writer) { $writer->save('php://output'); }, $fileName, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
@@ -101,9 +102,9 @@ class ProctoringController extends Controller
             $sortKey = $request->query('sort_key', 'created_at');
             $sortDir = $request->query('sort_dir', 'desc');
 
-            $query = ProctoringLog::with(['attempt.user:id,name,email', 'media']);
+            $query = ProctoringLog::with(['attempt.user:id,name,email', 'media'])
+                ->whereHas('attempt', fn($q) => $q->where('is_simulation', false));
 
-            // Jika status 'all', sembunyikan snapshot rutin. Jika spesifik, filter berdasarkan event_type.
             if ($status === 'all') {
                 $query->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
             } else {
@@ -145,7 +146,7 @@ class ProctoringController extends Controller
 
             $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'];
 
-            $query = ExamAttempt::whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
+            $query = ExamAttempt::where('is_simulation', false)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
                 $q->whereNotIn('event_type', $excludedEvents);
             })
                 ->with([

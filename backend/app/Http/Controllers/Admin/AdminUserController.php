@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\DashboardController;
 use Illuminate\Support\Facades\Hash;
 
 class AdminUserController extends Controller
@@ -14,12 +15,18 @@ class AdminUserController extends Controller
 
     protected $model = User::class;
 
+    private function refreshDashboard()
+    {
+        (new DashboardController())->broadcastStats();
+    }
+
     public function index(Request $request)
     {
         $search = $request->query('search');
         $trash = $request->query('trash') === 'true';
 
-        $query = User::whereIn('role', ['admin', 'super_admin']);
+        $query = User::whereIn('role', ['admin', 'super_admin'])
+            ->where('id', '!=', auth()->id());
         if ($trash) $query->onlyTrashed();
 
         if ($search) {
@@ -54,6 +61,7 @@ class AdminUserController extends Controller
             $validated['password'] = Hash::make($validated['password']);
 
             $admin = User::create($validated);
+            $this->refreshDashboard();
             return $this->success($admin, 'Administrator berhasil ditambahkan', 201);
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;
@@ -87,6 +95,7 @@ class AdminUserController extends Controller
             }
 
             $admin->update($validated);
+            $this->refreshDashboard();
             return $this->success($admin, 'Data administrator berhasil diperbarui');
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;
@@ -111,11 +120,13 @@ class AdminUserController extends Controller
             if (request()->query('force') === 'true') {
                 $admin->tokens()->delete();
                 $admin->forceDelete();
+                $this->refreshDashboard();
                 return $this->success(null, 'Admin dihapus permanen');
             }
 
             $admin->tokens()->delete();
             $admin->delete();
+            $this->refreshDashboard();
             return $this->success(null, 'Admin dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
             return $this->error('Gagal memproses penghapusan admin', 500, $e);

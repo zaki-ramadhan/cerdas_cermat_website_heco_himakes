@@ -1,7 +1,7 @@
 import React from "react";
 import HeaderActions from "@/components/admin/HeaderActions";
 
-const ResultsHeader = ({ loading, onRefresh, onExport, onSendResults, hasActiveTask }) => {
+const ResultsHeader = ({ loading, onRefresh, onExport, onSendResults, hasActiveTask, hasData = true }) => {
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/60 pb-6">
             <div>
@@ -16,13 +16,14 @@ const ResultsHeader = ({ loading, onRefresh, onExport, onSendResults, hasActiveT
                 <HeaderActions.Export 
                     onClick={onExport}
                     loading={loading}
-                    tooltip="Ekspor Hasil Ujian ke Excel"
+                    disabled={!hasData}
+                    tooltip={!hasData ? "Tidak ada data untuk diekspor" : "Ekspor Hasil Ujian ke Excel"}
                 />
                 <HeaderActions.Send 
                     onClick={onSendResults}
                     loading={loading}
-                    disabled={hasActiveTask}
-                    tooltip={hasActiveTask ? "Proses pengiriman sedang berjalan" : "Kirim Hasil ke Email Peserta"}
+                    disabled={hasActiveTask || !hasData}
+                    tooltip={!hasData ? "Tidak ada data peserta" : (hasActiveTask ? "Proses pengiriman sedang berjalan" : "Kirim Hasil ke Email Peserta")}
                 />
             </HeaderActions>
         </div>

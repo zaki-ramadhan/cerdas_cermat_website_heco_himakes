@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
+import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
@@ -23,13 +24,29 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
 
     const handleDelete = (id, data) => {
         const item = data.find(c => c.id === id);
+        if (!item) return;
+
         askConfirmation(
             async () => {
                 await deleteItem("access-codes", id);
             },
             {
                 title: "Hapus Kode Akses?",
-                message: <>Kode akses <strong>{item?.code}</strong> akan dihapus. Peserta tidak akan bisa masuk menggunakan kode ini lagi.</>,
+                message: (
+                    <div className="space-y-4">
+                        <div className="text-zinc-600 leading-relaxed text-left text-xs md:text-sm">
+                            Kode akses <strong>{item.code}</strong> akan dipindahkan ke tempat sampah sementara.
+                        </div>
+                        
+                        <ActionImpactNotice 
+                            title="Dampak Terhadap Data Lain"
+                            items={[
+                                { label: "Akses", desc: "Peserta baru tidak akan bisa login menggunakan kode ini." },
+                                { label: "Sesi Aktif", desc: "Sesi peserta yang sedang ujian mungkin akan terganggu/terkunci." }
+                            ]}
+                        />
+                    </div>
+                ),
                 confirmText: "Ya, Hapus",
                 type: "danger",
             }
@@ -63,7 +80,18 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
             },
             {
                 title: `Hapus ${selectedIds.length} Kode Akses?`,
-                message: <>Anda akan menghapus <strong>{selectedIds.length} kode akses</strong> secara massal. Aksi ini tidak dapat dibatalkan.</>,
+                message: (
+                    <div className="space-y-4">
+                        <p className="text-zinc-600 text-left text-xs md:text-sm">Anda akan menghapus <strong>{selectedIds.length} kode akses</strong> secara massal.</p>
+                        <ActionImpactNotice 
+                            title="Peringatan Aksi Masal"
+                            items={[
+                                { label: "Status", desc: "Seluruh kode terpilih akan dinonaktifkan seketika." },
+                                { label: "Data", desc: "Tindakan ini akan memengaruhi akses banyak peserta sekaligus." }
+                            ]}
+                        />
+                    </div>
+                ),
                 confirmText: "Ya, Hapus Semua",
                 type: "danger",
             }
@@ -117,9 +145,16 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
             {
                 title: "Kirim Kode Akses?",
                 message: (
-                    <div className="space-y-2">
-                        <p>Kode <strong>{item.code}</strong> akan dikirimkan ke <strong>seluruh peserta</strong> yang belum memulai ujian.</p>
-                        <p className="text-xs text-zinc-500 italic">*Proses ini berjalan di server, Anda bisa menutup halaman ini setelah proses dimulai.</p>
+                    <div className="space-y-3 text-left">
+                        <p className="text-zinc-600 text-xs md:text-sm">Kode <strong>{item.code}</strong> akan dikirimkan ke <strong>seluruh peserta</strong> yang belum memulai ujian.</p>
+                        <ActionImpactNotice 
+                            type="info"
+                            title="Informasi Pengiriman"
+                            items={[
+                                { label: "Antrean", desc: "Proses berjalan di server (latar belakang)." },
+                                { label: "Durasi", desc: "Waktu pengiriman bergantung pada jumlah peserta." }
+                            ]}
+                        />
                     </div>
                 ),
                 confirmText: "Ya, Kirim Sekarang",

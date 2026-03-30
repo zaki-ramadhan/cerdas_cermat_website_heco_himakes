@@ -30,9 +30,9 @@ class DashboardController extends Controller
         $cacheKey = $isSuperAdmin ? 'admin_dashboard_stats_sa' : 'admin_dashboard_stats';
 
         return Cache::remember($cacheKey, 30, function () use ($isSuperAdmin) {
-            // Gunakan Query Builder untuk performa optimal pada statistik utama
             $stats = DB::table('exam_attempts')
                 ->whereNull('deleted_at')
+                ->where('is_simulation', false)
                 ->selectRaw("
                     COUNT(*) as total_attempts,
                     SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as active_exams,
@@ -41,9 +41,7 @@ class DashboardController extends Controller
                 ")
                 ->first();
 
-            // Sinkronisasi Perhitungan Pelanggaran dengan Halaman Ringkasan Pelanggaran (Proctoring Summary)
-            // Menghitung berapa banyak peserta/upaya yang memiliki log pelanggaran valid (bukan snapshot rutin)
-            $violationCount = ExamAttempt::whereHas('proctoringLogs', function ($q) {
+            $violationCount = ExamAttempt::where('is_simulation', false)->whereHas('proctoringLogs', function ($q) {
                 $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
             })->count();
 
@@ -52,14 +50,16 @@ class DashboardController extends Controller
                 'active_exams'       => (int) ($stats->active_exams ?? 0),
                 'completed_exams'    => (int) ($stats->completed_exams ?? 0),
                 'total_questions'    => Question::count(),
+                'total_access_codes' => DB::table('access_codes')->count(),
                 'violation_count'    => (int) $violationCount,
                 'average_score'      => round((float) ($stats->avg_score ?? 0), 1),
+                'total_logs'         => DB::table('activity_logs')->count(),
+                'recent_logs'        => ActivityLog::with('user:id,name')->latest('id')->take(5)->get(),
             ];
 
             if ($isSuperAdmin) {
                 $baseStats['total_admins'] = User::where('role', 'admin')->count();
-                $baseStats['total_logs']   = DB::table('activity_logs')->count();
-                $baseStats['recent_logs']  = ActivityLog::with('user:id,name')->latest('id')->take(5)->get();
+                $baseStats['total_super_admins'] = User::where('role', 'super_admin')->count();
             }
 
             return $baseStats;

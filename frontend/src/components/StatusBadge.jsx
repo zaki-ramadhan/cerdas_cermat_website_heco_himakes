@@ -7,7 +7,7 @@ const EXAM_STATUS_MAP = {
     submitted: { text: "Selesai", color: "bg-green-50 text-green-700 border-green-100" },
     forced_submitted: { text: "Selesai Otomatis", color: "bg-amber-50 text-amber-700 border-amber-100" },
     cheated: { text: "Diskualifikasi", color: "bg-red-50 text-red-700 border-red-100" },
-    default: { text: "Belum Mulai", color: "bg-zinc-100 text-zinc-500 border-zinc-200" }
+    default: { text: "Belum Ujian", color: "bg-zinc-100 text-zinc-500 border-zinc-200" }
 };
 
 const PARTICIPANT_STATUS_MAP = {
@@ -65,7 +65,11 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
         }
 
         case 'admins':
-            content = { text: "Administrator", color: "bg-indigo-50 text-indigo-700 border-indigo-100" };
+            if (status === 'super_admin') {
+                content = { text: "Super Admin", color: "bg-purple-50 text-purple-700 border-purple-100" };
+            } else {
+                content = { text: "Administrator", color: "bg-indigo-50 text-indigo-700 border-indigo-100" };
+            }
             break;
 
         case 'violation-indicator':

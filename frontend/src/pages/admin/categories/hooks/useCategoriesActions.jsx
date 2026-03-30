@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
+import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const useCategoriesActions = (fetchData, askConfirmation) => {
     const { createOrUpdate } = useAdminActions(fetchData);
@@ -21,14 +22,11 @@ export const useCategoriesActions = (fetchData, askConfirmation) => {
 
     const handleDelete = (id, data, isTrashMode = false) => {
         const item = data.find(c => c.id === id);
-        const title = isTrashMode ? "HAPUS PERMANEN?" : "HAPUS KATEGORI INI?";
-        const message = isTrashMode
-            ? <>Kategori <strong>{item?.name}</strong> akan dihapus selamanya dari database. Tindakan ini <strong>tidak dapat dibatalkan</strong>.</>
-            : <>Menghapus kategori <strong>{item?.name}</strong> akan menyebabkan <strong>seluruh pertanyaan</strong> di dalamnya <strong>ikut terhapus permanen</strong> dari bank soal.</>;
+        if (!item) return;
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading(isTrashMode ? "Menghapus permanen..." : "Memindahkan ke tempat sampah...");
+                const toastId = toast.loading(isTrashMode ? "Menghapus permanen..." : "Memindahkan ke sampah...");
                 try {
                     const url = `/admin/categories/${id}${isTrashMode ? '?force=true' : ''}`;
                     await api.delete(url);
@@ -39,8 +37,31 @@ export const useCategoriesActions = (fetchData, askConfirmation) => {
                 }
             },
             {
-                title,
-                message,
+                title: isTrashMode ? "Hapus Permanen?" : "Hapus Kategori?",
+                message: (
+                    <div className="space-y-4">
+                        <div className="text-zinc-600 leading-relaxed text-left text-xs md:text-sm">
+                            {isTrashMode 
+                                ? <>Kategori <strong>{item.name}</strong> akan dihapus secara permanen dari database.</>
+                                : <>Kategori <strong>{item.name}</strong> akan dipindahkan ke tempat sampah sementara.</>
+                            }
+                        </div>
+                        
+                        <ActionImpactNotice 
+                            title="Dampak Terhadap Data Lain"
+                            items={[
+                                { label: "Pertanyaan", desc: `Seluruh pertanyaan di bawah kategori ini akan ${isTrashMode ? 'ikut dihapus permanen' : 'ikut dipindahkan ke sampah'}.` },
+                                { label: "Laporan", desc: "Hasil ujian terkait mungkin tidak dapat menampilkan rincian kategori secara utuh." }
+                            ]}
+                        />
+
+                        {isTrashMode && (
+                            <p className="text-[11px] text-red-600 font-bold italic underline">
+                                * Tindakan ini tidak dapat dibatalkan setelah diproses.
+                            </p>
+                        )}
+                    </div>
+                ),
                 confirmText: isTrashMode ? "Ya, Hapus Selamanya" : "Ya, Hapus",
                 type: "danger",
             }

@@ -17,7 +17,7 @@ const ActionButton = ({ icon: Icon, className, variant = 'detail', ...props }) =
     return (
         <button
             className={cn(
-                "p-2 border rounded-lg transition-all enabled:active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed enabled:cursor-pointer flex items-center justify-center select-none outline-none focus:ring-0",
+                "p-2 border rounded-lg transition-all enabled:active:scale-95 disabled:opacity-30 disabled:grayscale disabled:cursor-not-allowed enabled:cursor-pointer flex items-center justify-center select-none outline-none focus:ring-0",
                 variants[variant],
                 className
             )}

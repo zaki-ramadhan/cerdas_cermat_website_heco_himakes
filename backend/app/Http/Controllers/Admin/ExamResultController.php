@@ -26,7 +26,7 @@ class ExamResultController extends Controller
             $trash   = $request->query('trash') === 'true';
             $violationStatus = $request->query('violation_status', 'all');
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', false)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
             
             $query->with([
                 'user:id,name,email',
@@ -92,7 +92,7 @@ class ExamResultController extends Controller
             $search  = $request->query('search');
             $trash   = $request->query('trash') === 'true';
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', false)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
             
             $query->with(['user:id,name,email'])
                 ->select('*')

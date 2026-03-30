@@ -35,7 +35,7 @@ class QuestionController extends Controller
         $sortDir = $request->query('sort_dir', 'desc');
         $trash = $request->query('trash') === 'true';
 
-        $query = Question::with('category');
+        $query = Question::with(['category', 'options']);
         if ($trash) $query->onlyTrashed();
         if ($search) $query->where('question_text', 'like', "%{$search}%");
         if ($categoryId && $categoryId !== 'all') $query->where('category_id', $categoryId);

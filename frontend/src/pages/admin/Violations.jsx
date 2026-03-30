@@ -39,6 +39,7 @@ const Violations = () => {
                     loading={loading}
                     onRefresh={() => fetchData(true)}
                     onExport={handleExportViolations}
+                    hasData={totalServerItems > 0}
                 />
             </div>
 

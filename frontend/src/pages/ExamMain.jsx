@@ -34,11 +34,10 @@ const ExamMain = () => {
     const syncTimeRef = React.useRef(null);
     const syncAbsentSecondsRef = React.useRef(null);
 
-    // Load screen stream from window object (set during preparation)
     React.useEffect(() => {
         if (window.examScreenStream) {
             setScreenStream(window.examScreenStream);
-            
+
             window.examScreenStream.getVideoTracks()[0].onended = () => {
                 toast.error("Berbagi layar dihentikan! Sesi Anda akan segera berakhir.", { autoClose: false });
                 setTimeout(() => {
@@ -63,8 +62,11 @@ const ExamMain = () => {
     examRef.current = exam;
 
     const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => examRef.current?.handleAutoSubmit());
+
+    const isProctoringActive = !exam.isExamComplete && !exam.submitting && (!exam.isSimulation || localStorage.getItem('admin_proctoring_enabled') === 'true');
+
     const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds } = useProctoring(
-        !exam.isSimulation,
+        isProctoringActive,
         () => examRef.current?.handleDisqualified(),
         (msg, count) => {
             setIsConfirmOpen(false);
@@ -167,7 +169,7 @@ const ExamMain = () => {
                 <div className="lg:col-span-3 flex flex-col gap-6 h-fit sticky top-24">
                     <ExamProctoringCard
                         webcamRef={webcamRef}
-                        startRecording={!exam.isSimulation ? startRecording : undefined}
+                        startRecording={isProctoringActive ? startRecording : undefined}
                         user={user}
                         isSimulation={exam.isSimulation}
                     />

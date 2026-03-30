@@ -29,7 +29,12 @@ const Participants = () => {
 
     return (
         <div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">
-            <ParticipantsHeader loading={loading} onRefresh={() => fetchData(true)} onExport={handleExportParticipants} />
+            <ParticipantsHeader 
+                loading={loading} 
+                onRefresh={() => fetchData(true)} 
+                onExport={handleExportParticipants} 
+                hasData={totalServerItems > 0}
+            />
             <ParticipantsToolbar
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
                 filterStatus={filterStatus} setFilterStatus={setFilterStatus}
@@ -49,7 +54,7 @@ const Participants = () => {
                     <AdminTable
                         activeTab="participants" data={data} loading={loading} isFetching={isFetching} isInitialized={isInitialized}
                         currentPage={currentPage} itemsPerPage={itemsPerPage} onDetail={(item) => { setSelectedItem(item); setIsDetailOpen(true); }}
-                        onCopy={handleCopy} onDelete={(id) => handleDelete(id, data, isTrashMode)} onRestore={handleRestore} isTrashMode={isTrashMode}
+                        onCopy={handleCopy} onDelete={(id) => handleDelete(id, data, isTrashMode)} onRestore={(id) => handleRestore(id, data)} isTrashMode={isTrashMode}
                     />
                     {!isError && totalServerItems > 0 && (
                         <div className="border-t border-zinc-100 mt-2">

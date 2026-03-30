@@ -5,6 +5,7 @@ import Pagination from "@/components/admin/Pagination";
 import FormModal from "@/components/admin/FormModal";
 import StateDisplay from "@/components/admin/StateDisplay";
 import TrashCleanupModal from "@/components/admin/TrashCleanupModal";
+import DetailModal from "@/components/admin/DetailModal";
 import QuestionsToolbar from "./questions/components/QuestionsToolbar";
 import { useQuestionsData } from "./questions/hooks/useQuestionsData";
 import { useQuestionsActions } from "./questions/hooks/useQuestionsActions";
@@ -13,8 +14,10 @@ import { useAdminTrash } from "@/hooks/useAdminTrash";
 const Questions = () => {
 	const { user, askConfirmation } = useOutletContext();
 	const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 	const [editMode, setEditMode] = useState(false);
 	const [formData, setFormData] = useState({});
+    const [selectedItem, setSelectedItem] = useState(null);
     const [errors, setErrors] = useState({});
     
 	const dataHook = useQuestionsData();
@@ -35,7 +38,7 @@ const Questions = () => {
 			category_id: item.category_id,
 			question_text: item.question_text,
 			points: item.points,
-			options: item.options.map(opt => ({
+			options: (item.options || []).map(opt => ({
 				option_text: opt.option_text,
 				is_correct: opt.is_correct === 1 || opt.is_correct === true
 			})),
@@ -43,6 +46,11 @@ const Questions = () => {
         setErrors({});
 		setIsModalOpen(true);
 	};
+
+    const handleDetail = (item) => {
+        setSelectedItem(item);
+        setIsDetailModalOpen(true);
+    };
 
     const handleSave = (e) => handleFormSubmit(e, formData, editMode, formData, setErrors, setIsModalOpen);
 
@@ -66,7 +74,7 @@ const Questions = () => {
 				<div className="mt-1 flex flex-col gap-2">
 					<AdminTable
 						activeTab="questions" data={data} loading={loading} isFetching={isFetching} isInitialized={isInitialized}
-						currentPage={currentPage} itemsPerPage={itemsPerPage} onEdit={handleEdit}
+						currentPage={currentPage} itemsPerPage={itemsPerPage} onEdit={handleEdit} onDetail={handleDetail}
 						onDelete={(id) => handleDelete(id, data, isTrashMode)} onRestore={handleRestore} isTrashMode={isTrashMode}
 					/>
 					{!isError && totalServerItems > 0 && (
@@ -88,6 +96,12 @@ const Questions = () => {
                 activeTab="questions" 
                 editMode={editMode} 
                 categories={categories} 
+            />
+            <DetailModal
+                isOpen={isDetailModalOpen}
+                onClose={() => setIsDetailModalOpen(false)}
+                activeTab="questions"
+                selectedItem={selectedItem}
             />
             <TrashCleanupModal trash={trash} targetName="soal" />
 		</div>

@@ -158,12 +158,15 @@ class ParticipantController extends Controller
     {
         try {
             $participant = User::withTrashed()->where('role', 'user')->findOrFail($id);
+            
+            // Safety check for active exam
+            $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
+            if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
+
             if (request()->query('force') === 'true') {
                 $participant->forceDelete();
                 return $this->success(null, 'Peserta dihapus permanen');
             }
-            $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
-            if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
 
             $participant->tokens()->delete();
 
@@ -178,6 +181,11 @@ class ParticipantController extends Controller
     {
         try {
             $participant = User::where('role', 'user')->findOrFail($id);
+
+            // Safety check for active exam
+            $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
+            if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
+
             $participantId = $participant->id;
             $participantName = $participant->name;
             $participantEmail = $participant->email;

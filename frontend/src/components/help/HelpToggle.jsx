@@ -7,7 +7,7 @@ const HelpToggle = ({ isOpen, onClick }) => (
         onClick={onClick}
         className={cn(
             "w-11 h-11 sm:w-13 sm:h-13 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-95 pointer-events-auto group relative",
-            isOpen ? "bg-slate-800 text-white rotate-90" : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200/50"
+            isOpen ? "bg-slate-800 hover:bg-slate-900 text-white rotate-90" : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200/50"
         )}
     >
         {isOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />}

@@ -3,7 +3,9 @@ import { KeyRound, AlertCircle, HelpCircle, Loader2 } from 'lucide-react';
 import { Card, CardContent, Input, Button, InfoBox } from '@/components/ui';
 import { cn } from '@/utils/utils';
 
-const PreparationStep1 = ({ code, setCode, onValidate, loading, error, onBack }) => {
+const PreparationStep1 = ({ code, setCode, onValidate, onBypass, loading, error, onBack, user }) => {
+    const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+
     return (
         <div className="w-full max-w-md">
             <Card className="border border-slate-200 shadow-sm bg-white">
@@ -26,7 +28,7 @@ const PreparationStep1 = ({ code, setCode, onValidate, loading, error, onBack })
                             </label>
                             <Input
                                 className={cn(
-                                    "mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase transition-all rounded-lg bg-white placeholder:text-slate-300", 
+                                    "mt-2 font-mono text-center text-2xl tracking-[0.2em] h-14 uppercase transition-all rounded-lg bg-white placeholder:text-slate-300",
                                     error ? "border-red-500 focus:ring-red-200 ring-2 ring-red-100" : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                                 )}
                                 placeholder="XXXX-XXXX"
@@ -38,14 +40,28 @@ const PreparationStep1 = ({ code, setCode, onValidate, loading, error, onBack })
                             />
                             {error && <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
                         </div>
-                        <Button variant="blue" className="w-full h-12 text-sm font-semibold rounded-lg transition-all shadow-sm" disabled={loading || !code}>
-                            {loading ? (
-                                <>
-                                    <Loader2 className="animate-spin w-4 h-4 mr-2" />
-                                    <span>Memvalidasi...</span>
-                                </>
-                            ) : 'Validasi Kode'}
-                        </Button>
+
+                        <div className="flex flex-col gap-2">
+                            <Button variant="blue" className="w-full h-12 text-sm font-semibold rounded-lg transition-all shadow-sm" disabled={loading || !code}>
+                                {loading ? (
+                                    <>
+                                        <Loader2 className="animate-spin w-4 h-4 mr-2" />
+                                        <span>Memvalidasi...</span>
+                                    </>
+                                ) : 'Validasi Kode'}
+                            </Button>
+
+                            {isAdmin && (
+                                <button
+                                    type="button"
+                                    onClick={onBypass}
+                                    disabled={loading}
+                                    className="w-full h-12 text-sm font-semibold text-blue-600 hover:text-blue-700 hover:bg-zinc-50 rounded-lg transition-all border border-blue-100 border-dashed cursor-pointer"
+                                >
+                                    Masuk Tanpa Kode
+                                </button>
+                            )}
+                        </div>
 
                         <div className="mt-2">
                             <InfoBox
@@ -61,7 +77,7 @@ const PreparationStep1 = ({ code, setCode, onValidate, loading, error, onBack })
                 </CardContent>
             </Card>
             <div className="text-center mt-6">
-                <button onClick={onBack} className="text-sm text-slate-400 hover:text-slate-600 transition-colors">
+                <button onClick={onBack} className="text-sm text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">
                     Kembali ke Beranda
                 </button>
             </div>

@@ -22,9 +22,8 @@ const SessionExpiredModal = ({ isOpen, onConfirm, onClose }) => {
                 <Button
                     onClick={onConfirm}
                     variant="dark"
-                    className="w-full font-bold h-11 rounded-xl shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                    className="w-full font-bold h-11 rounded-lg shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                 >
-                    {/* <LogOut size={18} /> */}
                     Masuk Kembali
                 </Button>
             </div>

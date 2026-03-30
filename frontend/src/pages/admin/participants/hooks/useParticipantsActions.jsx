@@ -1,42 +1,92 @@
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const useParticipantsActions = (fetchData, askConfirmation) => {
-    const handleDelete = async (id, data, isTrashMode = false) => {
+    const handleDelete = (id, data, isTrashMode = false) => {
         const item = data.find(p => p.id === id);
         if (!item) return;
 
-        const isConfirmed = await askConfirmation({
-            title: isTrashMode ? "Hapus Permanen?" : "Hapus Peserta?",
-            message: isTrashMode
-                ? `Peserta "${item.name}" akan dihapus permanen dan tidak bisa dikembalikan.`
-                : `Peserta "${item.name}" akan dipindahkan ke tempat sampah.`,
-            type: "danger",
-            confirmText: isTrashMode ? "Hapus Permanen" : "Hapus ke Sampah"
-        });
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading(isTrashMode ? "Menghapus permanen..." : "Memindahkan ke sampah...");
+                try {
+                    const url = isTrashMode ? `/admin/participants/${id}?force=true` : `/admin/participants/${id}`;
+                    await api.delete(url);
+                    toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus peserta", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: isTrashMode ? "Hapus Permanen?" : "Hapus Peserta?",
+                message: (
+                    <div className="space-y-4">
+                        <div className="text-zinc-600 leading-relaxed text-left text-xs md:text-sm">
+                            {isTrashMode 
+                                ? <>Peserta <strong>{item.name}</strong> akan dihapus secara permanen dari sistem.</>
+                                : <>Peserta <strong>{item.name}</strong> akan dipindahkan ke tempat sampah sementara.</>
+                            }
+                        </div>
+                        
+                        <ActionImpactNotice 
+                            title="Dampak Terhadap Data Lain"
+                            items={[
+                                { label: "Riwayat", desc: `Semua percobaan ujian akan ${isTrashMode ? 'dimusnahkan' : 'ikut dibuang'}.` },
+                                { label: "Jawaban", desc: `Seluruh jawaban soal akan otomatis ${isTrashMode ? 'terhapus' : 'ikut ke sampah'}.` },
+                                { label: "Log", desc: `Log kecurangan dan bukti media akan ${isTrashMode ? 'dihapus permanen' : 'dipindahkan'}.` },
+                                { label: "Kode", desc: "Kode akses terkait akan dilepaskan (unassigned)." }
+                            ]}
+                        />
 
-        if (isConfirmed) {
-            const toastId = toast.loading(isTrashMode ? "Menghapus permanen..." : "Memindahkan ke sampah...");
-            try {
-                const url = isTrashMode ? `/admin/participants/${id}?force=true` : `/admin/participants/${id}`;
-                await api.delete(url);
-                toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
-                fetchData();
-            } catch (err) {
-                toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus peserta", type: "error", isLoading: false, autoClose: 3000 });
+                        {isTrashMode && (
+                            <p className="text-[11px] text-red-600 font-bold italic underline">
+                                * Tindakan ini tidak dapat dibatalkan setelah diproses.
+                            </p>
+                        )}
+                    </div>
+                ),
+                type: "danger",
+                confirmText: isTrashMode ? "Ya, Hapus Permanen" : "Ya, Buang ke Sampah"
             }
-        }
+        );
     };
 
-    const handleRestore = async (id) => {
-        const toastId = toast.loading("Memulihkan peserta...");
-        try {
-            await api.post(`/admin/participants/restore/${id}`);
-            toast.update(toastId, { render: "Peserta berhasil dipulihkan", type: "success", isLoading: false, autoClose: 2000 });
-            fetchData();
-        } catch (err) {
-            toast.update(toastId, { render: err.response?.data?.message || "Gagal memulihkan peserta", type: "error", isLoading: false, autoClose: 3000 });
-        }
+    const handleRestore = async (id, data) => {
+        const item = data.find(p => p.id === id);
+        if (!item) return;
+
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Memulihkan peserta...");
+                try {
+                    await api.post(`/admin/participants/restore/${id}`);
+                    toast.update(toastId, { render: "Peserta berhasil dipulihkan", type: "success", isLoading: false, autoClose: 2000 });
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal memulihkan peserta", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: "Pulihkan Peserta?",
+                message: (
+                    <div className="space-y-3">
+                        <p className="text-zinc-600 text-left text-xs md:text-sm">Peserta <strong>{item.name}</strong> dan seluruh data ujian terkaitnya akan dikembalikan ke daftar aktif.</p>
+                        <ActionImpactNotice 
+                            type="success"
+                            title="Informasi Pemulihan"
+                            items={[
+                                { label: "Akses", desc: "Peserta dapat kembali mengakses dashboard ujian." },
+                                { label: "Riwayat", desc: "Data nilai dan log kecurangan kembali tersedia normal." }
+                            ]}
+                        />
+                    </div>
+                ),
+                type: "success",
+                confirmText: "Ya, Pulihkan Data"
+            }
+        );
     };
 
     const handleExportParticipants = async () => {

@@ -6,14 +6,17 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 import api from '@/api/axios';
 import PublicLayout from '@/components/PublicLayout';
+import { useAuth } from '@/context/AuthContext';
 
 import PreparationStep1 from './exam/preparation/components/PreparationStep1';
 import PreparationStep2 from './exam/preparation/components/PreparationStep2';
 import PreparationStep3 from './exam/preparation/components/PreparationStep3';
 
 const ExamPreparation = () => {
+    const { user } = useAuth();
     const [step, setStep] = useState(1);
     const [code, setCode] = useState('');
+    const [isBypass, setIsBypass] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -47,12 +50,27 @@ const ExamPreparation = () => {
     const requestScreenShare = useCallback(async () => {
         setError('');
         try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({ 
-                video: { cursor: "always" },
-                audio: false 
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: {
+                    cursor: "always",
+                    displaySurface: "monitor"
+                },
+                audio: false
             });
-            
-            stream.getVideoTracks()[0].onended = () => {
+
+            const track = stream.getVideoTracks()[0];
+            const settings = track.getSettings();
+
+            if (settings.displaySurface && settings.displaySurface !== 'monitor') {
+                track.stop();
+                const msg = "Anda wajib membagikan SELURUH LAYAR (Entire Screen), bukan hanya Tab atau Jendela tertentu.";
+                toast.error(msg, { autoClose: 5000 });
+                setError(msg);
+                setScreenReady(false);
+                return;
+            }
+
+            track.onended = () => {
                 setScreenReady(false);
                 window.examScreenStream = null;
                 toast.error("Berbagi layar dihentikan! Anda wajib berbagi layar untuk ujian.");
@@ -63,7 +81,8 @@ const ExamPreparation = () => {
             toast.success("Berbagi layar aktif.");
         } catch (err) {
             console.error(err);
-            toast.error("Gagal mengakses layar. Pastikan Anda memberi izin Berbagi Layar.");
+            const msg = "Gagal mengakses layar. Pastikan Anda memberi izin Berbagi Layar dan pilih 'Seluruh Layar'.";
+            toast.error(msg);
             setScreenReady(false);
         }
     }, []);
@@ -93,30 +112,46 @@ const ExamPreparation = () => {
     }, [step, readTimer, agreed]);
 
     const handleValidateCode = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
         setError('');
         setLoading(true);
-        const toastId = toast.loading("Memvalidasi kode akses...");
+        const loadingMsg = isBypass ? "Menyiapkan akses admin..." : "Memvalidasi kode akses...";
+        const toastId = toast.loading(loadingMsg);
 
         try {
-            const response = await api.post('/exam/validate-code', { code: code.trim() });
+            const response = await api.post('/exam/validate-code', {
+                code: code.trim(),
+                is_bypass: isBypass
+            });
             const result = response.data.data;
-            
-            toast.update(toastId, { render: "Kode valid! Silakan lanjutkan.", type: "success", isLoading: false, autoClose: 2000 });
-            
-            setExamDetails({ 
-                duration: result?.duration || 60, 
-                questions_count: result?.questions_count || 0 
+
+            const successMsg = isBypass ? "Akses admin berhasil! Silakan lanjutkan." : "Kode valid! Silakan lanjutkan.";
+            toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 2000 });
+
+            if (isBypass && result.code) setCode(result.code);
+
+            setExamDetails({
+                duration: result?.duration || 60,
+                questions_count: result?.questions_count || 0
             });
             setStep(2);
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
             setError(msg);
             toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
+            setIsBypass(false);
         } finally {
             setLoading(false);
         }
     };
+
+    const handleBypassCode = () => {
+        setIsBypass(true);
+    };
+
+    useEffect(() => {
+        if (isBypass) handleValidateCode();
+    }, [isBypass]);
 
     const handleUserMedia = useCallback((stream) => {
         setCameraReady(true);
@@ -148,16 +183,19 @@ const ExamPreparation = () => {
             setLoading(true);
             const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
             const isProctoringEnabled = localStorage.getItem('admin_proctoring_enabled') === 'true';
-            const isSimulation = !isProctoringEnabled;
 
-            if (isSimulation) {
+            const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+            const isSimulation = isAdmin;
+
+            if (isSimulation && !isProctoringEnabled) {
                 localStorage.removeItem('violation_start_time');
             }
 
-            const response = await api.post('/exam/start', { 
-                code: code.trim(), 
+            const response = await api.post('/exam/start', {
+                code: code.trim(),
                 device_type: deviceType,
-                is_simulation: isSimulation
+                is_simulation: isSimulation,
+                is_bypass: isBypass
             });
 
             localStorage.removeItem('last_question_idx');
@@ -184,20 +222,22 @@ const ExamPreparation = () => {
             <AnimatePresence mode="wait">
                 {step === 1 && (
                     <motion.div key="step1" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="w-full flex justify-center">
-                        <PreparationStep1 
-                            code={code} 
-                            setCode={setCode} 
-                            onValidate={handleValidateCode} 
-                            loading={loading} 
-                            error={error} 
-                            onBack={() => navigate('/')} 
+                        <PreparationStep1
+                            code={code}
+                            setCode={setCode}
+                            onValidate={handleValidateCode}
+                            onBypass={handleBypassCode}
+                            loading={loading}
+                            error={error}
+                            onBack={() => navigate('/')}
+                            user={user}
                         />
                     </motion.div>
                 )}
 
                 {step === 2 && (
                     <motion.div key="step2" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="w-full flex justify-center">
-                        <PreparationStep2 
+                        <PreparationStep2
                             retryKey={retryKey}
                             webcamRef={webcamRef}
                             handleUserMedia={handleUserMedia}
@@ -216,7 +256,7 @@ const ExamPreparation = () => {
 
                 {step === 3 && (
                     <motion.div key="step3" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="w-full flex justify-center">
-                        <PreparationStep3 
+                        <PreparationStep3
                             examDetails={examDetails}
                             agreed={agreed}
                             setAgreed={setAgreed}

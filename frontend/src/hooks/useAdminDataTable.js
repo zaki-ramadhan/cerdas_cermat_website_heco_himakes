@@ -16,7 +16,10 @@ export const useAdminDataTable = ({
     const location = useLocation();
     const queryClient = useQueryClient();
 
-    const initialSearchValue = useMemo(() => location.state?.initialSearch || "", [location.state]);
+    const initialSearchValue = useMemo(() => {
+        const params = new URLSearchParams(location.search);
+        return params.get('search') || location.state?.initialSearch || "";
+    }, [location.search, location.state]);
 
     const initialFiltersState = useMemo(() => {
         const params = new URLSearchParams(location.search);
@@ -29,6 +32,14 @@ export const useAdminDataTable = ({
 
     const [searchTerm, setSearchTerm] = useState(initialSearchValue);
     const [debouncedSearch, setDebouncedSearch] = useState(initialSearchValue);
+
+    useEffect(() => {
+        if (initialSearchValue) {
+            setSearchTerm(initialSearchValue);
+            setDebouncedSearch(initialSearchValue);
+            setCurrentPage(1);
+        }
+    }, [initialSearchValue]);
     const [filters, setFilters] = useState(initialFiltersState);
     const [isTrashMode, setIsTrashMode] = useState(false);
     const [sortConfig, setSortConfig] = useState(defaultSort);

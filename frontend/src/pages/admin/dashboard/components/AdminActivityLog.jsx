@@ -53,7 +53,7 @@ const AdminActivityLog = ({ logs = [], loading, isInitialized, isError, navigate
 					}
 				/>
 			) : (
-				<div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-12 text-center">
+				<div className="min-h-80 grid place-content-center bg-white rounded-2xl border border-zinc-200 shadow-sm p-12 text-center">
 					<div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-zinc-100">
 						<ClipboardList className="w-6 h-6 text-zinc-300" />
 					</div>
