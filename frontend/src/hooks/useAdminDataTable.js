@@ -41,7 +41,13 @@ export const useAdminDataTable = ({
         }
     }, [initialSearchValue]);
     const [filters, setFilters] = useState(initialFiltersState);
-    const [isTrashMode, setIsTrashMode] = useState(false);
+    const [isTrashMode, setIsTrashModeState] = useState(false);
+    const setIsTrashMode = useCallback((val) => {
+        setIsTrashModeState(val);
+        // Invalidate current table queries when switching modes to ensure fresh data
+        queryClient.invalidateQueries({ queryKey: ['admin_table', endpoint.replace(/^\/+|\/+$/g, '')] });
+    }, [queryClient, endpoint]);
+
     const [sortConfig, setSortConfig] = useState(defaultSort);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(defaultItemsPerPage);

@@ -18,7 +18,8 @@ const FormModal = ({
     setFormData,
     errors, 
     categories, 
-    onSubmit 
+    onSubmit,
+    isSubmitting = false
 }) => {
     const canCloseRef = useRef(false);
 
@@ -89,8 +90,19 @@ const FormModal = ({
                     </div>
                     
                     <div className="p-4 md:p-6 border-t border-zinc-100 bg-white shrink-0">
-                        <Button type="submit" className="w-full bg-zinc-900 text-white rounded-lg h-11 font-bold text-xs shadow-none hover:bg-zinc-800 transition-all active:scale-[0.98] cursor-pointer">
-                            {editMode ? 'Perbarui Data' : 'Simpan Data'}
+                        <Button 
+                            type="submit" 
+                            disabled={isSubmitting}
+                            className="w-full bg-zinc-900 text-white rounded-lg h-11 font-bold text-xs shadow-none hover:bg-zinc-800 transition-all active:scale-[0.98] cursor-pointer"
+                        >
+                            {isSubmitting ? (
+                                <div className="flex items-center gap-2">
+                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    <span>Menyimpan...</span>
+                                </div>
+                            ) : (
+                                editMode ? 'Perbarui Data' : 'Simpan Data'
+                            )}
                         </Button>
                     </div>
                 </form>

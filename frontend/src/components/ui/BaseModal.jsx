@@ -13,10 +13,12 @@ const BaseModal = ({
     className,
     maxWidth = "max-w-md",
     showCloseButton = true,
+    preventClose = false,
 }) => {
     const canCloseRef = useRef(false);
 
     const handleBackdropMouseDown = (e) => {
+        if (preventClose) return;
         if (e.target !== e.currentTarget) {
             canCloseRef.current = false;
             return;
@@ -31,6 +33,7 @@ const BaseModal = ({
     };
 
     const handleBackdropMouseUp = (e) => {
+        if (preventClose) return;
         if (e.target === e.currentTarget && canCloseRef.current) {
             onClose && onClose();
         }
@@ -80,7 +83,8 @@ const BaseModal = ({
                                 {showCloseButton && onClose && (
                                     <button
                                         onClick={onClose}
-                                        className="text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer p-1 rounded-full hover:bg-zinc-100 shrink-0"
+                                        disabled={preventClose}
+                                        className="text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer p-1 rounded-full hover:bg-zinc-100 shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
                                     >
                                         <X className="w-4 h-4 sm:w-5 sm:h-5" />
                                     </button>

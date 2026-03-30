@@ -48,14 +48,14 @@ const AdminForms = ({ isOpen, onClose, type, mode, data, onSuccess, categories }
     };
 
     return (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => !loading && onClose()}>
             <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
                 <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
                     <div>
                         <h3 className="text-lg font-bold text-zinc-900">{mode === "edit" ? "Edit" : "Tambah"} {titles[type] || "Data"}</h3>
                         <p className="text-xs text-zinc-500 font-medium">Silakan lengkapi formulir di bawah ini</p>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-zinc-100 rounded-full text-zinc-400 transition-colors cursor-pointer"><X size={20} /></button>
+                    <button onClick={onClose} disabled={loading} className="p-2 hover:bg-zinc-100 rounded-full text-zinc-400 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"><X size={20} /></button>
                 </div>
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                     {type === "admins" && <AdminForm formData={formData} setFormData={setFormData} editMode={mode === "edit"} errors={errors} />}

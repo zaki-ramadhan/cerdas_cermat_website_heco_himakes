@@ -13,6 +13,7 @@ const ConfirmModal = ({
     cancelText = "Batal",
     type = "warning",
     footerNote = null,
+    isLoading = false,
 }) => {
     const iconStyles = {
         danger: "bg-red-50 text-red-600",
@@ -27,6 +28,7 @@ const ConfirmModal = ({
             title={title}
             icon={AlertTriangle}
             iconClassName={iconStyles[type]}
+            preventClose={isLoading}
         >
             <div className="mb-4">
                 <div className={cn(
@@ -63,6 +65,7 @@ const ConfirmModal = ({
                         <Button
                             variant="secondary"
                             onClick={onClose}
+                            disabled={isLoading}
                             className="flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold"
                         >
                             {cancelText}
@@ -72,9 +75,15 @@ const ConfirmModal = ({
                         <Button
                             variant={type === "danger" ? "danger" : type === "info" ? "primary" : "dark"}
                             onClick={onConfirm}
-                            className="flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold"
+                            disabled={isLoading}
+                            className="flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold min-w-[120px]"
                         >
-                            {confirmText}
+                            {isLoading ? (
+                                <div className="flex items-center gap-2">
+                                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    <span>Memproses...</span>
+                                </div>
+                            ) : confirmText}
                         </Button>
                     )}
                 </div>

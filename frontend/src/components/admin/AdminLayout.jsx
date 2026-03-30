@@ -26,6 +26,7 @@ const AdminLayout = () => {
     const [loggingOut, setLoggingOut] = useState(false);
 
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [isConfirmLoading, setIsConfirmLoading] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null);
     const [confirmConfig, setConfirmConfig] = useState({ title: "", message: "", type: "danger" });
 
@@ -214,8 +215,19 @@ const AdminLayout = () => {
 
             <ConfirmModal
                 isOpen={isConfirmOpen}
-                onClose={() => setIsConfirmOpen(false)}
-                onConfirm={() => { setIsConfirmOpen(false); confirmAction(); }}
+                onClose={() => !isConfirmLoading && setIsConfirmOpen(false)}
+                isLoading={isConfirmLoading}
+                onConfirm={async () => {
+                    setIsConfirmLoading(true);
+                    try {
+                        await confirmAction();
+                        setIsConfirmOpen(false);
+                    } catch (err) {
+                        console.error("Action failed:", err);
+                    } finally {
+                        setIsConfirmLoading(false);
+                    }
+                }}
                 {...confirmConfig}
             />
         </div>

@@ -22,6 +22,7 @@ export const useAdminActions = (fetchData) => {
     const deleteItem = async (activeTab, id, localUpdater = null) => {
         const subject = getSubject(activeTab);
         const loadToast = toast.loading(`Sedang menghapus ${subject}...`);
+        setLoading(true);
         try {
             const url = activeTab === 'questions' ? `/admin/questions/${id}` :
                         activeTab === 'access-codes' ? `/admin/access-codes/${id}` :
@@ -55,6 +56,8 @@ export const useAdminActions = (fetchData) => {
                 autoClose: 3000
             });
             return false;
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -62,6 +65,7 @@ export const useAdminActions = (fetchData) => {
         const subject = getSubject(activeTab);
         const actionText = editMode ? 'memperbarui' : 'menambahkan';
         const loadToast = toast.loading(`Sedang ${actionText} ${subject}...`);
+        setLoading(true);
 
         try {
             let url = `/admin/${activeTab === 'access-codes' ? 'access-codes' : activeTab}`;
@@ -94,6 +98,8 @@ export const useAdminActions = (fetchData) => {
                 autoClose: 3000
             });
             return { success: false, errors: err.response?.data?.errors };
+        } finally {
+            setLoading(false);
         }
     };
 
