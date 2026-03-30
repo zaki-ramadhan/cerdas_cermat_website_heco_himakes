@@ -30,10 +30,10 @@ const AccessCodesTable = ({
                     <TableTh width="60px">No</TableTh>
                     <TableTh align="left" minWidth="260px">Kode Akses</TableTh>
                     <TableTh width="120px">Durasi</TableTh>
-                    <TableTh width="180px">Dibuat</TableTh>
                     <TableTh width="180px">Berakhir Pada</TableTh>
                     <TableTh width="150px" tooltip="Status berdasarkan masa berlaku & kuota penggunaan">Validitas</TableTh>
                     <TableTh width="120px">Penggunaan</TableTh>
+                    <TableTh width="180px">Dibuat</TableTh>
                     <TableTh width="120px">Aksi</TableTh>
                 </tr>
             </thead>
@@ -87,12 +87,6 @@ const AccessCodesTable = ({
 
                                 <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>
-                                        {formatDateTime(item.created_at)}
-                                    </EmptyStateWrapper>
-                                </TableTd>
-
-                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
-                                    <EmptyStateWrapper>
                                         {formatDateTime(item.expires_at)}
                                     </EmptyStateWrapper>
                                 </TableTd>
@@ -113,6 +107,12 @@ const AccessCodesTable = ({
 
                                 <TableTd align="center" className="font-semibold text-xs text-zinc-900">
                                     {item.usage_count}/{item.usage_limit || "∞"}
+                                </TableTd>
+
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                    <EmptyStateWrapper>
+                                        {formatDateTime(item.created_at)}
+                                    </EmptyStateWrapper>
                                 </TableTd>
 
                                 <TableTd align="center">
