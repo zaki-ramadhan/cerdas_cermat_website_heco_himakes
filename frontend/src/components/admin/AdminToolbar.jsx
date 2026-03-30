@@ -90,7 +90,8 @@ export const TrashManagementDropdown = ({ isTrashMode, setIsTrashMode, cleanupOp
                         <div className="space-y-1">
                             {cleanupOptions.map((opt) => {
                                 const isTrashAction = opt.v === 'all_trash' || opt.v === 'restore_all';
-                                const isDisabled = isTrashMode && isTrashAction && !hasTrashData;
+                                // Disable if it's a trash action and there is no trash data to process
+                                const isDisabled = isTrashAction && !hasTrashData;
 
                                 const isRestore = opt.v === 'restore_all';
 
