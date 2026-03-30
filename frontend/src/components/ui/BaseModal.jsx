@@ -57,22 +57,22 @@ const BaseModal = ({
                         exit={{ scale: 0.95, opacity: 0, y: 10 }}
                         onClick={(e) => e.stopPropagation()}
                         className={cn(
-                            "relative bg-white w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden",
+                            "relative bg-white w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]",
                             maxWidth,
                             className
                         )}
                     >
                         {/* Header */}
                         {(title || showCloseButton) && (
-                            <div className="flex justify-between items-start p-6 pb-4">
-                                <div className="flex items-center gap-4">
+                            <div className="flex justify-between items-start p-4 sm:p-6 pb-3 sm:pb-4 border-b border-zinc-50 shrink-0">
+                                <div className="flex items-center gap-3 sm:gap-4">
                                     {Icon && (
-                                        <div className={cn("p-2.5 rounded-xl", iconClassName)}>
-                                            <Icon className="w-5 h-5" />
+                                        <div className={cn("p-2 sm:p-2.5 rounded-xl shrink-0", iconClassName)}>
+                                            <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                                         </div>
                                     )}
                                     {title && (
-                                        <h3 className="text-lg font-bold text-zinc-900 tracking-tight leading-tight">
+                                        <h3 className="text-base sm:text-lg font-bold text-zinc-900 tracking-tight leading-tight line-clamp-1">
                                             {title}
                                         </h3>
                                     )}
@@ -80,16 +80,16 @@ const BaseModal = ({
                                 {showCloseButton && onClose && (
                                     <button
                                         onClick={onClose}
-                                        className="text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer p-1"
+                                        className="text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer p-1 rounded-full hover:bg-zinc-100 shrink-0"
                                     >
-                                        <X className="w-5 h-5" />
+                                        <X className="w-4 h-4 sm:w-5 sm:h-5" />
                                     </button>
                                 )}
                             </div>
                         )}
 
                         {/* Content */}
-                        <div className="px-6 py-2">
+                        <div className="px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto custom-scrollbar">
                             {children}
                         </div>
                     </motion.div>

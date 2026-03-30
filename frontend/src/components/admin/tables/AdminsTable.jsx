@@ -109,11 +109,11 @@ const AdminsTable = ({
                                     <StatusBadge type="admins" status={item.role} />
                                 </TableTd>
 
-                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                <TableTd align="center" className="text-[11px] sm:text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>{formatDateTime(item.created_at)}</EmptyStateWrapper>
                                 </TableTd>
 
-                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                <TableTd align="center" className="text-[11px] sm:text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>{formatDateTime(item.updated_at)}</EmptyStateWrapper>
                                 </TableTd>
 

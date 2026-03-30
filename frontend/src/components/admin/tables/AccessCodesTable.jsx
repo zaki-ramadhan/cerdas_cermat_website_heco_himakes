@@ -21,7 +21,7 @@ const AccessCodesTable = ({
     itemsPerPage,
     isTrashMode
 }) => {
-    const columnCount = 7;
+    const columnCount = 8;
 
     return (
         <table className="w-full border-collapse">
@@ -30,6 +30,7 @@ const AccessCodesTable = ({
                     <TableTh width="60px">No</TableTh>
                     <TableTh align="left" minWidth="220px">Kode Akses</TableTh>
                     <TableTh width="120px">Durasi</TableTh>
+                    <TableTh width="180px">Dibuat</TableTh>
                     <TableTh width="180px">Berakhir Pada</TableTh>
                     <TableTh width="150px" tooltip="Status berdasarkan masa berlaku & kuota penggunaan">Validitas</TableTh>
                     <TableTh width="120px">Penggunaan</TableTh>
@@ -81,10 +82,16 @@ const AccessCodesTable = ({
                                 </TableTd>
 
                                 <TableTd align="center">
-                                    <span className="text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
+                                    <span className="text-[11px] sm:text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
                                 </TableTd>
 
-                                <TableTd align="center" className="text-xs text-zinc-500 font-medium">
+                                <TableTd align="center" className="text-[11px] sm:text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                    <EmptyStateWrapper>
+                                        {formatDateTime(item.created_at)}
+                                    </EmptyStateWrapper>
+                                </TableTd>
+
+                                <TableTd align="center" className="text-[11px] sm:text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>
                                         {formatDateTime(item.expires_at)}
                                     </EmptyStateWrapper>
