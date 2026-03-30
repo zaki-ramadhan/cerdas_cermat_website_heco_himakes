@@ -79,46 +79,48 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/notifications/read', [DashboardController::class, 'markNotificationsRead']);
 
         // Categories
+        // Questions (Static routes first)
+        Route::delete('/questions/cleanup', [QuestionController::class, 'cleanup']);
+        Route::get('/questions', [QuestionController::class, 'index']);
+        Route::post('/questions', [QuestionController::class, 'store']);
+        Route::put('/questions/{id}', [QuestionController::class, 'update']);
+        Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
+        Route::post('/questions/restore/{id}', [QuestionController::class, 'restore']);
+
+        // Categories (Static routes first)
+        Route::delete('/categories/cleanup', [CategoryController::class, 'cleanup']);
         Route::get('/categories', [CategoryController::class, 'index']);
         Route::post('/categories', [CategoryController::class, 'store']);
         Route::put('/categories/{id}', [CategoryController::class, 'update']);
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
         Route::post('/categories/restore/{id}', [CategoryController::class, 'restore']);
-        Route::delete('/categories/cleanup', [CategoryController::class, 'cleanup']);
-
-        // Questions
-        Route::get('/questions', [QuestionController::class, 'index']);
-        Route::get('/questions/{id}', [QuestionController::class, 'show']);
-        Route::post('/questions', [QuestionController::class, 'store']);
-        Route::put('/questions/{id}', [QuestionController::class, 'update']);
-        Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
-        Route::post('/questions/restore/{id}', [QuestionController::class, 'restore']);
         Route::delete('/questions/cleanup', [QuestionController::class, 'cleanup']);
 
         // Access Codes
+        // Access Codes (Static routes first)
+        Route::post('/access-codes/send', [AccessCodeController::class, 'send']);
+        Route::delete('/access-codes/cleanup', [AccessCodeController::class, 'cleanup']);
         Route::get('/access-codes', [AccessCodeController::class, 'index']);
         Route::post('/access-codes', [AccessCodeController::class, 'store']);
         Route::put('/access-codes/{id}', [AccessCodeController::class, 'update']);
         Route::delete('/access-codes/{id}', [AccessCodeController::class, 'destroy']);
         Route::post('/access-codes/restore/{id}', [AccessCodeController::class, 'restore']);
-        Route::post('/access-codes/send', [AccessCodeController::class, 'send']);
         Route::patch('/access-codes/toggle/{id}', [AccessCodeController::class, 'toggle']);
-        Route::delete('/access-codes/cleanup', [AccessCodeController::class, 'cleanup']);
 
         // Participants (Static routes first)
         Route::get('/participants/export', [ParticipantController::class, 'export']);
+        Route::post('/participants/send-results', [AdminResultController::class, 'sendBatchResults']);
+        Route::post('/participants/bulk-delete-with-email', [ParticipantController::class, 'bulkDeleteWithEmail']);
+        Route::delete('/participants/cleanup', [ParticipantController::class, 'cleanup']);
         Route::get('/participants', [ParticipantController::class, 'index']);
         Route::post('/participants/delete-with-email/{id}', [ParticipantController::class, 'deleteWithEmail']);
-        Route::post('/participants/bulk-delete-with-email', [ParticipantController::class, 'bulkDeleteWithEmail']);
         Route::delete('/participants/{id}', [ParticipantController::class, 'destroy']);
         Route::post('/participants/restore/{id}', [ParticipantController::class, 'restore']);
-        Route::delete('/participants/cleanup', [ParticipantController::class, 'cleanup']);
 
         // Results & Exports (Static routes first)
         Route::get('/exam-results/export', [AdminResultController::class, 'export']);
         Route::get('/exam-results', [AdminResultController::class, 'index']);
         Route::get('/exam-results/{id}', [AdminResultController::class, 'show']);
-        Route::post('/participants/send-results', [AdminResultController::class, 'sendBatchResults']);
         Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
 
         // Proctoring / Violations

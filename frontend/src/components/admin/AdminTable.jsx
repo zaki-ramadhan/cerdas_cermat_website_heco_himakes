@@ -84,7 +84,7 @@ const AdminTable = React.memo(({
 
     const currentLabel = loadingLabels[activeTab] || loadingText;
 
-    if (!isInitialized && loading) {
+    if ((loading || !isInitialized) && safeData.length === 0) {
         return (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
                 <StateDisplay
@@ -110,13 +110,13 @@ const AdminTable = React.memo(({
         );
     }
 
-    if (safeData.length === 0 && !loading) {
+    if (safeData.length === 0 && !loading && isInitialized) {
         return (
             <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
                 <StateDisplay
                     type="empty"
                     title="Tidak Ada Data"
-                    description="Belum ada data atau tidak ditemukan hasil yang cocok dengan kriteria Anda."
+                    description={isTrashMode ? "Tempat sampah kosong. Belum ada data yang dihapus." : "Belum ada data atau tidak ditemukan hasil yang cocok dengan kriteria Anda."}
                     size="md"
                 />
             </div>
