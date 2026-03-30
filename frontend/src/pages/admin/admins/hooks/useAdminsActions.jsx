@@ -66,15 +66,15 @@ export const useAdminsActions = (fetchData, askConfirmation) => {
     const handleBulkDelete = async (selectedIds, data, setSelectedIds, setIsBulkMode) => {
         askConfirmation(
             async () => {
-                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} admin...`);
+                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} data secara permanen...`);
                 try {
                     await api.post("/admin/bulk-action", { type: "delete", target: "admins", ids: selectedIds });
-                    toast.update(loadToast, { render: `Berhasil menghapus ${selectedIds.length} akun administrator terpilih.`, type: "success", isLoading: false, autoClose: 3000 });
+                    toast.update(loadToast, { render: `${selectedIds.length} data berhasil dihapus permanen`, type: "success", isLoading: false, autoClose: 3000 });
                     setSelectedIds([]);
                     setIsBulkMode(false);
                     fetchData();
                 } catch (err) {
-                    toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(loadToast, { render: "Gagal memproses aksi masal", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {

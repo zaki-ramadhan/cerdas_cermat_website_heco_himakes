@@ -21,6 +21,7 @@ export const useAdminActions = (fetchData) => {
 
     const deleteItem = async (activeTab, id, localUpdater = null) => {
         const subject = getSubject(activeTab);
+        const subjectCapitalized = subject.charAt(0).toUpperCase() + subject.slice(1);
         const loadToast = toast.loading(`Sedang menghapus ${subject}...`);
         setLoading(true);
         try {
@@ -42,7 +43,7 @@ export const useAdminActions = (fetchData) => {
             if (fetchData) fetchData(true);
 
             toast.update(loadToast, {
-                render: `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil dihapus.`,
+                render: `${subjectCapitalized} berhasil dihapus permanen`,
                 type: "success",
                 isLoading: false,
                 autoClose: 3000
@@ -50,7 +51,7 @@ export const useAdminActions = (fetchData) => {
             return true;
         } catch (err) {
             toast.update(loadToast, {
-                render: `Gagal menghapus ${subject}. ` + (err.response?.data?.message || ""),
+                render: `Gagal menghapus ${subject}: ` + (err.response?.data?.message || "Terjadi kesalahan"),
                 type: "error",
                 isLoading: false,
                 autoClose: 3000
@@ -63,6 +64,7 @@ export const useAdminActions = (fetchData) => {
 
     const createOrUpdate = async (activeTab, editMode, selectedItemId, formData) => {
         const subject = getSubject(activeTab);
+        const subjectCapitalized = subject.charAt(0).toUpperCase() + subject.slice(1);
         const actionText = editMode ? 'memperbarui' : 'menambahkan';
         const loadToast = toast.loading(`Sedang ${actionText} ${subject}...`);
         setLoading(true);
@@ -82,7 +84,7 @@ export const useAdminActions = (fetchData) => {
             if (fetchData) fetchData(true);
 
             toast.update(loadToast, {
-                render: response.data?.message || `${subject.charAt(0).toUpperCase() + subject.slice(1)} berhasil disimpan.`,
+                render: response.data?.message || `${subjectCapitalized} berhasil ${editMode ? 'diperbarui' : 'ditambahkan'}`,
                 type: "success",
                 isLoading: false,
                 autoClose: 3000
@@ -90,7 +92,7 @@ export const useAdminActions = (fetchData) => {
 
             return { success: true, data: response.data?.data };
         } catch (err) {
-            const message = err.response?.data?.message || `Gagal ${actionText} ${subject}.`;
+            const message = err.response?.data?.message || `Gagal ${actionText} ${subject}`;
             toast.update(loadToast, {
                 render: message,
                 type: "error",

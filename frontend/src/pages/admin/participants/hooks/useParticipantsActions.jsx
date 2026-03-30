@@ -9,11 +9,16 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading(isTrashMode ? "Menghapus permanen..." : "Memindahkan ke sampah...");
+                const toastId = toast.loading(isTrashMode ? "Sedang menghapus data secara permanen..." : "Sedang memindahkan ke sampah...");
                 try {
                     const url = isTrashMode ? `/admin/participants/${id}?force=true` : `/admin/participants/${id}`;
                     await api.delete(url);
-                    toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                    toast.update(toastId, { 
+                        render: isTrashMode ? "Peserta berhasil dihapus permanen" : "Peserta berhasil dipindahkan ke sampah", 
+                        type: "success", 
+                        isLoading: false, 
+                        autoClose: 3000 
+                    });
                     fetchData();
                 } catch (err) {
                     toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus peserta", type: "error", isLoading: false, autoClose: 3000 });
@@ -59,10 +64,10 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Memulihkan peserta...");
+                const toastId = toast.loading("Sedang memulihkan data...");
                 try {
                     await api.post(`/admin/participants/restore/${id}`);
-                    toast.update(toastId, { render: "Peserta berhasil dipulihkan", type: "success", isLoading: false, autoClose: 2000 });
+                    toast.update(toastId, { render: "Peserta berhasil dipulihkan", type: "success", isLoading: false, autoClose: 3000 });
                     fetchData();
                 } catch (err) {
                     toast.update(toastId, { render: err.response?.data?.message || "Gagal memulihkan peserta", type: "error", isLoading: false, autoClose: 3000 });

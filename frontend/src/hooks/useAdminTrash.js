@@ -15,14 +15,14 @@ export const useAdminTrash = (endpoint, fetchData) => {
     const handleCleanupExecute = async () => {
         setIsProcessing(true);
         const isRestore = selectedCleanupOpt?.v === 'restore_all';
-        const toastId = toast.loading(isRestore ? "Sedang memulihkan data..." : "Sedang memproses data...");
+        const toastId = toast.loading(isRestore ? "Sedang memulihkan data..." : "Sedang menghapus data secara permanen...");
 
         try {
             const res = await api.delete(`${endpoint}/cleanup`, {
                 data: { type: selectedCleanupOpt?.v }
             });
             toast.update(toastId, {
-                render: res.data.message || "Aksi berhasil dijalankan",
+                render: isRestore ? "Data berhasil dipulihkan" : "Data berhasil dihapus permanen",
                 type: "success",
                 isLoading: false,
                 autoClose: 3000

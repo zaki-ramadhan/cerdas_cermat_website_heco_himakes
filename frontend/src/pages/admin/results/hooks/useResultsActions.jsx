@@ -9,13 +9,13 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Menghapus hasil...");
+                const toastId = toast.loading("Sedang menghapus data secara permanen...");
                 try {
                     await api.delete(`/admin/participants/reset/${id}?force=true`);
-                    toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                    toast.update(toastId, { render: "Hasil ujian berhasil dihapus permanen", type: "success", isLoading: false, autoClose: 3000 });
                     fetchData();
                 } catch (err) {
-                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus hasil", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus hasil ujian", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {
@@ -42,19 +42,19 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
     const handleBulkDelete = async (ids, data, setSelectedIds, setIsBulkMode) => {
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Menghapus terpilih...");
+                const toastId = toast.loading(`Sedang menghapus ${ids.length} data secara permanen...`);
                 try {
                     await api.post('/admin/bulk-action', {
                         action: 'delete_permanently',
                         ids: ids,
                         type: 'results'
                     });
-                    toast.update(toastId, { render: "Berhasil dihapus", type: "success", isLoading: false, autoClose: 2000 });
+                    toast.update(toastId, { render: `${ids.length} data berhasil dihapus permanen`, type: "success", isLoading: false, autoClose: 3000 });
                     setSelectedIds([]);
                     setIsBulkMode(false);
                     fetchData();
                 } catch (err) {
-                    toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus masal", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal memproses aksi masal", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {

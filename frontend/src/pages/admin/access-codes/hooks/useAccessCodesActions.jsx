@@ -72,15 +72,15 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const handleBulkDelete = async (selectedIds, data, setSelectedIds, setIsBulkMode) => {
         askConfirmation(
             async () => {
-                const loadToast = toast.loading(`Sedang menghapus ${selectedIds.length} kode...`);
+                const loadToast = toast.loading(`Sedang memindahkan ${selectedIds.length} data ke sampah...`);
                 try {
                     await api.post("/admin/bulk-action", { type: "delete", target: "access-codes", ids: selectedIds });
-                    toast.update(loadToast, { render: `Berhasil menghapus ${selectedIds.length} kode akses terpilih.`, type: "success", isLoading: false, autoClose: 3000 });
+                    toast.update(loadToast, { render: `${selectedIds.length} data berhasil dipindahkan ke sampah`, type: "success", isLoading: false, autoClose: 3000 });
                     setSelectedIds([]);
                     setIsBulkMode(false);
                     fetchData();
                 } catch (err) {
-                    toast.update(loadToast, { render: "Gagal memproses aksi masal.", type: "error", isLoading: false, autoClose: 3000 });
+                    toast.update(loadToast, { render: "Gagal memproses aksi masal", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {
@@ -115,7 +115,7 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
             });
             fetchData();
         } catch (err) {
-            const errorMessage = err.response?.data?.message || "Gagal mengubah status. Periksa koneksi Anda.";
+            const errorMessage = err.response?.data?.message || "Gagal mengubah status";
             toast.update(loadToast, {
                 render: errorMessage,
                 type: "error",
@@ -138,7 +138,7 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
                         autoClose: 5000
                     });
                 } catch (err) {
-                    const errorMessage = err.response?.data?.message || "Gagal memulai pengiriman. Silakan coba lagi nanti.";
+                    const errorMessage = err.response?.data?.message || "Gagal memulai pengiriman";
                     toast.update(loadToast, {
                         render: errorMessage,
                         type: "error",
@@ -171,10 +171,10 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const handleRestore = (id) => {
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Memulihkan kode akses...");
+                const toastId = toast.loading("Sedang memulihkan data...");
                 try {
                     await api.post(`/admin/access-codes/restore/${id}`);
-                    toast.update(toastId, { render: "Kode akses berhasil dipulihkan.", type: "success", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { render: "Kode akses berhasil dipulihkan", type: "success", isLoading: false, autoClose: 3000 });
                     fetchData();
                 } catch (err) {
                     toast.update(toastId, { render: "Gagal memulihkan kode akses", type: "error", isLoading: false, autoClose: 3000 });

@@ -46,12 +46,12 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading(isPermanent ? "Menghapus permanen..." : "Memindahkan ke sampah...");
+                const toastId = toast.loading(isPermanent ? "Sedang menghapus data secara permanen..." : "Sedang memindahkan ke sampah...");
                 try {
                     const url = `/admin/questions/${id}${isPermanent ? '?force=true' : ''}`;
                     await api.delete(url);
                     toast.update(toastId, {
-                        render: isPermanent ? "Pertanyaan dihapus selamanya." : "Berhasil dipindahkan ke tempat sampah.",
+                        render: isPermanent ? "Pertanyaan berhasil dihapus permanen" : "Pertanyaan berhasil dipindahkan ke sampah",
                         type: "success",
                         isLoading: false,
                         autoClose: 3000
@@ -96,10 +96,10 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
     const handleRestore = useCallback((id) => {
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Memulihkan pertanyaan...");
+                const toastId = toast.loading("Sedang memulihkan data...");
                 try {
                     await api.post(`/admin/questions/restore/${id}`);
-                    toast.update(toastId, { render: "Pertanyaan berhasil dipulihkan.", type: "success", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { render: "Pertanyaan berhasil dipulihkan", type: "success", isLoading: false, autoClose: 3000 });
                     fetchData();
                 } catch (err) {
                     toast.update(toastId, { render: "Gagal memulihkan data", type: "error", isLoading: false, autoClose: 3000 });

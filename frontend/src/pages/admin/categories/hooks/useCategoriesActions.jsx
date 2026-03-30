@@ -26,11 +26,16 @@ export const useCategoriesActions = (fetchData, askConfirmation) => {
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading(isTrashMode ? "Menghapus permanen..." : "Memindahkan ke sampah...");
+                const toastId = toast.loading(isTrashMode ? "Sedang menghapus data secara permanen..." : "Sedang memindahkan ke sampah...");
                 try {
                     const url = `/admin/categories/${id}${isTrashMode ? '?force=true' : ''}`;
                     await api.delete(url);
-                    toast.update(toastId, { render: isTrashMode ? "Data dihapus permanen." : "Berhasil dipindahkan ke tempat sampah.", type: "success", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, { 
+                        render: isTrashMode ? "Kategori berhasil dihapus permanen" : "Kategori berhasil dipindahkan ke sampah", 
+                        type: "success", 
+                        isLoading: false, 
+                        autoClose: 3000 
+                    });
                     fetchData();
                 } catch (err) {
                     toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus data", type: "error", isLoading: false, autoClose: 3000 });
