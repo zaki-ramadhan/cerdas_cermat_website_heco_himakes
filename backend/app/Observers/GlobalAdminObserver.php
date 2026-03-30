@@ -12,7 +12,15 @@ class GlobalAdminObserver
     {
         $modelName = class_basename($model);
         $tableName = $model->getTable();
-        $identifier = $model->name ?? $model->code ?? $model->id;
+        
+        // Improve identifier to be more human-readable
+        $identifier = $model->name 
+            ?? $model->code 
+            ?? $model->question_text 
+            ?? $model->option_text 
+            ?? $model->title 
+            ?? $model->email 
+            ?? $model->id;
 
         broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
 
@@ -40,13 +48,19 @@ class GlobalAdminObserver
                 }
             }
 
+            // Ensure we have a string label, and truncate if it's too long (e.g. question text)
+            $label = (string) $identifier;
+            if (strlen($label) > 100) {
+                $label = substr($label, 0, 97) . '...';
+            }
+
             ActivityLog::create([
                 'user_id' => Auth::id(),
                 'action' => $action,
                 'target' => $modelName,
                 'details' => json_encode([
                     'id' => $model->id,
-                    'label' => $identifier,
+                    'label' => $label,
                     'attributes' => !empty($changes) ? $changes : null
                 ]),
                 'ip_address' => Request::ip(),

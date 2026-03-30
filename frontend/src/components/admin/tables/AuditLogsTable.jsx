@@ -24,7 +24,18 @@ const AuditLogsTable = ({
 
     const translateAction = (action) => {
         if (!action) return "";
-        return action.replace(/_/g, ' ')
+        const map = {
+            created: "Tambah",
+            updated: "Ubah",
+            deleted: "Hapus",
+            restored: "Pulihkan",
+            forceDeleted: "Hapus Permanen",
+            LOGIN: "Masuk",
+            LOGOUT: "Keluar",
+            DELETE: "Hapus",
+            RESET: "Atur Ulang"
+        };
+        return map[action] || action.replace(/_/g, ' ')
             .toLowerCase()
             .split(' ')
             .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -35,6 +46,7 @@ const AuditLogsTable = ({
         const map = {
             Category: "Kategori",
             Question: "Soal",
+            Option: "Pilihan Jawaban",
             AccessCode: "Kode Akses",
             Participant: "Peserta",
             User: "Admin",
@@ -49,14 +61,14 @@ const AuditLogsTable = ({
     };
 
     const getActionColor = (action) => {
-        const act = action.toUpperCase();
-        if (act.includes("DELETE") || act.includes("FAILED")) return "bg-red-50 text-red-700 border-red-100";
-        if (act.includes("CREATE") || act.includes("CREATED")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
-        if (act.includes("UPDATE") || act.includes("UPDATED") || act.includes("TOGGLE")) return "bg-amber-50 text-amber-700 border-amber-100";
-        if (act.includes("RESTORED")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
-        if (act.includes("LOGIN") || act.includes("LOGOUT")) return "bg-blue-50 text-blue-700 border-blue-100";
-        if (act.includes("RESET")) return "bg-purple-50 text-purple-700 border-purple-100";
-        if (act.includes("SEND") || act.includes("EXPORT")) return "bg-indigo-50 text-indigo-700 border-indigo-100";
+        const act = action.toLowerCase();
+        if (act.includes("delete") || act.includes("failed")) return "bg-red-50 text-red-700 border-red-100";
+        if (act.includes("create")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (act.includes("update") || act.includes("toggle")) return "bg-amber-50 text-amber-700 border-amber-100";
+        if (act.includes("restored")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (act.includes("login") || act.includes("logout")) return "bg-blue-50 text-blue-700 border-blue-100";
+        if (act.includes("reset")) return "bg-purple-50 text-purple-700 border-purple-100";
+        if (act.includes("send") || act.includes("export")) return "bg-indigo-50 text-indigo-700 border-indigo-100";
         return "bg-zinc-50 text-zinc-700 border-zinc-100";
     };
 
@@ -64,7 +76,7 @@ const AuditLogsTable = ({
         if (!details) return "-";
 
         try {
-            const parsed = JSON.parse(details);
+            const parsed = typeof details === 'string' ? JSON.parse(details) : details;
             const label = parsed.label || `#${parsed.id || '?'}`;
             const targetName = translateTarget(target);
 
@@ -74,9 +86,11 @@ const AuditLogsTable = ({
             if (actionLower === 'created') {
                 description = `Menambah ${targetName} baru: ${label}`;
             } else if (actionLower === 'deleted') {
-                description = `Menghapus ${targetName}: ${label}`;
+                description = `Menghapus ${targetName} ke sampah: ${label}`;
+            } else if (actionLower === 'forcedeleted') {
+                description = `Menghapus ${targetName} secara permanen: ${label}`;
             } else if (actionLower === 'restored') {
-                description = `Memulihkan ${targetName}: ${label}`;
+                description = `Memulihkan ${targetName} dari sampah: ${label}`;
             } else if (actionLower === 'updated') {
                 const changes = parsed.attributes ? Object.keys(parsed.attributes) : [];
                 if (changes.length > 0) {
@@ -87,27 +101,34 @@ const AuditLogsTable = ({
                             code: "Kode",
                             usage_limit: "Kuota",
                             duration: "Durasi",
-                            is_active: "Status",
+                            is_active: "Status Aktif",
                             expires_at: "Masa Berlaku",
-                            points: "Bobot",
+                            points: "Poin",
                             question_text: "Teks Soal",
                             category_id: "Kategori",
                             email: "Email",
                             role: "Hak Akses",
-                            avatar: "Foto"
+                            avatar: "Foto",
+                            deleted_at: "Status Hapus",
+                            password: "Password",
+                            is_maintenance_mode: "Mode Pemeliharaan",
+                            maintenance_duration: "Durasi Pemeliharaan",
+                            is_exam_active: "Status Ujian",
                         };
                         return fieldMap[f] || f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                     }).join(", ");
                     description = `Mengubah ${fields} pada ${targetName}: ${label}`;
                 } else {
-                    description = `Memperbarui ${targetName}: ${label}`;
+                    description = `Memperbarui data ${targetName}: ${label}`;
                 }
             } else {
-                description = details.startsWith('{') ? `Aktivitas pada ${targetName} ${label}` : details;
+                description = (typeof details === 'string' && details.startsWith('{')) 
+                    ? `Aktivitas pada ${targetName} ${label}` 
+                    : (parsed.message || details);
             }
 
             return (
-                <span className="font-medium text-zinc-600 line-clamp-1" title={description}>
+                <span className="font-medium text-zinc-600" title={description}>
                     {description}
                 </span>
             );
