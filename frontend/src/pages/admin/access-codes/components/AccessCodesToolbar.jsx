@@ -40,6 +40,7 @@ const AccessCodesToolbar = ({
         : [
             { v: 'expired', l: 'Kode Sudah Kedaluwarsa', icon: <Clock size={14} /> },
             { v: 'fully_used', l: 'Kode Sudah Habis Kuota', icon: <Ban size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
         ];
 
     return (

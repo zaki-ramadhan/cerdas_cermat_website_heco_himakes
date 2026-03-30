@@ -37,7 +37,10 @@ const QuestionsToolbar = ({
             { v: 'restore_all', l: 'Pulihkan Semua Pertanyaan', icon: <RotateCcw size={14} /> },
             { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
           ]
-		: [{ v: 'all', l: 'Pindahkan Semua ke Sampah', icon: <Eraser size={14} /> }];
+		: [
+            { v: 'all', l: 'Pindahkan Semua ke Sampah', icon: <Eraser size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+        ];
 
 	return (
 		<div className="space-y-6">

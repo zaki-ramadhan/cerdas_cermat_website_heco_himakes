@@ -38,6 +38,7 @@ const ParticipantsToolbar = ({
         : [
             { v: 'unverified', l: 'Akun Belum Verifikasi', icon: <UserX size={14} /> },
             { v: 'no_login', l: 'Akun Belum Pernah Login', icon: <UserMinus size={14} /> },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
         ];
 
     return (
