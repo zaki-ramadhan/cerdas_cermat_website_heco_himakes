@@ -20,7 +20,6 @@ const ParticipantsTable = ({
     const extraColumns = [
         (item) => <StatusBadge type="participants" status={item.email_verified_at ? 'verified' : 'unverified'} />,
         (item) => <StatusBadge type="exam" status={item.latest_exam_attempt?.status} />,
-        (item) => <span className="text-xs text-zinc-500 font-medium">{item.email_verified_at ? formatDateTime(item.email_verified_at) : "Belum Verifikasi"}</span>
     ];
 
     return (
@@ -51,7 +50,10 @@ const ParticipantsTable = ({
                             onDelete={onDelete}
                             onRestore={onRestore}
                             isTrashMode={isTrashMode}
-                            extraColumns={extraColumns}
+                            extraColumns={[
+                                ...extraColumns,
+                                (item) => <span className="text-xs text-zinc-500 font-medium">{item.email_verified_at ? formatDateTime(item.email_verified_at) : "Belum Verifikasi"}</span>
+                            ]}
                         />
                     ))
                 )}
