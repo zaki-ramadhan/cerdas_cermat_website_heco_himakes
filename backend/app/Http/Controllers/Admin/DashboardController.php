@@ -58,7 +58,7 @@ class DashboardController extends Controller
             ];
 
             if ($isSuperAdmin) {
-                $baseStats['total_admins'] = User::where('role', 'admin')->count();
+                $baseStats['total_admins'] = User::whereIn('role', ['admin', 'super_admin'])->count();
                 $baseStats['total_super_admins'] = User::where('role', 'super_admin')->count();
             }
 

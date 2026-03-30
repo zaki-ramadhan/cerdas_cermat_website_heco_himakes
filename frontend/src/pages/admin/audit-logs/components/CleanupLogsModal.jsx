@@ -175,20 +175,19 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                     </div>
 
                     <div className="p-6 bg-zinc-50 border-t border-zinc-100 flex items-center justify-end gap-3 rounded-b-2xl">
-                        <Button variant="secondary" size="sm" onClick={onClose} disabled={isDeleting}>
+                        <Button variant="secondary" onClick={onClose} disabled={isDeleting}>
                             Batal
                         </Button>
                         <Button
                             variant={retention === "0" ? "danger" : "primary"}
-                            size="sm"
                             onClick={handleCleanup}
                             disabled={isDeleting || (retention === "0" && confirmText !== requiredPhrase)}
-                            className="gap-2 px-6 min-w-[120px]"
+                            className="gap-2 px-6 min-w-[140px]"
                         >
                             {isDeleting ? (
                                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                             ) : (
-                                <Trash2 size={14} />
+                                <Trash2 size={16} />
                             )}
                             {retention === "0" ? "Hapus Permanen" : "Bersihkan Log"}
                         </Button>

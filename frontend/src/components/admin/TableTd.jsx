@@ -11,7 +11,7 @@ const TableTd = ({ children, className, align = 'left', ...props }) => {
     return (
         <td
             className={cn(
-                "py-4 px-4 first:pl-6 last:pr-6 text-sm text-zinc-700 transition-colors whitespace-normal",
+                "py-3 sm:py-4 px-3 sm:px-4 first:pl-4 sm:first:pl-6 last:pr-4 sm:last:pr-6 text-[11px] sm:text-xs md:text-sm text-zinc-700 transition-colors whitespace-normal",
                 alignClass,
                 className
             )}

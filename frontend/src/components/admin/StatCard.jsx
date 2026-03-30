@@ -48,11 +48,11 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
                 maskImage: 'linear-gradient(to bottom, #09090b 50%, transparent 95%)',
                 WebkitMaskImage: 'linear-gradient(to bottom, #09090b 50%, transparent 95%)'
             }}>
-                <Icon className="w-20 h-20 md:w-27.5 md:h-27.5" strokeWidth={1.5} />
+                <Icon className="w-16 h-16 sm:w-20 sm:h-20 md:w-27.5 md:h-27.5" strokeWidth={1.5} />
             </div>
 
             {(onClick || info) && (
-                <div className="absolute top-3 right-3 md:top-4 md:right-4 z-30 flex items-center gap-1.5 md:gap-2">
+                <div className="absolute top-2 right-2 sm:top-3 sm:right-3 md:top-4 md:right-4 z-30 flex items-center gap-1 md:gap-2">
                     {info && (
                         <Tooltip content={info} side="top">
                             <button
@@ -68,40 +68,40 @@ const StatCard = ({ label, value, icon: Icon, color, suffix = "", onClick, info,
                                 className="cursor-help text-zinc-400 hover:text-zinc-600 p-1 rounded-full hover:bg-zinc-100 transition-all relative z-40 focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:ring-offset-1 focus:text-zinc-600 focus:bg-zinc-100"
                                 aria-label={`Informasi bantuan untuk ${label}`}
                             >
-                                <HelpCircle size={16} className="md:w-4.5 md:h-4.5" />
+                                <HelpCircle size={14} className="sm:w-4 sm:h-4 md:w-4.5 md:h-4.5" />
                             </button>
                         </Tooltip>
                     )}
                     {onClick && (
                         <div className="text-zinc-300 group-hover:text-zinc-900 group-focus-visible:text-zinc-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 transition-all p-1">
-                            <ArrowUpRight size={16} className="md:w-4.5 md:h-4.5" />
+                            <ArrowUpRight size={14} className="sm:w-4 sm:h-4 md:w-4.5 md:h-4.5" />
                         </div>
                     )}
                 </div>
             )}
 
             <div className="relative z-10">
-                <div className="flex justify-between items-start mb-3 md:mb-4">
-                    <div className={cn("p-2 md:p-2.5 border rounded-lg", activeColorClass)}>
-                        <Icon size={18} className="md:w-5 md:h-5" />
+                <div className="flex justify-between items-start mb-2 sm:mb-3 md:mb-4">
+                    <div className={cn("p-1.5 sm:p-2 md:p-2.5 border rounded-lg", activeColorClass)}>
+                        <Icon size={16} className="sm:w-4.5 sm:h-4.5 md:w-5 md:h-5" />
                     </div>
                 </div>
                 <div className="flex items-center gap-1.5 mb-0.5 md:mb-1">
-                    <p className="text-[10px] md:text-xs font-bold text-zinc-400 uppercase tracking-wider line-clamp-1">{label}</p>
+                    <p className="text-[9px] sm:text-[10px] md:text-xs font-bold text-zinc-400 uppercase tracking-wider line-clamp-1">{label}</p>
                 </div>
-                <div className="flex items-baseline gap-1 h-8">
+                <div className="flex items-baseline gap-1 h-7 sm:h-8">
                     {loading ? (
                         <div className="flex items-center h-full">
-                            <Loader2 className="animate-spin text-zinc-300 w-5 h-5 md:w-6 md:h-6" />
+                            <Loader2 className="animate-spin text-zinc-300 w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
                         </div>
                     ) : error ? (
-                        <h3 className="text-xl md:text-2xl font-bold tracking-tight text-zinc-300">--</h3>
+                        <h3 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-zinc-300">--</h3>
                     ) : (
                         <>
-                            <h3 className="text-xl md:text-2xl font-bold tracking-tight text-zinc-900">
+                            <h3 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-zinc-900">
                                 {typeof value === 'number' ? value.toLocaleString() : (value || 0)}
                             </h3>
-                            {suffix && <span className="text-[10px] md:text-xs font-bold text-zinc-400 truncate">{suffix}</span>}
+                            {suffix && <span className="text-[9px] sm:text-[10px] md:text-xs font-bold text-zinc-400 truncate">{suffix}</span>}
                         </>
                     )}
                 </div>
