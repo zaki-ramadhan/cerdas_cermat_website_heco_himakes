@@ -89,7 +89,7 @@ const BaseModal = ({
                         )}
 
                         {/* Content */}
-                        <div className="px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto custom-scrollbar">
+                        <div className="px-4 sm:px-6 py-2 sm:py-3 overflow-y-auto custom-scrollbar">
                             {children}
                         </div>
                     </motion.div>

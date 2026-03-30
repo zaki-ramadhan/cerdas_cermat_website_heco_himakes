@@ -134,7 +134,8 @@ class ExamFlowController extends Controller
                 $latestAttempt && $isAdmin &&
                 in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])
             ) {
-                ExamAttempt::where('user_id', $user->id)->delete();
+                // Gunakan soft delete agar data lama tetap tersimpan di trash dan tidak mengacaukan ranking id
+                $latestAttempt->delete();
                 $latestAttempt = null;
             }
 

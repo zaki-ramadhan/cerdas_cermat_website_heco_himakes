@@ -20,9 +20,10 @@ class ProctoringController extends Controller
     {
         try {
             $search = $request->query('search');
+            $simulation = $request->query('simulation') === 'true';
 
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
-                ->whereHas('attempt', fn($q) => $q->where('is_simulation', false))
+                ->whereHas('attempt', fn($q) => $q->where('is_simulation', $simulation))
                 ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence']);
 
             if ($search) {
@@ -101,9 +102,10 @@ class ProctoringController extends Controller
             $status = $request->query('status', 'all'); // Digunakan sebagai event_type
             $sortKey = $request->query('sort_key', 'created_at');
             $sortDir = $request->query('sort_dir', 'desc');
+            $simulation = $request->query('simulation') === 'true';
 
             $query = ProctoringLog::with(['attempt.user:id,name,email', 'media'])
-                ->whereHas('attempt', fn($q) => $q->where('is_simulation', false));
+                ->whereHas('attempt', fn($q) => $q->where('is_simulation', $simulation));
 
             if ($status === 'all') {
                 $query->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
@@ -143,10 +145,11 @@ class ProctoringController extends Controller
             $status = $request->query('status', 'all'); // Digunakan sebagai attempt status
             $sortKey = $request->query('sort_key', 'updated_at');
             $sortDir = $request->query('sort_dir', 'desc');
+            $simulation = $request->query('simulation') === 'true';
 
             $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'];
 
-            $query = ExamAttempt::where('is_simulation', false)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
+            $query = ExamAttempt::where('is_simulation', $simulation)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
                 $q->whereNotIn('event_type', $excludedEvents);
             })
                 ->with([

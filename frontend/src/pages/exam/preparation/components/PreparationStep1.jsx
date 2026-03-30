@@ -33,8 +33,15 @@ const PreparationStep1 = ({ code, setCode, onValidate, onBypass, loading, error,
                                 )}
                                 placeholder="XXXX-XXXX"
                                 value={code}
-                                onChange={(e) => setCode(e.target.value)}
-                                maxLength={12}
+                                onChange={(e) => {
+                                    const val = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 8);
+                                    if (val.length > 4) {
+                                        setCode(`${val.slice(0, 4)}-${val.slice(4)}`);
+                                    } else {
+                                        setCode(val);
+                                    }
+                                }}
+                                maxLength={9}
                                 autoFocus
                                 disabled={loading}
                             />

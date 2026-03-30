@@ -28,9 +28,19 @@ const AccessCodes = () => {
 	const { handleFormSubmit, handleDelete, handleToggleActive, handleSend, handleRestore } = useAccessCodesActions(fetchData, askConfirmation);
     const trash = useAdminTrash("/admin/access-codes", fetchData);
 
+    const formatCode = (val) => {
+        if (!val) return "";
+        const cleaned = val.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 8);
+        if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
+        return cleaned;
+    };
+
     const handleEdit = (item) => {
         setEditMode(true);
-        setFormData(item);
+        setFormData({
+            ...item,
+            code: formatCode(item.code)
+        });
         setErrors({});
         setIsModalOpen(true);
     };

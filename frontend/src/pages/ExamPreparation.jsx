@@ -20,6 +20,13 @@ const ExamPreparation = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    const formatCode = (val) => {
+        if (!val) return "";
+        const cleaned = val.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 8);
+        if (cleaned.length > 4) return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
+        return cleaned;
+    };
+
     const [examDetails, setExamDetails] = useState({ duration: 0, questions_count: 0 });
 
     const [cameraReady, setCameraReady] = useState(false);
@@ -120,7 +127,7 @@ const ExamPreparation = () => {
 
         try {
             const response = await api.post('/exam/validate-code', {
-                code: code.trim(),
+                code: code.replace(/-/g, '').trim(),
                 is_bypass: isBypass
             });
             const result = response.data.data;
@@ -128,7 +135,7 @@ const ExamPreparation = () => {
             const successMsg = isBypass ? "Akses admin berhasil! Silakan lanjutkan." : "Kode valid! Silakan lanjutkan.";
             toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 2000 });
 
-            if (isBypass && result.code) setCode(result.code);
+            if (isBypass && result.code) setCode(formatCode(result.code));
 
             setExamDetails({
                 duration: result?.duration || 60,
@@ -192,7 +199,7 @@ const ExamPreparation = () => {
             }
 
             const response = await api.post('/exam/start', {
-                code: code.trim(),
+                code: code.replace(/-/g, '').trim(),
                 device_type: deviceType,
                 is_simulation: isSimulation,
                 is_bypass: isBypass

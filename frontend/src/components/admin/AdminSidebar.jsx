@@ -88,8 +88,6 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                 <SidebarProfile 
                     user={user} 
                     collapsed={shouldCollapse} 
-                    onLogout={handleLogout} 
-                    loggingOut={loggingOut} 
                 />
             </aside>
         </>

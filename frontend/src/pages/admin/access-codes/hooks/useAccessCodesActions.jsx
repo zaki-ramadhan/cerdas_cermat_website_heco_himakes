@@ -13,7 +13,12 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
         if (e) e.preventDefault();
         setFormErrors({});
 
-        const result = await createOrUpdate("access-codes", editMode, selectedItem?.id, formData);
+        const dataToSubmit = {
+            ...formData,
+            code: formData.code?.replace(/-/g, '')
+        };
+
+        const result = await createOrUpdate("access-codes", editMode, selectedItem?.id, dataToSubmit);
 
         if (result && result.success) {
             setIsModalOpen(false);

@@ -55,12 +55,9 @@ class DashboardController extends Controller
                 'average_score'      => round((float) ($stats->avg_score ?? 0), 1),
                 'total_logs'         => DB::table('activity_logs')->count(),
                 'recent_logs'        => ActivityLog::with('user:id,name')->latest('id')->take(5)->get(),
+                'total_admins'       => User::where('role', 'admin')->count(),
+                'total_super_admins' => User::where('role', 'super_admin')->count(),
             ];
-
-            if ($isSuperAdmin) {
-                $baseStats['total_admins'] = User::where('role', 'admin')->count();
-                $baseStats['total_super_admins'] = User::where('role', 'super_admin')->count();
-            }
 
             return $baseStats;
         });

@@ -57,7 +57,7 @@ const ConfirmModal = ({
                 )}
             </div>
 
-            <div className="py-4 pt-2 flex flex-col sm:flex-row items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
+            <div className="pt-4 pb-2 flex flex-col sm:flex-row items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
                 <div className="flex gap-3 w-full sm:w-auto">
                     {cancelText && (
                         <Button

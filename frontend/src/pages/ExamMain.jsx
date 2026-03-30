@@ -39,10 +39,12 @@ const ExamMain = () => {
             setScreenStream(window.examScreenStream);
 
             window.examScreenStream.getVideoTracks()[0].onended = () => {
-                toast.error("Berbagi layar dihentikan! Sesi Anda akan segera berakhir.", { autoClose: false });
-                setTimeout(() => {
-                    examRef.current?.handleDisqualified();
-                }, 3000);
+                if (!exam.isExamComplete && !exam.submitting) {
+                    toast.error("Berbagi layar dihentikan! Sesi Anda akan segera berakhir.", { autoClose: 3000 });
+                    setTimeout(() => {
+                        examRef.current?.handleDisqualified();
+                    }, 3000);
+                }
             };
         } else if (!import.meta.env.DEV) {
             toast.error("Layar tidak dibagikan. Ujian tidak dapat dilanjutkan.");

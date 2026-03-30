@@ -43,25 +43,29 @@ export const AccessCodeForm = ({ formData, setFormData, errors = {} }) => {
                         label="Kode Akses"
                         value={formData.code || ""}
                         className="font-mono uppercase tracking-widest h-11"
-                        placeholder="TOKEN8CH"
-                        maxLength={8}
+                        placeholder="XXXX-XXXX"
+                        maxLength={9}
                         onChange={(e) => {
-                            const val = e.target.value.toUpperCase().slice(0, 8);
-                            setFormData({ ...formData, code: val });
+                            const val = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 8);
+                            if (val.length > 4) {
+                                setFormData({ ...formData, code: `${val.slice(0, 4)}-${val.slice(4)}` });
+                            } else {
+                                setFormData({ ...formData, code: val });
+                            }
                         }}
                         error={errors.code}
                         required
                     />
                     <div className={cn(
                         "absolute right-3 top-[34px] text-[10px] font-bold px-1.5 py-0.5 rounded transition-all",
-                        (formData.code?.trim()?.length || 0) >= 8
+                        (formData.code?.replace(/-/g, '')?.length || 0) >= 8
                             ? "bg-red-100 text-red-600"
                             : "bg-zinc-100 text-zinc-400"
                     )}>
-                        {formData.code?.trim()?.length || 0} / 8
+                        {formData.code?.replace(/-/g, '')?.length || 0} / 8
                     </div>
                 </div>
-                {(formData.code?.trim()?.length || 0) >= 8 && (
+                {(formData.code?.replace(/-/g, '')?.length || 0) >= 8 && (
                     <p className="text-[11px] mt-2 text-red-500 font-medium animate-in fade-in slide-in-from-top-1">
                         *Batas maksimal 8 karakter telah tercapai.
                     </p>

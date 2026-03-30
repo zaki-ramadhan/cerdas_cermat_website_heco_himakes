@@ -178,7 +178,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                         </div>
                     </div>
 
-                    <div className="p-4 sm:p-6 bg-zinc-50 border-t border-zinc-100 flex items-center justify-end gap-3 rounded-b-2xl shrink-0">
+                    <div className="p-4 sm:px-6 sm:py-4 bg-zinc-50 border-t border-zinc-100 flex items-center justify-end gap-3 rounded-b-2xl shrink-0">
                         <Button variant="secondary" onClick={onClose} disabled={isDeleting}>
                             Batal
                         </Button>

@@ -51,7 +51,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             localStorage.removeItem('exam_attempt');
 
             const blob = evidenceBlob || await stopRecording();
-
+            
             toast.update(tid, {
                 render: message,
                 type: status === 'cheated' ? "error" : "success",
@@ -59,13 +59,9 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                 autoClose: 2000
             });
 
-            if (showDownload && blob) {
+            if (showDownload && blob && blob.size > 0) {
                 setRecordedBlob(blob);
                 setIsDownloadModalOpen(true);
-
-                setTimeout(() => {
-                    if (!isDownloadModalOpen) navigate('/exam/finished');
-                }, 10000);
             } else {
                 setTimeout(() => navigate('/exam/finished'), 2000);
             }

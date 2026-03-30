@@ -170,6 +170,9 @@ class ParticipantController extends Controller
 
             $participant->tokens()->delete();
 
+            // Delete associated exam attempts so they don't count in ranking
+            $participant->examAttempts()->delete();
+
             $participant->delete();
             return $this->success(null, 'Peserta dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
@@ -189,6 +192,8 @@ class ParticipantController extends Controller
             $participantId = $participant->id;
             $participantName = $participant->name;
             $participantEmail = $participant->email;
+            
+            $participant->examAttempts()->delete();
             $participant->delete();
             \App\Jobs\NotifyAndDeleteParticipantJob::dispatch($participantId, $participantName, $participantEmail, auth()->id());
             return $this->success(null, 'Peserta dipindahkan ke sampah. Email akan dikirim segera.');

@@ -2,8 +2,11 @@ import React from 'react';
 import { LogOut } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import { Tooltip } from '@/components/ui';
+import { useNavigate } from 'react-router';
 
-const SidebarProfile = ({ user, collapsed, onLogout, loggingOut }) => {
+const SidebarProfile = ({ user, collapsed }) => {
+    const navigate = useNavigate();
+
     return (
         <div className="p-3 border-t border-zinc-100 bg-zinc-50/50">
             <div className={cn(
@@ -29,22 +32,17 @@ const SidebarProfile = ({ user, collapsed, onLogout, loggingOut }) => {
                 )}
 
                 <div className="flex items-center">
-                    <Tooltip content="Keluar Sesi" side="right" className="ml-2">
+                    <Tooltip content="Kembali ke Halaman Utama" side="right">
                         <button
-                            onClick={onLogout}
-                            disabled={loggingOut}
+                            onClick={() => navigate('/')}
                             className={cn(
-                                "flex items-center justify-center transition-all disabled:opacity-50 cursor-pointer active:scale-90",
+                                "flex items-center justify-center transition-all cursor-pointer active:scale-90",
                                 !collapsed
                                     ? "w-8 h-8 rounded-full bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100"
                                     : "w-10 h-10 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-100"
                             )}
                         >
-                            {loggingOut ? (
-                                <div className="w-[14px] h-[14px] border-2 border-current border-t-transparent rounded-full animate-spin" />
-                            ) : (
-                                <LogOut size={collapsed ? 18 : 14} />
-                            )}
+                            <LogOut size={collapsed ? 18 : 14} />
                         </button>
                     </Tooltip>
                 </div>

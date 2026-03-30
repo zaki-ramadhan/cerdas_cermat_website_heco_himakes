@@ -25,24 +25,28 @@ class ExamResultController extends Controller
             $sortDir = $request->query('sort_dir', 'desc');
             $trash   = $request->query('trash') === 'true';
             $violationStatus = $request->query('violation_status', 'all');
+            $simulation = $request->query('simulation') === 'true';
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', false)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
             
             $query->with([
                 'user:id,name,email',
-                'proctoringLogs' => fn($q) => $q->orderBy('created_at', 'desc') // Tambahkan ini agar modal sinkron
+                'proctoringLogs' => fn($q) => $q->orderBy('created_at', 'desc')
             ])
                 ->select('*')
                 ->selectRaw("
                     (SELECT COUNT(*) + 1 
                      FROM exam_attempts ea 
+                     JOIN users u ON ea.user_id = u.id
                      WHERE ea.deleted_at IS NULL
+                     AND u.deleted_at IS NULL
+                     AND ea.is_simulation = ?
                      AND ea.status IN ('submitted', 'forced_submitted', 'cheated') 
                      AND (ea.score > exam_attempts.score 
                           OR (ea.score = exam_attempts.score 
                               AND ea.submitted_at < exam_attempts.submitted_at))
                     ) as calculated_rank
-                ")
+                ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['proctoringLogs as violations_count' => function ($q) {
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
@@ -91,21 +95,25 @@ class ExamResultController extends Controller
         try {
             $search  = $request->query('search');
             $trash   = $request->query('trash') === 'true';
+            $simulation = $request->query('simulation') === 'true';
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', false)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
             
             $query->with(['user:id,name,email'])
                 ->select('*')
                 ->selectRaw("
                     (SELECT COUNT(*) + 1 
                      FROM exam_attempts ea 
+                     JOIN users u ON ea.user_id = u.id
                      WHERE ea.deleted_at IS NULL
+                     AND u.deleted_at IS NULL
+                     AND ea.is_simulation = ?
                      AND ea.status IN ('submitted', 'forced_submitted', 'cheated') 
                      AND (ea.score > exam_attempts.score 
                           OR (ea.score = exam_attempts.score 
                               AND ea.submitted_at < exam_attempts.submitted_at))
                     ) as calculated_rank
-                ")
+                ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['proctoringLogs as violations_count' => function ($q) {
                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
