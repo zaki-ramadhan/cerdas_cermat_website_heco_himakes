@@ -77,7 +77,6 @@ const ParticipantBaseRow = ({
                 </Tooltip>
             </TableTd>
 
-            {/* Render Extra Columns based on type or prop */}
             {extraColumns.map((colFn, i) => (
                 <TableTd key={i} align="center">
                     {colFn(item)}
@@ -92,8 +91,8 @@ const ParticipantBaseRow = ({
                         <>
                             {onDetail && <TableActions.Detail onClick={() => onDetail(item)} />}
                             {onDelete && (
-                                <TableActions.Delete 
-                                    onClick={() => onDelete(item.id)} 
+                                <TableActions.Delete
+                                    onClick={() => onDelete(item.id)}
                                     disabled={item.latest_exam_attempt?.status === 'in_progress'}
                                     title={item.latest_exam_attempt?.status === 'in_progress' ? "Peserta sedang mengerjakan ujian" : "Hapus"}
                                 />

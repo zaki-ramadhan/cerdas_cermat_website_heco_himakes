@@ -33,7 +33,7 @@ const TableTh = ({
     return (
         <th
             className={cn(
-                "py-3 sm:py-4 px-3 sm:px-4 first:pl-4 sm:first:pl-6 last:pr-4 sm:last:pr-6 font-bold text-zinc-500 text-[10px] sm:text-xs tracking-wider uppercase select-none",
+                "py-3 sm:py-4 px-3 sm:px-4 first:pl-4 sm:first:pl-6 last:pr-4 sm:last:pr-6 font-semibold text-zinc-500 text-[10px] sm:text-xs tracking-wider uppercase select-none",
                 alignClass,
                 isBulkColumn && "w-12 sm:w-16",
                 className

@@ -28,7 +28,7 @@ const AccessCodesTable = ({
             <thead>
                 <tr className="border-b border-zinc-100">
                     <TableTh width="60px">No</TableTh>
-                    <TableTh align="left" minWidth="220px">Kode Akses</TableTh>
+                    <TableTh align="left" minWidth="260px">Kode Akses</TableTh>
                     <TableTh width="120px">Durasi</TableTh>
                     <TableTh width="180px">Dibuat</TableTh>
                     <TableTh width="180px">Berakhir Pada</TableTh>
@@ -52,10 +52,10 @@ const AccessCodesTable = ({
                                 key={item.id}
                                 className="transition-colors group text-zinc-700 border-b border-zinc-50 hover:bg-zinc-50/50"
                             >
-                                <TableTd.Number 
-                                    index={index} 
-                                    currentPage={currentPage} 
-                                    itemsPerPage={itemsPerPage} 
+                                <TableTd.Number
+                                    index={index}
+                                    currentPage={currentPage}
+                                    itemsPerPage={itemsPerPage}
                                 />
 
                                 <TableTd>
@@ -65,7 +65,7 @@ const AccessCodesTable = ({
                                                 e.stopPropagation();
                                                 copyToClipboard(item.code, "Kode Akses");
                                             }}
-                                            className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-all text-left cursor-pointer active:bg-blue-50 active:text-blue-700 rounded-md px-1 -ml-1 active:scale-95"
+                                            className="group flex items-center gap-2 font-mono text-sm font-semibold text-zinc-700 transition-all text-left cursor-pointer active:bg-blue-50 active:text-blue-700 rounded-md px-1 -ml-1 active:scale-95 whitespace-nowrap"
                                         >
                                             {item.code}
                                             <ClipboardList size={14} className="text-zinc-500 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
@@ -82,16 +82,16 @@ const AccessCodesTable = ({
                                 </TableTd>
 
                                 <TableTd align="center">
-                                    <span className="text-[11px] sm:text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
+                                    <span className="text-xs font-semibold text-zinc-600">{item.duration} Menit</span>
                                 </TableTd>
 
-                                <TableTd align="center" className="text-[11px] sm:text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>
                                         {formatDateTime(item.created_at)}
                                     </EmptyStateWrapper>
                                 </TableTd>
 
-                                <TableTd align="center" className="text-[11px] sm:text-xs text-zinc-500 font-medium whitespace-nowrap">
+                                <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>
                                         {formatDateTime(item.expires_at)}
                                     </EmptyStateWrapper>
@@ -120,13 +120,13 @@ const AccessCodesTable = ({
                                         {!isTrashMode ? (
                                             <>
                                                 {onToggleActive && (
-                                                    <Tooltip 
-                                                        content={!canToggle ? "Perbarui kuota/masa berlaku untuk mengaktifkan" : (item.is_active ? "Matikan Pengiriman Otomatis" : "Jadikan Kode Pengiriman Otomatis")} 
+                                                    <Tooltip
+                                                        content={!canToggle ? "Perbarui kuota/masa berlaku untuk mengaktifkan" : (item.is_active ? "Matikan Pengiriman Otomatis" : "Jadikan Kode Pengiriman Otomatis")}
                                                         side="top"
                                                     >
                                                         <div className={cn(!canToggle && "cursor-not-allowed")}>
-                                                            <TableActions.Toggle 
-                                                                isActive={item.is_active} 
+                                                            <TableActions.Toggle
+                                                                isActive={item.is_active}
                                                                 onClick={() => canToggle && onToggleActive(item.id)}
                                                                 disabled={!canToggle}
                                                                 className={cn(!canToggle && "opacity-40 grayscale pointer-events-none")}
@@ -136,19 +136,19 @@ const AccessCodesTable = ({
                                                 )}
                                                 {onSend && (
                                                     <Tooltip content="Kirim Kode Secara Manual ke Peserta" side="top">
-                                                        <TableActions.Send 
-                                                            onClick={() => onSend(item)} 
+                                                        <TableActions.Send
+                                                            onClick={() => onSend(item)}
                                                         />
                                                     </Tooltip>
                                                 )}
                                                 {onEdit && (
-                                                    <TableActions.Edit 
-                                                        onClick={() => onEdit(item)} 
+                                                    <TableActions.Edit
+                                                        onClick={() => onEdit(item)}
                                                     />
                                                 )}
                                                 {onDelete && (
-                                                    <TableActions.Delete 
-                                                        onClick={() => onDelete(item.id)} 
+                                                    <TableActions.Delete
+                                                        onClick={() => onDelete(item.id)}
                                                     />
                                                 )}
                                             </>
