@@ -33,18 +33,18 @@ export const AuthProvider = ({ children }) => {
 
         try {
             await api.post('/logout');
-            toast.update(toastId, { 
-                render: "Berhasil keluar. Sampai jumpa!", 
-                type: "success", 
+            toast.update(toastId, {
+                render: "Berhasil keluar! Sampai jumpa kembali.",
+                type: "success",
                 isLoading: false,
-                autoClose: 2000 
+                autoClose: 2000
             });
         } catch (err) {
-            toast.update(toastId, { 
-                render: "Anda telah keluar dari sistem.", 
-                type: "info", 
+            toast.update(toastId, {
+                render: "Berhasil keluar dari sistem.",
+                type: "info",
                 isLoading: false,
-                autoClose: 2000 
+                autoClose: 2000
             });
         } finally {
             localStorage.removeItem('token');
@@ -52,7 +52,9 @@ export const AuthProvider = ({ children }) => {
             sessionStorage.clear();
             setUser(null);
             setIsSessionExpired(false);
-            setTimeout(() => { isLoggingOut.current = false; }, 1000);
+            setTimeout(() => {
+                isLoggingOut.current = false;
+            }, 3000);
         }
     };
 
@@ -92,10 +94,26 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         checkAuth();
 
-        const handleSessionExpired = () => {
+        const handleSessionExpired = (e) => {
             if (isLoggingOut.current) return;
+
+            const wasAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+            const isAdminRequest = e.detail?.isAdminRequest;
+
+            localStorage.removeItem('token');
+            localStorage.removeItem('exam_attempt');
+            sessionStorage.clear();
             setUser(null);
-            setIsSessionExpired(true);
+
+            if (wasAdmin || isAdminRequest) {
+                setIsSessionExpired(true);
+            } else {
+                toast.warning("Sesi Anda telah berakhir. Silakan masuk kembali.", {
+                    toastId: 'session-expired-toast',
+                    autoClose: 5000
+                });
+                setIsSessionExpired(false);
+            }
         };
 
         const updateActivity = () => {
@@ -113,7 +131,7 @@ export const AuthProvider = ({ children }) => {
             const now = Date.now();
             const isAdmin = user.role === 'admin' || user.role === 'super_admin';
             const isExamInProgress = !!localStorage.getItem('exam_attempt');
-            
+
             if (isExamInProgress) {
                 lastActivityRef.current = now;
                 return;
@@ -124,7 +142,14 @@ export const AuthProvider = ({ children }) => {
             const currentTimeout = isAdmin ? ADMIN_TIMEOUT : USER_TIMEOUT;
 
             if (now - lastActivityRef.current > currentTimeout) {
-                setIsSessionExpired(true);
+                if (isAdmin) {
+                    setIsSessionExpired(true);
+                } else {
+                    toast.warning("Sesi Anda berakhir karena tidak ada aktivitas.", {
+                        toastId: 'idle-expired-toast'
+                    });
+                    forceLogout();
+                }
             }
         }, 10000);
 

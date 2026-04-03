@@ -158,8 +158,7 @@ class ParticipantController extends Controller
     {
         try {
             $participant = User::withTrashed()->where('role', 'user')->findOrFail($id);
-            
-            // Safety check for active exam
+
             $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
             if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
 
@@ -170,7 +169,6 @@ class ParticipantController extends Controller
 
             $participant->tokens()->delete();
 
-            // Delete associated exam attempts so they don't count in ranking
             $participant->examAttempts()->delete();
 
             $participant->delete();
@@ -185,14 +183,13 @@ class ParticipantController extends Controller
         try {
             $participant = User::where('role', 'user')->findOrFail($id);
 
-            // Safety check for active exam
             $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
             if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
 
             $participantId = $participant->id;
             $participantName = $participant->name;
             $participantEmail = $participant->email;
-            
+
             $participant->examAttempts()->delete();
             $participant->delete();
             \App\Jobs\NotifyAndDeleteParticipantJob::dispatch($participantId, $participantName, $participantEmail, auth()->id());

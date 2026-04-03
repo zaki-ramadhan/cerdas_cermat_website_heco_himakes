@@ -44,7 +44,6 @@ export const useAdminDataTable = ({
     const [isTrashMode, setIsTrashModeState] = useState(false);
     const setIsTrashMode = useCallback((val) => {
         setIsTrashModeState(val);
-        // Invalidate current table queries when switching modes to ensure fresh data
         queryClient.invalidateQueries({ queryKey: ['admin_table', endpoint.replace(/^\/+|\/+$/g, '')] });
     }, [queryClient, endpoint]);
 

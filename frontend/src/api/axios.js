@@ -31,9 +31,13 @@ api.interceptors.response.use(
         if (error.response?.status === 401 && !isAuthEndpoint) {
             if (!isSessionExpiredDispatched) {
                 isSessionExpiredDispatched = true;
-                localStorage.removeItem('token');
-                window.dispatchEvent(new CustomEvent('session-expired'));
-                setTimeout(() => { isSessionExpiredDispatched = false; }, 10000);
+                const isUrlAdmin = error.config?.url?.includes('/admin/');
+                
+                window.dispatchEvent(new CustomEvent('session-expired', { 
+                    detail: { isAdminRequest: isUrlAdmin } 
+                }));
+                
+                setTimeout(() => { isSessionExpiredDispatched = false; }, 5000);
             }
         }
 

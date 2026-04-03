@@ -118,7 +118,9 @@ const ExamPreparation = () => {
         return () => clearInterval(interval);
     }, [step, readTimer, agreed]);
 
-    const handleValidateCode = async (bypassData = null) => {
+    const handleValidateCode = async (e = null, bypassData = null) => {
+        if (e && e.preventDefault) e.preventDefault();
+        
         const useBypass = bypassData === true || isBypass;
         setError('');
         setLoading(true);
@@ -133,7 +135,12 @@ const ExamPreparation = () => {
             const result = response.data.data;
 
             const successMsg = useBypass ? "Akses admin berhasil! Silakan lanjutkan." : "Kode valid! Silakan lanjutkan.";
-            toast.update(toastId, { render: successMsg, type: "success", isLoading: false, autoClose: 2000 });
+            toast.update(toastId, { 
+                render: successMsg, 
+                type: "success", 
+                isLoading: false, 
+                autoClose: 2000 
+            });
 
             if (useBypass && result.code) setCode(formatCode(result.code));
 
@@ -145,7 +152,12 @@ const ExamPreparation = () => {
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
             setError(msg);
-            toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
+            toast.update(toastId, { 
+                render: msg, 
+                type: "error", 
+                isLoading: false, 
+                autoClose: 3000 
+            });
             setIsBypass(false);
         } finally {
             setLoading(false);
@@ -154,7 +166,7 @@ const ExamPreparation = () => {
 
     const handleBypassCode = () => {
         setIsBypass(true);
-        handleValidateCode(true);
+        handleValidateCode(null, true);
     };
 
     const handleUserMedia = useCallback((stream) => {
