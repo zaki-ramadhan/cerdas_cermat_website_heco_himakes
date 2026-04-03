@@ -3,7 +3,7 @@ import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui";
 import AdminTable from "@/components/admin/AdminTable";
 
-const AdminActivityLog = ({ logs = [], loading, isInitialized, isError, navigate }) => {
+const AdminActivityLog = ({ logs = [], loading, isFetching, isInitialized, isError, navigate }) => {
 	const recentLogs = logs;
 
 	return (
@@ -35,6 +35,9 @@ const AdminActivityLog = ({ logs = [], loading, isInitialized, isError, navigate
 					activeTab="audit-logs"
 					loading={
 						loading
+					}
+					isFetching={
+						isFetching
 					}
 					isInitialized={
 						isInitialized

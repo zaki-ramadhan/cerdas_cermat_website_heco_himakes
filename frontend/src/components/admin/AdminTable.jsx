@@ -25,12 +25,6 @@ const TABLE_COMPONENTS = {
     "audit-logs": AuditLogsTable
 };
 
-const TableSuspense = () => (
-    <div className="p-12 flex justify-center items-center">
-        <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-    </div>
-);
-
 const AdminTable = React.memo(({
     activeTab,
     user,
@@ -83,6 +77,17 @@ const AdminTable = React.memo(({
     };
 
     const currentLabel = loadingLabels[activeTab] || loadingText;
+
+    const TableSuspense = () => (
+        <div className="bg-white">
+            <StateDisplay
+                type="loading"
+                title={`Memuat ${currentLabel}...`}
+                description="Mohon tunggu sebentar, kami sedang menyiapkan komponen data..."
+                size="md"
+            />
+        </div>
+    );
 
     if ((loading || !isInitialized) && safeData.length === 0) {
         return (

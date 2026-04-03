@@ -14,7 +14,7 @@ export const useDashboardLogic = () => {
     const queryClient = useQueryClient();
     const [isProcessing, setIsProcessing] = useState(false);
 
-    const { data: dashboardData, isLoading: loading, isError, refetch, dataUpdatedAt: lastUpdated } = useQuery({
+    const { data: dashboardData, isLoading: loading, isFetching, isError, refetch, dataUpdatedAt: lastUpdated } = useQuery({
         queryKey: ['admin_dashboard'],
         queryFn: async () => {
             const [statsRes, studentsRes] = await Promise.all([
@@ -106,7 +106,7 @@ export const useDashboardLogic = () => {
     };
 
     return {
-        user, navigate, stats, data, loading, isError, isProcessing,
+        user, navigate, stats, data, loading, isFetching, isError, isProcessing,
         fetchData, handleSendResults, handleExportCSV, handleCopy,
         hasActiveTask, handleDeleteParticipant, lastUpdated: new Date(lastUpdated),
         isInitialized: !!dashboardData

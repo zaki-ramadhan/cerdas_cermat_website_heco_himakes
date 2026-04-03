@@ -18,7 +18,7 @@ const AdminDashboard = () => {
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
     const {
-        stats, loading, isError: error, data: recentParticipants,
+        stats, loading, isFetching, isError: error, data: recentParticipants,
         fetchData: fetchDashboardData, handleSendResults, handleExportCSV,
         hasActiveTask, navigate, handleCopy, isInitialized, isProcessing
     } = useDashboardLogic();
@@ -34,7 +34,7 @@ const AdminDashboard = () => {
         <div className="flex flex-col gap-8 p-4 md:p-8 min-h-[calc(100vh-80px)] bg-zinc-50/30">
             <div className="space-y-6">
                 <DashboardToolbar
-                    loading={loading}
+                    loading={loading || isFetching}
                     fetchData={fetchDashboardData}
                     handleExportCSV={handleExportCSV}
                     handleSendResults={handleSendResults}
@@ -43,7 +43,7 @@ const AdminDashboard = () => {
 
                 <DashboardStats
                     stats={stats}
-                    loading={loading}
+                    loading={loading || isFetching}
                     user={user}
                     navigate={navigate}
                     isError={error}
@@ -54,6 +54,7 @@ const AdminDashboard = () => {
                 <RecentParticipants
                     data={recentParticipants}
                     loading={loading}
+                    isFetching={isFetching}
                     isInitialized={isInitialized}
                     isError={error}
                     navigate={navigate}
@@ -64,6 +65,7 @@ const AdminDashboard = () => {
                 <AdminActivityLog
                     logs={activityLogs}
                     loading={loading}
+                    isFetching={isFetching}
                     isInitialized={isInitialized}
                     isError={error}
                     navigate={navigate}

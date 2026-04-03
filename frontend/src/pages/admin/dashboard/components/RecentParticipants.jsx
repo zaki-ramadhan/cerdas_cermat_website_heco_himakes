@@ -6,6 +6,7 @@ import AdminTable from "@/components/admin/AdminTable";
 const RecentParticipants = ({
 	data = [],
 	loading,
+	isFetching,
 	isInitialized,
 	isError,
 	navigate,
@@ -40,6 +41,9 @@ const RecentParticipants = ({
 					activeTab="dashboard"
 					loading={
 						loading
+					}
+					isFetching={
+						isFetching
 					}
 					isInitialized={
 						isInitialized
