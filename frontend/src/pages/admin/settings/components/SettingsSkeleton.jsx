@@ -3,11 +3,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui";
 
 const SettingsSkeleton = () => {
     return (
-        <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
-            <div className="space-y-2">
-                <div className="h-8 w-48 bg-zinc-200 rounded-md animate-pulse" />
-                <div className="h-4 w-64 bg-zinc-100 rounded-md animate-pulse" />
-            </div>
+        <div className="space-y-6 animate-in fade-in duration-500">
             <div className="grid gap-6">
                 {[1, 2].map((i) => (
                     <Card key={i} className="border-zinc-200 shadow-sm">

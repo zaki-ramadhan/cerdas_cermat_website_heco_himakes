@@ -21,19 +21,6 @@ const Settings = () => {
 		handleUpdateText,
 	} = useSettingsLogic(askConfirmation);
 
-	if (loading && !isInitialized)
-		return <SettingsSkeleton />;
-	if (isError && !isInitialized)
-		return (
-			<SettingsError
-				onRetry={() =>
-					fetchSettings(
-						true,
-					)
-				}
-			/>
-		);
-
 	return (
 		<div className="max-w-2xl mx-auto py-8 px-4 md:px-0 space-y-8 animate-in fade-in duration-500 pb-20">
 			<div>
@@ -50,41 +37,53 @@ const Settings = () => {
 				</p>
 			</div>
 
-			<div className="grid gap-6">
-				<SettingsCard
-					icon={
-						Power
-					}
-					title="Kontrol Akses Ujian"
-					subtitle="Aksesibilitas Ujian Peserta"
-					label="Status Aktif Ujian"
-					description="Kontrol izin akses bagi peserta untuk masuk dan mengerjakan soal ujian secara real-time."
-					isActive={
-						!!settings.is_exam_active
-					}
-					onToggle={
-						handleToggleExam
-					}
-					loading={
-						loading
+			{loading && !isInitialized ? (
+				<SettingsSkeleton />
+			) : isError && !isInitialized ? (
+				<SettingsError
+					onRetry={() =>
+						fetchSettings(
+							true,
+						)
 					}
 				/>
+			) : (
+				<div className="grid gap-6">
+					<SettingsCard
+						icon={
+							Power
+						}
+						title="Kontrol Akses Ujian"
+						subtitle="Aksesibilitas Ujian Peserta"
+						label="Status Aktif Ujian"
+						description="Kontrol izin akses bagi peserta untuk masuk dan mengerjakan soal ujian secara real-time."
+						isActive={
+							!!settings.is_exam_active
+						}
+						onToggle={
+							handleToggleExam
+						}
+						loading={
+							loading
+						}
+					/>
 
-				<MaintenanceSettings
-					settings={
-						settings
-					}
-					onUpdateText={
-						handleUpdateText
-					}
-					onToggle={
-						handleToggleMaintenance
-					}
-					loading={
-						loading
-					}
-				/>
-			</div>
+					<MaintenanceSettings
+						settings={
+							settings
+						}
+						onUpdateText={
+							handleUpdateText
+						}
+						onToggle={
+							handleToggleMaintenance
+						}
+						loading={
+							loading
+						}
+					/>
+				</div>
+			)}
 		</div>
 	);
 };
