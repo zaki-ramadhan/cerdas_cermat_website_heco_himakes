@@ -9,7 +9,6 @@ const ViolationModal = ({
     message,
     onAcknowledge,
     isDisqualified = false,
-    redirectTimer = 0,
     absentSeconds = 0
 }) => {
     const isCritical = violationCount >= 2 || isDisqualified || absentSeconds > 2;
@@ -69,12 +68,7 @@ const ViolationModal = ({
             </div>
 
             <div className="py-4 pt-2 flex flex-col sm:flex-row items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
-                <div className="flex items-center gap-3 w-full sm:w-auto">
-                    {isDisqualified && redirectTimer > 0 && (
-                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-tight mr-auto sm:mr-0">
-                            Keluar dalam {redirectTimer}s
-                        </span>
-                    )}
+                <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                     <Button
                         onClick={onAcknowledge}
                         variant={isCritical ? "danger" : "dark"}

@@ -74,20 +74,21 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
     }, [submitting, isExamComplete, navigate, stopRecording, isDownloadModalOpen]);
 
     const handleDisqualified = useCallback(async () => {
-        if (isDisqualified) return;
+        if (isDisqualified || isExamComplete) return;
         setIsDisqualified(true);
+        if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
 
         const blob = await stopRecording();
         if (blob) await uploadEvidence(blob);
 
         await endExamSession({
             status: 'cheated',
-            message: 'Sesi dihentikan karena pelanggaran.',
+            message: 'Sesi dihentikan karena pelanggaran serius.',
             toastMsg: 'Diskualifikasi terdeteksi...',
             showDownload: true,
             evidenceBlob: blob
         });
-    }, [isDisqualified, stopRecording, uploadEvidence, endExamSession]);
+    }, [isDisqualified, isExamComplete, stopRecording, uploadEvidence, endExamSession]);
 
     const handleAutoSubmit = useCallback(async () => {
         await endExamSession({

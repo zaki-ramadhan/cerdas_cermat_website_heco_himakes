@@ -22,7 +22,9 @@ class ExamProctoringController extends Controller
         ]);
 
         $attempt = $request->user()->currentExamAttempt;
-        if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+        if (!$attempt || $attempt->status !== 'in_progress') {
+            return response()->json(['message' => 'Sesi sudah berakhir, log tidak diterima.'], 403);
+        }
 
         if ($request->hasFile('media') && $this->checkUploadRateLimit($attempt->id)) {
             return response()->json(['message' => 'Terlalu banyak permintaan.'], 429);

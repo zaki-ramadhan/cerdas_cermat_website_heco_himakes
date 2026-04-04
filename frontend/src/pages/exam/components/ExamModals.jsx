@@ -3,7 +3,7 @@ import ViolationModal from "@/components/ViolationModal";
 import ConfirmModal from "@/components/ConfirmModal";
 
 const ExamModals = ({
-    isViolationModalOpen, isDisqualified, absentSeconds, violationCountDisplay, violationMessage, onViolationAcknowledge, disqualifiedExitTimer,
+    isViolationModalOpen, isDisqualified, absentSeconds, violationCountDisplay, violationMessage, onViolationAcknowledge,
     isConfirmOpen, setIsConfirmOpen, confirmMessage, onAutoSubmit,
     isDownloadModalOpen, onDownloadCancel, onDownloadConfirm,
     isSimulation
@@ -16,7 +16,6 @@ const ExamModals = ({
                 message={isDisqualified ? "Sesi ujian Anda telah dihentikan otomatis karena pelanggaran serius terhadap tata tertib." : violationMessage} 
                 onAcknowledge={onViolationAcknowledge} 
                 isDisqualified={isDisqualified}
-                redirectTimer={disqualifiedExitTimer}
                 absentSeconds={isSimulation ? 0 : absentSeconds}
             />
             <ConfirmModal 

@@ -24,17 +24,18 @@ class ExamService
         }
 
         $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
-        $score = $totalQuestions > 0 ? ($correctCount / $totalQuestions) * 100 : 0;
+        $rawScore = $totalQuestions > 0 ? ($correctCount / $totalQuestions) * 100 : 0;
 
-        $attempt->update(['score' => round($score, 2)]);
+        if ($attempt->status === 'cheated') {
+            $rawScore = max(0, $rawScore - 20);
+        }
 
-        return $score;
+        $finalScore = round($rawScore, 2);
+        $attempt->update(['score' => $finalScore]);
+
+        return $finalScore;
     }
 
-    /**
-     * Get processed leaderboard data with rankings and stats.
-     * Prevents N+1 by using eager loading and manual aggregation.
-     */
     public function getLeaderboardData()
     {
         $attempts = ExamAttempt::with(['user:id,name,email', 'answers:id,exam_attempt_id,is_correct'])
@@ -114,7 +115,24 @@ class ExamService
                 $updateData['violation_started_at'] = $now;
             } else {
                 if ($now->diffInSeconds($attempt->violation_started_at) >= 12) {
-                    $attempt->update(['status' => 'cheated', 'submitted_at' => $now]);
+                    $attempt->update([
+                        'status' => 'cheated',
+                        'submitted_at' => $now
+                    ]);
+
+                    $this->calculateScore($attempt);
+
+                    try {
+                        $participantData = [
+                            'id' => $attempt->id,
+                            'user' => ['name' => $attempt->user->name, 'email' => $attempt->user->email],
+                            'status' => 'cheated',
+                            'score' => $attempt->score,
+                            'updated_at' => $now->toISOString()
+                        ];
+                        broadcast(new \App\Events\ParticipantFinished($participantData));
+                    } catch (\Exception $e) {}
+
                     return 'disqualified';
                 }
             }

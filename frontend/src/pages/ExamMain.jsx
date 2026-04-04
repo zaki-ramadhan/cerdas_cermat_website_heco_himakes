@@ -65,7 +65,7 @@ const ExamMain = () => {
 
     const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => examRef.current?.handleAutoSubmit());
 
-    const isProctoringActive = !exam.isExamComplete && !exam.submitting && (!exam.isSimulation || localStorage.getItem('admin_proctoring_enabled') === 'true');
+    const isProctoringActive = !exam.isExamComplete && !exam.submitting && !exam.isDisqualified && (!exam.isSimulation || localStorage.getItem('admin_proctoring_enabled') === 'true');
 
     const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds } = useProctoring(
         isProctoringActive,
@@ -87,7 +87,7 @@ const ExamMain = () => {
         syncAbsentSecondsRef.current = syncAbsentSeconds;
     }, [syncTime, syncAbsentSeconds]);
 
-    const { isOffline, disqualifiedExitTimer } = useExamEvents({ exam, navigate });
+    const { isOffline } = useExamEvents({ exam, navigate });
 
     const handleManualSubmit = useCallback(() => {
         const total = exam.questions.length;

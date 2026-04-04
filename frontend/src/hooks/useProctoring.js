@@ -16,7 +16,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         if (isExamActive) {
             const timer = setTimeout(() => {
                 setIsGracePeriod(false);
-            }, 30000);
+            }, 5000);
             return () => clearTimeout(timer);
         }
     }, [isExamActive]);
@@ -26,7 +26,6 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     }, [initialViolationCount]);
 
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
-        if (isGracePeriod) return;
         try {
             const formData = new FormData();
             formData.append('event_type', type);
@@ -40,7 +39,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             await api.post('/exam/log-event', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
-        } catch (e) { /* silent fail */ }
+        } catch (e) {}
     }, []);
 
     const triggerViolationUI = useCallback((msg, countUpdate = true) => {

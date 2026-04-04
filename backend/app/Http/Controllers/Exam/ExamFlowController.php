@@ -23,8 +23,13 @@ class ExamFlowController extends Controller
     public function validateAccessCode(Request $request)
     {
         try {
-            $isAdmin = in_array($request->user()->role, ['admin', 'super_admin']);
+            $user = $request->user();
+            $isAdmin = in_array($user->role, ['admin', 'super_admin']);
             $isBypass = $isAdmin && $request->input('is_bypass') === true;
+
+            if (!$this->examService->isExamActive() && !$isAdmin) {
+                return $this->error('Akses pengerjaan ujian sedang ditutup sementara oleh panitia.', 403);
+            }
 
             if ($isBypass) {
                 $accessCode = AccessCode::where('is_active', true)->first();
@@ -33,19 +38,18 @@ class ExamFlowController extends Controller
                 }
             } else {
                 $request->validate(['code' => 'required|string']);
-                $inputCode = strtoupper($request->code);
-                $accessCode = AccessCode::where('code', $inputCode)->first();
+                $inputCode = strtoupper(str_replace([' ', '-'], '', $request->code));
+                
+                $accessCode = AccessCode::whereRaw("UPPER(REPLACE(REPLACE(code, ' ', ''), '-', '')) = ?", [$inputCode])
+                    ->where('is_active', true)
+                    ->first();
 
                 if (!$accessCode) {
-                    return $this->error('Kode akses tidak ditemukan.', 422);
+                    return $this->error('Kode akses tidak ditemukan atau sudah tidak aktif.', 422);
                 }
             }
 
-            $latestAttempt = ExamAttempt::where('user_id', $request->user()->id)->latest()->first();
-
-            if ($latestAttempt && in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated']) && $isAdmin) {
-                $latestAttempt = null;
-            }
+            $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
 
             if ($latestAttempt) {
                 if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
@@ -53,12 +57,16 @@ class ExamFlowController extends Controller
                     $latestAttempt->refresh();
                 }
 
-                if (in_array($latestAttempt->status, ['submitted', 'forced_submitted'])) {
-                    return $this->error('Anda sudah pernah mengikuti ujian sebelumnya.', 403);
+                if (in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])) {
+                    if (!$isAdmin) {
+                        $reason = $latestAttempt->status === 'cheated' ? 'didiskualifikasi karena kecurangan' : 'menyelesaikan ujian sebelumnya';
+                        return $this->error("Anda tidak dapat masuk karena telah {$reason}.", 403);
+                    }
+                    $latestAttempt = null;
                 }
 
-                if ($latestAttempt->access_code_id !== $accessCode->id) {
-                    return $this->error('Sesi aktif di kode lain.', 403);
+                if ($latestAttempt && $latestAttempt->access_code_id !== $accessCode->id) {
+                    return $this->error('Sesi aktif ditemukan pada kode akses lain.', 403);
                 }
             }
 
@@ -77,8 +85,8 @@ class ExamFlowController extends Controller
                 ], 'Melanjutkan sesi...');
             }
 
-            if (!$isAdmin && !$accessCode->isValid()) {
-                $reason = $accessCode->status_label === 'expired' ? 'masa berlaku sudah habis' : 'kuota penggunaan sudah penuh';
+            if (!$isAdmin && !$accessCode->isUsable()) {
+                $reason = $accessCode->getStatusLabelAttribute() === 'expired' ? 'masa berlaku sudah habis' : 'kuota penggunaan sudah penuh';
                 return $this->error("Kode tidak dapat digunakan karena {$reason}.", 422);
             }
 
@@ -99,7 +107,8 @@ class ExamFlowController extends Controller
 
     public function startExam(Request $request)
     {
-        $isAdmin = in_array($request->user()->role, ['admin', 'super_admin']);
+        $user = $request->user();
+        $isAdmin = in_array($user->role, ['admin', 'super_admin']);
 
         if (!$this->examService->isExamActive() && !$isAdmin) {
             return response()->json([
@@ -117,26 +126,29 @@ class ExamFlowController extends Controller
             ]);
         }
 
-        return DB::transaction(function () use ($request, $isAdmin, $isBypass) {
-            $user = $request->user();
-            
+        return DB::transaction(function () use ($request, $user, $isAdmin, $isBypass) {
             if ($isBypass) {
                 $accessCode = AccessCode::where('is_active', true)->lockForUpdate()->first();
             } else {
-                $accessCode = AccessCode::where('code', strtoupper($request->code))->lockForUpdate()->first();
+                $inputCode = strtoupper(str_replace([' ', '-'], '', $request->code));
+                $accessCode = AccessCode::whereRaw("UPPER(REPLACE(REPLACE(code, ' ', ''), '-', '')) = ?", [$inputCode])
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
             }
 
-            if (!$accessCode) return response()->json(['message' => 'Kode tidak ditemukan.'], 404);
+            if (!$accessCode) return response()->json(['message' => 'Kode tidak ditemukan atau sudah tidak aktif.'], 404);
 
             $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
 
-            if (
-                $latestAttempt && $isAdmin &&
-                in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])
-            ) {
-                // Gunakan soft delete agar data lama tetap tersimpan di trash dan tidak mengacaukan ranking id
-                $latestAttempt->delete();
-                $latestAttempt = null;
+            if ($latestAttempt && in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])) {
+                if ($isAdmin) {
+                    $latestAttempt->delete();
+                    $latestAttempt = null;
+                } else {
+                    $reason = $latestAttempt->status === 'cheated' ? 'didiskualifikasi' : 'menyelesaikan ujian';
+                    return response()->json(['message' => "Anda telah {$reason}."], 403);
+                }
             }
 
             $sessionToken = (string) \Illuminate\Support\Str::uuid();
@@ -144,7 +156,7 @@ class ExamFlowController extends Controller
             if ($latestAttempt && $latestAttempt->status === 'in_progress') {
                 if (now()->gt($latestAttempt->ends_at)) {
                     $this->examService->forceSubmit($latestAttempt);
-                    return response()->json(['message' => 'Waktu habis.'], 403);
+                    return response()->json(['message' => 'Waktu sesi telah habis.'], 403);
                 }
 
                 $latestAttempt->update(['session_token' => $sessionToken]);
@@ -155,8 +167,8 @@ class ExamFlowController extends Controller
                 ]);
             }
 
-            if (!$isAdmin && $accessCode->usage_limit > 0 && $accessCode->usage_count >= $accessCode->usage_limit) {
-                return response()->json(['message' => 'Kuota penuh.'], 422);
+            if (!$isAdmin && !$accessCode->isUsable()) {
+                return response()->json(['message' => 'Kuota penggunaan kode telah penuh.'], 422);
             }
 
             $questionOrder = \App\Models\Question::whereHas('category')
