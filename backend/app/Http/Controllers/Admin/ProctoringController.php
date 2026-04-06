@@ -22,9 +22,11 @@ class ProctoringController extends Controller
             $search = $request->query('search');
             $simulation = $request->query('simulation') === 'true';
 
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
                 ->whereHas('attempt', fn($q) => $q->where('is_simulation', $simulation))
-                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence']);
+                ->whereNotIn('event_type', $excludedEvents);
 
             if ($search) {
                 $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%"));
@@ -55,9 +57,10 @@ class ProctoringController extends Controller
                 'tab_switch' => 'Membuka Tab Baru/Aplikasi Lain',
                 'fullscreen_exit' => 'Keluar Mode Layar Penuh',
                 'window_blur' => 'Kehilangan Fokus Jendela',
+                'absent_timeout' => 'Terlalu Lama Meninggalkan Halaman (Fatal)',
             ];
 
-            $severityMapping = [ 'low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi / Bahaya', 'warning' => 'Peringatan' ];
+            $severityMapping = [ 'low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi / Bahaya', 'fatal' => 'FATAL / DISKUALIFIKASI', 'warning' => 'Peringatan' ];
 
             $row = 2;
             foreach ($logs as $log) {
@@ -104,11 +107,13 @@ class ProctoringController extends Controller
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
 
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+
             $query = ProctoringLog::with(['attempt.user:id,name,email', 'media'])
                 ->whereHas('attempt', fn($q) => $q->where('is_simulation', $simulation));
 
             if ($status === 'all') {
-                $query->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                $query->whereNotIn('event_type', $excludedEvents);
             } else {
                 $query->where('event_type', $status);
             }
@@ -147,7 +152,7 @@ class ProctoringController extends Controller
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
 
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'];
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
 
             $query = ExamAttempt::where('is_simulation', $simulation)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
                 $q->whereNotIn('event_type', $excludedEvents);

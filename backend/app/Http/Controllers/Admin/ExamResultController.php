@@ -27,11 +27,13 @@ class ExamResultController extends Controller
             $violationStatus = $request->query('violation_status', 'all');
             $simulation = $request->query('simulation') === 'true';
 
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+
             $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
             
             $query->with([
                 'user:id,name,email',
-                'proctoringLogs' => fn($q) => $q->orderBy('created_at', 'desc')
+                'proctoringLogs' => fn($q) => $q->whereNotIn('event_type', $excludedEvents)->orderBy('created_at', 'desc')
             ])
                 ->select('*')
                 ->selectRaw("
@@ -48,8 +50,8 @@ class ExamResultController extends Controller
                     ) as calculated_rank
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
-                ->withCount(['proctoringLogs as violations_count' => function ($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                ->withCount(['proctoringLogs as total_violations' => function ($q) {
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']);
                 }]);
 
             if ($search) {
@@ -57,9 +59,9 @@ class ExamResultController extends Controller
             }
 
             if ($violationStatus === 'has_violation') {
-                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
+                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']));
             } elseif ($violationStatus === 'no_violation') {
-                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']));
+                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']));
             }
 
             $query->applySort($sortKey, $sortDir, [
@@ -71,13 +73,20 @@ class ExamResultController extends Controller
                 ),
                 'duration' => fn($q, $dir) => $q->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $dir),
                 'score' => fn($q, $dir) => $q->orderBy('score', $dir)->orderBy('submitted_at', 'asc'),
-                'violations' => fn($q, $dir) => $q->orderBy('violations_count', $dir),
+                'violations' => fn($q, $dir) => $q->orderBy('total_violations', $dir),
             ]);
 
             $results = $query->paginate($perPage);
 
             $results->getCollection()->transform(function ($item) {
-                $item->duration_minutes = $item->started_at && $item->submitted_at ? round($item->started_at->diffInSeconds($item->submitted_at) / 60, 1) : 0;
+                if ($item->started_at && $item->submitted_at) {
+                    $totalSeconds = $item->started_at->diffInSeconds($item->submitted_at);
+                    $m = floor($totalSeconds / 60);
+                    $s = $totalSeconds % 60;
+                    $item->duration_formatted = "{$m}m {$s}d";
+                } else {
+                    $item->duration_formatted = "0m 0d";
+                }
                 $item->rank = $item->calculated_rank;
                 $item->total_questions = is_array($item->question_order) ? count($item->question_order) : 60;
                 return $item;
@@ -116,7 +125,7 @@ class ExamResultController extends Controller
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['proctoringLogs as violations_count' => function ($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']);
                 }]);
 
             if ($search) {
@@ -150,7 +159,13 @@ class ExamResultController extends Controller
             foreach ($attempts as $at) {
                 $startedAt = $at->started_at ? Carbon::parse($at->started_at) : null;
                 $submittedAt = $at->submitted_at ? Carbon::parse($at->submitted_at) : null;
-                $duration = $startedAt && $submittedAt ? round($startedAt->diffInSeconds($submittedAt) / 60, 2) : 0;
+                $durationStr = '-';
+                if ($startedAt && $submittedAt) {
+                    $totalSec = $startedAt->diffInSeconds($submittedAt);
+                    $m = floor($totalSec / 60);
+                    $s = $totalSec % 60;
+                    $durationStr = "{$m}m {$s}d";
+                }
                 $totalQuestions = is_array($at->question_order) ? count($at->question_order) : 60;
                 $wrongCount = $totalQuestions - $at->correct_count;
 
@@ -163,8 +178,7 @@ class ExamResultController extends Controller
                 $sheet->setCellValue('F'.$row, $wrongCount);
                 $sheet->setCellValue('G'.$row, $startedAt ? $startedAt->format('d/m/Y H:i') : '-');
                 $sheet->setCellValue('H'.$row, $submittedAt ? $submittedAt->format('d/m/Y H:i') : '-');
-                $sheet->setCellValue('I'.$row, $duration);
-                $sheet->getStyle('I'.$row)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->setCellValue('I'.$row, $durationStr);
                 $sheet->setCellValue('J'.$row, $at->violations_count);
                 $sheet->getStyle('J'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->setCellValue('K'.$row, $statusMapping[$at->status] ?? $at->status);

@@ -69,7 +69,7 @@ class ExamProctoringController extends Controller
             'timestamp' => now(),
         ]);
 
-        $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'];
+        $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
         if (!in_array($request->event_type, $excludedEvents)) {
             $attempt->update(['has_violation' => true]);
             $violationData = [

@@ -25,13 +25,20 @@ class ExamService
 
         $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
         $rawScore = $totalQuestions > 0 ? ($correctCount / $totalQuestions) * 100 : 0;
+        $penaltyPoints = 0;
 
         if ($attempt->status === 'cheated') {
-            $rawScore = max(0, $rawScore - 20);
+            $penaltyPoints = 20;
         }
 
-        $finalScore = round($rawScore, 2);
-        $attempt->update(['score' => $finalScore]);
+        $finalScore = max(0, $rawScore - $penaltyPoints);
+        $finalScore = round($finalScore, 2);
+
+        $attempt->update([
+            'score' => $finalScore,
+            'raw_score' => round($rawScore, 2),
+            'penalty_points' => $penaltyPoints
+        ]);
 
         return $finalScore;
     }

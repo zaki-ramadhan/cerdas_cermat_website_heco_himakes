@@ -249,6 +249,10 @@ class ExamFlowController extends Controller
 
             $attempt->refresh();
 
+            $violationsCount = $attempt->proctoringLogs()
+                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'])
+                ->count();
+
             try {
                 $participantData = [
                     'id' => $attempt->id,
@@ -260,7 +264,11 @@ class ExamFlowController extends Controller
                 broadcast(new \App\Events\ParticipantFinished($participantData));
             } catch (\Exception $e) {}
 
-            return response()->json(['message' => 'Ujian selesai.', 'score' => $attempt->score]);
+            return response()->json([
+                'message' => 'Ujian selesai.', 
+                'score' => $attempt->score,
+                'violations_count' => $violationsCount
+            ]);
         } catch (\Exception $e) {
             return $this->error('Gagal menyelesaikan ujian.', 500, $e);
         }

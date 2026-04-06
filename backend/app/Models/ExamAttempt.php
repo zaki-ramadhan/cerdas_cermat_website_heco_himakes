@@ -26,7 +26,9 @@ class ExamAttempt extends Model
         'device_type', 
         'last_heartbeat_at',
         'violation_started_at',
-        'score'
+        'score',
+        'raw_score',
+        'penalty_points'
     ];
 
     protected $casts = [
