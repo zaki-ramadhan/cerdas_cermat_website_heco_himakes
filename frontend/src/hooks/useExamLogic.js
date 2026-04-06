@@ -19,6 +19,8 @@ export const useExamLogic = ({
         if (!session.loading || isInitiating.current) return;
         isInitiating.current = true;
 
+        localStorage.removeItem('violation_start_time');
+
         try {
             const token = localStorage.getItem('exam_session_token');
             const response = await api.get('/exam/questions', {

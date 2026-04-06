@@ -142,7 +142,7 @@ class ProctoringController extends Controller
         try {
             $perPage = $request->query('per_page', 10);
             $search = $request->query('search');
-            $status = $request->query('status', 'all'); // Digunakan sebagai attempt status
+            $status = $request->query('status', 'all');
             $sortKey = $request->query('sort_key', 'updated_at');
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
@@ -178,7 +178,16 @@ class ProctoringController extends Controller
                 $query->orderBy($sortKey, $sortDir);
             }
 
-            return response()->json($query->paginate($perPage));
+            $paginated = $query->paginate($perPage);
+
+            $paginated->getCollection()->transform(function ($attempt) {
+                $latest = $attempt->proctoringLogs->first();
+                $attempt->is_timeout_dq = $latest && $latest->event_type === 'absent_timeout';
+                $attempt->latest_violation_event = $latest ? $latest->event_type : null;
+                return $attempt;
+            });
+
+            return response()->json($paginated);
         } catch (\Exception $e) {
             Log::error('Proctoring Summary Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal memuat ringkasan pelanggaran'], 500);

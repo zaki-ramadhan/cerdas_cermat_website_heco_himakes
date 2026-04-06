@@ -23,6 +23,9 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
 
     useEffect(() => {
         setViolationCount(initialViolationCount);
+        setAbsentSeconds(0);
+        violationStartRef.current = null;
+        localStorage.removeItem('violation_start_time');
     }, [initialViolationCount]);
 
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {

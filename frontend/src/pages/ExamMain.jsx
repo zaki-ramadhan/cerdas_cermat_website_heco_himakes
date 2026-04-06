@@ -130,7 +130,6 @@ const ExamMain = () => {
                 violationCountDisplay={violationCountDisplay}
                 violationMessage={violationMessage}
                 onViolationAcknowledge={exam.isDisqualified ? () => navigate('/exam/finished') : () => { setIsViolationModalOpen(false); requestFullscreen(); }}
-                disqualifiedExitTimer={disqualifiedExitTimer}
                 isConfirmOpen={isConfirmOpen}
                 setIsConfirmOpen={setIsConfirmOpen}
                 confirmMessage={confirmMessage}

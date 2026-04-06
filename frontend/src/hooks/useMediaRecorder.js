@@ -42,11 +42,16 @@ export const useMediaRecorder = (user) => {
 
     const stopRecording = useCallback(async () => {
         return new Promise((resolve) => {
-            if (recordRTCRef.current) {
-                recordRTCRef.current.stopRecording(() => {
-                    const blob = recordRTCRef.current.getBlob();
-                    resolve(blob);
-                });
+            if (recordRTCRef.current && recordRTCRef.current.getState() !== 'destroyed') {
+                try {
+                    recordRTCRef.current.stopRecording(() => {
+                        const blob = recordRTCRef.current ? recordRTCRef.current.getBlob() : null;
+                        resolve(blob);
+                    });
+                } catch (e) {
+                    console.warn("Stop recording failed", e);
+                    resolve(null);
+                }
             } else {
                 resolve(null);
             }

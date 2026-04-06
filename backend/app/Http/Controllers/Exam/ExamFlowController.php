@@ -226,8 +226,10 @@ class ExamFlowController extends Controller
 
     public function finishExam(Request $request)
     {
-        $attempt = $request->user()->currentExamAttempt;
-        if (!$attempt || $attempt->status !== 'in_progress') {
+        $user = $request->user();
+        $attempt = ExamAttempt::where('user_id', $user->id)->whereIn('status', ['in_progress', 'cheated'])->latest()->first();
+
+        if (!$attempt || ($attempt->status !== 'in_progress' && $attempt->status !== 'cheated')) {
             return response()->json(['message' => 'Sesi tidak aktif.'], 403);
         }
 
@@ -237,7 +239,7 @@ class ExamFlowController extends Controller
 
         try {
             DB::transaction(function() use ($request, $attempt) {
-                if ($request->input('status') === 'cheated') {
+                if ($request->input('status') === 'cheated' || $attempt->status === 'cheated') {
                     $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
                 } else {
                     $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
@@ -256,8 +258,7 @@ class ExamFlowController extends Controller
                     'updated_at' => $attempt->updated_at->toISOString()
                 ];
                 broadcast(new \App\Events\ParticipantFinished($participantData));
-            } catch (\Exception $e) {
-            }
+            } catch (\Exception $e) {}
 
             return response()->json(['message' => 'Ujian selesai.', 'score' => $attempt->score]);
         } catch (\Exception $e) {

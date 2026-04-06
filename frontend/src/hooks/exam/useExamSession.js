@@ -78,8 +78,19 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         setIsDisqualified(true);
         if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
 
-        const blob = await stopRecording();
-        if (blob) await uploadEvidence(blob);
+        try {
+            await api.post('/exam/log-event', {
+                event_type: 'absent_timeout',
+                severity: 'fatal',
+                details: JSON.stringify({ message: 'Peserta terlalu lama meninggalkan halaman ujian (> 12 detik)' })
+            });
+        } catch (e) {}
+
+        let blob = null;
+        try {
+            blob = await stopRecording();
+            if (blob) await uploadEvidence(blob);
+        } catch (e) {}
 
         await endExamSession({
             status: 'cheated',

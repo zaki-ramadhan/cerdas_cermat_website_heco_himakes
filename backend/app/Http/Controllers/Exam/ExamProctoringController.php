@@ -40,15 +40,11 @@ class ExamProctoringController extends Controller
                 if ($image) {
                     $width = imagesx($image);
                     $height = imagesy($image);
-
                     $bg = imagecolorallocatealpha($image, 0, 0, 0, 60);
                     imagefilledrectangle($image, 0, $height - 40, $width, $height, $bg);
-
                     $white = imagecolorallocate($image, 255, 255, 255);
                     $text = strtoupper($request->event_type) . " | " . $request->user()->name . " | " . $request->ip() . " | " . now()->format('Y-m-d H:i:s');
-
                     imagestring($image, 3, 10, $height - 25, $text, $white);
-
                     $tempPath = tempnam(sys_get_temp_dir(), 'proct_');
                     imagejpeg($image, $tempPath, 85);
                     $mediaPath = \Illuminate\Support\Facades\Storage::disk('public')->putFile($folder, new \Illuminate\Http\File($tempPath));
@@ -76,7 +72,6 @@ class ExamProctoringController extends Controller
         $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'];
         if (!in_array($request->event_type, $excludedEvents)) {
             $attempt->update(['has_violation' => true]);
-
             $violationData = [
                 'id' => $log->id,
                 'user_name' => $attempt->user->name,
@@ -95,12 +90,12 @@ class ExamProctoringController extends Controller
             ]);
         }
 
-        if (!in_array($request->event_type, $excludedEvents)) {
+        if (!in_array($request->event_type, $excludedEvents) || $request->event_type === 'absent_timeout') {
             $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
                 ->whereNotIn('event_type', $excludedEvents)
                 ->count();
 
-            if ($violationCount >= 3) {
+            if ($violationCount >= 3 || $request->event_type === 'absent_timeout') {
                 $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
                 return response()->json(['message' => 'Diskualifikasi.', 'disqualified' => true], 403);
             }
@@ -113,7 +108,10 @@ class ExamProctoringController extends Controller
     {
         $request->validate(['video' => 'required|file|mimes:webm,mp4|max:256000']);
         $attempt = $request->user()->currentExamAttempt;
-        if (!$attempt) return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+        
+        if (!$attempt) {
+            return response()->json(['message' => 'Sesi tidak aktif atau sudah dihapus.'], 404);
+        }
 
         $path = $request->file('video')->store('proctoring/recordings', 'public');
         $log = ProctoringLog::create([
