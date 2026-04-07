@@ -104,14 +104,14 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                                         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                                         className={cn(
                                             "w-full h-11 px-4 flex items-center justify-between bg-zinc-50 border rounded-xl text-xs transition-all cursor-pointer",
-                                            isDropdownOpen ? "border-blue-400 ring-4 ring-blue-500/5 bg-white" : "border-zinc-200 hover:border-zinc-300"
+                                            isDropdownOpen ? "border-red-400 ring-4 ring-red-500/5 bg-white" : "border-zinc-200 hover:border-zinc-300"
                                         )}
                                     >
                                         <div className="flex items-center gap-3 font-medium text-zinc-700">
                                             {selectedOption.icon}
                                             {selectedOption.l}
                                         </div>
-                                        <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isDropdownOpen && "rotate-180 text-blue-500")} />
+                                        <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isDropdownOpen && "rotate-180 text-red-500")} />
                                     </button>
 
                                     <AnimatePresence>
@@ -134,7 +134,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                                                             }}
                                                             className={cn(
                                                                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
-                                                                retention === opt.v ? "bg-blue-50 text-blue-600 shadow-sm" : "text-zinc-600 hover:bg-zinc-50"
+                                                                retention === opt.v ? "bg-red-50 text-red-600 shadow-sm" : "text-zinc-600 hover:bg-zinc-50"
                                                             )}
                                                         >
                                                             {opt.icon}
@@ -183,7 +183,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                             Batal
                         </Button>
                         <Button
-                            variant={retention === "0" ? "danger" : "primary"}
+                            variant="danger"
                             onClick={handleCleanup}
                             disabled={isDeleting || (retention === "0" && confirmText !== requiredPhrase)}
                             className="gap-2 px-6 min-w-[140px]"
