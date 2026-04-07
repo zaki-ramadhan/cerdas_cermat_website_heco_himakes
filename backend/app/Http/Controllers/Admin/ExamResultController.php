@@ -83,9 +83,12 @@ class ExamResultController extends Controller
                     $totalSeconds = $item->started_at->diffInSeconds($item->submitted_at);
                     $m = floor($totalSeconds / 60);
                     $s = $totalSeconds % 60;
-                    $item->duration_formatted = "{$m}m {$s}d";
+                    
+                    if ($m > 0 && $s > 0) $item->duration_formatted = "{$m}m {$s}d";
+                    elseif ($m > 0) $item->duration_formatted = "{$m}m";
+                    else $item->duration_formatted = "{$s}d";
                 } else {
-                    $item->duration_formatted = "0m 0d";
+                    $item->duration_formatted = "0d";
                 }
                 $item->rank = $item->calculated_rank;
                 $item->total_questions = is_array($item->question_order) ? count($item->question_order) : 60;
@@ -164,7 +167,9 @@ class ExamResultController extends Controller
                     $totalSec = $startedAt->diffInSeconds($submittedAt);
                     $m = floor($totalSec / 60);
                     $s = $totalSec % 60;
-                    $durationStr = "{$m}m {$s}d";
+                    if ($m > 0 && $s > 0) $durationStr = "{$m}m {$s}d";
+                    elseif ($m > 0) $durationStr = "{$m}m";
+                    else $durationStr = "{$s}d";
                 }
                 $totalQuestions = is_array($at->question_order) ? count($at->question_order) : 60;
                 $wrongCount = $totalQuestions - $at->correct_count;

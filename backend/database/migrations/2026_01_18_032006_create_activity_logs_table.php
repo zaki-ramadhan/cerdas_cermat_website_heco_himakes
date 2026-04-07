@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // The admin who did the action
-            $table->string('action'); // CREATE, UPDATE, DELETE, BULK_DELETE, etc.
-            $table->string('target'); // Question, Category, User, AccessCode, etc.
-            $table->text('details')->nullable(); // JSON or description
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->string('action');
+            $table->string('target');
+            $table->text('details')->nullable();
             $table->string('ip_address')->nullable();
             $table->timestamps();
         });

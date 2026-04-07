@@ -102,7 +102,7 @@ class ProctoringController extends Controller
         try {
             $perPage = $request->query('per_page', 20);
             $search = $request->query('search');
-            $status = $request->query('status', 'all'); // Digunakan sebagai event_type
+            $status = $request->query('status', 'all'); 
             $sortKey = $request->query('sort_key', 'created_at');
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('proctoring_logs', function (Blueprint $table) {
             $table->string('media_path')->nullable()->after('details');
-            $table->string('media_type')->nullable()->after('media_path'); // 'image' or 'video'
+            $table->string('media_type')->nullable()->after('media_path'); 
         });
     }
 

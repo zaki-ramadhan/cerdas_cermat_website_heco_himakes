@@ -267,6 +267,8 @@ class ExamFlowController extends Controller
             return response()->json([
                 'message' => 'Ujian selesai.', 
                 'score' => $attempt->score,
+                'raw_score' => $attempt->raw_score,
+                'penalty_points' => $attempt->penalty_points,
                 'violations_count' => $violationsCount
             ]);
         } catch (\Exception $e) {

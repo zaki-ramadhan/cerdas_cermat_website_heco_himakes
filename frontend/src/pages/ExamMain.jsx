@@ -39,7 +39,8 @@ const ExamMain = () => {
             setScreenStream(window.examScreenStream);
 
             window.examScreenStream.getVideoTracks()[0].onended = () => {
-                if (!exam.isExamComplete && !exam.submitting) {
+                const currentExam = examRef.current;
+                if (currentExam && !currentExam.isExamComplete && !currentExam.submitting && !currentExam.isDisqualified) {
                     toast.error("Berbagi layar dihentikan! Sesi Anda akan segera berakhir.", { autoClose: 3000 });
                     setTimeout(() => {
                         examRef.current?.handleDisqualified();
@@ -129,7 +130,11 @@ const ExamMain = () => {
                 absentSeconds={absentSeconds}
                 violationCountDisplay={violationCountDisplay}
                 violationMessage={violationMessage}
-                onViolationAcknowledge={exam.isDisqualified ? () => navigate('/exam/finished') : () => { setIsViolationModalOpen(false); requestFullscreen(); }}
+                onViolationAcknowledge={exam.isDisqualified ? () => navigate('/') : () => { 
+                    setIsViolationModalOpen(false); 
+                    if (exam.resetAbsentTimer) exam.resetAbsentTimer();
+                    setTimeout(() => requestFullscreen(), 100);
+                }}
                 isConfirmOpen={isConfirmOpen}
                 setIsConfirmOpen={setIsConfirmOpen}
                 confirmMessage={confirmMessage}

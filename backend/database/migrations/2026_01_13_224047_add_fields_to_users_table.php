@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role')->default('user')->after('email'); // super_admin, admin, user
+            $table->string('role')->default('user')->after('email'); 
             $table->string('google_id')->nullable()->after('password');
             $table->string('avatar')->nullable()->after('google_id');
         });

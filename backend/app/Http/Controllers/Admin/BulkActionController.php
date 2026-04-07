@@ -29,7 +29,7 @@ class BulkActionController extends Controller
 
             $query = match ($target) {
                 'participants' => User::withTrashed()->where('role', 'user'),
-                'admins'       => User::withTrashed()->where('role', 'admin'), // Jangan libatkan super_admin
+                'admins'       => User::withTrashed()->where('role', 'admin'),
                 'questions'    => Question::withTrashed(),
                 'categories'   => Category::withTrashed(),
                 'access-codes' => AccessCode::withTrashed(),
@@ -91,7 +91,7 @@ class BulkActionController extends Controller
 
             $baseQuery = match ($target) {
                 'participants' => User::where('role', 'user'),
-                'admins'       => User::where('role', 'admin'), // Jangan libatkan super_admin
+                'admins'       => User::where('role', 'admin'),
                 'questions'    => Question::query(),
                 'categories'   => Category::query(),
                 'results'      => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted']),

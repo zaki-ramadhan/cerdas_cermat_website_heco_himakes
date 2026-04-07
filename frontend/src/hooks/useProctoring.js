@@ -92,7 +92,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             let evidenceFile = null;
             if (captureSnapshot) {
                 try {
-                    evidenceFile = await captureSnapshot();
+                    evidenceFile = await captureSnapshot(msg);
                 } catch (e) {
                     console.error("Gagal mengambil bukti visual:", e);
                 }

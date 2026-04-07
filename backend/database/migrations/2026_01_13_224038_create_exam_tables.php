@@ -22,7 +22,7 @@ return new class extends Migration
         Schema::create('questions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->constrained()->onDelete('cascade');
-            $table->text('question_text'); // HTML or JSON
+            $table->text('question_text'); 
             $table->string('image_url')->nullable();
             $table->integer('points')->default(1);
             $table->timestamps();
@@ -53,8 +53,8 @@ return new class extends Migration
             $table->timestamp('started_at');
             $table->timestamp('ends_at');
             $table->timestamp('submitted_at')->nullable();
-            $table->string('status')->default('in_progress'); // in_progress, submitted, forced_submitted
-            $table->string('device_type')->nullable(); // desktop, mobile
+            $table->string('status')->default('in_progress');
+            $table->string('device_type')->nullable();
             $table->integer('score')->default(0);
             $table->timestamps();
         });
@@ -71,8 +71,8 @@ return new class extends Migration
         Schema::create('proctoring_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('exam_attempt_id')->constrained()->onDelete('cascade');
-            $table->string('event_type'); // tab_switch, fullscreen_exit, etc
-            $table->string('severity')->default('low'); // low, medium, high
+            $table->string('event_type');
+            $table->string('severity')->default('low');
             $table->json('details')->nullable();
             $table->timestamp('timestamp');
             $table->timestamps();
@@ -82,7 +82,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('proctoring_log_id')->constrained()->onDelete('cascade');
             $table->string('media_url');
-            $table->string('media_type')->default('image'); // image, video
+            $table->string('media_type')->default('image');
             $table->timestamps();
         });
     }

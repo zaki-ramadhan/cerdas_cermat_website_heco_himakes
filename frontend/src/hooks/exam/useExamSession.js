@@ -42,34 +42,40 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
 
         try {
             const token = localStorage.getItem('exam_session_token');
-            await api.post('/exam/finish', { status }, {
+            const res = await api.post('/exam/finish', { status }, {
                 headers: { 'X-Session-Token': token },
                 timeout: 10000
             });
+
+            localStorage.setItem('exam_result_details', JSON.stringify({
+                score: res.data.score,
+                raw_score: res.data.raw_score,
+                penalty_points: res.data.penalty_points,
+                violations_count: res.data.violations_count,
+                status: status === 'cheated' || res.data.status === 'cheated' ? 'cheated' : 'submitted'
+            }));
 
             setIsExamComplete(true);
             localStorage.removeItem('exam_attempt');
 
             const blob = evidenceBlob || await stopRecording();
             
-            toast.update(tid, {
-                render: message,
-                type: status === 'cheated' ? "error" : "success",
-                isLoading: false,
-                autoClose: 2000
-            });
+            if (blob && (status === 'cheated' || (res.data.violations_count && res.data.violations_count > 0))) {
+                uploadEvidence(blob).catch(() => {});
+            }
+
+            toast.dismiss(tid);
 
             if (showDownload && blob && blob.size > 0) {
                 setRecordedBlob(blob);
                 setIsDownloadModalOpen(true);
             } else {
-                setTimeout(() => navigate('/exam/finished'), 2000);
+                navigate('/exam/finished');
             }
         } catch (e) {
-            console.error("End session error:", e);
+            toast.dismiss(tid);
             localStorage.removeItem('exam_attempt');
-            toast.update(tid, { render: "Sesi berakhir.", type: "info", isLoading: false, autoClose: 2000 });
-            setTimeout(() => navigate('/exam/finished'), 1500);
+            navigate('/exam/finished');
         }
     }, [submitting, isExamComplete, navigate, stopRecording, isDownloadModalOpen]);
 

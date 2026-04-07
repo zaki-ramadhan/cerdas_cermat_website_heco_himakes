@@ -9,17 +9,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('exam_attempts', function (Blueprint $table) {
-            $table->index(['score', 'submitted_at']); // Untuk percepat hitung ranking
-            $table->index('status'); // Untuk filter dashboard
+            $table->index(['score', 'submitted_at']);
+            $table->index('status');
         });
 
         Schema::table('users', function (Blueprint $table) {
-            $table->index('role'); // Untuk filter admin vs user
-            $table->index('name'); // Untuk pencarian nama
+            $table->index('role');
+            $table->index('name');
         });
 
         Schema::table('proctoring_logs', function (Blueprint $table) {
-            $table->index('event_type'); // Untuk filter jenis pelanggaran
+            $table->index('event_type'); 
         });
     }
 

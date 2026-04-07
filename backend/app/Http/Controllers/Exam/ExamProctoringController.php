@@ -7,6 +7,7 @@ use App\Models\ProctoringLog;
 use App\Models\ProctoringMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Carbon\Carbon;
 
 class ExamProctoringController extends Controller
 {
@@ -43,8 +44,11 @@ class ExamProctoringController extends Controller
                     $bg = imagecolorallocatealpha($image, 0, 0, 0, 60);
                     imagefilledrectangle($image, 0, $height - 40, $width, $height, $bg);
                     $white = imagecolorallocate($image, 255, 255, 255);
-                    $text = strtoupper($request->event_type) . " | " . $request->user()->name . " | " . $request->ip() . " | " . now()->format('Y-m-d H:i:s');
-                    imagestring($image, 3, 10, $height - 25, $text, $white);
+                    $violationName = strtoupper(str_replace('_', ' ', $request->event_type));
+                    $deviceTime = Carbon::now('Asia/Jakarta')->format('H:i:s');
+                    $serverTime = now()->format('Y-m-d H:i:s');
+                    $text = "{$violationName} | {$request->user()->name} | IP: {$request->ip()} | DEV_TIME: {$deviceTime} | SERVER_TIME: {$serverTime}";
+                    imagestring($image, 2, 10, $height - 25, $text, $white);
                     $tempPath = tempnam(sys_get_temp_dir(), 'proct_');
                     imagejpeg($image, $tempPath, 85);
                     $mediaPath = \Illuminate\Support\Facades\Storage::disk('public')->putFile($folder, new \Illuminate\Http\File($tempPath));
@@ -108,7 +112,7 @@ class ExamProctoringController extends Controller
     {
         $request->validate(['video' => 'required|file|mimes:webm,mp4|max:256000']);
         $attempt = $request->user()->currentExamAttempt;
-        
+
         if (!$attempt) {
             return response()->json(['message' => 'Sesi tidak aktif atau sudah dihapus.'], 404);
         }

@@ -106,17 +106,17 @@ const ResultsTable = ({
                                 </TableTd>
 
                                 <TableTd align="center" className="text-xs font-semibold text-zinc-500">
-                                    {item.duration_minutes || 0}m
+                                    {item.duration_formatted || "0m 0d"}
                                 </TableTd>
 
                                 <TableTd align="center">
                                     <span className={cn(
                                         "text-xs font-bold px-2 py-0.5 rounded-full border",
-                                        (item.violations_count || 0) > 0 
+                                        (item.total_violations || 0) > 0 
                                             ? "bg-red-50 text-red-600 border-red-100" 
                                             : "bg-zinc-50 text-zinc-400 border-zinc-100"
                                     )}>
-                                        {item.violations_count || 0}
+                                        {item.total_violations || 0}
                                     </span>
                                 </TableTd>
 
