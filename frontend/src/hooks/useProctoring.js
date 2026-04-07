@@ -29,6 +29,12 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     }, [initialViolationCount]);
 
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
+        if (type === 'tab_switch' || type === 'window_blur' || type === 'fullscreen_exit') {
+            const now = Date.now();
+            if (window.lastViolationTime && now - window.lastViolationTime < 1500) return;
+            window.lastViolationTime = now;
+        }
+
         try {
             const formData = new FormData();
             formData.append('event_type', type);
@@ -77,7 +83,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             violationStartRef.current = now;
 
             if (!localStorage.getItem('violation_start_time')) {
-                localStorage.setItem('violation_start_time', now);
+                localStorage.setItem('violation_start_time', now.toString());
             }
 
             triggerViolationUI(msg, true);
@@ -198,12 +204,19 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         }
     }, []);
 
+    const resetAbsentTimer = useCallback(() => {
+        setAbsentSeconds(0);
+        violationStartRef.current = null;
+        localStorage.removeItem('violation_start_time');
+    }, []);
+
     return {
         isFullScreen,
         violationCount,
         requestFullscreen,
         logEventWithMedia,
         absentSeconds,
-        syncAbsentSeconds
+        syncAbsentSeconds,
+        resetAbsentTimer
     };
 };

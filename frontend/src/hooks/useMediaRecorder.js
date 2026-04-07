@@ -100,18 +100,23 @@ export const useMediaRecorder = (user) => {
             }
         }
 
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
-        ctx.fillRect(0, 680, 1280, 40);
-        ctx.fillStyle = "white";
-        ctx.font = "14px monospace";
-        const text = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${new Date().toLocaleString('id-ID')}`;
-        ctx.fillText(text, 20, 705);
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.fillRect(0, 660, 1280, 60);
 
-        return new Promise((resolve) => {
-            canvas.toBlob((blob) => {
-                resolve(new File([blob], "evidence.jpg", { type: "image/jpeg" }));
-            }, 'image/jpeg', 0.8);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px monospace";
+        ctx.textBaseline = "middle";
+
+        const timestamp = new Date().toLocaleString('id-ID', {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false
         });
+
+        const text = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${timestamp} WIB`;
+        ctx.fillText(text, 30, 690);
+
+        return new File([await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))], "evidence.jpg", { type: "image/jpeg" });
     }, [user]);
 
     const uploadEvidence = useCallback(async (blob) => {

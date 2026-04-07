@@ -1,13 +1,20 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Mail } from 'lucide-react';
+import { CheckCircle2, Mail, Trophy, ShieldAlert } from 'lucide-react';
 
 import { Card } from '@/components/ui';
+import { cn } from '@/utils/utils';
 import NavActions from '@/components/NavActions';
 import PublicLayout from '@/components/PublicLayout';
 
 const ExamFinished = () => {
+    const [results, setResults] = React.useState(null);
+
     useEffect(() => {
+        const stored = localStorage.getItem('exam_result_details');
+        if (stored) {
+            setResults(JSON.parse(stored));
+        }
         localStorage.removeItem('exam_attempt');
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(() => {});
@@ -39,18 +46,29 @@ const ExamFinished = () => {
                             <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
                         </div>
 
-                        <div className="space-y-4">
-                            <div className="bg-slate-50 rounded-xl p-4 border border-zinc-100">
-                                <p className="text-[10px] sm:text-xs text-zinc-400 tracking-wider font-bold uppercase mb-1">Status</p>
-                                <p className="text-sm sm:text-base font-bold text-zinc-900">Menunggu Penilaian Juri</p>
+                        <div className="space-y-4 text-center">
+                            <div className="bg-zinc-50 rounded-xl p-4 border border-zinc-100">
+                                <p className="text-[10px] text-zinc-400 tracking-wider font-bold uppercase mb-1">Skor Akhir</p>
+                                <p className="text-2xl font-black text-zinc-900">{results?.score || 0}</p>
                             </div>
 
-                            <div className="flex gap-3 sm:gap-4 items-start text-left p-4 bg-blue-50/30 border border-blue-100 rounded-xl">
-                                <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0 mt-0.5" />
+                            <div className={cn(
+                                "flex gap-3 sm:gap-4 items-start text-left p-4 border rounded-xl",
+                                results?.status === 'cheated' ? "bg-red-50 border-red-100" : "bg-blue-50/30 border-blue-100"
+                            )}>
+                                {results?.status === 'cheated' ? (
+                                    <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 shrink-0 mt-0.5" />
+                                ) : (
+                                    <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0 mt-0.5" />
+                                )}
                                 <div className="space-y-1">
-                                    <p className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">Informasi Hasil</p>
+                                    <p className={cn("text-xs sm:text-sm font-bold leading-tight", results?.status === 'cheated' ? "text-red-800" : "text-slate-800")}>
+                                        {results?.status === 'cheated' ? "Status: Diskualifikasi" : "Informasi Hasil"}
+                                    </p>
                                     <p className="text-[10px] sm:text-xs text-slate-500 leading-relaxed font-medium">
-                                        Hasil lengkap akan dikirimkan otomatis ke email Anda dalam waktu maksimal 48 jam.
+                                        {results?.status === 'cheated' 
+                                            ? "Sistem mendeteksi pelanggaran integritas. Hasil ujian dibatalkan."
+                                            : "Hasil lengkap akan dikirimkan otomatis ke email Anda dalam waktu maksimal 48 jam."}
                                     </p>
                                 </div>
                             </div>
@@ -58,7 +76,7 @@ const ExamFinished = () => {
 
                         <div className="pt-2 sm:pt-4">
                             <NavActions
-                                homeLabel="Kembali ke Beranda"
+                                homeLabel="Kembali ke Dashboard"
                                 homePath="/"
                                 showBack={false}
                                 className="w-full"
@@ -81,5 +99,4 @@ const ExamFinished = () => {
         </PublicLayout>
     );
 };
-
 export default ExamFinished;

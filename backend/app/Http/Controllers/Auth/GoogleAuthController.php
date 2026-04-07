@@ -55,7 +55,11 @@ class GoogleAuthController extends Controller
             }
 
             $user->tokens()->delete();
-            $token = $user->createToken('auth_token')->plainTextToken;
+
+            $expirationMinutes = in_array($user->role, ['admin', 'super_admin']) ? 360 : 180;
+            $expiresAt = now()->addMinutes($expirationMinutes);
+
+            $token = $user->createToken('auth_token', ['*'], $expiresAt)->plainTextToken;
 
             if (in_array($user->role, ['admin', 'super_admin'])) {
                 $roleLabel = $user->role === 'super_admin' ? 'Super Admin' : 'Admin';
@@ -64,7 +68,7 @@ class GoogleAuthController extends Controller
 
             $activeCode = AccessCode::where('is_active', true)->first();
             $codeSent = false;
-            
+
             if ($activeCode && $user->role === 'user') {
                 SendAccessCodeJob::dispatch($activeCode, [$user->id]);
                 $codeSent = true;

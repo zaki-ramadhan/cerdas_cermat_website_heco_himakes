@@ -11,7 +11,52 @@ const ViolationsTable = lazy(() => import("./tables/ViolationsTable"));
 const AccessCodesTable = lazy(() => import("./tables/AccessCodesTable"));
 const AuditLogsTable = lazy(() => import("./tables/AuditLogsTable"));
 
-import { Loader2 } from "lucide-react";
+import { Loader2, Image as ImageIcon, Video as VideoIcon, X } from "lucide-react";
+
+const PreviewMediaItem = ({ url, type, onClose }) => {
+    const [isLoaded, setIsLoaded] = useState(false);
+    const isVideo = type === 'video' || url.toLowerCase().endsWith('.mp4') || url.toLowerCase().endsWith('.webm');
+
+    return (
+        <div className="relative w-full h-full flex items-center justify-center">
+            {!isLoaded && (
+                <div className="flex flex-col items-center justify-center gap-4 text-zinc-500">
+                    <div className="relative">
+                        <Loader2 className="w-12 h-12 animate-spin text-blue-500/50" />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            {isVideo ? <VideoIcon size={18} /> : <ImageIcon size={18} />}
+                        </div>
+                    </div>
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] animate-pulse">Memproses Media...</p>
+                </div>
+            )}
+            
+            <button 
+                onClick={onClose}
+                className="absolute -top-12 right-0 md:-right-12 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all cursor-pointer"
+            >
+                <X size={24} />
+            </button>
+
+            {isVideo ? (
+                <video 
+                    src={url} 
+                    controls 
+                    autoPlay 
+                    className={cn("max-h-[80vh] w-auto rounded-xl shadow-2xl transition-all duration-500", isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95")}
+                    onLoadedData={() => setIsLoaded(true)}
+                />
+            ) : (
+                <img 
+                    src={url} 
+                    alt="Evidence" 
+                    className={cn("max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl transition-all duration-500", isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95")}
+                    onLoad={() => setIsLoaded(true)}
+                />
+            )}
+        </div>
+    );
+};
 
 const TABLE_COMPONENTS = {
     participants: ParticipantsTable,
@@ -178,11 +223,12 @@ const AdminTable = React.memo(({
 
             {previewMedia && (
                 <div className="fixed inset-0 z-[10000] bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer" onClick={() => setPreviewMedia(null)}>
-                    <div className="relative max-w-4xl w-full flex items-center justify-center">
-                        {previewMedia.type === 'video'
-                            ? <video src={previewMedia.url} controls autoPlay className="max-h-[80vh] rounded-lg" />
-                            : <img src={previewMedia.url} alt="Evidence" className="max-h-[80vh] object-contain rounded-lg" />
-                        }
+                    <div className="relative max-w-4xl w-full flex items-center justify-center min-h-[200px]" onClick={(e) => e.stopPropagation()}>
+                        <PreviewMediaItem 
+                            url={previewMedia.url} 
+                            type={previewMedia.type} 
+                            onClose={() => setPreviewMedia(null)} 
+                        />
                     </div>
                 </div>
             )}

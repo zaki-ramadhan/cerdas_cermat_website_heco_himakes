@@ -41,7 +41,10 @@ class LoginController extends Controller
 
         $user->tokens()->delete();
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $expirationMinutes = in_array($user->role, ['admin', 'super_admin']) ? 360 : 180;
+        $expiresAt = now()->addMinutes($expirationMinutes);
+
+        $token = $user->createToken('auth_token', ['*'], $expiresAt)->plainTextToken;
 
         if (in_array($user->role, ['admin', 'super_admin'])) {
             $roleLabel = $user->role === 'super_admin' ? 'Super Admin' : 'Admin';
