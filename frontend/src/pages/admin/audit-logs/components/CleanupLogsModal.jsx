@@ -66,7 +66,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                    className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-zinc-200 flex flex-col max-h-[90vh]"
+                    className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-zinc-200 flex flex-col"
                 >
                     <div className="p-4 sm:p-6 pb-2 sm:pb-3 border-b border-zinc-50 flex items-center justify-between shrink-0">
                         <div className="flex items-center gap-3">
@@ -80,7 +80,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                         </button>
                     </div>
 
-                    <div className="p-4 sm:p-6 space-y-5 overflow-y-auto custom-scrollbar">
+                    <div className="p-4 sm:p-6 space-y-5">
                         <div className="space-y-4">
                             <div className="space-y-3">
                                 <p className="text-zinc-600 text-[11px] sm:text-xs md:text-sm leading-relaxed">
