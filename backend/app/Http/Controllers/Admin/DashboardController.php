@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Question;
 use App\Models\ExamAttempt;
 use App\Models\ActivityLog;
+use App\Models\AccessCode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -50,10 +51,10 @@ class DashboardController extends Controller
                 'active_exams'       => (int) ($stats->active_exams ?? 0),
                 'completed_exams'    => (int) ($stats->completed_exams ?? 0),
                 'total_questions'    => Question::count(),
-                'total_access_codes' => DB::table('access_codes')->count(),
+                'total_access_codes' => AccessCode::count(),
                 'violation_count'    => (int) $violationCount,
                 'average_score'      => round((float) ($stats->avg_score ?? 0), 1),
-                'total_logs'         => DB::table('activity_logs')->count(),
+                'total_logs'         => ActivityLog::count(),
                 'recent_logs'        => ActivityLog::with('user:id,name')->latest('id')->take(5)->get(),
                 'total_admins'       => User::where('role', 'admin')->count(),
                 'total_super_admins' => User::where('role', 'super_admin')->count(),
