@@ -138,5 +138,41 @@
             </div>
         </div>
     </div>
+
+    @if(isset($status) && $status === 'cheated' && !empty($violation_media))
+    <div style="page-break-before: always; padding: 50px;">
+        <h2 style="color: #dc2626; border-bottom: 2px solid #fee2e2; padding-bottom: 10px;">LAMPIRAN: BUKTI PELANGGARAN</h2>
+        <p style="font-size: 14px; color: #475569; margin-bottom: 30px;">
+            Halaman ini memuat bukti visual yang terekam secara otomatis oleh sistem proctoring HECO selama sesi ujian berlangsung.
+            Pelanggaran: <strong>{{ $violation_details }}</strong>
+        </p>
+
+        @foreach($violation_media as $m)
+        <div style="margin-bottom: 40px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #f8fafc; padding: 15px;">
+            <div style="margin-bottom: 10px; font-size: 12px; font-weight: bold; color: #64748b;">
+                Waktu: {{ $m['time'] }} | Jenis: {{ strtoupper(str_replace('_', ' ', $m['type'])) }}
+            </div>
+            @php
+                $imageData = '';
+                if (file_exists($m['url'])) {
+                    $imageData = base64_encode(file_get_contents($m['url']));
+                }
+            @endphp
+            @if($imageData)
+                <img src="data:image/jpeg;base64,{{ $imageData }}" style="width: 100%; border-radius: 4px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
+            @else
+                <div style="padding: 40px; text-align: center; color: #94a3b8; border: 2px dashed #e2e8f0;">
+                    File bukti tidak tersedia atau gagal dimuat.
+                </div>
+            @endif
+        </div>
+        @endforeach
+
+        <div style="margin-top: 50px; padding: 20px; background: #fef2f2; border-radius: 8px; font-size: 11px; color: #991b1b;">
+            <strong>Catatan Panitia:</strong> Bukti di atas bersifat final dan tervalidasi secara sistem. 
+            Segala bentuk keberatan hanya dapat diajukan dengan menyertakan alasan yang logis dan bukti pendukung lainnya.
+        </div>
+    </div>
+    @endif
 </body>
 </html>
