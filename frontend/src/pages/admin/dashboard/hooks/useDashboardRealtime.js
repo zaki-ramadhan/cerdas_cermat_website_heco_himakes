@@ -43,6 +43,9 @@ export const useDashboardRealtime = (setStats, setData, setIsProcessing) => {
                 const newList = [user, ...prev.filter(p => p.id !== user.id)].slice(0, 5);
                 return newList;
             });
+        }).listen('.database.changed', (event) => {
+            const forceManualFetch = true;
+            window.dispatchEvent(new CustomEvent('REFRESH_ADMIN_DASHBOARD', { detail: { manual: true } }));
         }).listen('.email.progress', handleProgress);
 
         return () => {

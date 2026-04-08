@@ -45,6 +45,14 @@ export const useDashboardLogic = () => {
         }
     }, [queryClient, refetch]);
 
+    useState(() => {
+        const handler = (e) => {
+            fetchData(e.detail?.manual || false);
+        };
+        window.addEventListener('REFRESH_ADMIN_DASHBOARD', handler);
+        return () => window.removeEventListener('REFRESH_ADMIN_DASHBOARD', handler);
+    }, [fetchData]);
+
     useDashboardRealtime(
         (newStats) => queryClient.setQueryData(['admin_dashboard'], (old) => ({ ...old, stats: newStats })),
         (newData) => queryClient.setQueryData(['admin_dashboard'], (old) => ({ ...old, data: newData })),
