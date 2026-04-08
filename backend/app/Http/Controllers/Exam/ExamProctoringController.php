@@ -155,7 +155,7 @@ class ExamProctoringController extends Controller
     {
         $cacheKey = 'log_upload_' . $attemptId;
         if (Cache::has($cacheKey)) return true;
-        Cache::put($cacheKey, true, 10);
+        Cache::put($cacheKey, true, 2);
         return false;
     }
 }

@@ -20,7 +20,8 @@
                 Status: Diskualifikasi ❌
             </p>
             <p class="text text-sm">
-                Sistem mendeteksi adanya pelanggaran serius selama ujian berlangsung. Detail pelanggaran dapat Anda lihat melalui dashboard peserta <span class="app-brand">HECO by Himakes</span>.
+                Sistem mendeteksi adanya pelanggaran serius selama ujian berlangsung: <strong>{{ $item['violation_details'] ?? 'Melanggar Aturan Ujian' }}</strong>. 
+                Sehingga skor Anda dibatalkan secara sistem. Detail bukti foto/video dapat Anda lihat melalui dashboard peserta <span class="app-brand">HECO by Himakes</span>.
             </p>
         </div>
     @else

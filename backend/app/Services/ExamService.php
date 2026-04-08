@@ -28,7 +28,7 @@ class ExamService
         $penaltyPoints = 0;
 
         if ($attempt->status === 'cheated') {
-            $penaltyPoints = 20;
+            $penaltyPoints = $rawScore;
         }
 
         $finalScore = max(0, $rawScore - $penaltyPoints);
@@ -54,13 +54,29 @@ class ExamService
 
         $violations = ProctoringLog::whereIn('exam_attempt_id', $attempts->pluck('id'))
             ->where('event_type', '!=', 'periodic_snapshot')
-            ->selectRaw('exam_attempt_id, count(*) as count')
-            ->groupBy('exam_attempt_id')
-            ->pluck('count', 'exam_attempt_id');
+            ->select('exam_attempt_id', 'event_type')
+            ->get()
+            ->groupBy('exam_attempt_id');
 
         $mapped = $attempts->map(function($att) use ($violations) {
             $correct = $att->answers->where('is_correct', true)->count();
             $total = is_array($att->question_order) ? count($att->question_order) : 60;
+
+            $attViolations = $violations[$att->id] ?? collect();
+            $violationCount = $attViolations->count();
+
+            $translations = [
+                'tab_switch' => 'Berpindah Tab',
+                'window_blur' => 'Fokus Jendela Hilang',
+                'fullscreen_exit' => 'Keluar Mode Fullscreen',
+                'absent_timeout' => 'Meninggalkan Ujian Terlalu Lama',
+            ];
+
+            $violationDetails = $attViolations->pluck('event_type')
+                ->unique()
+                ->map(fn($type) => $translations[$type] ?? str_replace('_', ' ', $type))
+                ->implode(', ');
+
             return [
                 'id' => $att->id,
                 'user_id' => $att->user_id,
@@ -72,7 +88,8 @@ class ExamService
                 'total' => $total,
                 'wrong' => $total - $correct,
                 'duration' => $att->started_at && $att->submitted_at ? round($att->started_at->diffInSeconds($att->submitted_at) / 60, 1) : 0,
-                'violations' => $violations[$att->id] ?? 0,
+                'violations' => $violationCount,
+                'violation_details' => $violationDetails,
                 'status' => $att->status,
                 'start' => $att->started_at ? $att->started_at->format('H:i:s') : '-',
                 'end' => $att->submitted_at ? $att->submitted_at->format('H:i:s') : '-',
