@@ -9,19 +9,21 @@ import { toast } from "react-toastify";
 import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
-    const [retention, setRetention] = useState("30");
+    const [retention, setRetention] = useState("7");
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [confirmText, setConfirmText] = useState("");
     const [isDeleting, setIsDeleting] = useState(false);
 
     const options = [
-        { v: "30", l: "Lebih dari 30 hari", icon: <Calendar size={14} /> },
-        { v: "90", l: "Lebih dari 90 hari", icon: <Calendar size={14} /> },
-        { v: "180", l: "Lebih dari 180 hari", icon: <Calendar size={14} /> },
+        { v: "1", l: "24 Jam Terakhir (1 Hari)", icon: <Calendar size={14} /> },
+        { v: "3", l: "3 Hari Terakhir", icon: <Calendar size={14} /> },
+        { v: "7", l: "7 Hari Terakhir (1 Minggu)", icon: <Calendar size={14} /> },
+        { v: "30", l: "30 Hari Terakhir (1 Bulan)", icon: <Calendar size={14} /> },
+        { v: "90", l: "90 Hari Terakhir (3 Bulan)", icon: <Calendar size={14} /> },
         { v: "0", l: "Hapus Semua Data", icon: <AlertTriangle size={14} className="text-red-500" /> },
     ];
 
-    const selectedOption = options.find(o => o.v === retention);
+    const selectedOption = options.find(o => o.v === retention) || options[2];
     const requiredPhrase = "Saya Yakin Hapus Semua Log";
 
     const handleCopy = () => {
@@ -61,7 +63,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                     onClick={onClose}
                     className="absolute inset-0 bg-zinc-950/60 backdrop-blur-sm"
                 />
-                
+
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -86,7 +88,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                                 <p className="text-zinc-600 text-[11px] sm:text-xs md:text-sm leading-relaxed">
                                     Anda akan membersihkan log aktivitas sistem. Log yang dihapus tidak dapat dikembalikan.
                                 </p>
-                                <ActionImpactNotice 
+                                <ActionImpactNotice
                                     title="Dampak Penghapusan"
                                     items={[
                                         { label: "Data", desc: "Data audit log terpilih akan dimusnahkan secara permanen." },
@@ -98,7 +100,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
 
                             <div className="space-y-2">
                                 <Label className="text-zinc-700 font-bold text-xs">Pilih Rentang Waktu</Label>
-                                
+
                                 <div className="relative">
                                     <button
                                         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -159,7 +161,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                                         <p className="text-[11px] text-red-800/80 font-medium leading-relaxed mb-3">
                                             Ketik atau salin kalimat di bawah ini:
                                         </p>
-                                        <div 
+                                        <div
                                             onClick={handleCopy}
                                             className="group flex items-center justify-between bg-white border border-red-200 rounded-lg px-3 py-2.5 cursor-copy active:bg-red-50 transition-colors shadow-sm"
                                         >
