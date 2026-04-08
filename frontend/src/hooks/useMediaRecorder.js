@@ -100,19 +100,16 @@ export const useMediaRecorder = (user) => {
             }
         }
 
-        // 1. Draw "System Warning Banner" at the top (if violation occurs)
         if (violationMsg) {
             const bannerH = 60;
             const bannerW = 600;
             const bannerX = (canvas.width - bannerW) / 2;
             const bannerY = 40;
 
-            // Shadow/Glow effect
             ctx.shadowColor = "rgba(0,0,0,0.5)";
             ctx.shadowBlur = 15;
-            
-            // Banner Background (Red Gradient-like)
-            ctx.fillStyle = "#ef4444"; // Tailwind red-500
+
+            ctx.fillStyle = "#ef4444";
             ctx.beginPath();
             if (ctx.roundRect) {
                 ctx.roundRect(bannerX, bannerY, bannerW, bannerH, 12);
@@ -121,7 +118,6 @@ export const useMediaRecorder = (user) => {
             }
             ctx.fill();
 
-            // Icon/Prefix
             ctx.shadowBlur = 0;
             ctx.fillStyle = "rgba(255,255,255,0.2)";
             ctx.beginPath();
@@ -137,28 +133,26 @@ export const useMediaRecorder = (user) => {
             ctx.textAlign = "center";
             ctx.fillText("SYSTEM WARNING", bannerX + 75, bannerY + (bannerH/2) + 5);
 
-            // The actual message
             ctx.font = "bold 16px sans-serif";
             ctx.textAlign = "left";
             ctx.fillText(violationMsg.toUpperCase(), bannerX + 165, bannerY + (bannerH/2) + 6);
         }
 
-        // 2. Draw Bottom Watermark (Watermark Overlay)
         ctx.shadowBlur = 0;
         ctx.textAlign = "left";
         ctx.fillStyle = "rgba(0,0,0,0.85)";
         ctx.fillRect(0, 660, 1280, 60);
-        
+
         ctx.fillStyle = "white";
         ctx.font = "bold 18px monospace";
         ctx.textBaseline = "middle";
-        
+
         const timestamp = new Date().toLocaleString('id-ID', {
             year: 'numeric', month: '2-digit', day: '2-digit',
             hour: '2-digit', minute: '2-digit', second: '2-digit',
             hour12: false
         });
-        
+
         const text = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${timestamp} WIB`;
         ctx.fillText(text, 30, 690);
 

@@ -69,7 +69,7 @@ class AuditLogController extends Controller
 
                 $count = $query->delete();
                 
-                $this->logActivity('DELETE', 'AuditLog', "Membersihkan {$count} data log audit (lebih lama dari {$days} hari).");
+                $this->logActivity('Menghapus', 'Log Audit', "Membersihkan {$count} data log audit (lebih lama dari {$days} hari).");
 
                 return response()->json([
                     'message' => "Berhasil menghapus {$count} data log.",

@@ -24,6 +24,27 @@ class GlobalAdminObserver
         broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
 
         if ($modelName !== 'ActivityLog' && Auth::check()) {
+            $actionTranslations = [
+                'created' => 'Menambah',
+                'updated' => 'Mengubah',
+                'deleted' => 'Menghapus',
+                'restored' => 'Memulihkan',
+                'forceDeleted' => 'Menghapus Permanen',
+            ];
+
+            $targetTranslations = [
+                'User' => 'Pengguna/Peserta',
+                'Question' => 'Soal',
+                'Category' => 'Kategori',
+                'AccessCode' => 'Kode Akses',
+                'Setting' => 'Pengaturan',
+                'ExamAttempt' => 'Sesi Ujian',
+                'Option' => 'Opsi Jawaban',
+            ];
+
+            $translatedAction = $actionTranslations[$action] ?? $action;
+            $translatedTarget = $targetTranslations[$modelName] ?? $modelName;
+
             $changes = $action === 'updated' ? $model->getChanges() : null;
             if ($changes) {
                 $unimportant = [
@@ -54,8 +75,8 @@ class GlobalAdminObserver
 
             ActivityLog::create([
                 'user_id' => Auth::id(),
-                'action' => $action,
-                'target' => $modelName,
+                'action' => $translatedAction,
+                'target' => $translatedTarget,
                 'details' => json_encode([
                     'id' => $model->id,
                     'label' => $label,

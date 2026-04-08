@@ -15,9 +15,9 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const options = [
-        { v: "30", l: "Lebih tua dari 30 hari", icon: <Calendar size={14} /> },
-        { v: "90", l: "Lebih tua dari 90 hari", icon: <Calendar size={14} /> },
-        { v: "180", l: "Lebih tua dari 180 hari", icon: <Calendar size={14} /> },
+        { v: "30", l: "Lebih dari 30 hari", icon: <Calendar size={14} /> },
+        { v: "90", l: "Lebih dari 90 hari", icon: <Calendar size={14} /> },
+        { v: "180", l: "Lebih dari 180 hari", icon: <Calendar size={14} /> },
         { v: "0", l: "Hapus Semua Data", icon: <AlertTriangle size={14} className="text-red-500" /> },
     ];
 
@@ -133,7 +133,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                                                                 setConfirmText("");
                                                             }}
                                                             className={cn(
-                                                                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+                                                                "w-full flex items-center gap-3 px-3 py-3.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                                                                 retention === opt.v ? "bg-red-50 text-red-600 shadow-sm" : "text-zinc-600 hover:bg-zinc-50"
                                                             )}
                                                         >

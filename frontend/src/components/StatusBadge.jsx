@@ -28,6 +28,7 @@ const VIOLATION_TYPE_MAP = {
     window_blur_end: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
     window_blur_return: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
     tab_switch_return: { text: "Kembali ke Ujian", color: "bg-green-50 text-green-700 border-green-200" },
+    absent_timeout: { text: "Terlalu Lama Pergi", color: "bg-red-600 text-white border-red-700 shadow-sm" },
     periodic_snapshot: { text: "Snapshot Kamera", color: "bg-blue-50 text-blue-700 border-blue-200" },
     copy_paste_detected: { text: "Copy-Paste", color: "bg-zinc-100 text-zinc-700 border-zinc-200" },
     full_recording_evidence: { text: "Rekaman Bukti", color: "bg-purple-50 text-purple-700 border-purple-200" },

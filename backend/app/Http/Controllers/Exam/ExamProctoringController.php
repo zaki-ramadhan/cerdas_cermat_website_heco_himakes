@@ -44,7 +44,17 @@ class ExamProctoringController extends Controller
                     $bg = imagecolorallocatealpha($image, 0, 0, 0, 60);
                     imagefilledrectangle($image, 0, $height - 40, $width, $height, $bg);
                     $white = imagecolorallocate($image, 255, 255, 255);
-                    $violationName = strtoupper(str_replace('_', ' ', $request->event_type));
+
+                    $translations = [
+                        'tab_switch' => 'PINDAH TAB',
+                        'window_blur' => 'FOKUS HILANG',
+                        'fullscreen_exit' => 'KELUAR FULLSCREEN',
+                        'periodic_snapshot' => 'SNAPSHOT BERKALA',
+                        'absent_timeout' => 'TERLALU LAMA PERGI',
+                        'tab_switch_return' => 'KEMBALI KE UJIAN'
+                    ];
+                    $violationName = $translations[$request->event_type] ?? strtoupper(str_replace('_', ' ', $request->event_type));
+
                     $deviceTime = Carbon::now('Asia/Jakarta')->format('H:i:s');
                     $serverTime = now()->format('Y-m-d H:i:s');
                     $text = "{$violationName} | {$request->user()->name} | IP: {$request->ip()} | DEV_TIME: {$deviceTime} | SERVER_TIME: {$serverTime}";
@@ -76,10 +86,19 @@ class ExamProctoringController extends Controller
         $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
         if (!in_array($request->event_type, $excludedEvents)) {
             $attempt->update(['has_violation' => true]);
+
+            $translations = [
+                'tab_switch' => 'Berpindah Tab',
+                'window_blur' => 'Fokus Jendela Hilang',
+                'fullscreen_exit' => 'Keluar Mode Fullscreen',
+                'absent_timeout' => 'Meninggalkan Ujian Terlalu Lama',
+            ];
+            $friendlyType = $translations[$request->event_type] ?? str_replace('_', ' ', $request->event_type);
+
             $violationData = [
                 'id' => $log->id,
                 'user_name' => $attempt->user->name,
-                'event_type' => $request->event_type,
+                'event_type' => $friendlyType,
                 'severity' => $request->severity,
                 'timestamp' => $log->timestamp->toISOString()
             ];
