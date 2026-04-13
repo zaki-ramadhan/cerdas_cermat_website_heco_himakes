@@ -1,45 +1,45 @@
 @extends('emails.layouts.master', ['title' => 'Hasil Resmi Ujian HECO by Himakes'])
 
 @section('content')
-    <div class="greeting">Halo, {{ $item['name'] }}!</div>
+    <div class="title">Halo, {{ $item['name'] }}!</div>
 
     <p class="text">
-        Terima kasih telah berpartisipasi dalam kompetisi <span class="app-brand">HECO by Himakes</span>. Berikut adalah perolehan skor akhir dari pengerjaan ujian Anda:
+        Terima kasih telah berpartisipasi dalam kompetisi <span class="highlight">HECO by Himakes</span>. Berikut adalah perolehan skor akhir dari pengerjaan ujian Anda:
     </p>
 
-    <div class="code-container" style="background-color: {{ $item['status'] === 'cheated' ? '#fef2f2' : '#f1f5f9' }}; border-color: {{ $item['status'] === 'cheated' ? '#fecaca' : '#cbd5e1' }};">
-        <p class="code-value" style="color: {{ $item['status'] === 'cheated' ? '#b91c1c' : '#0f172a' }}; letter-spacing: normal;">
+    <!-- Score Box -->
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 30px; text-align: center; margin-bottom: 30px;">
+        <div style="font-size: 48px; font-weight: 600; color: {{ $item['status'] === 'cheated' ? '#dc2626' : '#1e293b' }}; line-height: 1;">
             {{ $item['score'] }}
-        </p>
-        <p style="margin: 5px 0 0 0; font-size: 14px; color: #64748b; font-weight: 500;">Poin Terkumpul</p>
+        </div>
+        <div style="font-size: 14px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px;">
+            Poin Terkumpul
+        </div>
     </div>
 
     @if($item['status'] === 'cheated')
-        <div style="margin-bottom: 24px;">
-            <p class="font-semibold" style="color: #b91c1c; margin: 0;">
-                Status: Diskualifikasi ❌
-            </p>
-            <p class="text text-sm">
-                Sistem mendeteksi adanya pelanggaran serius selama ujian berlangsung: <strong>{{ $item['violation_details'] ?? 'Melanggar Aturan Ujian' }}</strong>. 
-                Sehingga skor Anda dibatalkan secara sistem. Detail bukti foto/video dapat Anda lihat melalui dashboard peserta <span class="app-brand">HECO by Himakes</span>.
+        <div style="background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 20px; margin-bottom: 30px;">
+            <p style="margin: 0; font-size: 16px; font-weight: 600; color: #991b1b;">Diskualifikasi Sistem ❌</p>
+            <p style="margin: 8px 0 0 0; font-size: 14px; color: #b91c1c; line-height: 1.5;">
+                Pelanggaran Terdeteksi: <strong>{{ $item['violation_details'] ?? 'Melanggar Aturan Ujian' }}</strong>.<br>
+                Sesuai kebijakan integritas, skor Anda telah dibatalkan. Bukti visual terlampir dalam Laporan Hasil PDF.
             </p>
         </div>
     @else
-        <div style="margin-bottom: 24px;">
-            <p class="font-semibold" style="color: #059669; margin: 0;">
-                Status: Berhasil Diselesaikan ✅
-            </p>
-            <p class="text text-sm">
+        <div style="background-color: #f0fdf4; border-left: 4px solid #059669; padding: 20px; margin-bottom: 30px;">
+            <p style="margin: 0; font-size: 16px; font-weight: 600; color: #166534;">Berhasil Diselesaikan ✅</p>
+            <p style="margin: 8px 0 0 0; font-size: 14px; color: #15803d; line-height: 1.5;">
                 Seluruh dokumen resmi seperti Sertifikat Penghargaan dan Laporan Hasil Detail sudah tersedia dan dapat diunduh melalui dashboard.
             </p>
         </div>
     @endif
 
-    <div class="text-center">
+    <div style="text-align: center; margin-top: 32px;">
         <a href="{{ config('app.frontend_url', 'http://localhost:5173') . '/login' }}" class="btn">Masuk ke Dashboard</a>
     </div>
 
-    <p class="text text-sm text-center" style="margin-top: 32px;">
-        Terima kasih telah berkompetisi dengan jujur di <span class="app-brand">HECO by Himakes</span>.
+    <p class="text" style="text-align: center; margin-top: 40px; font-size: 14px;">
+        Gunakan kejujuran sebagai modal utama kompetensi Anda.<br>
+        <span style="font-weight: 600;">Tim Panitia HECO by Himakes</span>
     </p>
 @endsection

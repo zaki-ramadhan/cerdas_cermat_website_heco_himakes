@@ -1,21 +1,28 @@
 @extends('emails.layouts.master', ['title' => 'Aktivasi Akun HECO by Himakes'])
 
 @section('content')
-    <div class="greeting">Halo, {{ $name }}! 👋</div>
+    <div class="title">Selamat Datang di HECO! 👋</div>
 
     <p class="text">
-        Terima kasih telah bergabung di <span class="app-brand">HECO by Himakes</span>. Satu langkah terakhir sebelum Anda dapat memulai ujian, silakan konfirmasi email Anda dengan menekan tombol di bawah ini:
+        Halo, {{ $name }}! Terima kasih telah mendaftar di kompetisi <span class="highlight">Health Competency Online (HECO) by Himakes</span>.
     </p>
 
-    <div class="text-center" style="margin: 32px 0;">
-        <a href="{{ $url }}" class="btn">Konfirmasi Alamat Email</a>
+    <p class="text">
+        Langkah terakhir untuk mengaktifkan akun Anda adalah dengan melakukan verifikasi alamat email melalui tombol di bawah ini:
+    </p>
+
+    <div style="text-align: center; margin: 35px 0;">
+        <a href="{{ $url }}" class="btn">Aktivasi Akun Saya</a>
     </div>
 
-    <p class="text text-sm">
-        Link verifikasi ini hanya berlaku selama <strong class="font-semibold">60 menit</strong> demi keamanan data Anda. Jika Anda merasa tidak pernah mendaftar di sistem kami, silakan abaikan email ini.
-    </p>
+    <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0;">
+        <p style="margin: 0; font-size: 14px; color: #64748b; line-height: 1.6;">
+            <strong>Catatan:</strong> Tautan verifikasi ini hanya berlaku selama 60 menit. Jika Anda tidak merasa melakukan pendaftaran ini, harap abaikan email ini.
+        </p>
+    </div>
 
-    <p class="text text-sm" style="margin-top: 10px;">
-        Untuk keamanan akun, mohon jangan bagikan link ini kepada siapa pun. Selamat berkompetisi bersama <span class="app-brand">HECO by Himakes</span>!
+    <p class="text" style="text-align: center; margin-top: 40px; font-size: 14px;">
+        Mari bergabung dan berkompetisi secara sportif!<br>
+        <span style="font-weight: 600;">Tim Panitia HECO by Himakes</span>
     </p>
 @endsection

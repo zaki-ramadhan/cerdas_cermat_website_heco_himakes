@@ -5,43 +5,84 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'HECO by Himakes Notification' }}</title>
     <style>
-        /* Mobile Overrides */
+        /* Typography */
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+        
+        body, table, td, p, a {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif !important;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Responsive */
         @media screen and (max-width: 600px) { 
-            .main-table { width: 100% !important; border-radius: 0 !important; } 
-            .content-td { padding-left: 24px !important; padding-right: 24px !important; padding-top: 30px !important; padding-bottom: 30px !important; } 
-            .header-td { padding: 24px !important; }
-            .footer-td { padding: 24px !important; }
+            .container { width: 100% !important; border-radius: 0 !important; } 
+            .content { padding: 30px 20px !important; } 
+            .header { padding: 30px 20px !important; }
+        }
+
+        /* Custom Classes */
+        .btn {
+            display: inline-block;
+            padding: 14px 28px;
+            background-color: #2563eb;
+            color: #ffffff !important;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: #1d4ed8; }
+
+        .title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1e293b;
+            margin: 0 0 16px 0;
+            line-height: 1.3;
+        }
+        .text {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #475569;
+            margin: 0 0 20px 0;
+        }
+        .highlight {
+            color: #059669;
+            font-weight: 600;
         }
     </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: 'Inter', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+<body style="margin: 0; padding: 0; background-color: #f1f5f9;">
     <center>
-        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed; background-color: #f8fafc;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f1f5f9;">
             <tr>
                 <td align="center" style="padding: 40px 10px;">
-                    <!-- Container Utama -->
-                    <table class="main-table" border="0" cellpadding="0" cellspacing="0" width="600" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; border-collapse: separate; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); width: 600px;">
+                    <!-- Wrapper -->
+                    <table class="container" border="0" cellpadding="0" cellspacing="0" width="600" style="background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden;">
                         
-                        <!-- Header -->
+                        <!-- Header Logo (Centered) -->
                         <tr>
-                            <td class="header-td" style="padding: 30px 50px; border-bottom: 1px solid #f1f5f9; text-align: left;">
-                                <img src="{{ config('app.url') }}/LOGO%20HIMAKES.PNG" alt="Logo HECO by Himakes" style="height: 44px; width: auto; display: block;">
+                            <td class="header" align="center" style="padding: 40px 40px 20px 40px;">
+                                <img src="{{ config('app.url') }}/LOGO%20HIMAKES.PNG" alt="Logo HECO" style="height: 60px; width: auto; display: block;">
+                                <div style="margin-top: 15px; font-size: 14px; font-weight: 600; color: #2563eb; letter-spacing: 1px; text-transform: uppercase;">HECO BY HIMAKES</div>
                             </td>
                         </tr>
 
-                        <!-- Content -->
+                        <!-- Main Content -->
                         <tr>
-                            <td class="content-td" style="padding-top: 40px; padding-bottom: 40px; padding-left: 50px; padding-right: 50px;">
+                            <td class="content" style="padding: 20px 50px 40px 50px; text-align: left;">
                                 @yield('content')
                             </td>
                         </tr>
 
-                        <!-- Footer -->
+                        <!-- Simple Footer -->
                         <tr>
-                            <td class="footer-td" style="padding: 30px 50px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center;">
-                                <p style="font-size: 13px; color: #64748b; margin: 0; line-height: 1.5;">
-                                    &copy; {{ date('Y') }} <span style="font-weight: 600; color: #2563eb;">HECO by Himakes</span>. All rights reserved.<br>
-                                    Himpunan Mahasiswa Kesehatan Masyarakat - Universitas Sriwijaya.
+                            <td align="center" style="padding: 30px 50px; background-color: #f8fafc; border-top: 1px solid #f1f5f9;">
+                                <p style="font-size: 13px; color: #94a3b8; margin: 0; line-height: 1.8;">
+                                    Email ini dikirimkan secara otomatis oleh sistem ujian terintegrasi.<br>
+                                    &copy; {{ date('Y') }} <span style="font-weight: 600; color: #2563eb;">HECO by Himakes</span>. All rights reserved.
                                 </p>
                             </td>
                         </tr>

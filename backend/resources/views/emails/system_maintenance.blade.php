@@ -1,38 +1,34 @@
-@extends('emails.layouts.master', ['title' => 'Pemberitahuan Sistem HECO by Himakes'])
+@extends('emails.layouts.master', ['title' => 'Pemberitahuan Pemeliharaan Sistem HECO'])
 
 @section('content')
-    <div class="greeting">
-        @if($data['is_maintenance'])
-            Pemeliharaan Sistem Sedang Berlangsung 🛠️
-        @else
-            Sistem Kembali Beroperasi! ✅
-        @endif
+    <div class="title" style="color: #ea580c;">Pemberitahuan Pemeliharaan Sistem ⚙️</div>
+
+    <p class="text">
+        Halo, {{ $item['name'] }}! Kami ingin menginformasikan bahwa <span class="highlight" style="color: #2563eb;">Sistem Ujian HECO by Himakes</span> akan segera memasuki tahap pemeliharaan rutin.
+    </p>
+
+    <div style="background-color: #fff7ed; border: 1px solid #ffedd5; border-radius: 12px; padding: 30px; margin-bottom: 30px;">
+        <p style="margin: 0; font-size: 15px; color: #9a3412; line-height: 1.6;">
+            <strong>Jadwal Pemeliharaan:</strong><br>
+            • Mulai: <span style="font-weight: 600;">{{ $item['start_time'] }}</span><br>
+            • Estimasi Selesai: <span style="font-weight: 600;">{{ $item['end_time'] }}</span>
+        </p>
     </div>
 
-    @if($data['is_maintenance'])
-        <p class="text">
-            Sistem <span class="app-brand">HECO by Himakes</span> saat ini sedang memasuki mode pemeliharaan rutin untuk meningkatkan performa dan stabilitas aplikasi.
-        </p>
+    <p class="text">
+        Selama periode ini, seluruh akses ke dashboard peserta dan pengerjaan ujian akan dinonaktifkan sementara. Kami menyarankan Anda untuk menyelesaikan sesi ujian atau mengunduh sertifikat sebelum jadwal tersebut dimulai.
+    </p>
 
-        <div class="code-container">
-            <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.1em;">ESTIMASI DURASI</p>
-            <p class="code-value" style="letter-spacing: normal;">{{ $data['duration'] ?? '15-20 Menit' }}</p>
-        </div>
+    <p class="text">
+        Mohon maaf atas ketidaknyamanan ini. Upaya ini kami lakukan untuk meningkatkan performa dan keamanan platform demi pengalaman ujian yang lebih baik bagi seluruh peserta.
+    </p>
 
-        <p class="text text-sm">
-            Jangan khawatir, seluruh progres jawaban Anda telah <strong class="font-semibold">tersimpan otomatis</strong> secara aman di basis data kami. Anda dapat melanjutkan pengerjaan ujian segera setelah pemeliharaan selesai.
-        </p>
-    @else
-        <p class="text">
-            Kabar baik! Pemeliharaan sistem <span class="app-brand">HECO by Himakes</span> telah selesai dilakukan. Anda sekarang dapat melanjutkan pengerjaan ujian dari titik terakhir Anda berhenti dengan aman.
-        </p>
+    <div style="text-align: center; margin-top: 32px;">
+        <a href="{{ config('app.frontend_url', 'http://localhost:5173') }}" class="btn" style="background-color: #f59e0b;">Cek Status Sistem</a>
+    </div>
 
-        <div class="text-center" style="margin: 32px 0;">
-            <a href="{{ config('app.frontend_url', 'http://localhost:5173') . '/login' }}" class="btn">Lanjutkan Ujian Sekarang</a>
-        </div>
-    @endif
-
-    <p class="text text-sm text-center" style="margin-top: 32px;">
-        Terima kasih atas kesabaran Anda bersama <span class="app-brand">HECO by Himakes</span>.
+    <p class="text" style="text-align: center; margin-top: 40px; font-size: 14px;">
+        Terima kasih atas pengertian dan kerjasamanya.<br>
+        <span style="font-weight: 600;">Tim IT & Admin HECO by Himakes</span>
     </p>
 @endsection

@@ -1,21 +1,41 @@
 @extends('emails.layouts.master', ['title' => 'Kode Akses Ujian HECO by Himakes'])
 
 @section('content')
-    <div class="greeting">Halo, {{ $user->name }}!</div>
+    <div class="title">Halo, {{ $item['name'] }}!</div>
 
     <p class="text">
-        Kami menerima permintaan untuk masuk ke akun Anda di <span class="app-brand">HECO by Himakes</span>. Untuk melanjutkan pengerjaan ujian, silakan masukkan kode akses di bawah ini:
+        Anda telah resmi terdaftar sebagai peserta dalam kompetisi <span class="highlight">Health Competency Online (HECO) by Himakes</span>.
     </p>
 
-    <div class="code-container">
-        <p class="code-value">{{ $accessCode->code }}</p>
+    <p class="text">
+        Berikut adalah Kode Akses unik yang wajib Anda gunakan untuk masuk ke ruang ujian:
+    </p>
+
+    <!-- Access Code Box -->
+    <div style="background-color: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 40px; text-align: center; margin: 30px 0;">
+        <div style="font-size: 56px; font-family: 'Courier New', Courier, monospace; font-weight: 600; color: #1e293b; letter-spacing: 12px; line-height: 1;">
+            {{ $item['code'] }}
+        </div>
+        <div style="font-size: 13px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-top: 20px;">
+            Simpan dan Jangan Bagikan Kode Ini
+        </div>
     </div>
 
-    <p class="text text-sm">
-        Kode ini hanya dapat digunakan oleh akun Anda. Jika Anda tidak merasa meminta kode ini, silakan hubungi panitia melalui grup koordinasi resmi.
-    </p>
+    <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; margin-bottom: 30px; border-left: 4px solid #2563eb;">
+        <p style="margin: 0; font-size: 15px; color: #475569; line-height: 1.6;">
+            <strong>Petunjuk Penting:</strong><br>
+            • Kode ini hanya berlaku untuk satu kali pengerjaan.<br>
+            • Pastikan koneksi internet Anda stabil sebelum memulai.<br>
+            • Seluruh aktivitas ujian diawasi oleh sistem anti-kecurangan terintegrasi.
+        </p>
+    </div>
 
-    <p class="text text-sm">
-        Untuk keamanan akun, jangan bagikan kode ini kepada siapa pun. Terima kasih telah menggunakan <span class="app-brand">HECO by Himakes</span>.
+    <div style="text-align: center;">
+        <a href="{{ config('app.frontend_url', 'http://localhost:5173') . '/login' }}" class="btn">Mulai Persiapan Ujian</a>
+    </div>
+
+    <p class="text" style="text-align: center; margin-top: 40px; font-size: 14px;">
+        Selamat berjuang dan tunjukkan kemampuan terbaik Anda!<br>
+        <span style="font-weight: 600;">Tim Panitia HECO by Himakes</span>
     </p>
 @endsection
