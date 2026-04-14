@@ -119,8 +119,9 @@ export const useAdminDataTable = ({
 
         const adminNotifChannel = echo.private('admin-notifications');
         adminNotifChannel.listen('.database.changed', (event) => {
-            const currentTable = endpoint.split('/').pop();
-            if (event.table === currentTable) {
+            const currentEndpoint = endpoint.split('/').pop() || '';
+            const normalized = currentEndpoint.replace(/-/g, '_');
+            if (event.table === normalized) {
                 fetchData("refresh");
             }
         });

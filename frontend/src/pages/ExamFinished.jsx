@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Mail, Trophy, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Mail, ShieldAlert, XCircle } from 'lucide-react';
 
 import { Card } from '@/components/ui';
 import { cn } from '@/utils/utils';
@@ -8,16 +8,24 @@ import NavActions from '@/components/NavActions';
 import PublicLayout from '@/components/PublicLayout';
 
 const ExamFinished = () => {
-    const [results, setResults] = React.useState(null);
+    const [results] = React.useState(() => {
+        const stored = localStorage.getItem('exam_result_details');
+        if (!stored) return null;
+        try {
+            return JSON.parse(stored);
+        } catch (e) {
+            return null;
+        }
+    });
+    const isCheated = results?.status === 'cheated' || results?.status === 'disqualified';
 
     useEffect(() => {
-        const stored = localStorage.getItem('exam_result_details');
-        if (stored) {
-            setResults(JSON.parse(stored));
-        }
         localStorage.removeItem('exam_attempt');
         if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
+            document.exitFullscreen().catch(() => { /* ignore */ });
+        }
+        if (document.pictureInPictureElement) {
+            document.exitPictureInPicture().catch(() => { /* ignore */ });
         }
     }, []);
 
@@ -31,20 +39,29 @@ const ExamFinished = () => {
                     </div>
 
                     <h1 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight leading-[1.1]">
-                        Ujian <span className="text-blue-700">Selesai!</span>
+                        {isCheated
+                            ? <>Ujian <span className="text-red-700">Dihentikan!</span></>
+                            : <>Ujian <span className="text-blue-700">Selesai!</span></>}
                     </h1>
 
                     <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-                        Terima kasih telah menyelesaikan ujian ini. <br className="hidden md:block"/>
-                        Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.
+                        {isCheated
+                            ? <>Sistem mendeteksi pelanggaran integritas sehingga sesi ujian dihentikan.</>
+                            : <>Terima kasih telah menyelesaikan ujian ini. <br className="hidden md:block"/>Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.</>}
                     </p>
                 </div>
 
                 <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm overflow-hidden">
                     <div className="p-6 sm:p-8 space-y-6">
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 bg-green-50 border border-green-100 rounded-2xl mx-auto flex items-center justify-center text-green-600">
-                            <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
-                        </div>
+                        {isCheated ? (
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-red-50 border border-red-100 rounded-2xl mx-auto flex items-center justify-center text-red-600">
+                                <XCircle className="w-7 h-7 sm:w-8 sm:h-8" />
+                            </div>
+                        ) : (
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-green-50 border border-green-100 rounded-2xl mx-auto flex items-center justify-center text-green-600">
+                                <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
+                            </div>
+                        )}
 
                         <div className="space-y-4 text-center">
                             <div className="bg-zinc-50 rounded-xl p-4 border border-zinc-100">
@@ -54,19 +71,19 @@ const ExamFinished = () => {
 
                             <div className={cn(
                                 "flex gap-3 sm:gap-4 items-start text-left p-4 border rounded-xl",
-                                results?.status === 'cheated' ? "bg-red-50 border-red-100" : "bg-blue-50/30 border-blue-100"
+                                isCheated ? "bg-red-50 border-red-100" : "bg-blue-50/30 border-blue-100"
                             )}>
-                                {results?.status === 'cheated' ? (
+                                {isCheated ? (
                                     <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 shrink-0 mt-0.5" />
                                 ) : (
                                     <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0 mt-0.5" />
                                 )}
                                 <div className="space-y-1">
-                                    <p className={cn("text-xs sm:text-sm font-bold leading-tight", results?.status === 'cheated' ? "text-red-800" : "text-slate-800")}>
-                                        {results?.status === 'cheated' ? "Status: Diskualifikasi" : "Informasi Hasil"}
+                                    <p className={cn("text-xs sm:text-sm font-bold leading-tight", isCheated ? "text-red-800" : "text-slate-800")}>
+                                        {isCheated ? "Status: Diskualifikasi" : "Informasi Hasil"}
                                     </p>
                                     <p className="text-[10px] sm:text-xs text-slate-500 leading-relaxed font-medium">
-                                        {results?.status === 'cheated' 
+                                        {isCheated
                                             ? "Sistem mendeteksi pelanggaran integritas. Hasil ujian dibatalkan."
                                             : "Hasil lengkap akan dikirimkan otomatis ke email Anda dalam waktu maksimal 48 jam."}
                                     </p>

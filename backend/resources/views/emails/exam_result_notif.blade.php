@@ -17,6 +17,11 @@
         </div>
     </div>
 
+    @php
+        $hasViolationLinks = !empty($item['violation_media_links']);
+        $hasViolationDetails = !empty($item['violation_details']);
+    @endphp
+
     @if($item['status'] === 'cheated')
         <div style="background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 20px; margin-bottom: 30px;">
             <p style="margin: 0; font-size: 16px; font-weight: 600; color: #991b1b;">Diskualifikasi Sistem ❌</p>
@@ -25,7 +30,7 @@
                 Sesuai kebijakan integritas, skor Anda telah dibatalkan. Bukti visual terlampir dalam Laporan Hasil PDF.
             </p>
 
-            @if(!empty($item['violation_media_links']))
+            @if($hasViolationLinks)
                 <div style="margin-top: 12px; padding: 12px; background: #fff; border: 1px solid #fee2e2; border-radius: 10px;">
                     <div style="font-size: 12px; font-weight: 700; color: #991b1b; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px;">
                         Bukti Media (Link)
@@ -35,10 +40,18 @@
                             <li>
                                 <strong>{{ strtoupper(str_replace('_',' ', $m['type'] ?? '')) }}</strong>
                                 ({{ $m['time'] ?? '-' }}) —
-                                <span style="color:#2563eb;">{{ $m['url'] ?? '-' }}</span>
+                                @php $label = ($m['media_type'] ?? '') === 'video' ? 'Buka Video' : 'Buka Foto'; @endphp
+                                @if(!empty($m['url']))
+                                    <a href="{{ $m['url'] }}" style="color:#2563eb; font-weight:600; text-decoration:underline;" target="_blank" rel="noreferrer">{{ $label }}</a>
+                                @else
+                                    <span style="color:#94a3b8;">-</span>
+                                @endif
                             </li>
                         @endforeach
                     </ul>
+                    <div style="margin-top: 8px; font-size: 12px; color: #7f1d1d; opacity: .9;">
+                        Catatan: Beberapa aplikasi email tidak mendukung pemutaran video langsung. Silakan buka tautan melalui browser.
+                    </div>
                 </div>
             @endif
         </div>
@@ -49,6 +62,44 @@
                 Seluruh dokumen resmi seperti Sertifikat Penghargaan dan Laporan Hasil Detail sudah tersedia dan dapat diunduh melalui dashboard.
             </p>
         </div>
+
+        @if($hasViolationDetails || $hasViolationLinks)
+            <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 18px; margin-bottom: 30px;">
+                <p style="margin: 0; font-size: 14px; font-weight: 700; color: #92400e;">Catatan Pengawasan</p>
+                <p style="margin: 8px 0 0 0; font-size: 13px; color: #a16207; line-height: 1.5;">
+                    @if($hasViolationDetails)
+                        Sistem mencatat aktivitas yang terindikasi melanggar tata tertib: <strong>{{ $item['violation_details'] }}</strong>.
+                    @else
+                        Sistem mencatat aktivitas yang terindikasi melanggar tata tertib.
+                    @endif
+                </p>
+
+                @if($hasViolationLinks)
+                    <div style="margin-top: 12px; padding: 12px; background: #fff; border: 1px solid #fde68a; border-radius: 10px;">
+                        <div style="font-size: 12px; font-weight: 700; color: #92400e; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px;">
+                            Bukti Media (Link)
+                        </div>
+                        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #78350f; line-height: 1.6;">
+                            @foreach($item['violation_media_links'] as $m)
+                                <li>
+                                    <strong>{{ strtoupper(str_replace('_',' ', $m['type'] ?? '')) }}</strong>
+                                    ({{ $m['time'] ?? '-' }}) —
+                                    @php $label = ($m['media_type'] ?? '') === 'video' ? 'Buka Video' : 'Buka Foto'; @endphp
+                                    @if(!empty($m['url']))
+                                        <a href="{{ $m['url'] }}" style="color:#2563eb; font-weight:600; text-decoration:underline;" target="_blank" rel="noreferrer">{{ $label }}</a>
+                                    @else
+                                        <span style="color:#94a3b8;">-</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <div style="margin-top: 8px; font-size: 12px; color: #78350f; opacity: .9;">
+                            Catatan: Bukti video dibagikan sebagai tautan dan mungkin perlu dibuka melalui browser.
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endif
     @endif
 
     <div style="text-align: center; margin-top: 32px;">

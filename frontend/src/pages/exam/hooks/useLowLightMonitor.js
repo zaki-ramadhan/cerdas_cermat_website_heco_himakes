@@ -10,6 +10,7 @@ export const useLowLightMonitor = ({
     thresholdLow = 35,
     thresholdOk = 50,
     samplesToTrigger = 4,
+    samplesToRecover = 2,
     toastCooldownMs = 120000,
     logCooldownMs = 120000,
     enableToast = true,
@@ -18,6 +19,8 @@ export const useLowLightMonitor = ({
     const [isLowLight, setIsLowLight] = useState(false);
     const [avgBrightness, setAvgBrightness] = useState(null);
     const lowStreakRef = useRef(0);
+    const okStreakRef = useRef(0);
+    const isLowLightRef = useRef(false);
     const lastWarnAtRef = useRef(0);
     const lastLogAtRef = useRef(0);
 
@@ -31,6 +34,8 @@ export const useLowLightMonitor = ({
     useEffect(() => {
         if (!enabled) {
             lowStreakRef.current = 0;
+            okStreakRef.current = 0;
+            isLowLightRef.current = false;
             // Avoid synchronous setState in effect body (eslint rule in this repo).
             const t = setTimeout(() => {
                 setIsLowLight(false);
@@ -66,13 +71,31 @@ export const useLowLightMonitor = ({
                 const isNowLow = avg < thresholdLow;
                 const isNowOk = avg > thresholdOk;
 
-                if (isNowLow) lowStreakRef.current += 1;
-                else if (isNowOk) lowStreakRef.current = 0;
+                if (isNowLow) {
+                    lowStreakRef.current += 1;
+                    okStreakRef.current = 0;
+                } else if (isNowOk) {
+                    okStreakRef.current += 1;
+                    lowStreakRef.current = 0;
+                } else {
+                    // middle zone: avoid flapping; require clear low/ok signal
+                    lowStreakRef.current = 0;
+                    okStreakRef.current = 0;
+                }
 
-                const shouldFlag = lowStreakRef.current >= samplesToTrigger;
-                setIsLowLight(shouldFlag);
+                const nextLow =
+                    (!isLowLightRef.current && lowStreakRef.current >= samplesToTrigger)
+                        ? true
+                        : (isLowLightRef.current && okStreakRef.current >= samplesToRecover)
+                            ? false
+                            : isLowLightRef.current;
 
-                if (!shouldFlag) return;
+                if (nextLow !== isLowLightRef.current) {
+                    isLowLightRef.current = nextLow;
+                    setIsLowLight(nextLow);
+                }
+
+                if (!nextLow) return;
 
                 const now = Date.now();
                 if (enableToast && now - lastWarnAtRef.current > toastCooldownMs) {
@@ -119,6 +142,7 @@ export const useLowLightMonitor = ({
         thresholdLow,
         thresholdOk,
         samplesToTrigger,
+        samplesToRecover,
         toastCooldownMs,
         logCooldownMs,
         enableToast,

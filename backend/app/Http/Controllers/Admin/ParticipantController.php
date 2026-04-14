@@ -35,6 +35,10 @@ class ParticipantController extends Controller
         $sortDir = $request->query('sort_dir', 'desc');
         $trash = $request->query('trash') === 'true';
 
+        // Keep in sync with admin results & proctoring filters.
+        $excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
+        $excludedListEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
+
         $query = User::where('role', 'user');
         if ($trash) $query->onlyTrashed();
 
@@ -63,7 +67,21 @@ class ParticipantController extends Controller
             'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
         ]);
 
-        return response()->json($query->with(['latestExamAttempt'])->paginate($request->query('per_page', 10)));
+        return response()->json(
+            $query->with([
+                'latestExamAttempt' => function ($q) use ($excludedCountEvents, $excludedListEvents) {
+                    $q->withCount([
+                        'proctoringLogs as violations_count' => fn($p) => $p->whereNotIn('event_type', $excludedCountEvents),
+                        'answers as correct_count' => fn($a) => $a->where('is_correct', true),
+                        'answers as answered_count' => fn($a) => $a->whereNotNull('option_id'),
+                        'answers as flagged_count' => fn($a) => $a->where('is_flagged', true),
+                    ])->with([
+                        // Needed for the participant detail modal to stay consistent with results/violations pages.
+                        'proctoringLogs' => fn($p) => $p->whereNotIn('event_type', $excludedListEvents)->orderBy('created_at', 'desc'),
+                    ]);
+                }
+            ])->paginate($request->query('per_page', 10))
+        );
     }
 
     public function export(Request $request)

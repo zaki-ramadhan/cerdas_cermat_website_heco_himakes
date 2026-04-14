@@ -20,6 +20,7 @@ const ExamPreparation = () => {
     const [isBypass, setIsBypass] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [disqualifiedInfo, setDisqualifiedInfo] = useState(null);
 
     const formatCode = (val) => {
         if (!val) return "";
@@ -137,6 +138,7 @@ const ExamPreparation = () => {
         
         const useBypass = bypassData === true || isBypass;
         setError('');
+        setDisqualifiedInfo(null);
         setLoading(true);
         const loadingMsg = useBypass ? "Menyiapkan akses admin..." : "Memvalidasi kode akses...";
         const toastId = toast.loading(loadingMsg);
@@ -166,6 +168,13 @@ const ExamPreparation = () => {
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
             setError(msg);
+
+            if (err.response?.status === 403 && err.response?.data?.status === 'disqualified') {
+                setDisqualifiedInfo({
+                    last_disqualified_at: err.response?.data?.last_disqualified_at || null,
+                    last_disqualified_at_wib: err.response?.data?.last_disqualified_at_wib || null
+                });
+            }
             toast.update(toastId, { 
                 render: msg, 
                 type: "error", 
@@ -259,6 +268,7 @@ const ExamPreparation = () => {
                             onBypass={handleBypassCode}
                             loading={loading}
                             error={error}
+                            disqualifiedInfo={disqualifiedInfo}
                             onBack={() => navigate('/')}
                             user={user}
                         />

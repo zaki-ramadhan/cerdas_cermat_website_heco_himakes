@@ -42,14 +42,28 @@ export const useExamQuestions = () => {
         }
     }, [currentIdx, questions]);
 
-    const handleToggleFlag = useCallback((answers) => {
+    const handleToggleFlag = useCallback(async (answers) => {
         if (!currentQuestion) return;
         if (!answers[currentQuestion.id]) {
             toast.warn("Pilih jawaban terlebih dahulu!", { position: "top-center", autoClose: 3000 });
             return;
         }
-        setFlagged(prev => ({ ...prev, [currentQuestion.id]: !prev[currentQuestion.id] }));
-    }, [currentQuestion]);
+
+        const next = !flagged[currentQuestion.id];
+        setFlagged(prev => ({ ...prev, [currentQuestion.id]: next }));
+
+        try {
+            const token = localStorage.getItem('exam_session_token');
+            await api.post('/exam/toggle-flag', {
+                question_id: currentQuestion.id,
+                is_flagged: next
+            }, { headers: { 'X-Session-Token': token } });
+        } catch (e) {
+            // revert local state if server reject
+            setFlagged(prev => ({ ...prev, [currentQuestion.id]: !next }));
+            toast.error("Gagal menyimpan status ragu-ragu.", { autoClose: 2500 });
+        }
+    }, [currentQuestion, flagged]);
 
     return {
         questions, setQuestions,

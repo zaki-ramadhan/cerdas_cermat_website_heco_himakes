@@ -59,8 +59,19 @@ class ExamFlowController extends Controller
 
                 if (in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])) {
                     if (!$isAdmin) {
-                        $reason = $latestAttempt->status === 'cheated' ? 'didiskualifikasi karena kecurangan' : 'menyelesaikan ujian sebelumnya';
-                        return $this->error("Anda tidak dapat masuk karena telah {$reason}.", 403);
+                        if ($latestAttempt->status === 'cheated') {
+                            $dqAt = $latestAttempt->submitted_at ?? $latestAttempt->updated_at ?? now();
+                            $dqAtWib = $dqAt->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') . ' WIB';
+
+                            return response()->json([
+                                'message' => 'Anda tidak dapat masuk karena telah didiskualifikasi karena kecurangan.',
+                                'status' => 'disqualified',
+                                'last_disqualified_at' => $dqAt->toISOString(),
+                                'last_disqualified_at_wib' => $dqAtWib,
+                            ], 403);
+                        }
+
+                        return $this->error('Anda tidak dapat masuk karena telah menyelesaikan ujian sebelumnya.', 403);
                     }
                     $latestAttempt = null;
                 }

@@ -42,6 +42,11 @@ class ExamQuestionController extends Controller
             ->whereNotNull('option_id')
             ->pluck('option_id', 'question_id');
 
+        $flaggedQuestionIds = ExamAnswer::where('exam_attempt_id', $attempt->id)
+            ->where('is_flagged', true)
+            ->pluck('question_id')
+            ->values();
+
         $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
             ->where('event_type', '!=', 'periodic_snapshot')
             ->count();
@@ -49,6 +54,7 @@ class ExamQuestionController extends Controller
         return response()->json([
             'question_ids' => $questionIds,
             'answered_data' => $answeredData,
+            'flagged_question_ids' => $flaggedQuestionIds,
             'violation_count' => $violationCount,
             'is_simulation' => (bool) $attempt->is_simulation,
             'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0,
@@ -80,6 +86,7 @@ class ExamQuestionController extends Controller
         $request->validate([
             'question_id' => 'required|exists:questions,id',
             'option_id' => 'nullable|exists:options,id',
+            'is_flagged' => 'nullable|boolean',
         ]);
 
         $attempt = $request->user()->currentExamAttempt;
@@ -101,13 +108,48 @@ class ExamQuestionController extends Controller
             if (!$isValidOption) return response()->json(['message' => 'Pilihan tidak valid.'], 422);
         }
 
+        $update = ['option_id' => $request->option_id];
+        if ($request->has('is_flagged')) {
+            $update['is_flagged'] = (bool) $request->input('is_flagged');
+        }
+
         ExamAnswer::updateOrCreate(
             ['exam_attempt_id' => $attempt->id, 'question_id' => $request->question_id],
-            ['option_id' => $request->option_id]
+            $update
         );
 
         return response()->json([
             'message' => 'Jawaban disimpan.',
+            'remaining_seconds' => $this->examService->getRemainingSeconds($attempt)
+        ]);
+    }
+
+    public function toggleFlag(Request $request)
+    {
+        $request->validate([
+            'question_id' => 'required|exists:questions,id',
+            'is_flagged' => 'required|boolean',
+        ]);
+
+        $attempt = $request->user()->currentExamAttempt;
+        if (!$attempt || $attempt->status !== 'in_progress') return response()->json(['message' => 'Sesi tidak aktif.'], 403);
+
+        if ($request->header('X-Session-Token') !== $attempt->session_token) {
+            return response()->json(['message' => 'Sesi tidak valid.'], 403);
+        }
+
+        if (now()->gt($attempt->ends_at)) {
+            $this->examService->forceSubmit($attempt);
+            return response()->json(['message' => 'Waktu habis.'], 403);
+        }
+
+        ExamAnswer::updateOrCreate(
+            ['exam_attempt_id' => $attempt->id, 'question_id' => $request->question_id],
+            ['is_flagged' => (bool) $request->input('is_flagged')]
+        );
+
+        return response()->json([
+            'message' => 'Flag diperbarui.',
             'remaining_seconds' => $this->examService->getRemainingSeconds($attempt)
         ]);
     }

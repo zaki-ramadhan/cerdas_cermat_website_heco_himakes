@@ -59,6 +59,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/exam/questions', [ExamQuestionController::class, 'index']);
         Route::get('/exam/questions/{id}', [ExamQuestionController::class, 'show']);
         Route::post('/exam/submit-answer', [ExamQuestionController::class, 'submitAnswer']);
+        Route::post('/exam/toggle-flag', [ExamQuestionController::class, 'toggleFlag']);
 
         // Proctoring (Anti-Cheat)
         Route::post('/exam/log-event', [ExamProctoringController::class, 'logEvent']);

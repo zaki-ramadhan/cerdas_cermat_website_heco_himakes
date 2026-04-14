@@ -97,6 +97,8 @@ const ExamMain = () => {
         captureSnapshot
     });
 
+    const isLowLightLockOpen = isProctoringActive && isLowLight && !exam.isDisqualified && !exam.isDownloadModalOpen && !isConfirmOpen && !isViolationModalOpen;
+
     React.useEffect(() => {
         syncTimeRef.current = syncTime;
         syncAbsentSecondsRef.current = syncAbsentSeconds;
@@ -121,7 +123,7 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     }, [exam.questions.length, exam.answers, exam.flagged, formatTime, timeLeft]);
 
-    useExamKeyboard({ exam, isConfirmOpen, isViolationModalOpen, handleManualSubmit });
+    useExamKeyboard({ exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, handleManualSubmit });
 
     if (exam.loading) return (
         <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-4">
@@ -144,6 +146,7 @@ const ExamMain = () => {
                 absentSeconds={absentSeconds}
                 violationCountDisplay={violationCountDisplay}
                 violationMessage={violationMessage}
+                isLowLightLockOpen={isLowLightLockOpen}
                 onViolationAcknowledge={exam.isDisqualified ? () => navigate('/') : () => { 
                     setIsViolationModalOpen(false); 
                     if (exam.resetAbsentTimer) exam.resetAbsentTimer();

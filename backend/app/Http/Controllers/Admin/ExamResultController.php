@@ -39,11 +39,11 @@ class ExamResultController extends Controller
                 $query->where('access_code_id', $accessCodeId);
             }
             
-            $query->with([
-                'user:id,name,email',
-                'proctoringLogs' => fn($q) => $q->whereNotIn('event_type', $excludedListEvents)->orderBy('created_at', 'desc')
-            ])
-                ->select('*')
+             $query->with([
+                 'user:id,name,email',
+                 'proctoringLogs' => fn($q) => $q->whereNotIn('event_type', $excludedListEvents)->orderBy('created_at', 'desc')
+             ])
+                 ->select('*')
                 ->selectRaw("
                     (SELECT COUNT(*) + 1 
                      FROM exam_attempts ea 
@@ -57,10 +57,12 @@ class ExamResultController extends Controller
                               AND ea.submitted_at < exam_attempts.submitted_at))
                     ) as calculated_rank
                 ", [$simulation])
-                ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
-                ->withCount(['proctoringLogs as total_violations' => function ($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
-                }]);
+                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
+                 ->withCount(['answers as answered_count' => fn($q) => $q->whereNotNull('option_id')])
+                 ->withCount(['answers as flagged_count' => fn($q) => $q->where('is_flagged', true)])
+                 ->withCount(['proctoringLogs as total_violations' => function ($q) {
+                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
+                 }]);
 
             if ($search) {
                 $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));

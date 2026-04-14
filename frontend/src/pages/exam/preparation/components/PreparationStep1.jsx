@@ -1,10 +1,32 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { KeyRound, AlertCircle, HelpCircle, Loader2 } from 'lucide-react';
 import { Card, CardContent, Input, Button, InfoBox } from '@/components/ui';
 import { cn } from '@/utils/utils';
 
-const PreparationStep1 = ({ code, setCode, onValidate, onBypass, loading, error, onBack, user }) => {
+const PreparationStep1 = ({ code, setCode, onValidate, onBypass, loading, error, disqualifiedInfo, onBack, user }) => {
     const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+
+    const lastDqText = useMemo(() => {
+        if (!disqualifiedInfo) return null;
+        if (disqualifiedInfo.last_disqualified_at_wib) return disqualifiedInfo.last_disqualified_at_wib;
+        if (disqualifiedInfo.last_disqualified_at) {
+            try {
+                return new Date(disqualifiedInfo.last_disqualified_at).toLocaleString('id-ID', {
+                    timeZone: 'Asia/Jakarta',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                }) + ' WIB';
+            } catch (e) {
+                return null;
+            }
+        }
+        return null;
+    }, [disqualifiedInfo]);
 
     return (
         <div className="w-full max-w-md">
@@ -45,7 +67,32 @@ const PreparationStep1 = ({ code, setCode, onValidate, onBypass, loading, error,
                                 autoFocus
                                 disabled={loading}
                             />
-                            {error && <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+
+                            {error && !disqualifiedInfo && (
+                                <p className="mt-1.5 text-[11px] text-red-600 font-medium flex items-center gap-1">
+                                    <AlertCircle size={12} />
+                                    {error}
+                                </p>
+                            )}
+
+                            {error && disqualifiedInfo && (
+                                <div className="mt-2 p-3 rounded-xl border border-red-200 bg-red-50">
+                                    <div className="flex items-start gap-2 text-red-700">
+                                        <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                                        <div className="space-y-1 leading-relaxed">
+                                            <p className="text-[11px] font-semibold">{error}</p>
+                                            {lastDqText && (
+                                                <p className="text-[11px] text-red-700/90 font-medium">
+                                                    Terakhir diskualifikasi: <span className="font-semibold">{lastDqText}</span>
+                                                </p>
+                                            )}
+                                            <p className="text-[11px] text-red-700/90 font-medium">
+                                                Akses hanya dapat dibuka kembali oleh panitia.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">

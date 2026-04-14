@@ -13,6 +13,7 @@ class ExamAnswer extends Model
         'exam_attempt_id', 
         'question_id', 
         'option_id', 
+        'is_flagged',
         'is_correct'
     ];
 

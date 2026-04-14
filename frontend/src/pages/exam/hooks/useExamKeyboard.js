@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 
 export const useExamKeyboard = ({ 
-    exam, isConfirmOpen, isViolationModalOpen, handleManualSubmit 
+    exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, handleManualSubmit 
 }) => {
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || exam.isDownloadModalOpen) return;
+            if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || isLowLightLockOpen || exam.isDownloadModalOpen) return;
             const key = e.key.toLowerCase();
 
             if (key === 'arrowright' || key === 'enter') {
@@ -31,5 +31,5 @@ export const useExamKeyboard = ({
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [exam, isConfirmOpen, isViolationModalOpen, handleManualSubmit]);
+    }, [exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, handleManualSubmit]);
 };

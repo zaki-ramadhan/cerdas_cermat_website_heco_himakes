@@ -11,7 +11,13 @@ export const useResultsData = () => {
         endpoint: "/admin/exam-results",
         subject: "Hasil Ujian",
         defaultSort: { key: "newest", direction: "desc" },
-        initialFilters: { status: "all", category_id: "all", violation_status: "all", access_code_id: "all" }
+        initialFilters: { status: "all", category_id: "all", violation_status: "all", access_code_id: "all" },
+        realtime: [
+            // When a participant finishes (submitted/forced_submitted/cheated), results list should refresh.
+            { channel: 'dashboard-stats', event: '.participant.finished' },
+            // When a new violation is logged, the violations_count column may change.
+            { channel: 'admin-notifications', event: '.violation.logged' }
+        ]
     });
 
     const checkQueueStatus = async () => {
@@ -24,9 +30,12 @@ export const useResultsData = () => {
     };
 
     useEffect(() => {
-        checkQueueStatus();
+        const t = setTimeout(() => checkQueueStatus(), 0);
         const interval = setInterval(checkQueueStatus, 10000);
-        return () => clearInterval(interval);
+        return () => {
+            clearTimeout(t);
+            clearInterval(interval);
+        };
     }, []);
 
     useEffect(() => {

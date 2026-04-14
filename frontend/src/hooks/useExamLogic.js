@@ -13,10 +13,23 @@ export const useExamLogic = ({
     const quest = useExamQuestions();
     const ans = useExamAnswers({ syncTime });
 
+    const { setQuestions, setFlagged } = quest;
+    const { setAnswers } = ans;
+
+    const {
+        loading: isSessionLoading,
+        setInitialViolationCount,
+        setIsSimulation,
+        setInitialTime,
+        startHeartbeat,
+        stopHeartbeat,
+        setLoading,
+    } = session;
+
     const isInitiating = useRef(false);
 
     const initExam = useCallback(async () => {
-        if (!session.loading || isInitiating.current) return;
+        if (!isSessionLoading || isInitiating.current) return;
         isInitiating.current = true;
 
         localStorage.removeItem('violation_start_time');
@@ -28,17 +41,26 @@ export const useExamLogic = ({
             });
             const ids = response.data.question_ids || [];
 
-            quest.setQuestions(ids.map(id => ({ id, is_placeholder: true })));
-            ans.setAnswers(response.data.answered_data || {});
-            session.setInitialViolationCount(response.data.violation_count || 0);
-            session.setIsSimulation(response.data.is_simulation || false);
-            session.setInitialTime(response.data.remaining_seconds || 3600);
+            setQuestions(ids.map(id => ({ id, is_placeholder: true })));
+            setAnswers(response.data.answered_data || {});
+            if (Array.isArray(response.data.flagged_question_ids)) {
+                const flaggedMap = response.data.flagged_question_ids.reduce((acc, qid) => {
+                    acc[qid] = true;
+                    return acc;
+                }, {});
+                setFlagged(flaggedMap);
+            } else {
+                setFlagged({});
+            }
+            setInitialViolationCount(response.data.violation_count || 0);
+            setIsSimulation(response.data.is_simulation || false);
+            setInitialTime(response.data.remaining_seconds || 3600);
 
             if (response.data.absent_seconds > 0) syncAbsentSeconds(response.data.absent_seconds);
             if (response.data.remaining_seconds !== undefined) syncTime(response.data.remaining_seconds);
             if (response.data.session_token) localStorage.setItem('exam_session_token', response.data.session_token);
 
-            session.startHeartbeat();
+            startHeartbeat();
         } catch (error) {
             console.error("Exam initialization failed:", error);
             if (error.response?.status === 403) {
@@ -48,17 +70,30 @@ export const useExamLogic = ({
                 toast.error("Gagal memuat sesi ujian.");
             }
         } finally {
-            session.setLoading(false);
+            setLoading(false);
         }
-    }, [navigate, syncAbsentSeconds, syncTime]);
+    }, [
+        isSessionLoading,
+        navigate,
+        setQuestions,
+        setAnswers,
+        setFlagged,
+        setInitialViolationCount,
+        setIsSimulation,
+        setInitialTime,
+        startHeartbeat,
+        setLoading,
+        syncAbsentSeconds,
+        syncTime
+    ]);
 
     useEffect(() => {
         initExam();
         return () => {
-            if (session.heartbeatIntervalRef.current) clearInterval(session.heartbeatIntervalRef.current);
+            stopHeartbeat();
             stopRecording();
         };
-    }, [initExam, stopRecording]);
+    }, [initExam, stopHeartbeat, stopRecording]);
 
     const handleActualDownload = async () => {
         if (session.recordedBlob) await downloadRecording(session.recordedBlob);
