@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class ExamService
 {
@@ -52,8 +53,9 @@ class ExamService
 
         if ($attempts->isEmpty()) return collect();
 
+        $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
         $violations = ProctoringLog::whereIn('exam_attempt_id', $attempts->pluck('id'))
-            ->where('event_type', '!=', 'periodic_snapshot')
+            ->whereNotIn('event_type', $excludedEvents)
             ->select('exam_attempt_id', 'event_type')
             ->get()
             ->groupBy('exam_attempt_id');
@@ -70,6 +72,7 @@ class ExamService
                 'window_blur' => 'Fokus Jendela Hilang',
                 'fullscreen_exit' => 'Keluar Mode Fullscreen',
                 'absent_timeout' => 'Meninggalkan Ujian Terlalu Lama',
+                'low_light' => 'Pencahayaan Kurang',
             ];
 
             $violationDetails = $attViolations->pluck('event_type')
@@ -207,7 +210,28 @@ class ExamService
      */
     public function isExamActive(): bool
     {
-        return (bool) \App\Models\Setting::getValue('is_exam_active', true);
+        $isEnabled = (bool) \App\Models\Setting::getValue('is_exam_active', true);
+        if (!$isEnabled) return false;
+
+        $windows = \App\Models\Setting::getValue('exam_time_windows', []);
+        if (!is_array($windows) || empty($windows)) return true;
+
+        $now = Carbon::now('Asia/Jakarta');
+        foreach ($windows as $w) {
+            $start = $w['start_at'] ?? null;
+            $end = $w['end_at'] ?? null;
+            if (!$start || !$end) continue;
+
+            try {
+                $startAt = Carbon::parse($start, 'Asia/Jakarta');
+                $endAt = Carbon::parse($end, 'Asia/Jakarta');
+                if ($now->betweenIncluded($startAt, $endAt)) return true;
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        return false;
     }
 
     /**

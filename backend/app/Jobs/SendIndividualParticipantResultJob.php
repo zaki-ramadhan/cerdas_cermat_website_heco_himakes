@@ -39,43 +39,51 @@ class SendIndividualParticipantResultJob implements ShouldQueue
 
     public function handle(): void
     {
-        if ($this->item['status'] !== 'cheated') {
-            try {
-                if (!$this->certContent && view()->exists('reports.certificate')) {
-                    $this->certContent = Pdf::loadView('reports.certificate', ['data' => $this->item])
-                        ->setPaper('a4', 'landscape')
-                        ->output();
-                }
-
-                if (!$this->personalResultContent && view()->exists('reports.exam_result')) {
-                    $media = [];
-                    if ($this->item['status'] === 'cheated') {
-                        $media = \App\Models\ProctoringLog::where('exam_attempt_id', $this->item['id'])
-                            ->whereNotNull('media_path')
-                            ->where('event_type', '!=', 'periodic_snapshot')
-                            ->latest()
-                            ->take(3)
-                            ->get()
-                            ->map(fn($log) => [
-                                'url' => public_path('storage/' . $log->media_path),
-                                'type' => $log->event_type,
-                                'time' => $log->timestamp->format('H:i:s')
-                            ]);
-                    }
-
-                    $this->personalResultContent = Pdf::loadView('reports.exam_result', [
-                        'name' => $this->item['name'],
-                        'score' => $this->item['score'],
-                        'user_id' => $this->item['user_id'],
-                        'date' => $this->item['date_cert'],
-                        'status' => $this->item['status'],
-                        'violation_details' => $this->item['violation_details'] ?? null,
-                        'violation_media' => $media
-                    ])->setPaper('a4', 'portrait')->output();
-                }
-            } catch (\Exception $e) {
-                Log::error("Document Gen Failed for {$this->item['email']}: " . $e->getMessage());
+        try {
+            if ($this->item['status'] !== 'cheated' && !$this->certContent && view()->exists('reports.certificate')) {
+                $this->certContent = Pdf::loadView('reports.certificate', ['data' => $this->item])
+                    ->setPaper('a4', 'landscape')
+                    ->output();
             }
+
+            $media = collect();
+            $hasViolations = !empty($this->item['violations']) || !empty($this->item['violation_details']);
+            if ($hasViolations && view()->exists('reports.exam_result')) {
+                $media = \App\Models\ProctoringLog::where('exam_attempt_id', $this->item['id'])
+                    ->whereNotNull('media_path')
+                    ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'low_light'])
+                    ->latest()
+                    ->take(5)
+                    ->get()
+                    ->map(fn($log) => [
+                        'local_path' => public_path('storage/' . $log->media_path),
+                        'public_url' => config('app.url') . \Illuminate\Support\Facades\Storage::url($log->media_path),
+                        'type' => $log->event_type,
+                        'media_type' => $log->media_type,
+                        'time' => ($log->timestamp ?? $log->created_at)->format('H:i:s')
+                    ]);
+            }
+
+            $this->item['violation_media_links'] = $media->map(fn($m) => [
+                'url' => $m['public_url'],
+                'type' => $m['type'],
+                'media_type' => $m['media_type'],
+                'time' => $m['time'],
+            ])->values()->all();
+
+            if (!$this->personalResultContent && view()->exists('reports.exam_result')) {
+                $this->personalResultContent = Pdf::loadView('reports.exam_result', [
+                    'name' => $this->item['name'],
+                    'score' => $this->item['score'],
+                    'user_id' => $this->item['user_id'],
+                    'date' => $this->item['date_cert'],
+                    'status' => $this->item['status'],
+                    'violation_details' => $this->item['violation_details'] ?? null,
+                    'violation_media' => $media
+                ])->setPaper('a4', 'portrait')->output();
+            }
+        } catch (\Exception $e) {
+            Log::error("Document Gen Failed for {$this->item['email']}: " . $e->getMessage());
         }
 
         $sharedPdf = null;

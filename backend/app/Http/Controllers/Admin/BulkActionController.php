@@ -87,6 +87,7 @@ class BulkActionController extends Controller
             $search = $request->query('search');
             $status = $request->query('status', 'all');
             $categoryId = $request->query('category_id', 'all');
+            $accessCodeId = $request->query('access_code_id', 'all');
             $trash = $request->query('trash') === 'true';
 
             $baseQuery = match ($target) {
@@ -121,6 +122,14 @@ class BulkActionController extends Controller
 
             if ($target === 'categories') {
                 if ($search) $query->where('name', 'like', "%{$search}%");
+            }
+
+            if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
+                if (in_array($target, ['results', 'proctoring-summary'])) {
+                    $query->where('access_code_id', $accessCodeId);
+                } elseif ($target === 'violations') {
+                    $query->whereHas('attempt', fn($q) => $q->where('access_code_id', $accessCodeId));
+                }
             }
 
             return response()->json($query->pluck('id'));

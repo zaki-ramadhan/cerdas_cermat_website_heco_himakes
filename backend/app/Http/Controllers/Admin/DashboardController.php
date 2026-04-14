@@ -43,7 +43,7 @@ class DashboardController extends Controller
                 ->first();
 
             $violationCount = ExamAttempt::where('is_simulation', false)->whereHas('proctoringLogs', function ($q) {
-                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return']);
+                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
             })->count();
 
             $baseStats = [

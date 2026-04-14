@@ -7,6 +7,7 @@ const ViolationsToolbar = ({
     viewMode, setViewMode,
     isBulkMode, setIsBulkMode, setSelectedIds,
     filterStatus, setFilterStatus,
+    accessCodes = [], filterAccessCode, setFilterAccessCode,
     sortConfig, setSortConfig,
     searchTerm, setSearchTerm,
     loading,
@@ -34,6 +35,16 @@ const ViolationsToolbar = ({
         { v: "violation", l: "Terindikasi Curang" },
     ];
 
+    const sessionOptions = [
+        { v: "all", l: "Semua Sesi" },
+        ...accessCodes.map(c => ({
+            v: String(c.id),
+            l: c.start_at
+                ? `${c.code} • ${new Date(c.start_at).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                : c.code
+        }))
+    ];
+
     return (
         <div className="space-y-3">
             <SegmentedControl
@@ -57,7 +68,16 @@ const ViolationsToolbar = ({
                 onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
                 loading={loading}
                 hideBulkMode={isDataEmpty}
-            />
+            >
+                <AdminToolbar.Filter
+                    options={sessionOptions}
+                    title="Filter Sesi"
+                    label={sessionOptions.find(o => o.v === String(filterAccessCode))?.l || "Semua Sesi"}
+                    currentValue={String(filterAccessCode || "all")}
+                    onValueChange={(val) => { setFilterAccessCode(val); setCurrentPage(1); }}
+                    isActive={String(filterAccessCode || "all") !== "all"}
+                />
+            </AdminToolbar>
         </div>
     );
 };

@@ -25,7 +25,7 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         try {
-            $allowedKeys = ['is_maintenance_mode', 'is_exam_active', 'maintenance_duration', 'maintenance_countdown'];
+            $allowedKeys = ['is_maintenance_mode', 'is_exam_active', 'maintenance_duration', 'maintenance_countdown', 'exam_time_windows'];
             $input = $request->only($allowedKeys);
 
             if (isset($input['is_maintenance_mode']) && filter_var($input['is_maintenance_mode'], FILTER_VALIDATE_BOOLEAN)) {

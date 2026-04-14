@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import PreparationStep1 from './exam/preparation/components/PreparationStep1';
 import PreparationStep2 from './exam/preparation/components/PreparationStep2';
 import PreparationStep3 from './exam/preparation/components/PreparationStep3';
+import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
 
 const ExamPreparation = () => {
     const { user } = useAuth();
@@ -41,6 +42,19 @@ const ExamPreparation = () => {
     const webcamRef = useRef(null);
     const screenStreamRef = useRef(null);
     const navigate = useNavigate();
+
+    const { isLowLight, avgBrightness } = useLowLightMonitor({
+        enabled: step === 2,
+        webcamRef,
+        logEventWithMedia: null,
+        captureSnapshot: null,
+        enableToast: false,
+        enableLog: false,
+        intervalMs: 2000,
+        thresholdLow: 35,
+        thresholdOk: 50,
+        samplesToTrigger: 4
+    });
 
     const requestMediaAccess = useCallback(async () => {
         setError('');
@@ -263,6 +277,8 @@ const ExamPreparation = () => {
                             screenReady={screenReady}
                             browserSupported={browserSupported}
                             isOnline={isOnline}
+                            isLowLight={isLowLight}
+                            avgBrightness={avgBrightness}
                             requestMediaAccess={requestMediaAccess}
                             requestScreenShare={requestScreenShare}
                             onNext={() => setStep(3)}

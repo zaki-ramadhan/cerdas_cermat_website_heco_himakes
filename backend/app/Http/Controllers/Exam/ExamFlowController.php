@@ -167,6 +167,10 @@ class ExamFlowController extends Controller
                 ]);
             }
 
+            if (!$isAdmin && $accessCode->start_at && $accessCode->start_at->isFuture()) {
+                return response()->json(['message' => 'Ujian belum dimulai untuk sesi ini.'], 422);
+            }
+
             if (!$isAdmin && !$accessCode->isUsable()) {
                 return response()->json(['message' => 'Kuota penggunaan kode telah penuh.'], 422);
             }
@@ -250,7 +254,7 @@ class ExamFlowController extends Controller
             $attempt->refresh();
 
             $violationsCount = $attempt->proctoringLogs()
-                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'])
+                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'])
                 ->count();
 
             try {

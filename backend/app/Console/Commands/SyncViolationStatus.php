@@ -21,7 +21,7 @@ class SyncViolationStatus extends Command
         foreach ($attempts as $attempt) {
             $hasViolation = DB::table('proctoring_logs')
                 ->where('exam_attempt_id', $attempt->id)
-                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return'])
+                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'])
                 ->exists();
 
             if ($hasViolation) {

@@ -4,6 +4,7 @@ import AdminToolbar from "@/components/admin/AdminToolbar";
 const ResultsToolbar = ({
     searchTerm, setSearchTerm,
     filterViolation, setFilterViolation,
+    accessCodes = [], filterAccessCode, setFilterAccessCode,
     sortConfig, setSortConfig,
     isBulkMode, setIsBulkMode, setSelectedIds,
     loading,
@@ -28,6 +29,16 @@ const ResultsToolbar = ({
         { v: "no_violation", l: "Tanpa Pelanggaran" },
     ];
 
+    const sessionOptions = [
+        { v: "all", l: "Semua Sesi" },
+        ...accessCodes.map(c => ({
+            v: String(c.id),
+            l: c.start_at
+                ? `${c.code} • ${new Date(c.start_at).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                : c.code
+        }))
+    ];
+
     return (
         <AdminToolbar
             searchTerm={searchTerm}
@@ -44,7 +55,16 @@ const ResultsToolbar = ({
             filterLabel={violationOptions.find(o => o.v === filterViolation)?.l || "Semua Status"}
             currentFilter={filterViolation}
             onFilterChange={(val) => { setFilterViolation(val); setCurrentPage(1); }}
-        />
+        >
+            <AdminToolbar.Filter
+                options={sessionOptions}
+                title="Filter Sesi"
+                label={sessionOptions.find(o => o.v === String(filterAccessCode))?.l || "Semua Sesi"}
+                currentValue={String(filterAccessCode || "all")}
+                onValueChange={(val) => { setFilterAccessCode(val); setCurrentPage(1); }}
+                isActive={String(filterAccessCode || "all") !== "all"}
+            />
+        </AdminToolbar>
     );
 };
 

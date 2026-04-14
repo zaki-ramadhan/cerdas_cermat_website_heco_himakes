@@ -11,6 +11,7 @@ import { useExamLogic } from '@/hooks/useExamLogic';
 
 import { useExamKeyboard } from './exam/hooks/useExamKeyboard';
 import { useExamEvents } from './exam/hooks/useExamEvents';
+import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
 
 import ExamHeader from './exam/components/ExamHeader';
 import ExamModals from './exam/components/ExamModals';
@@ -28,7 +29,7 @@ const ExamMain = () => {
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
 
-    const { webcamRef, setScreenStream, startRecording, stopRecording, captureSnapshot, uploadEvidence, downloadRecording } = useMediaRecorder(user);
+    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, uploadEvidence, recordAndUploadClip, downloadRecording } = useMediaRecorder(user);
 
     const examRef = React.useRef(null);
     const syncTimeRef = React.useRef(null);
@@ -62,13 +63,15 @@ const ExamMain = () => {
         syncAbsentSeconds: handleSyncAbsentSeconds,
         isViolationModalOpen, absentSeconds: 0
     });
-    examRef.current = exam;
+    React.useEffect(() => {
+        examRef.current = exam;
+    }, [exam]);
 
     const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => examRef.current?.handleAutoSubmit());
 
     const isProctoringActive = !exam.isExamComplete && !exam.submitting && !exam.isDisqualified && (!exam.isSimulation || localStorage.getItem('admin_proctoring_enabled') === 'true');
 
-    const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds } = useProctoring(
+    const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds, logEventWithMedia } = useProctoring(
         isProctoringActive,
         () => examRef.current?.handleDisqualified(),
         (msg, count) => {
@@ -80,8 +83,19 @@ const ExamMain = () => {
             }, 100);
         },
         0,
-        captureSnapshot
+        captureSnapshot,
+        async (eventType) => {
+            if (!isProctoringActive || exam.isSimulation) return;
+            await recordAndUploadClip({ seconds: 15, reason: eventType });
+        }
     );
+
+    const { isLowLight } = useLowLightMonitor({
+        enabled: isProctoringActive,
+        webcamRef,
+        logEventWithMedia,
+        captureSnapshot
+    });
 
     React.useEffect(() => {
         syncTimeRef.current = syncTime;
@@ -175,9 +189,10 @@ const ExamMain = () => {
                 <div className="lg:col-span-3 flex flex-col gap-6 h-fit sticky top-24">
                     <ExamProctoringCard
                         webcamRef={webcamRef}
-                        startRecording={isProctoringActive ? startRecording : undefined}
+                        onUserMedia={isProctoringActive ? registerWebcamStream : undefined}
                         user={user}
                         isSimulation={exam.isSimulation}
+                        isLowLight={isLowLight}
                     />
                     <ExamNavigation
                         questions={exam.questions}

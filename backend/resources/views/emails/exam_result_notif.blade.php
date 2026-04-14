@@ -24,6 +24,23 @@
                 Pelanggaran Terdeteksi: <strong>{{ $item['violation_details'] ?? 'Melanggar Aturan Ujian' }}</strong>.<br>
                 Sesuai kebijakan integritas, skor Anda telah dibatalkan. Bukti visual terlampir dalam Laporan Hasil PDF.
             </p>
+
+            @if(!empty($item['violation_media_links']))
+                <div style="margin-top: 12px; padding: 12px; background: #fff; border: 1px solid #fee2e2; border-radius: 10px;">
+                    <div style="font-size: 12px; font-weight: 700; color: #991b1b; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px;">
+                        Bukti Media (Link)
+                    </div>
+                    <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #7f1d1d; line-height: 1.6;">
+                        @foreach($item['violation_media_links'] as $m)
+                            <li>
+                                <strong>{{ strtoupper(str_replace('_',' ', $m['type'] ?? '')) }}</strong>
+                                ({{ $m['time'] ?? '-' }}) —
+                                <span style="color:#2563eb;">{{ $m['url'] ?? '-' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
     @else
         <div style="background-color: #f0fdf4; border-left: 4px solid #059669; padding: 20px; margin-bottom: 30px;">

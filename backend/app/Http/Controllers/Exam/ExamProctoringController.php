@@ -27,6 +27,17 @@ class ExamProctoringController extends Controller
             return response()->json(['message' => 'Sesi sudah berakhir, log tidak diterima.'], 403);
         }
 
+        // Server-side dedupe to avoid double logs from overlapping browser events/retries.
+        if (in_array($request->event_type, ['tab_switch', 'window_blur', 'fullscreen_exit'])) {
+            $last = ProctoringLog::where('exam_attempt_id', $attempt->id)
+                ->where('event_type', $request->event_type)
+                ->latest('id')
+                ->first();
+            if ($last && $last->created_at && $last->created_at->diffInMilliseconds(now()) < 2000) {
+                return response()->json(['message' => 'Duplikat diabaikan.']);
+            }
+        }
+
         if ($request->hasFile('media') && $this->checkUploadRateLimit($attempt->id)) {
             return response()->json(['message' => 'Terlalu banyak permintaan.'], 429);
         }
@@ -84,7 +95,10 @@ class ExamProctoringController extends Controller
         ]);
 
         $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
-        if (!in_array($request->event_type, $excludedEvents)) {
+        $excludedForViolationFlag = array_merge($excludedEvents, ['low_light']);
+        $excludedForDqCount = array_merge($excludedEvents, ['low_light']);
+
+        if (!in_array($request->event_type, $excludedForViolationFlag)) {
             $attempt->update(['has_violation' => true]);
 
             $translations = [
@@ -113,9 +127,9 @@ class ExamProctoringController extends Controller
             ]);
         }
 
-        if (!in_array($request->event_type, $excludedEvents) || $request->event_type === 'absent_timeout') {
+        if (!in_array($request->event_type, $excludedForDqCount) || $request->event_type === 'absent_timeout') {
             $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
-                ->whereNotIn('event_type', $excludedEvents)
+                ->whereNotIn('event_type', $excludedForDqCount)
                 ->count();
 
             if ($violationCount >= 3 || $request->event_type === 'absent_timeout') {
@@ -129,7 +143,10 @@ class ExamProctoringController extends Controller
 
     public function uploadRecording(Request $request)
     {
-        $request->validate(['video' => 'required|file|mimes:webm,mp4|max:256000']);
+        $request->validate([
+            'video' => 'required|file|mimes:webm,mp4|max:256000',
+            'reason' => 'nullable|string|max:100',
+        ]);
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt) {
@@ -141,7 +158,10 @@ class ExamProctoringController extends Controller
             'exam_attempt_id' => $attempt->id,
             'event_type' => 'full_recording_evidence',
             'severity' => 'high',
-            'details' => ['message' => 'Rekaman bukti pelanggaran.'],
+            'details' => [
+                'message' => 'Rekaman bukti pelanggaran.',
+                'reason' => $request->input('reason'),
+            ],
             'media_path' => $path,
             'media_type' => 'video',
             'timestamp' => now(),

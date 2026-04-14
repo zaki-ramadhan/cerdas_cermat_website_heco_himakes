@@ -6,6 +6,7 @@ import { Card, CardContent, Button, Badge } from '@/components/ui';
 const PreparationStep2 = ({
     retryKey, webcamRef, handleUserMedia, handleUserMediaError,
     cameraReady, micReady, screenReady, browserSupported, isOnline,
+    isLowLight, avgBrightness,
     requestMediaAccess, requestScreenShare, onNext
 }) => {
     return (
@@ -52,6 +53,17 @@ const PreparationStep2 = ({
                                 <p className="text-[11px] font-medium text-amber-600">Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.</p>
                             </div>
                         </div>
+                        {cameraReady && isLowLight && (
+                            <div className="bg-orange-50/80 p-3 rounded-lg border border-orange-100 flex items-start gap-3">
+                                <div className="p-1.5 bg-orange-100 rounded-md">
+                                    <AlertCircle className="w-3.5 h-3.5 text-orange-700" />
+                                </div>
+                                <div className="space-y-1">
+                                    <h3 className="text-[11px] font-bold text-orange-800 tracking-wider">PERINGATAN: PENCAHAYAAN KURANG</h3>
+                                    <p className="text-[11px] font-medium text-orange-700">Nyalakan lampu / hadap ke sumber cahaya agar wajah terlihat jelas.</p>
+                                </div>
+                            </div>
+                        )}
                         <p className="text-xs text-slate-500 text-center">Pastikan wajah Anda terlihat jelas dalam kotak di atas.</p>
                     </div>
                     <div className="lg:col-span-2 flex flex-col justify-between py-2">
@@ -71,6 +83,10 @@ const PreparationStep2 = ({
                                 <CheckItem label="Akses Kamera" status={cameraReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Mikrofon" status={micReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Layar" status={screenReady} onRetry={requestScreenShare} />
+                                <CheckItem
+                                    label="Pencahayaan"
+                                    status={cameraReady ? !isLowLight : false}
+                                />
                             </div>
                         </div>
                         <Button

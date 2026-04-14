@@ -68,7 +68,8 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
             'camera_error': 'Kamera Terputus',
             'disqualified': 'Diskualifikasi Sistem',
             'full_recording_evidence': 'Rekaman Aktivitas Ujian',
-            'absent_timeout': 'Terlalu Lama Meninggalkan Halaman'
+            'absent_timeout': 'Terlalu Lama Meninggalkan Halaman',
+            'low_light': 'Peringatan: Pencahayaan Kurang'
         };
         if (map[type]) return map[type];
         return type?.replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ') || 'Kejadian';
@@ -78,7 +79,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const computedViolationsCount = Math.max(
         item.violations_count || 0,
         item.latest_exam_attempt?.violations_count || 0,
-        logs.filter(l => !['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'full_recording_evidence'].includes(l.event_type)).length
+        logs.filter(l => !['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'].includes(l.event_type)).length
     );
 
     return (

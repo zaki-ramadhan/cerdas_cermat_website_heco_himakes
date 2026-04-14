@@ -5,6 +5,7 @@ import { Power } from "lucide-react";
 import { useSettingsLogic } from "./settings/hooks/useSettingsLogic";
 import SettingsCard from "./settings/components/SettingsCard";
 import MaintenanceSettings from "./settings/components/MaintenanceSettings";
+import ExamScheduleSettings from "./settings/components/ExamScheduleSettings";
 import SettingsSkeleton from "./settings/components/SettingsSkeleton";
 import SettingsError from "./settings/components/SettingsError";
 
@@ -81,6 +82,12 @@ const Settings = () => {
 						loading={
 							loading
 						}
+					/>
+
+					<ExamScheduleSettings
+						settings={settings}
+						onSave={handleUpdateText}
+						loading={loading}
 					/>
 				</div>
 			)}

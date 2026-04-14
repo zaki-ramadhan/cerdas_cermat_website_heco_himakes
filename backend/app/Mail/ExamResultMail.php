@@ -14,6 +14,7 @@ class ExamResultMail extends Mailable
     use Queueable, SerializesModels;
 
     public $data;
+    public $item;
     public $certContent;
     public $personalResultContent;
     public $pdfReportContent;
@@ -22,6 +23,7 @@ class ExamResultMail extends Mailable
     public function __construct($data, $certContent, $personalResultContent, $pdfReportContent, $excelReportContent = null)
     {
         $this->data = $data;
+        $this->item = $data;
         $this->certContent = $certContent;
         $this->personalResultContent = $personalResultContent;
         $this->pdfReportContent = $pdfReportContent;

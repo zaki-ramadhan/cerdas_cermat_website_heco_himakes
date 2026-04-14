@@ -1,8 +1,10 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
+import api from "@/api/axios";
 
 export const useViolationsData = () => {
     const [viewMode, setViewMode] = useState("summary");
+    const [accessCodes, setAccessCodes] = useState([]);
 
     const endpoint = viewMode === "summary" ? "/admin/proctoring-summary" : "/admin/proctoring-logs";
 
@@ -31,17 +33,27 @@ export const useViolationsData = () => {
         subject: "Pelanggaran",
         defaultSort: { key: "updated_at", direction: "desc" },
         dataTransformer,
+        initialFilters: { status: "all", access_code_id: "all" },
         realtime: [
             { channel: 'admin-notifications', event: '.violation.logged' }
         ]
     });
 
+    useEffect(() => {
+        api.get('/admin/access-codes?per_page=200&sort_key=newest&sort_dir=desc&trash=false')
+            .then(res => setAccessCodes(res.data?.data || []))
+            .catch(() => setAccessCodes([]));
+    }, []);
+
     return {
         ...adminTable,
         viewMode,
         setViewMode,
+        accessCodes,
         filterStatus: adminTable.filters.status || "all",
         setFilterStatus: (val) => adminTable.setFilters(prev => ({ ...prev, status: val })),
+        filterAccessCode: adminTable.filters.access_code_id || "all",
+        setFilterAccessCode: (val) => adminTable.setFilters(prev => ({ ...prev, access_code_id: val })),
         fetchData: adminTable.fetchData
     };
 };

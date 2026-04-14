@@ -25,6 +25,7 @@ const Results = () => {
         data, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         filterViolation, setFilterViolation,
+        accessCodes, filterAccessCode, setFilterAccessCode,
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, categories, isSortLoading,
         setIsSortLoading, isFilterLoading, setIsFilterLoading,
@@ -34,7 +35,7 @@ const Results = () => {
     const {
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode,
         handleSelectAll, toggleSelection
-    } = useResultsSelection(debouncedSearch, filterStatus, sortConfig);
+    } = useResultsSelection(debouncedSearch, filterStatus, sortConfig, filterAccessCode);
 
     const { handleDelete, handleBulkDelete, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
 
@@ -59,6 +60,7 @@ const Results = () => {
             <ResultsToolbar
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
                 filterViolation={filterViolation} setFilterViolation={setFilterViolation}
+                accessCodes={accessCodes} filterAccessCode={filterAccessCode} setFilterAccessCode={setFilterAccessCode}
                 sortConfig={sortConfig} setSortConfig={setSortConfig}
                 categories={categories}
                 isBulkMode={isBulkMode} setIsBulkMode={setIsBulkMode} setSelectedIds={setSelectedIds}

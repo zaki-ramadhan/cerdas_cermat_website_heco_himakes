@@ -154,11 +154,23 @@
             </div>
             @php
                 $imageData = '';
-                if (file_exists($m['url'])) {
-                    $imageData = base64_encode(file_get_contents($m['url']));
+                $isVideo = isset($m['media_type']) && $m['media_type'] === 'video';
+                $local = $m['local_path'] ?? null;
+                $publicUrl = $m['public_url'] ?? null;
+                if (!$isVideo && $local && file_exists($local)) {
+                    $imageData = base64_encode(file_get_contents($local));
                 }
             @endphp
-            @if($imageData)
+            @if($isVideo && $publicUrl)
+                <div style="padding: 18px; background: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <div style="font-size: 12px; color: #475569; margin-bottom: 8px;">
+                        Bukti video tidak ditampilkan di PDF. Silakan akses melalui tautan berikut:
+                    </div>
+                    <div style="font-size: 12px; font-weight: bold; word-break: break-all; color: #2563eb;">
+                        {{ $publicUrl }}
+                    </div>
+                </div>
+            @elseif($imageData)
                 <img src="data:image/jpeg;base64,{{ $imageData }}" style="width: 100%; border-radius: 4px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
             @else
                 <div style="padding: 40px; text-align: center; color: #94a3b8; border: 2px dashed #e2e8f0;">

@@ -20,6 +20,7 @@ const Violations = () => {
     const {
         data, setData, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
+        accessCodes, filterAccessCode, setFilterAccessCode,
         sortConfig, setSortConfig,
         currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
         viewMode, setViewMode, isInitialized
@@ -28,7 +29,7 @@ const Violations = () => {
     const {
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode,
         handleSelectAll, toggleSelection
-    } = useViolationsSelection(viewMode, debouncedSearch, filterStatus);
+    } = useViolationsSelection(viewMode, debouncedSearch, filterStatus, filterAccessCode);
 
     const { handleDelete, handleBulkDelete, handleExportViolations } = useViolationsActions(fetchData, askConfirmation, setData);
 
@@ -47,6 +48,7 @@ const Violations = () => {
                 viewMode={viewMode} setViewMode={setViewMode}
                 isBulkMode={isBulkMode} setIsBulkMode={setIsBulkMode} setSelectedIds={setSelectedIds}
                 filterStatus={filterStatus} setFilterStatus={setFilterStatus}
+                accessCodes={accessCodes} filterAccessCode={filterAccessCode} setFilterAccessCode={setFilterAccessCode}
                 sortConfig={sortConfig} setSortConfig={setSortConfig}
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
                 loading={loading}

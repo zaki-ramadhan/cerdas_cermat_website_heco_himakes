@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
 
-export const useProctoring = (isExamActive, onDisqualified, onViolation, initialViolationCount = 0, captureSnapshot = null) => {
+export const useProctoring = (isExamActive, onDisqualified, onViolation, initialViolationCount = 0, captureSnapshot = null, requestVideoEvidence = null) => {
     const [isFullScreen, setIsFullScreen] = useState(true);
     const [violationCount, setViolationCount] = useState(initialViolationCount);
     const [isWindowFocused, setIsWindowFocused] = useState(true);
@@ -11,6 +11,9 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     const [isGracePeriod, setIsGracePeriod] = useState(true);
     const absentTimerRef = useRef(null);
     const violationStartRef = useRef(null);
+    const activeViolationTypeRef = useRef(null);
+    const blurTimerRef = useRef(null);
+    const lastLoggedRef = useRef({ type: null, at: 0 });
 
     useEffect(() => {
         if (isExamActive) {
@@ -22,18 +25,19 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     }, [isExamActive]);
 
     useEffect(() => {
-        setViolationCount(initialViolationCount);
-        setAbsentSeconds(0);
+        const t = setTimeout(() => {
+            setViolationCount(initialViolationCount);
+            setAbsentSeconds(0);
+        }, 0);
         violationStartRef.current = null;
         localStorage.removeItem('violation_start_time');
+        return () => clearTimeout(t);
     }, [initialViolationCount]);
 
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
-        if (type === 'tab_switch' || type === 'window_blur' || type === 'fullscreen_exit') {
-            const now = Date.now();
-            if (window.lastViolationTime && now - window.lastViolationTime < 1500) return;
-            window.lastViolationTime = now;
-        }
+        const now = Date.now();
+        if (lastLoggedRef.current.type === type && now - lastLoggedRef.current.at < 1200) return;
+        lastLoggedRef.current = { type, at: now };
 
         try {
             const formData = new FormData();
@@ -48,7 +52,9 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             await api.post('/exam/log-event', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
-        } catch (e) {}
+        } catch (e) {
+            /* ignore network/logging errors */
+        }
     }, []);
 
     const triggerViolationUI = useCallback((msg, countUpdate = true) => {
@@ -76,18 +82,23 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     useEffect(() => {
         if (!isExamActive) return;
 
-        const handleStartViolation = async (msg, severity) => {
+        const handleStartViolation = async (eventType, msg, severity, { trackAbsent = true } = {}) => {
+            if (isGracePeriod) return;
             if (violationStartRef.current) return;
 
             const now = Date.now();
             violationStartRef.current = now;
+            activeViolationTypeRef.current = eventType;
 
-            if (!localStorage.getItem('violation_start_time')) {
-                localStorage.setItem('violation_start_time', now.toString());
+            if (trackAbsent) {
+                if (!localStorage.getItem('violation_start_time')) {
+                    localStorage.setItem('violation_start_time', now.toString());
+                }
+            } else {
+                localStorage.removeItem('violation_start_time');
             }
 
             triggerViolationUI(msg, true);
-            const eventCode = msg === 'Mode Fullscreen wajib aktif!' ? 'fullscreen_exit' : 'tab_switch';
 
             let evidenceFile = null;
             if (captureSnapshot) {
@@ -98,15 +109,29 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
                 }
             }
 
-            logEventWithMedia(eventCode, severity, { message: msg }, evidenceFile, 'image');
+            logEventWithMedia(eventType, severity, { message: msg }, evidenceFile, 'image');
             setIsWindowFocused(false);
+
+            if (typeof requestVideoEvidence === 'function' && ['tab_switch', 'window_blur', 'fullscreen_exit'].includes(eventType)) {
+                // Fire-and-forget: avoid blocking UI and logging flow.
+                setTimeout(() => requestVideoEvidence(eventType), 0);
+            }
         };
 
         const handleEndViolation = () => {
             if (violationStartRef.current) {
                 const duration = (Date.now() - violationStartRef.current) / 1000;
-                logEventWithMedia('tab_switch_return', 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
+                const returnEventMap = {
+                    tab_switch: 'tab_switch_return',
+                    window_blur: 'window_blur_return',
+                };
+                const activeType = activeViolationTypeRef.current;
+                const returnEvent = activeType ? returnEventMap[activeType] : null;
+                if (returnEvent) {
+                    logEventWithMedia(returnEvent, 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
+                }
                 violationStartRef.current = null;
+                activeViolationTypeRef.current = null;
             }
 
             localStorage.removeItem('violation_start_time');
@@ -116,14 +141,24 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
 
         const handleVisibility = () => {
             if (document.hidden) {
-                handleStartViolation('Dilarang berpindah tab!', 'high');
+                if (blurTimerRef.current) {
+                    clearTimeout(blurTimerRef.current);
+                    blurTimerRef.current = null;
+                }
+                handleStartViolation('tab_switch', 'Dilarang berpindah tab!', 'high', { trackAbsent: true });
             } else {
                 handleEndViolation();
             }
         };
 
         const handleBlur = () => {
-            handleStartViolation('Fokus window hilang!', 'warning');
+            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+            blurTimerRef.current = setTimeout(() => {
+                blurTimerRef.current = null;
+                if (!document.hidden) {
+                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true });
+                }
+            }, 180);
         };
 
         const handleFocus = () => {
@@ -135,7 +170,9 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
             if (!isFull) {
-                handleStartViolation('Mode Fullscreen wajib aktif!', 'high');
+                handleStartViolation('fullscreen_exit', 'Mode Fullscreen wajib aktif!', 'high', { trackAbsent: false });
+            } else {
+                handleEndViolation();
             }
         };
 
@@ -156,8 +193,10 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             const elapsed = Math.floor((Date.now() - parseInt(savedStart)) / 1000);
             if (elapsed > 0) {
                 violationStartRef.current = parseInt(savedStart);
-                setIsWindowFocused(false);
-                setAbsentSeconds(elapsed);
+                setTimeout(() => {
+                    setIsWindowFocused(false);
+                    setAbsentSeconds(elapsed);
+                }, 0);
             }
         }
 
@@ -166,13 +205,17 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             window.removeEventListener('blur', handleBlur);
             window.removeEventListener('focus', handleFocus);
             document.removeEventListener('fullscreenchange', handleFullscreen);
+            if (blurTimerRef.current) {
+                clearTimeout(blurTimerRef.current);
+                blurTimerRef.current = null;
+            }
             document.removeEventListener('contextmenu', preventCopyPaste);
             document.removeEventListener('copy', preventCopyPaste);
             document.removeEventListener('cut', preventCopyPaste);
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
         };
-    }, [isExamActive, triggerViolationUI, logEventWithMedia]);
+    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence]);
 
     useEffect(() => {
 

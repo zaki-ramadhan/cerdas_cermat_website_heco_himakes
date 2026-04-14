@@ -21,11 +21,18 @@ class ProctoringController extends Controller
         try {
             $search = $request->query('search');
             $simulation = $request->query('simulation') === 'true';
+            $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+            // Keep evidence logs visible in admin (video/photo), but ignore periodic/return markers.
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
 
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
-                ->whereHas('attempt', fn($q) => $q->where('is_simulation', $simulation))
+                ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId) {
+                    $q->where('is_simulation', $simulation);
+                    if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
+                        $q->where('access_code_id', $accessCodeId);
+                    }
+                })
                 ->whereNotIn('event_type', $excludedEvents);
 
             if ($search) {
@@ -58,6 +65,7 @@ class ProctoringController extends Controller
                 'fullscreen_exit' => 'Keluar Mode Layar Penuh',
                 'window_blur' => 'Kehilangan Fokus Jendela',
                 'absent_timeout' => 'Terlalu Lama Meninggalkan Halaman (Fatal)',
+                'low_light' => 'Peringatan: Pencahayaan Kurang',
             ];
 
             $severityMapping = [ 'low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi / Bahaya', 'fatal' => 'FATAL / DISKUALIFIKASI', 'warning' => 'Peringatan' ];
@@ -74,7 +82,8 @@ class ProctoringController extends Controller
 
                 if ($log->media_path) {
                     $url = config('app.url') . Storage::url($log->media_path);
-                    $sheet->setCellValue('G'.$row, 'KLIK UNTUK LIHAT FOTO');
+                    $label = ($log->media_type === 'video') ? 'KLIK UNTUK LIHAT VIDEO' : 'KLIK UNTUK LIHAT FOTO';
+                    $sheet->setCellValue('G'.$row, $label);
                     $sheet->getCell('G'.$row)->getHyperlink()->setUrl($url);
                     $sheet->getStyle('G'.$row)->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_BLUE);
                     $sheet->getStyle('G'.$row)->getFont()->setUnderline(true);
@@ -106,11 +115,18 @@ class ProctoringController extends Controller
             $sortKey = $request->query('sort_key', 'created_at');
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
+            $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+            // Keep evidence logs visible in admin (video/photo), but ignore periodic/return markers.
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
 
             $query = ProctoringLog::with(['attempt.user:id,name,email', 'media'])
-                ->whereHas('attempt', fn($q) => $q->where('is_simulation', $simulation));
+                ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId) {
+                    $q->where('is_simulation', $simulation);
+                    if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
+                        $q->where('access_code_id', $accessCodeId);
+                    }
+                });
 
             if ($status === 'all') {
                 $query->whereNotIn('event_type', $excludedEvents);
@@ -151,8 +167,10 @@ class ProctoringController extends Controller
             $sortKey = $request->query('sort_key', 'updated_at');
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
+            $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
+            $excludedForCount = array_merge($excludedEvents, ['full_recording_evidence', 'low_light']);
 
             $query = ExamAttempt::where('is_simulation', $simulation)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
                 $q->whereNotIn('event_type', $excludedEvents);
@@ -163,8 +181,12 @@ class ProctoringController extends Controller
                 ])
                 ->withCount([
                     'proctoringLogs as violations_count' => fn($q) =>
-                    $q->whereNotIn('event_type', $excludedEvents)
+                    $q->whereNotIn('event_type', $excludedForCount)
                 ]);
+
+            if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
+                $query->where('access_code_id', $accessCodeId);
+            }
 
             if ($status !== 'all') {
                 if ($status === 'in_progress') $query->where('status', 'in_progress');

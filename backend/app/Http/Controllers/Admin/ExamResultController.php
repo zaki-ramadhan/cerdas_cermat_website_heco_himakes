@@ -26,14 +26,22 @@ class ExamResultController extends Controller
             $trash   = $request->query('trash') === 'true';
             $violationStatus = $request->query('violation_status', 'all');
             $simulation = $request->query('simulation') === 'true';
+            $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
+            // Excluded for "violation count" (does not mean hidden from detail logs).
+            $excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
+            // Excluded for "detail logs list" (we still want to show evidence logs).
+            $excludedListEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
 
             $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+
+            if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
+                $query->where('access_code_id', $accessCodeId);
+            }
             
             $query->with([
                 'user:id,name,email',
-                'proctoringLogs' => fn($q) => $q->whereNotIn('event_type', $excludedEvents)->orderBy('created_at', 'desc')
+                'proctoringLogs' => fn($q) => $q->whereNotIn('event_type', $excludedListEvents)->orderBy('created_at', 'desc')
             ])
                 ->select('*')
                 ->selectRaw("
@@ -51,7 +59,7 @@ class ExamResultController extends Controller
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['proctoringLogs as total_violations' => function ($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']);
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
                 }]);
 
             if ($search) {
@@ -59,9 +67,9 @@ class ExamResultController extends Controller
             }
 
             if ($violationStatus === 'has_violation') {
-                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']));
+                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', $excludedCountEvents));
             } elseif ($violationStatus === 'no_violation') {
-                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']));
+                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', $excludedCountEvents));
             }
 
             $query->applySort($sortKey, $sortDir, [
@@ -108,8 +116,13 @@ class ExamResultController extends Controller
             $search  = $request->query('search');
             $trash   = $request->query('trash') === 'true';
             $simulation = $request->query('simulation') === 'true';
+            $accessCodeId = $request->query('access_code_id', 'all');
 
             $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+
+            if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
+                $query->where('access_code_id', $accessCodeId);
+            }
             
             $query->with(['user:id,name,email'])
                 ->select('*')
@@ -128,7 +141,7 @@ class ExamResultController extends Controller
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['proctoringLogs as violations_count' => function ($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence']);
+                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
                 }]);
 
             if ($search) {
