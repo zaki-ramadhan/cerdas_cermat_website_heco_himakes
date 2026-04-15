@@ -41,8 +41,30 @@ function App() {
   const { isMaintenance } = useSystemStatus(user);
   const [appError, setAppError] = React.useState(null);
 
+  const shouldBypassMaintenance = React.useMemo(() => {
+    if (!isMaintenance) return false;
+
+    const path = location.pathname || "";
+    const isExamMain = path.startsWith('/exam/main');
+    const isExamFinished = path.startsWith('/exam/finished');
+
+    try {
+      if (isExamMain) {
+        const raw = localStorage.getItem('exam_attempt');
+        const attempt = raw ? JSON.parse(raw) : null;
+        return attempt?.status === 'in_progress';
+      }
+
+      if (isExamFinished) {
+        return !!localStorage.getItem('exam_result_details');
+      }
+    } catch (e) { /* ignore parsing/storage errors */ }
+
+    return false;
+  }, [isMaintenance, location.pathname]);
+
   useEffect(() => {
-    if (appError) setAppError(null);
+    if (appError) setTimeout(() => setAppError(null), 0);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -66,7 +88,7 @@ function App() {
     forceLogout();
   };
 
-  if (isMaintenance) return <Maintenance />;
+  if (isMaintenance && !shouldBypassMaintenance) return <Maintenance />;
 
   if (appError) {
     return (

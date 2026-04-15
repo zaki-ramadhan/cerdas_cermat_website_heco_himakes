@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Exam;
 use App\Http\Controllers\Controller;
 use App\Models\ProctoringLog;
 use App\Models\ProctoringMedia;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
@@ -27,7 +28,6 @@ class ExamProctoringController extends Controller
             return response()->json(['message' => 'Sesi sudah berakhir, log tidak diterima.'], 403);
         }
 
-        // Server-side dedupe to avoid double logs from overlapping browser events/retries.
         if (in_array($request->event_type, ['tab_switch', 'window_blur', 'fullscreen_exit'])) {
             $last = ProctoringLog::where('exam_attempt_id', $attempt->id)
                 ->where('event_type', $request->event_type)
@@ -56,14 +56,7 @@ class ExamProctoringController extends Controller
                     imagefilledrectangle($image, 0, $height - 40, $width, $height, $bg);
                     $white = imagecolorallocate($image, 255, 255, 255);
 
-                    $translations = [
-                        'tab_switch' => 'PINDAH TAB',
-                        'window_blur' => 'FOKUS HILANG',
-                        'fullscreen_exit' => 'KELUAR FULLSCREEN',
-                        'periodic_snapshot' => 'SNAPSHOT BERKALA',
-                        'absent_timeout' => 'TERLALU LAMA PERGI',
-                        'tab_switch_return' => 'KEMBALI KE UJIAN'
-                    ];
+                    $translations = ProctoringEventCatalog::uppercaseLabels();
                     $violationName = $translations[$request->event_type] ?? strtoupper(str_replace('_', ' ', $request->event_type));
 
                     $deviceTime = Carbon::now('Asia/Jakarta')->format('H:i:s');
@@ -94,19 +87,13 @@ class ExamProctoringController extends Controller
             'timestamp' => now(),
         ]);
 
-        $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence'];
-        $excludedForViolationFlag = array_merge($excludedEvents, ['low_light']);
-        $excludedForDqCount = array_merge($excludedEvents, ['low_light']);
+        $excludedForViolationFlag = ProctoringEventCatalog::excludedFromViolationFlag();
+        $excludedForDqCount = ProctoringEventCatalog::excludedFromViolationCount();
 
         if (!in_array($request->event_type, $excludedForViolationFlag)) {
             $attempt->update(['has_violation' => true]);
 
-            $translations = [
-                'tab_switch' => 'Berpindah Tab',
-                'window_blur' => 'Fokus Jendela Hilang',
-                'fullscreen_exit' => 'Keluar Mode Fullscreen',
-                'absent_timeout' => 'Meninggalkan Ujian Terlalu Lama',
-            ];
+            $translations = ProctoringEventCatalog::friendlyLabels();
             $friendlyType = $translations[$request->event_type] ?? str_replace('_', ' ', $request->event_type);
 
             $violationData = [

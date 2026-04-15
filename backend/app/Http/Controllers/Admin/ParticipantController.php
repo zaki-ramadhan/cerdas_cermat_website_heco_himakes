@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ProctoringEventCatalog;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -35,9 +36,8 @@ class ParticipantController extends Controller
         $sortDir = $request->query('sort_dir', 'desc');
         $trash = $request->query('trash') === 'true';
 
-        // Keep in sync with admin results & proctoring filters.
-        $excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
-        $excludedListEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
+        $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
+        $excludedListEvents = ProctoringEventCatalog::passiveListEvents();
 
         $query = User::where('role', 'user');
         if ($trash) $query->onlyTrashed();
@@ -54,7 +54,7 @@ class ParticipantController extends Controller
                 case 'unverified': $query->whereNull('email_verified_at'); break;
                 case 'idle': $query->whereDoesntHave('examAttempts'); break;
                 case 'in_progress': $query->whereHas('examAttempts', fn($q) => $q->where('status', 'in_progress')); break;
-                case 'submitted': $query->whereHas('examAttempts', fn($q) => $q->whereIn('status', ['submitted', 'forced_submitted'])); break;
+                case 'submitted': $query->whereHas('examAttempts', fn($q) => $q->whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses())); break;
                 case 'cheated': $query->whereHas('examAttempts', fn($q) => $q->where('status', 'cheated')); break;
                 case 'violation': $query->whereHas('examAttempts', fn($q) => $q->whereHas('proctoringLogs')); break;
             }
@@ -76,7 +76,6 @@ class ParticipantController extends Controller
                         'answers as answered_count' => fn($a) => $a->whereNotNull('option_id'),
                         'answers as flagged_count' => fn($a) => $a->where('is_flagged', true),
                     ])->with([
-                        // Needed for the participant detail modal to stay consistent with results/violations pages.
                         'proctoringLogs' => fn($p) => $p->whereNotIn('event_type', $excludedListEvents)->orderBy('created_at', 'desc'),
                     ]);
                 }
@@ -89,7 +88,6 @@ class ParticipantController extends Controller
         try {
             $search = $request->query('search');
             $status = $request->query('status', 'all');
-            // Reports should only include active (non-trashed) data.
             $trash  = false;
 
             $query = User::where('role', 'user');
@@ -107,7 +105,7 @@ class ParticipantController extends Controller
                     case 'unverified': $query->whereNull('email_verified_at'); break;
                     case 'idle': $query->whereDoesntHave('examAttempts'); break;
                     case 'in_progress': $query->whereHas('examAttempts', fn($q) => $q->where('status', 'in_progress')); break;
-                    case 'submitted': $query->whereHas('examAttempts', fn($q) => $q->whereIn('status', ['submitted', 'forced_submitted'])); break;
+                    case 'submitted': $query->whereHas('examAttempts', fn($q) => $q->whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses())); break;
                     case 'cheated': $query->whereHas('examAttempts', fn($q) => $q->where('status', 'cheated')); break;
                     case 'violation': $query->whereHas('examAttempts', fn($q) => $q->whereHas('proctoringLogs')); break;
                 }

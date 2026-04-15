@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
+use App\Support\ProctoringEventCatalog;
 
 class SendIndividualParticipantResultJob implements ShouldQueue
 {
@@ -51,7 +52,10 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             if ($hasViolations && view()->exists('reports.exam_result')) {
                 $media = \App\Models\ProctoringLog::where('exam_attempt_id', $this->item['id'])
                     ->whereNotNull('media_path')
-                    ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'low_light'])
+                    ->whereNotIn('event_type', array_merge(
+                        ProctoringEventCatalog::passiveListEvents(),
+                        ProctoringEventCatalog::warningOnlyEvents()
+                    ))
                     ->latest()
                     ->take(5)
                     ->get()

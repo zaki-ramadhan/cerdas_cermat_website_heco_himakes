@@ -18,6 +18,7 @@ const ExamFinished = () => {
         }
     });
     const isCheated = results?.status === 'cheated' || results?.status === 'disqualified';
+    const isForcedSubmitted = results?.status === 'forced_submitted';
 
     useEffect(() => {
         localStorage.removeItem('exam_attempt');
@@ -41,13 +42,17 @@ const ExamFinished = () => {
                     <h1 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight leading-[1.1]">
                         {isCheated
                             ? <>Ujian <span className="text-red-700">Dihentikan!</span></>
-                            : <>Ujian <span className="text-blue-700">Selesai!</span></>}
+                            : isForcedSubmitted
+                                ? <>Ujian <span className="text-amber-700">Diselesaikan Otomatis!</span></>
+                                : <>Ujian <span className="text-blue-700">Selesai!</span></>}
                     </h1>
 
                     <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
                         {isCheated
                             ? <>Sistem mendeteksi pelanggaran integritas sehingga sesi ujian dihentikan.</>
-                            : <>Terima kasih telah menyelesaikan ujian ini. <br className="hidden md:block"/>Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.</>}
+                            : isForcedSubmitted
+                                ? <>Sistem menyelesaikan ujian Anda secara otomatis. Jawaban yang sudah sempat tersimpan tetap dihitung oleh sistem.</>
+                                : <>Terima kasih telah menyelesaikan ujian ini. <br className="hidden md:block"/>Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.</>}
                     </p>
                 </div>
 
@@ -80,12 +85,14 @@ const ExamFinished = () => {
                                 )}
                                 <div className="space-y-1">
                                     <p className={cn("text-xs sm:text-sm font-bold leading-tight", isCheated ? "text-red-800" : "text-slate-800")}>
-                                        {isCheated ? "Status: Diskualifikasi" : "Informasi Hasil"}
+                                        {isCheated ? "Status: Diskualifikasi" : isForcedSubmitted ? "Status: Selesai Otomatis" : "Informasi Hasil"}
                                     </p>
                                     <p className="text-[10px] sm:text-xs text-slate-500 leading-relaxed font-medium">
                                         {isCheated
                                             ? "Sistem mendeteksi pelanggaran integritas. Hasil ujian dibatalkan."
-                                            : "Hasil lengkap akan dikirimkan otomatis ke email Anda dalam waktu maksimal 48 jam."}
+                                            : isForcedSubmitted
+                                                ? "Biasanya ini terjadi karena waktu habis atau koneksi terlalu lama terputus. Hasil lengkap tetap akan diproses dan dikirim ke email Anda."
+                                                : "Hasil lengkap akan dikirimkan otomatis ke email Anda dalam waktu maksimal 48 jam."}
                                     </p>
                                 </div>
                             </div>

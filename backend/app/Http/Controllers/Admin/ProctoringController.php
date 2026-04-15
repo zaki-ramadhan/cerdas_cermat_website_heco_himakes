@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -24,9 +25,7 @@ class ProctoringController extends Controller
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
-            // Keep evidence logs visible in admin (video/photo), but ignore periodic/return markers.
-            // For Excel report, export only "real violations" (exclude warnings & evidence-only markers).
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
+            $excludedEvents = ProctoringEventCatalog::excludedFromViolationCount();
 
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
                 ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status) {
@@ -38,7 +37,7 @@ class ProctoringController extends Controller
                     if ($status === 'in_progress') {
                         $q->where('status', 'in_progress');
                     } elseif ($status === 'finished') {
-                        $q->whereIn('status', ['submitted', 'forced_submitted']);
+                        $q->whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses());
                     } elseif ($status === 'cheated') {
                         $q->where('status', 'cheated');
                     }
@@ -121,15 +120,13 @@ class ProctoringController extends Controller
         try {
             $perPage = $request->query('per_page', 20);
             $search = $request->query('search');
-            // status here means attempt status (consistent with UI filter), not event_type.
             $status = $request->query('status', 'all');
             $sortKey = $request->query('sort_key', 'created_at');
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
-            // Keep evidence logs visible in admin (video/photo), but ignore periodic/return markers.
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
+            $excludedEvents = ProctoringEventCatalog::passiveListEvents();
 
             $query = ProctoringLog::with(['attempt.user:id,name,email', 'media'])
                 ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status, $excludedEvents) {
@@ -140,7 +137,7 @@ class ProctoringController extends Controller
 
                     if ($status !== 'all') {
                         if ($status === 'in_progress') $q->where('status', 'in_progress');
-                        elseif ($status === 'finished') $q->whereIn('status', ['submitted', 'forced_submitted']);
+                        elseif ($status === 'finished') $q->whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses());
                         elseif ($status === 'cheated') $q->where('status', 'cheated');
                         elseif ($status === 'violation') $q->whereHas('proctoringLogs', fn($p) => $p->whereNotIn('event_type', $excludedEvents));
                     }
@@ -152,7 +149,6 @@ class ProctoringController extends Controller
                 $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             }
 
-            // Support *_asc / *_desc keys used by the toolbar.
             if (str_ends_with($sortKey, '_asc')) { $sortKey = str_replace('_asc', '', $sortKey); $sortDir = 'asc'; }
             if (str_ends_with($sortKey, '_desc')) { $sortKey = str_replace('_desc', '', $sortKey); $sortDir = 'desc'; }
 
@@ -166,7 +162,6 @@ class ProctoringController extends Controller
                     ->orderBy('proctoring_logs.created_at', 'desc')
                     ->select('proctoring_logs.*');
             } else {
-                // Whitelist to avoid accidental SQL errors from unexpected sort keys.
                 $allowed = ['created_at', 'updated_at', 'duration', 'severity', 'event_type'];
                 if (!in_array($sortKey, $allowed, true)) {
                     $sortKey = 'created_at';
@@ -193,8 +188,8 @@ class ProctoringController extends Controller
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
-            $excludedForCount = array_merge($excludedEvents, ['full_recording_evidence', 'low_light']);
+            $excludedEvents = ProctoringEventCatalog::passiveListEvents();
+            $excludedForCount = ProctoringEventCatalog::excludedFromViolationCount();
 
             $query = ExamAttempt::where('is_simulation', $simulation)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
                 $q->whereNotIn('event_type', $excludedEvents);
@@ -214,13 +209,12 @@ class ProctoringController extends Controller
 
             if ($status !== 'all') {
                 if ($status === 'in_progress') $query->where('status', 'in_progress');
-                elseif ($status === 'finished') $query->whereIn('status', ['submitted', 'forced_submitted']);
+                elseif ($status === 'finished') $query->whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses());
                 elseif ($status === 'cheated') $query->where('status', 'cheated');
             }
 
             if ($search) { $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")); }
 
-            // Support *_asc / *_desc keys used by the toolbar.
             if (str_ends_with($sortKey, '_asc')) { $sortKey = str_replace('_asc', '', $sortKey); $sortDir = 'asc'; }
             if (str_ends_with($sortKey, '_desc')) { $sortKey = str_replace('_desc', '', $sortKey); $sortDir = 'desc'; }
 

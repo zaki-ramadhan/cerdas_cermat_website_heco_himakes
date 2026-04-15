@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import echo from '@/api/echo';
 import { toast } from 'react-toastify';
+import {
+  getCachedMaintenanceDuration,
+  writeMaintenanceCache,
+  MAINTENANCE_DEFAULT_DURATION,
+} from '@/utils/maintenanceStatus';
 
 export const useSystemStatus = (user) => {
   const [isMaintenance, setIsMaintenance] = useState(false);
@@ -16,6 +21,14 @@ export const useSystemStatus = (user) => {
       if (isAdmin) return;
       setIsMaintenance(true);
       setExamInactive(true);
+      writeMaintenanceCache({ isMaintenance: true, duration: getCachedMaintenanceDuration() });
+      window.dispatchEvent(new CustomEvent('system-status', {
+        detail: {
+          is_maintenance: true,
+          remaining_countdown: 0,
+          maintenance_duration: getCachedMaintenanceDuration(),
+        }
+      }));
     };
 
     window.addEventListener('maintenance-mode', handleMaintenanceFromApi);
@@ -23,10 +36,10 @@ export const useSystemStatus = (user) => {
     const channel = echo.channel('system-events')
       .listen('.maintenance.toggled', (event) => {
         const data = event.isMaintenance;
-        
+
         const isMaint = !!data.is_maintenance;
         const isExamOff = !data.is_exam_active;
-        const duration = data.maintenance_duration || '15-30 Menit';
+        const duration = data.maintenance_duration || MAINTENANCE_DEFAULT_DURATION;
         const countdown = Number.isFinite(Number(data.maintenance_countdown)) ? Number(data.maintenance_countdown) : 0;
         const startedAtRaw = data.maintenance_started_at || null;
         let remainingCountdown = countdown;
@@ -39,11 +52,12 @@ export const useSystemStatus = (user) => {
           }
         }
 
-        try {
-          if (duration) localStorage.setItem('maintenance_duration', String(duration));
-          if (countdown !== null && countdown !== undefined) localStorage.setItem('maintenance_countdown', String(countdown));
-          if (startedAtRaw) localStorage.setItem('maintenance_started_at', String(startedAtRaw));
-        } catch (e) {}
+        writeMaintenanceCache({
+          isMaintenance: isMaint,
+          duration,
+          countdown,
+          startedAtRaw,
+        });
 
         if (maintenanceTimerRef.current) {
           clearTimeout(maintenanceTimerRef.current);
@@ -51,7 +65,6 @@ export const useSystemStatus = (user) => {
         }
 
         if (!isAdmin) {
-          // If maintenance is enabled, optionally give a grace countdown before locking the UI.
           if (isMaint && remainingCountdown > 0) {
             toast.warning(`Maintenance akan dimulai dalam ${remainingCountdown} detik.`, { autoClose: 4000 });
             setIsMaintenance(false);
@@ -63,11 +76,22 @@ export const useSystemStatus = (user) => {
             setIsMaintenance(isMaint);
           }
           setExamInactive(isExamOff);
+
+          window.dispatchEvent(new CustomEvent('system-status', {
+            detail: {
+              is_maintenance: isMaint,
+              is_exam_active: !isExamOff,
+              remaining_countdown: remainingCountdown,
+              maintenance_duration: duration,
+              maintenance_countdown: countdown,
+              maintenance_started_at: startedAtRaw,
+            }
+          }));
         } else {
           setIsMaintenance(false);
           setExamInactive(false);
-          window.dispatchEvent(new CustomEvent('admin-system-status', { 
-            detail: { isMaintenance: isMaint, examInactive: isExamOff, duration } 
+          window.dispatchEvent(new CustomEvent('admin-system-status', {
+            detail: { isMaintenance: isMaint, examInactive: isExamOff, duration }
           }));
         }
       });

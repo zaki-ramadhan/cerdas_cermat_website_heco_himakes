@@ -8,6 +8,7 @@ use App\Models\Question;
 use App\Models\ExamAttempt;
 use App\Models\ActivityLog;
 use App\Models\AccessCode;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,7 @@ class DashboardController extends Controller
                 ->first();
 
             $violationCount = ExamAttempt::where('is_simulation', false)->whereHas('proctoringLogs', function ($q) {
-                $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
+                $q->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount());
             })->count();
 
             $baseStats = [

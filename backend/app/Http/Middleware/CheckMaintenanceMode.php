@@ -24,7 +24,26 @@ class CheckMaintenanceMode
                 return $next($request);
             }
 
-            // Grace period before fully blocking the app (countdown window).
+            $isActiveExamRoute =
+                $request->is('api/exam/ping') ||
+                $request->is('api/exam/finish') ||
+                $request->is('api/exam/questions') ||
+                $request->is('api/exam/questions/*') ||
+                $request->is('api/exam/submit-answer') ||
+                $request->is('api/exam/toggle-flag') ||
+                $request->is('api/exam/log-event') ||
+                $request->is('api/exam/upload-recording');
+
+            if ($user && $isActiveExamRoute) {
+                try {
+                    $attempt = $user->currentExamAttempt ?? null;
+                    if ($attempt && $attempt->status === 'in_progress') {
+                        return $next($request);
+                    }
+                } catch (\Exception $e) {
+                }
+            }
+
             try {
                 $countdown = (int) Setting::getValue('maintenance_countdown', 0);
                 $startedAtRaw = Setting::getValue('maintenance_started_at', null);
@@ -32,14 +51,12 @@ class CheckMaintenanceMode
                 if ($countdown > 0 && $startedAtRaw) {
                     $startedAt = \Carbon\Carbon::parse($startedAtRaw, 'Asia/Jakarta');
                     $diff = now('Asia/Jakarta')->diffInSeconds($startedAt, false);
-                    // diff < 0 means now is after startedAt.
                     $elapsed = max(0, -$diff);
                     if ($elapsed < $countdown) {
                         return $next($request);
                     }
                 }
             } catch (\Exception $e) {
-                // fallthrough to blocking response
             }
 
             return response()->json([

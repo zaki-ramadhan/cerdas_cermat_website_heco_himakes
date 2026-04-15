@@ -12,12 +12,57 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
     const [recordedBlob, setRecordedBlob] = useState(null);
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
+    const [queuedFinishState, setQueuedFinishState] = useState(null);
 
     const heartbeatIntervalRef = useRef(null);
     const channelRef = useRef(null);
     const toastIdRef = useRef(null);
     const endingRef = useRef(false);
     const disqualifyingRef = useRef(false);
+    const pendingFinishRef = useRef(null);
+    const flushingQueuedFinishRef = useRef(false);
+
+    const stopHeartbeat = useCallback(() => {
+        if (heartbeatIntervalRef.current) {
+            clearInterval(heartbeatIntervalRef.current);
+            heartbeatIntervalRef.current = null;
+        }
+    }, []);
+
+    const persistExamResult = useCallback((payload = {}) => {
+        try {
+            localStorage.setItem('exam_result_details', JSON.stringify({
+                score: payload.score ?? 0,
+                raw_score: payload.raw_score ?? 0,
+                penalty_points: payload.penalty_points ?? 0,
+                violations_count: payload.violations_count ?? 0,
+                status: payload.status || 'submitted',
+                message: payload.message || null,
+            }));
+        } catch (e) { /* ignore storage errors */ }
+    }, []);
+
+    const queueFinishSubmission = useCallback((payload) => {
+        pendingFinishRef.current = payload;
+        setQueuedFinishState({
+            status: payload.status || 'submitted',
+            reason: payload.reason || null,
+            queuedAt: Date.now(),
+        });
+        endingRef.current = false;
+        setSubmitting(false);
+        stopHeartbeat();
+
+        const message = payload.status === 'forced_submitted'
+            ? 'Koneksi terputus melewati batas aman. Ujian akan diselesaikan otomatis saat koneksi kembali.'
+            : 'Koneksi sedang bermasalah. Ujian akan diselesaikan otomatis saat koneksi kembali.';
+
+        toast.warning(message, {
+            position: "top-center",
+            toastId: "exam-session-queued",
+            autoClose: 5000
+        });
+    }, [stopHeartbeat]);
 
     useEffect(() => {
         const channelName = `exam_session_${user?.id}`;
@@ -35,10 +80,11 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         return () => channelRef.current?.close();
     }, [user, navigate]);
 
-    const endExamSession = useCallback(async ({ status = 'submitted', message = 'Ujian Selesai', toastMsg = 'Memproses hasil...', showDownload = true, evidenceBlob = null }) => {
+    const endExamSession = useCallback(async ({ status = 'submitted', message = 'Ujian Selesai', toastMsg = 'Memproses hasil...', showDownload = true, evidenceBlob = null, reason = null, metadata = null }) => {
         if (endingRef.current || submitting || isExamComplete) return;
         endingRef.current = true;
         setSubmitting(true);
+        stopHeartbeat();
 
         const tid = toast.loading(toastMsg, {
             position: "top-center",
@@ -53,27 +99,37 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             document.exitPictureInPicture().catch(() => { /* ignore */ });
         }
 
+        if (!navigator.onLine) {
+            toast.dismiss(tid);
+            queueFinishSubmission({ status, message, toastMsg, showDownload, evidenceBlob, reason, metadata });
+            return;
+        }
+
         try {
             const token = localStorage.getItem('exam_session_token');
-            const res = await api.post('/exam/finish', { status }, {
+            const res = await api.post('/exam/finish', { status, reason, metadata }, {
                 headers: { 'X-Session-Token': token },
                 timeout: 10000
             });
 
-            localStorage.setItem('exam_result_details', JSON.stringify({
+            const finalStatus = res.data.status || (status === 'cheated' ? 'cheated' : status);
+            persistExamResult({
                 score: res.data.score,
                 raw_score: res.data.raw_score,
                 penalty_points: res.data.penalty_points,
                 violations_count: res.data.violations_count,
-                status: status === 'cheated' || res.data.status === 'cheated' ? 'cheated' : 'submitted'
-            }));
+                status: finalStatus,
+                message: res.data.message || message,
+            });
 
             setIsExamComplete(true);
+            setQueuedFinishState(null);
+            pendingFinishRef.current = null;
             localStorage.removeItem('exam_attempt');
 
             const blob = evidenceBlob || await stopRecording();
             
-            if (blob && (status === 'cheated' || (res.data.violations_count && res.data.violations_count > 0))) {
+            if (blob && (finalStatus === 'cheated' || (res.data.violations_count && res.data.violations_count > 0))) {
                 uploadEvidence(blob).catch(() => { /* ignore */ });
             }
 
@@ -88,26 +144,35 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         } catch (e) {
             toast.dismiss(tid);
 
-            try {
-                localStorage.setItem('exam_result_details', JSON.stringify({
-                    score: 0,
-                    raw_score: 0,
-                    penalty_points: 0,
-                    violations_count: 0,
-                    status: status === 'cheated' ? 'cheated' : 'submitted'
-                }));
-            } catch (err) { /* ignore */ }
+            const isNetworkIssue = !e.response || e.code === 'ERR_NETWORK' || !navigator.onLine;
+            if (isNetworkIssue) {
+                queueFinishSubmission({ status, message, toastMsg, showDownload, evidenceBlob, reason, metadata });
+                return;
+            }
+
+            persistExamResult({
+                score: 0,
+                raw_score: 0,
+                penalty_points: 0,
+                violations_count: 0,
+                status: status === 'cheated' ? 'cheated' : status,
+                message,
+            });
 
             localStorage.removeItem('exam_attempt');
             navigate('/exam/finished');
+        } finally {
+            if (!pendingFinishRef.current) {
+                endingRef.current = false;
+            }
         }
-    }, [submitting, isExamComplete, navigate, stopRecording, uploadEvidence]);
+    }, [submitting, isExamComplete, stopHeartbeat, queueFinishSubmission, persistExamResult, navigate, stopRecording, uploadEvidence]);
 
     const handleDisqualified = useCallback(async () => {
         if (disqualifyingRef.current || endingRef.current || isDisqualified || isExamComplete) return;
         disqualifyingRef.current = true;
         setIsDisqualified(true);
-        if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
+        stopHeartbeat();
 
         try {
             await api.post('/exam/log-event', {
@@ -130,7 +195,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             showDownload: true,
             evidenceBlob: blob
         });
-    }, [isDisqualified, isExamComplete, stopRecording, uploadEvidence, endExamSession]);
+    }, [isDisqualified, isExamComplete, stopHeartbeat, stopRecording, uploadEvidence, endExamSession]);
 
     const handleAutoSubmit = useCallback(async () => {
         await endExamSession({
@@ -141,33 +206,115 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         });
     }, [endExamSession]);
 
+    const handleForcedSubmit = useCallback(async ({ reason = 'forced_submit', offlineSeconds = 0 } = {}) => {
+        await endExamSession({
+            status: 'forced_submitted',
+            message: 'Ujian diselesaikan otomatis oleh sistem.',
+            toastMsg: 'Menyiapkan penyelesaian otomatis...',
+            showDownload: true,
+            reason,
+            metadata: {
+                offline_seconds: offlineSeconds,
+            }
+        });
+    }, [endExamSession]);
+
+    const handleHeartbeatExpired = useCallback(async (payload = {}) => {
+        if (isExamComplete || isDisqualified) return;
+
+        stopHeartbeat();
+        setQueuedFinishState(null);
+        pendingFinishRef.current = null;
+        persistExamResult({
+            score: payload.score,
+            raw_score: payload.raw_score,
+            penalty_points: payload.penalty_points,
+            violations_count: payload.violations_count,
+            status: payload.final_status || 'forced_submitted',
+            message: 'Waktu ujian habis dan sesi Anda telah diselesaikan otomatis.',
+        });
+        setIsExamComplete(true);
+        localStorage.removeItem('exam_attempt');
+
+        let blob = null;
+        try {
+            blob = await stopRecording();
+        } catch (e) { /* ignore */ }
+
+        toast.info('Waktu ujian habis. Sesi Anda telah diselesaikan otomatis.', {
+            position: "top-center",
+            toastId: 'exam-session-expired',
+            autoClose: 4000
+        });
+
+        if (blob && blob.size > 0) {
+            setRecordedBlob(blob);
+            setIsDownloadModalOpen(true);
+        } else {
+            navigate('/exam/finished');
+        }
+    }, [isExamComplete, isDisqualified, stopHeartbeat, persistExamResult, stopRecording, navigate]);
+
+    const flushQueuedFinish = useCallback(async () => {
+        if (!navigator.onLine || flushingQueuedFinishRef.current) return;
+
+        const pending = pendingFinishRef.current;
+        if (!pending || isExamComplete || isDisqualified) return;
+
+        flushingQueuedFinishRef.current = true;
+        pendingFinishRef.current = null;
+        setQueuedFinishState(null);
+        endingRef.current = false;
+
+        try {
+            await endExamSession(pending);
+        } finally {
+            flushingQueuedFinishRef.current = false;
+        }
+    }, [isExamComplete, isDisqualified, endExamSession]);
+
+    useEffect(() => {
+        const handleOnline = () => {
+            if (!pendingFinishRef.current) return;
+
+            toast.info('Koneksi kembali. Sistem sedang menyelesaikan ujian Anda.', {
+                position: "top-center",
+                toastId: 'exam-session-online-recovery',
+                autoClose: 3500
+            });
+
+            flushQueuedFinish();
+        };
+
+        window.addEventListener('online', handleOnline);
+        return () => window.removeEventListener('online', handleOnline);
+    }, [flushQueuedFinish]);
+
     const startHeartbeat = useCallback(() => {
-        if (heartbeatIntervalRef.current) clearInterval(heartbeatIntervalRef.current);
+        stopHeartbeat();
         heartbeatIntervalRef.current = setInterval(async () => {
+            if (!navigator.onLine) return;
             try {
                 const isViolating = isViolationModalOpen || absentSeconds > 0;
                 const token = localStorage.getItem('exam_session_token');
                 const res = await api.post('/exam/ping', { is_violating: isViolating }, { headers: { 'X-Session-Token': token } });
 
-                if (res.data.status === 'expired') handleAutoSubmit();
                 if (res.data.remaining_seconds !== undefined) syncTime(res.data.remaining_seconds);
                 if (res.data.absent_seconds !== undefined) syncAbsentSeconds(res.data.absent_seconds);
             } catch (e) {
                 if (e.response?.status === 403) {
-                    if (e.response.data.status === 'disqualified') handleDisqualified();
-                    else navigate('/');
+                    if (e.response.data.status === 'disqualified') {
+                        handleDisqualified();
+                    } else if (e.response.data.status === 'expired') {
+                        handleHeartbeatExpired(e.response.data);
+                    } else {
+                        navigate('/');
+                    }
                 }
-                if ([401, 404].includes(e.response?.status)) clearInterval(heartbeatIntervalRef.current);
+                if ([401, 404].includes(e.response?.status)) stopHeartbeat();
             }
         }, 10000);
-    }, [isViolationModalOpen, absentSeconds, syncTime, syncAbsentSeconds, handleAutoSubmit, handleDisqualified, navigate]);
-
-    const stopHeartbeat = useCallback(() => {
-        if (heartbeatIntervalRef.current) {
-            clearInterval(heartbeatIntervalRef.current);
-            heartbeatIntervalRef.current = null;
-        }
-    }, []);
+    }, [stopHeartbeat, isViolationModalOpen, absentSeconds, syncTime, syncAbsentSeconds, handleDisqualified, handleHeartbeatExpired, navigate]);
 
     return {
         initialTime, setInitialTime,
@@ -179,6 +326,12 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         recordedBlob, setRecordedBlob,
         isDownloadModalOpen, setIsDownloadModalOpen,
         initialViolationCount, setInitialViolationCount,
-        handleAutoSubmit, handleDisqualified, startHeartbeat, stopHeartbeat, heartbeatIntervalRef
+        queuedFinishState,
+        handleAutoSubmit,
+        handleForcedSubmit,
+        handleDisqualified,
+        startHeartbeat,
+        stopHeartbeat,
+        heartbeatIntervalRef
     };
 };

@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Models\AccessCode;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -95,9 +96,12 @@ class BulkActionController extends Controller
                 'admins'       => User::where('role', 'admin'),
                 'questions'    => Question::query(),
                 'categories'   => Category::query(),
-                'results'      => ExamAttempt::whereIn('status', ['submitted', 'forced_submitted']),
+                'results'      => ExamAttempt::whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses()),
                 'violations'   => ProctoringLog::query(),
-                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'full_recording_evidence'])),
+                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', array_merge(
+                    ProctoringEventCatalog::passiveListEvents(),
+                    ProctoringEventCatalog::evidenceOnlyEvents()
+                ))),
                 default        => null
             };
 

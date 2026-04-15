@@ -1,9 +1,10 @@
 import React from 'react';
 import { ShieldCheck, Clock, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { getCachedMaintenanceDuration } from '@/utils/maintenanceStatus';
 
 const Maintenance = () => {
-    const [duration] = React.useState(localStorage.getItem('maintenance_duration') || '15-30 Menit');
+    const [duration] = React.useState(getCachedMaintenanceDuration());
 
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-6 text-center">

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccessCode;
 use App\Models\ExamAttempt;
 use App\Services\ExamService;
+use App\Support\ProctoringEventCatalog;
 use App\Models\Question;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -237,13 +238,26 @@ class ExamFlowController extends Controller
         }
 
         $status = $this->examService->updateHeartbeat($attempt, (bool) $request->input('is_violating'));
+        $attempt->refresh();
 
-        return response()->json([
+        $response = [
             'status' => $status,
             'ends_at' => $attempt->ends_at,
             'remaining_seconds' => $this->examService->getRemainingSeconds($attempt),
             'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0
-        ], $status === 'alive' ? 200 : 403);
+        ];
+
+        if ($status === 'expired') {
+            $response['final_status'] = $attempt->status;
+            $response['score'] = $attempt->score;
+            $response['raw_score'] = $attempt->raw_score;
+            $response['penalty_points'] = $attempt->penalty_points;
+            $response['violations_count'] = $attempt->proctoringLogs()
+                ->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount())
+                ->count();
+        }
+
+        return response()->json($response, $status === 'alive' ? 200 : 403);
     }
 
     public function finishExam(Request $request)
@@ -261,8 +275,12 @@ class ExamFlowController extends Controller
 
         try {
             DB::transaction(function() use ($request, $attempt) {
-                if ($request->input('status') === 'cheated' || $attempt->status === 'cheated') {
+                $requestedStatus = $request->input('status');
+
+                if ($requestedStatus === 'cheated' || $attempt->status === 'cheated') {
                     $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                } elseif ($requestedStatus === 'forced_submitted') {
+                    $attempt->update(['status' => 'forced_submitted', 'submitted_at' => now()]);
                 } else {
                     $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
                 }
@@ -272,7 +290,7 @@ class ExamFlowController extends Controller
             $attempt->refresh();
 
             $violationsCount = $attempt->proctoringLogs()
-                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'])
+                ->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount())
                 ->count();
 
             try {
@@ -288,6 +306,7 @@ class ExamFlowController extends Controller
 
             return response()->json([
                 'message' => 'Ujian selesai.', 
+                'status' => $attempt->status,
                 'score' => $attempt->score,
                 'raw_score' => $attempt->raw_score,
                 'penalty_points' => $attempt->penalty_points,

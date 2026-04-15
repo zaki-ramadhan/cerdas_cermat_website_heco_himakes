@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Jobs\SendExamResultsJob;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,41 +29,37 @@ class ExamResultController extends Controller
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
-            // Excluded for "violation count" (does not mean hidden from detail logs).
-            $excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
-            // Excluded for "detail logs list" (we still want to show evidence logs).
-            $excludedListEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
+            $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
+            $excludedListEvents = ProctoringEventCatalog::passiveListEvents();
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
 
             if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
                 $query->where('access_code_id', $accessCodeId);
             }
-            
+
              $query->with([
                  'user:id,name,email',
                  'proctoringLogs' => fn($q) => $q->whereNotIn('event_type', $excludedListEvents)->orderBy('created_at', 'desc')
              ])
                  ->select('*')
                 ->selectRaw("
-                    (SELECT COUNT(*) + 1 
-                     FROM exam_attempts ea 
+                    (SELECT COUNT(*) + 1
+                     FROM exam_attempts ea
                      JOIN users u ON ea.user_id = u.id
                      WHERE ea.deleted_at IS NULL
                      AND u.deleted_at IS NULL
                      AND ea.is_simulation = ?
-                     AND ea.status IN ('submitted', 'forced_submitted', 'cheated') 
-                     AND (ea.score > exam_attempts.score 
-                          OR (ea.score = exam_attempts.score 
+                     AND ea.status IN ('submitted', 'forced_submitted', 'cheated')
+                     AND (ea.score > exam_attempts.score
+                          OR (ea.score = exam_attempts.score
                               AND ea.submitted_at < exam_attempts.submitted_at))
                     ) as calculated_rank
                 ", [$simulation])
                  ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                  ->withCount(['answers as answered_count' => fn($q) => $q->whereNotNull('option_id')])
                  ->withCount(['answers as flagged_count' => fn($q) => $q->where('is_flagged', true)])
-                 ->withCount(['proctoringLogs as total_violations' => function ($q) {
-                     $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
-                 }]);
+                 ->withCount(['proctoringLogs as total_violations' => fn($q) => $q->whereNotIn('event_type', $excludedCountEvents)]);
 
             if ($search) {
                 $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
@@ -95,7 +92,7 @@ class ExamResultController extends Controller
                     $totalSeconds = $item->started_at->diffInSeconds($item->submitted_at);
                     $m = floor($totalSeconds / 60);
                     $s = $totalSeconds % 60;
-                    
+
                     if ($m > 0 && $s > 0) $item->duration_formatted = "{$m}m {$s}d";
                     elseif ($m > 0) $item->duration_formatted = "{$m}m";
                     else $item->duration_formatted = "{$s}d";
@@ -118,46 +115,44 @@ class ExamResultController extends Controller
     {
         try {
             $search  = $request->query('search');
-            // Reports should only include active (non-trashed) data.
             $trash   = false;
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
             $violationStatus = $request->query('violation_status', 'all');
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
+            $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
+            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
 
             if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
                 $query->where('access_code_id', $accessCodeId);
             }
-            
+
             $query->with(['user:id,name,email'])
                 ->select('*')
                 ->selectRaw("
-                    (SELECT COUNT(*) + 1 
-                     FROM exam_attempts ea 
+                    (SELECT COUNT(*) + 1
+                     FROM exam_attempts ea
                      JOIN users u ON ea.user_id = u.id
                      WHERE ea.deleted_at IS NULL
                      AND u.deleted_at IS NULL
                      AND ea.is_simulation = ?
-                     AND ea.status IN ('submitted', 'forced_submitted', 'cheated') 
-                     AND (ea.score > exam_attempts.score 
-                          OR (ea.score = exam_attempts.score 
+                     AND ea.status IN ('submitted', 'forced_submitted', 'cheated')
+                     AND (ea.score > exam_attempts.score
+                          OR (ea.score = exam_attempts.score
                               AND ea.submitted_at < exam_attempts.submitted_at))
                     ) as calculated_rank
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
-                ->withCount(['proctoringLogs as violations_count' => function ($q) {
-                    $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']);
-                }]);
+                ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->whereNotIn('event_type', $excludedCountEvents)]);
 
             if ($search) {
                 $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             }
 
             if ($violationStatus === 'has_violation') {
-                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']));
+                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', $excludedCountEvents));
             } elseif ($violationStatus === 'no_violation') {
-                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']));
+                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', $excludedCountEvents));
             }
 
             $attempts = $query->orderBy('score', 'desc')->orderBy('submitted_at', 'asc')->get();
@@ -170,10 +165,9 @@ class ExamResultController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Laporan Hasil Ujian');
 
-            // Keep report lean: align with table's essential columns.
             $headers = ['Peringkat', 'Nama Peserta', 'Alamat Email', 'Skor Akhir', 'Durasi', 'Jumlah Pelanggaran', 'Status', 'Waktu Selesai'];
             $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-            
+
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
                 $sheet->setCellValue($cell, $h);
@@ -216,7 +210,7 @@ class ExamResultController extends Controller
 
             $writer = new Xlsx($spreadsheet);
             $fileName = 'Hasil_Ujian_Peserta_' . date('d-m-Y_H-i') . '.xlsx';
-            
+
             return response()->streamDownload(function() use ($writer) { $writer->save('php://output'); }, $fileName, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);

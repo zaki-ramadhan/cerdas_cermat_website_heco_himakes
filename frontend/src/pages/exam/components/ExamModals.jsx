@@ -2,10 +2,12 @@ import React from "react";
 import ViolationModal from "@/components/ViolationModal";
 import ConfirmModal from "@/components/ConfirmModal";
 import LowLightLockModal from "@/components/LowLightLockModal";
+import OfflineLockModal from "@/components/OfflineLockModal";
 
 const ExamModals = ({
     isViolationModalOpen, isDisqualified, absentSeconds, violationCountDisplay, violationMessage, onViolationAcknowledge,
     isLowLightLockOpen,
+    isOfflineLockOpen, offlineSeconds, offlineGraceSeconds, offlineGraceRemaining, hasOfflineGraceExpired, queuedFinishState,
     isConfirmOpen, setIsConfirmOpen, confirmMessage, onAutoSubmit,
     isDownloadModalOpen, onDownloadCancel, onDownloadConfirm,
     isSimulation
@@ -21,6 +23,14 @@ const ExamModals = ({
                 absentSeconds={isSimulation ? 0 : absentSeconds}
             />
             <LowLightLockModal isOpen={!!isLowLightLockOpen} />
+            <OfflineLockModal
+                isOpen={!!isOfflineLockOpen}
+                offlineSeconds={offlineSeconds}
+                graceSeconds={offlineGraceSeconds}
+                graceRemaining={offlineGraceRemaining}
+                hasGraceExpired={hasOfflineGraceExpired}
+                queuedFinishState={queuedFinishState}
+            />
             <ConfirmModal 
                 isOpen={isConfirmOpen} 
                 onClose={() => setIsConfirmOpen(false)} 

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\ExamAttempt;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Support\Facades\DB;
 
 class SyncViolationStatus extends Command
@@ -21,7 +22,7 @@ class SyncViolationStatus extends Command
         foreach ($attempts as $attempt) {
             $hasViolation = DB::table('proctoring_logs')
                 ->where('exam_attempt_id', $attempt->id)
-                ->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'])
+                ->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount())
                 ->exists();
 
             if ($hasViolation) {

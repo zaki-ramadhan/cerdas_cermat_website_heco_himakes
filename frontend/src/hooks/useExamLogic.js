@@ -117,12 +117,14 @@ export const useExamLogic = ({
         isExamComplete: session.isExamComplete,
         isDisqualified: session.isDisqualified,
         submitting: session.submitting,
+        queuedFinishState: session.queuedFinishState,
         recordedBlob: session.recordedBlob,
         isDownloadModalOpen: session.isDownloadModalOpen,
         setIsDownloadModalOpen: session.setIsDownloadModalOpen,
         handleOptionSelect: ans.handleOptionSelect,
         handleToggleFlag: () => quest.handleToggleFlag(ans.answers),
         handleAutoSubmit: session.handleAutoSubmit,
+        handleForcedSubmit: session.handleForcedSubmit,
         handleDisqualified: session.handleDisqualified,
         handleActualDownload
     };

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
@@ -62,7 +63,6 @@ class ExamService
             }
         }
 
-        // If the admin saved only invalid/empty rows, do not accidentally lock the exam forever.
         if ($validWindows === 0) {
             return ['active' => true, 'reason' => null, 'message' => null];
         }
@@ -112,14 +112,13 @@ class ExamService
     {
         $attempts = ExamAttempt::with(['user:id,name,email', 'answers:id,exam_attempt_id,is_correct'])
             ->whereHas('user', fn($q) => $q->where('role', 'user'))
-            ->whereIn('status', ['submitted', 'forced_submitted', 'cheated'])
+            ->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
             ->get();
 
         if ($attempts->isEmpty()) return collect();
 
-        $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
         $violations = ProctoringLog::whereIn('exam_attempt_id', $attempts->pluck('id'))
-            ->whereNotIn('event_type', $excludedEvents)
+            ->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount())
             ->select('exam_attempt_id', 'event_type')
             ->get()
             ->groupBy('exam_attempt_id');
@@ -131,13 +130,7 @@ class ExamService
             $attViolations = $violations[$att->id] ?? collect();
             $violationCount = $attViolations->count();
 
-            $translations = [
-                'tab_switch' => 'Berpindah Tab',
-                'window_blur' => 'Fokus Jendela Hilang',
-                'fullscreen_exit' => 'Keluar Mode Fullscreen',
-                'absent_timeout' => 'Meninggalkan Ujian Terlalu Lama',
-                'low_light' => 'Pencahayaan Kurang',
-            ];
+            $translations = ProctoringEventCatalog::friendlyLabels();
 
             $violationDetails = $attViolations->pluck('event_type')
                 ->unique()

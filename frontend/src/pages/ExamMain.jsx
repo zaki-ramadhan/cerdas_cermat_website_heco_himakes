@@ -8,6 +8,7 @@ import { useExamTimer } from '@/hooks/useExamTimer';
 import { useProctoring } from '@/hooks/useProctoring';
 import { useMediaRecorder } from '@/hooks/useMediaRecorder';
 import { useExamLogic } from '@/hooks/useExamLogic';
+import { getCachedMaintenanceNotice } from '@/utils/maintenanceStatus';
 
 import { useExamKeyboard } from './exam/hooks/useExamKeyboard';
 import { useExamEvents } from './exam/hooks/useExamEvents';
@@ -104,7 +105,59 @@ const ExamMain = () => {
         syncAbsentSecondsRef.current = syncAbsentSeconds;
     }, [syncTime, syncAbsentSeconds]);
 
-    const { isOffline } = useExamEvents({ exam, navigate });
+    const {
+        isOffline,
+        offlineSeconds,
+        offlineGraceSeconds,
+        offlineGraceRemaining,
+        hasOfflineGraceExpired
+    } = useExamEvents({ exam });
+
+    const isOfflineLockOpen =
+        !exam.isDisqualified &&
+        !exam.isExamComplete &&
+        !exam.isDownloadModalOpen &&
+        (isOffline || !!exam.queuedFinishState);
+
+    const [maintenanceNotice, setMaintenanceNotice] = useState(() => getCachedMaintenanceNotice());
+
+    React.useEffect(() => {
+        const handle = (e) => {
+            const d = e?.detail || {};
+            const isMaint = !!d.is_maintenance;
+            const remaining = Number.isFinite(Number(d.remaining_countdown)) ? Number(d.remaining_countdown) : 0;
+            const duration = d.maintenance_duration || null;
+
+            if (!isMaint) {
+                setMaintenanceNotice({ mode: null, remaining: 0, duration: null });
+                return;
+            }
+
+            setMaintenanceNotice({
+                mode: remaining > 0 ? 'countdown' : 'active',
+                remaining,
+                duration
+            });
+        };
+
+        window.addEventListener('system-status', handle);
+        return () => window.removeEventListener('system-status', handle);
+    }, []);
+
+    React.useEffect(() => {
+        if (maintenanceNotice.mode !== 'countdown') return;
+        if (maintenanceNotice.remaining <= 0) return;
+
+        const t = setInterval(() => {
+            setMaintenanceNotice((prev) => {
+                if (prev.mode !== 'countdown') return prev;
+                const next = Math.max(0, (prev.remaining || 0) - 1);
+                return next === 0 ? { ...prev, mode: 'active', remaining: 0 } : { ...prev, remaining: next };
+            });
+        }, 1000);
+
+        return () => clearInterval(t);
+    }, [maintenanceNotice.mode, maintenanceNotice.remaining]);
 
     const handleManualSubmit = useCallback(() => {
         const total = exam.questions.length;
@@ -123,7 +176,7 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     }, [exam.questions.length, exam.answers, exam.flagged, formatTime, timeLeft]);
 
-    useExamKeyboard({ exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, handleManualSubmit });
+    useExamKeyboard({ exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, isOfflineLockOpen, handleManualSubmit });
 
     if (exam.loading) return (
         <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-4">
@@ -140,6 +193,15 @@ const ExamMain = () => {
                 </div>
             )}
 
+            {maintenanceNotice.mode && (
+                <div className="bg-amber-500 text-white text-xs font-semibold py-1.5 text-center shadow-sm z-[99]">
+                    {maintenanceNotice.mode === 'countdown'
+                        ? `Maintenance akan dimulai dalam ${maintenanceNotice.remaining} detik. Ujian ini tetap bisa dilanjutkan, mohon jangan refresh/keluar agar sesi tetap stabil.`
+                        : `Mode Maintenance sedang aktif. Sesi yang sedang berjalan tetap dapat dilanjutkan, mohon tetap di halaman ini sampai ujian selesai.`}
+                    {maintenanceNotice.duration ? ` (Estimasi: ${maintenanceNotice.duration})` : ""}
+                </div>
+            )}
+
             <ExamModals
                 isViolationModalOpen={isViolationModalOpen}
                 isDisqualified={exam.isDisqualified}
@@ -147,8 +209,14 @@ const ExamMain = () => {
                 violationCountDisplay={violationCountDisplay}
                 violationMessage={violationMessage}
                 isLowLightLockOpen={isLowLightLockOpen}
-                onViolationAcknowledge={exam.isDisqualified ? () => navigate('/') : () => { 
-                    setIsViolationModalOpen(false); 
+                isOfflineLockOpen={isOfflineLockOpen}
+                offlineSeconds={offlineSeconds}
+                offlineGraceSeconds={offlineGraceSeconds}
+                offlineGraceRemaining={offlineGraceRemaining}
+                hasOfflineGraceExpired={hasOfflineGraceExpired}
+                queuedFinishState={exam.queuedFinishState}
+                onViolationAcknowledge={exam.isDisqualified ? () => navigate('/') : () => {
+                    setIsViolationModalOpen(false);
                     if (exam.resetAbsentTimer) exam.resetAbsentTimer();
                     setTimeout(() => requestFullscreen(), 100);
                 }}
