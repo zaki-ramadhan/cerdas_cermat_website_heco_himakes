@@ -276,13 +276,26 @@ class ExamFlowController extends Controller
         try {
             DB::transaction(function() use ($request, $attempt) {
                 $requestedStatus = $request->input('status');
+                $resultDeliveryState = $this->examService->pendingResultDeliveryState();
 
                 if ($requestedStatus === 'cheated' || $attempt->status === 'cheated') {
-                    $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                    $attempt->update([
+                        'status' => 'cheated',
+                        'submitted_at' => now(),
+                        ...$resultDeliveryState,
+                    ]);
                 } elseif ($requestedStatus === 'forced_submitted') {
-                    $attempt->update(['status' => 'forced_submitted', 'submitted_at' => now()]);
+                    $attempt->update([
+                        'status' => 'forced_submitted',
+                        'submitted_at' => now(),
+                        ...$resultDeliveryState,
+                    ]);
                 } else {
-                    $attempt->update(['status' => 'submitted', 'submitted_at' => now()]);
+                    $attempt->update([
+                        'status' => 'submitted',
+                        'submitted_at' => now(),
+                        ...$resultDeliveryState,
+                    ]);
                 }
                 $this->examService->calculateScore($attempt);
             });

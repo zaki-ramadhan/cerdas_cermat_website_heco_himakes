@@ -1,10 +1,15 @@
 import {
     PARTICIPANT_RESULT_EMAIL_NOTICE,
+    PARTICIPANT_RESULT_FAILED_NOTICE,
+    PARTICIPANT_RESULT_PENDING_NOTICE,
+    PARTICIPANT_RESULT_QUEUED_NOTICE,
+    PARTICIPANT_RESULT_SENT_NOTICE,
     PARTICIPANT_SUPPORT_CTA,
 } from '@/utils/participantCopy';
 
 const ACTIVE_EXAM_STATUSES = new Set(['in_progress']);
 const COMPLETED_EXAM_STATUSES = new Set(['submitted', 'forced_submitted', 'cheated']);
+const RESULT_DELIVERY_STATUSES = new Set(['pending', 'queued', 'sent', 'failed']);
 
 const hasStorage = () => typeof window !== 'undefined' && !!window.localStorage;
 
@@ -30,6 +35,7 @@ const normalizeAttempt = (attempt) => {
     return {
         ...attempt,
         status,
+        result_delivery_status: normalizeResultDeliveryStatus(attempt.result_delivery_status, status),
     };
 };
 
@@ -48,6 +54,17 @@ const formatExamTimestamp = (value) => {
 export const normalizeExamStatus = (status) => {
     if (!status) return null;
     return status === 'disqualified' ? 'cheated' : status;
+};
+
+export const normalizeResultDeliveryStatus = (status, examStatus = null) => {
+    const normalizedExamStatus = normalizeExamStatus(examStatus);
+    const normalizedStatus = typeof status === 'string' ? status.toLowerCase() : null;
+
+    if (normalizedStatus && RESULT_DELIVERY_STATUSES.has(normalizedStatus)) {
+        return normalizedStatus;
+    }
+
+    return hasCompletedExamStatus(normalizedExamStatus) ? 'pending' : null;
 };
 
 export const isInProgressExamStatus = (status) => ACTIVE_EXAM_STATUSES.has(normalizeExamStatus(status));
@@ -89,9 +106,78 @@ export const getResolvedParticipantExam = ({ user } = {}) => {
     };
 };
 
+export const getParticipantResultDeliveryState = (exam) => {
+    const examStatus = normalizeExamStatus(exam?.status);
+    if (!hasCompletedExamStatus(examStatus)) {
+        return null;
+    }
+
+    const deliveryStatus = normalizeResultDeliveryStatus(exam?.result_delivery_status, examStatus);
+    const sentAtLabel = formatExamTimestamp(exam?.result_sent_at);
+    const isDisqualified = examStatus === 'cheated';
+    const subjectLabel = isDisqualified ? 'pemberitahuan status sesi' : 'hasil resmi';
+
+    if (deliveryStatus === 'sent') {
+        return {
+            status: 'sent',
+            tone: 'success',
+            title: isDisqualified ? 'Pemberitahuan Status Telah Dikirim ke Email' : 'Hasil Telah Dikirim ke Email',
+            description: isDisqualified
+                ? 'Panitia telah mengirim pemberitahuan status sesi Anda ke email terdaftar. Periksa folder Inbox dan Spam jika email belum terlihat.'
+                : PARTICIPANT_RESULT_SENT_NOTICE,
+            metaLabel: 'Waktu Pengiriman',
+            metaValue: sentAtLabel || 'Pengiriman email berhasil dicatat',
+            helperText: 'Jika email belum terlihat, periksa folder Spam atau Promosi sebelum menghubungi panitia.',
+        };
+    }
+
+    if (deliveryStatus === 'queued') {
+        return {
+            status: 'queued',
+            tone: 'warning',
+            title: isDisqualified ? 'Pemberitahuan Status Sedang Diproses untuk Dikirim' : 'Hasil Sedang Diproses untuk Dikirim',
+            description: isDisqualified
+                ? 'Pemberitahuan status sesi Anda sedang masuk antrean pengiriman email. Tunggu hingga proses distribusi panitia selesai, lalu periksa Inbox dan Spam.'
+                : PARTICIPANT_RESULT_QUEUED_NOTICE,
+            metaLabel: 'Status Distribusi',
+            metaValue: 'Sedang masuk antrean pengiriman panitia',
+            helperText: 'Tidak perlu mengirim ulang ujian. Sistem akan memperbarui status ini setelah proses pengiriman selesai.',
+        };
+    }
+
+    if (deliveryStatus === 'failed') {
+        return {
+            status: 'failed',
+            tone: 'danger',
+            title: isDisqualified ? 'Pengiriman Pemberitahuan Memerlukan Tindak Lanjut' : 'Pengiriman Hasil Memerlukan Tindak Lanjut',
+            description: isDisqualified
+                ? 'Status email pemberitahuan sesi masih memerlukan tindak lanjut panitia. Jika email belum diterima setelah periode pengumuman selesai, segera hubungi panitia melalui tombol Bantuan.'
+                : PARTICIPANT_RESULT_FAILED_NOTICE,
+            metaLabel: 'Status Distribusi',
+            metaValue: 'Panitia perlu mengulangi proses pengiriman email',
+            helperText: PARTICIPANT_SUPPORT_CTA,
+        };
+    }
+
+    return {
+        status: 'pending',
+        tone: 'neutral',
+        title: isDisqualified ? 'Pemberitahuan Status Belum Dikirim ke Email' : 'Hasil Belum Dikirim ke Email',
+        description: isDisqualified
+            ? `Panitia belum mengirim ${subjectLabel} ke email terdaftar Anda. Status ini akan diperbarui setelah proses verifikasi dan distribusi email dimulai.`
+            : PARTICIPANT_RESULT_PENDING_NOTICE,
+        metaLabel: 'Status Distribusi',
+        metaValue: 'Menunggu proses pengiriman resmi dari panitia',
+        helperText: isDisqualified
+            ? 'Panitia akan mengirim pemberitahuan status sesi ke email terdaftar Anda setelah proses verifikasi selesai.'
+            : PARTICIPANT_RESULT_EMAIL_NOTICE,
+    };
+};
+
 export const getParticipantDashboardState = (user) => {
     const exam = getResolvedParticipantExam({ user });
     const status = normalizeExamStatus(exam?.status);
+    const resultDelivery = getParticipantResultDeliveryState(exam);
 
     if (status === 'in_progress') {
         return {
@@ -120,6 +206,7 @@ export const getParticipantDashboardState = (user) => {
             ctaLabel: 'Lihat Status Ujian',
             ctaPath: '/exam/finished',
             ctaVariant: 'secondary',
+            resultDelivery,
         };
     }
 
@@ -135,6 +222,7 @@ export const getParticipantDashboardState = (user) => {
             ctaLabel: 'Lihat Status Ujian',
             ctaPath: '/exam/finished',
             ctaVariant: 'secondary',
+            resultDelivery,
         };
     }
 
@@ -150,6 +238,7 @@ export const getParticipantDashboardState = (user) => {
             ctaLabel: 'Lihat Status Ujian',
             ctaPath: '/exam/finished',
             ctaVariant: 'danger',
+            resultDelivery,
         };
     }
 

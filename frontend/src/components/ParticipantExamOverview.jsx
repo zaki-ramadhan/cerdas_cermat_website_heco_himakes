@@ -26,6 +26,13 @@ const CTA_TONE_MAP = {
     danger: 'bg-red-600 hover:bg-red-700 text-white shadow-sm shadow-red-600/10',
 };
 
+const DELIVERY_TONE_MAP = {
+    neutral: 'border-slate-200 bg-slate-50 text-slate-700',
+    success: 'border-green-100 bg-green-50 text-green-700',
+    warning: 'border-amber-100 bg-amber-50 text-amber-700',
+    danger: 'border-red-100 bg-red-50 text-red-700',
+};
+
 const ICON_MAP = {
     default: FileClock,
     in_progress: FileClock,
@@ -64,8 +71,24 @@ const ParticipantExamOverview = ({ user }) => {
                     <p className={cn('text-slate-700', participantMicroTextStrongClass)}>{state.metaValue}</p>
                 </div>
 
+                {state.resultDelivery ? (
+                    <div className={cn(
+                        'rounded-xl border p-3.5 space-y-1.5',
+                        DELIVERY_TONE_MAP[state.resultDelivery.tone] || DELIVERY_TONE_MAP.neutral
+                    )}>
+                        <p className={cn('opacity-70', participantMicroLabelClass)}>Status Pengiriman Hasil</p>
+                        <p className={participantMicroTextStrongClass}>{state.resultDelivery.title}</p>
+                        <p className={cn('leading-relaxed opacity-90', participantMicroTextClass)}>
+                            {state.resultDelivery.description}
+                        </p>
+                        <p className={cn('opacity-80', participantMicroTextClass)}>
+                            <span className="font-semibold">{state.resultDelivery.metaLabel}:</span> {state.resultDelivery.metaValue}
+                        </p>
+                    </div>
+                ) : null}
+
                 <p className={cn('text-slate-500 leading-relaxed', participantMicroTextClass)}>
-                    {state.helperText}
+                    {state.resultDelivery?.helperText || state.helperText}
                 </p>
             </div>
 

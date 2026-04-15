@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Jobs\SendExamResultsJob;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ResultDeliveryStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -250,6 +251,18 @@ class ExamResultController extends Controller
 
     public function sendBatchResults()
     {
+        $hasDeliverableResults = ExamAttempt::whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
+            ->whereHas('user', fn($q) => $q->where('role', 'user'))
+            ->where(function ($query) {
+                $query->whereNull('result_delivery_status')
+                    ->orWhereIn('result_delivery_status', ResultDeliveryStatus::retryable());
+            })
+            ->exists();
+
+        if (!$hasDeliverableResults) {
+            return $this->success(null, 'Semua hasil ujian yang tersedia sudah pernah dikirim.');
+        }
+
         SendExamResultsJob::dispatch();
         return $this->success(null, 'Proses pengiriman hasil ujian dimulai.');
     }

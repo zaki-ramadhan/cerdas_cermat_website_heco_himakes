@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\ExamAttempt;
 use App\Models\ExamAnswer;
+use App\Support\ResultDeliveryStatus;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +30,10 @@ class CloseExpiredExams extends Command
             DB::transaction(function () use ($attempt) {
                 $attempt->update([
                     'status' => 'forced_submitted',
-                    'submitted_at' => $attempt->ends_at
+                    'submitted_at' => $attempt->ends_at,
+                    'result_delivery_status' => ResultDeliveryStatus::PENDING,
+                    'result_sent_at' => null,
+                    'result_delivery_error' => null,
                 ]);
 
                 $this->calculateScore($attempt);

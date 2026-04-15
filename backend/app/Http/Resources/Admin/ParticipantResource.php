@@ -21,6 +21,8 @@ class ParticipantResource extends JsonResource
             'latest_exam_attempt' => $this->latestExamAttempt ? [
                 'id' => $this->latestExamAttempt->id,
                 'status' => $this->latestExamAttempt->status,
+                'result_delivery_status' => $this->latestExamAttempt->result_delivery_status,
+                'result_sent_at' => $this->latestExamAttempt->result_sent_at,
                 'score' => $this->latestExamAttempt->score,
                 'started_at' => $this->latestExamAttempt->started_at,
                 'submitted_at' => $this->latestExamAttempt->submitted_at,

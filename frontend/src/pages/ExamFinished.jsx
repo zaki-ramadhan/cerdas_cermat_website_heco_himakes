@@ -11,7 +11,11 @@ import {
     PARTICIPANT_RESULT_STATUS_NOTICE,
     PARTICIPANT_SUPPORT_CTA,
 } from '@/utils/participantCopy';
-import { hasCompletedExamStatus, getResolvedParticipantExam } from '@/utils/participantExamStatus';
+import {
+    getParticipantResultDeliveryState,
+    getResolvedParticipantExam,
+    hasCompletedExamStatus,
+} from '@/utils/participantExamStatus';
 import { cn } from '@/utils/utils';
 import {
     participantMicroLabelClass,
@@ -185,6 +189,51 @@ const ResultSummaryCard = ({ config }) => (
     </Card>
 );
 
+const DELIVERY_TONE_MAP = {
+    neutral: {
+        wrap: 'border-slate-200 bg-slate-50',
+        accent: 'text-slate-700',
+    },
+    success: {
+        wrap: 'border-green-100 bg-green-50',
+        accent: 'text-green-700',
+    },
+    warning: {
+        wrap: 'border-amber-100 bg-amber-50',
+        accent: 'text-amber-700',
+    },
+    danger: {
+        wrap: 'border-red-100 bg-red-50',
+        accent: 'text-red-700',
+    },
+};
+
+const ResultDeliveryCard = ({ deliveryState }) => {
+    if (!deliveryState) {
+        return null;
+    }
+
+    const tone = DELIVERY_TONE_MAP[deliveryState.tone] || DELIVERY_TONE_MAP.neutral;
+
+    return (
+        <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-5 sm:p-6 lg:p-7 space-y-4 text-left">
+                <div className={cn('rounded-2xl border p-4 sm:p-5 space-y-2', tone.wrap)}>
+                    <p className={`tracking-[0.18em] ${participantMicroLabelClass}`}>Status Pengiriman Hasil</p>
+                    <h2 className={cn('text-lg sm:text-xl font-bold', tone.accent)}>{deliveryState.title}</h2>
+                    <p className="text-sm text-slate-600 leading-relaxed">{deliveryState.description}</p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
+                    <p className="text-sm font-bold text-slate-900">{deliveryState.metaLabel}</p>
+                    <p className="mt-1 text-sm text-slate-600 leading-relaxed">{deliveryState.metaValue}</p>
+                    <p className="mt-3 text-sm text-slate-500 leading-relaxed">{deliveryState.helperText}</p>
+                </div>
+            </div>
+        </Card>
+    );
+};
+
 const ResultNextStepsCard = ({ config, isCheated }) => (
     <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-5 sm:p-6 lg:p-7 space-y-4 text-left">
@@ -234,6 +283,7 @@ const ExamFinished = () => {
     const { user } = useAuth();
     const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
     const config = useMemo(() => getResultState(results), [results]);
+    const deliveryState = useMemo(() => getParticipantResultDeliveryState(results), [results]);
     const isCheated = config.status === 'cheated';
 
     useEffect(() => {
@@ -257,12 +307,16 @@ const ExamFinished = () => {
                         <ResultNextStepsCard config={config} isCheated={isCheated} />
                     </div>
 
+                    <ResultDeliveryCard deliveryState={deliveryState} />
+
                     <Card className="bg-white border border-slate-200 shadow-sm">
                         <div className="p-5 sm:p-6 text-center">
                             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
                                 {config.status === 'empty'
                                     ? 'Halaman ini digunakan untuk melihat status sesi ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
-                                    : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
+                                    : deliveryState?.status === 'sent'
+                                        ? <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan ulang di aplikasi</strong> karena hasil resmi sudah dikirim ke email terdaftar Anda.</>
+                                        : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
                             </p>
                             <div className="pt-5">
                                 <NavActions

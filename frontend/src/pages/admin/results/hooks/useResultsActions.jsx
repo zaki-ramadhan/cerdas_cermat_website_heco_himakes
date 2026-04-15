@@ -135,12 +135,13 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
                 title: "Kirim Semua Hasil?",
                 message: (
                     <div className="space-y-3 text-left">
-                        <p className="text-zinc-600 text-xs md:text-sm">Sistem akan mengirimkan hasil ujian ke email seluruh peserta yang sudah selesai.</p>
+                        <p className="text-zinc-600 text-xs md:text-sm">Sistem akan mengirimkan hasil ujian ke email peserta yang status pengirimannya masih tertunda atau perlu dikirim ulang.</p>
                         <ActionImpactNotice 
                             type="info"
                             title="Informasi Pengiriman"
                             items={[
                                 { label: "Antrean", desc: "Proses berjalan otomatis di latar belakang." },
+                                { label: "Seleksi", desc: "Peserta yang hasilnya sudah terkirim tidak akan dikirim ulang oleh batch ini." },
                                 { label: "Notifikasi", desc: "Status pengiriman dapat dipantau di pusat tugas." }
                             ]}
                         />

@@ -7,6 +7,7 @@ use App\Models\ProctoringLog;
 use App\Events\EmailProgressUpdated;
 use App\Jobs\SendIndividualParticipantResultJob;
 use App\Services\ExamService;
+use App\Support\ResultDeliveryStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,7 +38,6 @@ class GenerateSharedReportsJob implements ShouldQueue
                 return;
             }
 
-            $total = count($processedData);
             $batchId = 'batch_' . time();
             $pdfPath = "temp_reports/{$batchId}_transparency.pdf";
             $excelPath = "temp_reports/{$batchId}_summary.xlsx";
@@ -57,13 +57,33 @@ class GenerateSharedReportsJob implements ShouldQueue
             $excelContent = $this->generateExcel($processedData);
             Storage::disk('public')->put($excelPath, $excelContent);
 
-            $total = count($processedData);
+            $deliverableItems = $processedData
+                ->filter(fn($item) => in_array(
+                    $item['result_delivery_status'] ?? ResultDeliveryStatus::PENDING,
+                    ResultDeliveryStatus::retryable(),
+                    true
+                ))
+                ->values();
+
+            if ($deliverableItems->isEmpty()) {
+                Storage::disk('public')->delete([$pdfPath, $excelPath]);
+                $this->updateProgress(100, 'Semua hasil peserta sudah pernah dikirim.');
+                return;
+            }
+
+            ExamAttempt::whereIn('id', $deliverableItems->pluck('id'))
+                ->update([
+                    'result_delivery_status' => ResultDeliveryStatus::QUEUED,
+                    'result_delivery_error' => null,
+                ]);
+
+            $total = $deliverableItems->count();
             $progressKey = "email_progress_{$batchId}";
             Cache::put($progressKey, 0, now()->addHours(2));
 
             $this->updateProgress(0, "Memulai pengiriman $total email...", $total);
 
-            foreach ($processedData as $item) {
+            foreach ($deliverableItems as $item) {
                 SendIndividualParticipantResultJob::dispatch($item, null, null, $pdfPath, $excelPath, $progressKey, $total);
             }
 

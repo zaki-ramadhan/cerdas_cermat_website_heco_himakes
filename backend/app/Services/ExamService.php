@@ -5,11 +5,21 @@ namespace App\Services;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ResultDeliveryStatus;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class ExamService
 {
+    public function pendingResultDeliveryState(): array
+    {
+        return [
+            'result_delivery_status' => ResultDeliveryStatus::PENDING,
+            'result_sent_at' => null,
+            'result_delivery_error' => null,
+        ];
+    }
+
     /**
      * Get exam access status and reason (for user-facing messages).
      *
@@ -151,6 +161,8 @@ class ExamService
                 'violations' => $violationCount,
                 'violation_details' => $violationDetails,
                 'status' => $att->status,
+                'result_delivery_status' => $att->result_delivery_status ?: ResultDeliveryStatus::PENDING,
+                'result_sent_at' => $att->result_sent_at,
                 'start' => $att->started_at ? $att->started_at->format('H:i:s') : '-',
                 'end' => $att->submitted_at ? $att->submitted_at->format('H:i:s') : '-',
                 'started_at' => $att->started_at ? $att->started_at->format('H:i:s') : '-',
@@ -201,7 +213,8 @@ class ExamService
                 if ($now->diffInSeconds($attempt->violation_started_at) >= 12) {
                     $attempt->update([
                         'status' => 'cheated',
-                        'submitted_at' => $now
+                        'submitted_at' => $now,
+                        ...$this->pendingResultDeliveryState(),
                     ]);
 
                     $this->calculateScore($attempt);
@@ -242,7 +255,8 @@ class ExamService
         return DB::transaction(function () use ($attempt) {
             $attempt->update([
                 'submitted_at' => now(),
-                'status' => 'forced_submitted'
+                'status' => 'forced_submitted',
+                ...$this->pendingResultDeliveryState(),
             ]);
 
             $this->calculateScore($attempt);

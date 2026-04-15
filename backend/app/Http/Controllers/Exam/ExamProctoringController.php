@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Exam;
 use App\Http\Controllers\Controller;
 use App\Models\ProctoringLog;
 use App\Models\ProctoringMedia;
+use App\Services\ExamService;
 use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +13,10 @@ use Carbon\Carbon;
 
 class ExamProctoringController extends Controller
 {
+    public function __construct(private readonly ExamService $examService)
+    {
+    }
+
     public function logEvent(Request $request)
     {
         $request->validate([
@@ -120,7 +125,11 @@ class ExamProctoringController extends Controller
                 ->count();
 
             if ($violationCount >= 3 || $request->event_type === 'absent_timeout') {
-                $attempt->update(['status' => 'cheated', 'submitted_at' => now()]);
+                $attempt->update([
+                    'status' => 'cheated',
+                    'submitted_at' => now(),
+                    ...$this->examService->pendingResultDeliveryState(),
+                ]);
                 return response()->json(['message' => 'Diskualifikasi.', 'disqualified' => true], 403);
             }
         }

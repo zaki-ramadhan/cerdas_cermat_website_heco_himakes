@@ -20,6 +20,8 @@ class ExamResultResource extends JsonResource
             'total_questions' => $this->total_questions,
             'duration_minutes' => $this->duration_minutes,
             'violations_count' => $this->violations_count ?? 0,
+            'result_delivery_status' => $this->result_delivery_status,
+            'result_sent_at' => $this->result_sent_at ? $this->result_sent_at->format('Y-m-d H:i:s') : null,
             'submitted_at' => $this->submitted_at ? $this->submitted_at->format('Y-m-d H:i:s') : null,
             'category_name' => $this->accessCode?->category?->name ?? 'UMUM',
         ];

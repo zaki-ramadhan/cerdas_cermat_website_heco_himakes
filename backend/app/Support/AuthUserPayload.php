@@ -31,6 +31,8 @@ class AuthUserPayload
         return [
             'id' => $attempt->id,
             'status' => $attempt->status,
+            'result_delivery_status' => $attempt->result_delivery_status,
+            'result_sent_at' => $attempt->result_sent_at?->toISOString(),
             'started_at' => $attempt->started_at?->toISOString(),
             'ends_at' => $attempt->ends_at?->toISOString(),
             'submitted_at' => $attempt->submitted_at?->toISOString(),

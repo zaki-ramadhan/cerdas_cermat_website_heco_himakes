@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Mail\ExamResultMail;
+use App\Models\ExamAttempt;
+use App\Support\ResultDeliveryStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,6 +29,8 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     protected $progressKey;
     protected $total;
 
+    public $tries = 1;
+
     public function __construct($item, $certContent, $personalResultContent, $pdfPath, $excelPath, $progressKey = null, $total = null)
     {
         $this->item = $item;
@@ -40,6 +44,8 @@ class SendIndividualParticipantResultJob implements ShouldQueue
 
     public function handle(): void
     {
+        $attempt = ExamAttempt::find($this->item['id']);
+
         try {
             if ($this->item['status'] !== 'cheated' && !$this->certContent && view()->exists('reports.certificate')) {
                 $this->certContent = Pdf::loadView('reports.certificate', ['data' => $this->item])
@@ -103,28 +109,54 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             Log::error("Failed to read shared reports: " . $e->getMessage());
         }
 
-        Mail::to($this->item['email'])->send(new ExamResultMail(
-            $this->item,
-            $this->certContent,
-            $this->personalResultContent,
-            $sharedPdf,
-            $sharedExcel
-        ));
+        try {
+            Mail::to($this->item['email'])->send(new ExamResultMail(
+                $this->item,
+                $this->certContent,
+                $this->personalResultContent,
+                $sharedPdf,
+                $sharedExcel
+            ));
 
-        if ($this->progressKey && $this->total) {
-            $current = Cache::increment($this->progressKey);
-
-            broadcast(new \App\Events\EmailProgressUpdated([
-                'total' => $this->total,
-                'current' => $current,
-                'message' => "Mengirim email hasil ujian... ($current/{$this->total})",
-                'type' => 'result'
-            ]));
-
-            if ($current >= $this->total) {
-                Storage::disk('public')->delete([$this->pdfPath, $this->excelPath]);
-                Cache::forget($this->progressKey);
+            if ($attempt) {
+                $attempt->update([
+                    'result_delivery_status' => ResultDeliveryStatus::SENT,
+                    'result_sent_at' => now(),
+                    'result_delivery_error' => null,
+                ]);
             }
+        } catch (\Throwable $e) {
+            if ($attempt) {
+                $attempt->update([
+                    'result_delivery_status' => ResultDeliveryStatus::FAILED,
+                    'result_delivery_error' => mb_substr($e->getMessage(), 0, 1000),
+                ]);
+            }
+
+            Log::error("Failed to send result email to {$this->item['email']}: " . $e->getMessage());
+        } finally {
+            $this->updateProgress();
+        }
+    }
+
+    private function updateProgress(): void
+    {
+        if (!$this->progressKey || !$this->total) {
+            return;
+        }
+
+        $current = Cache::increment($this->progressKey);
+
+        broadcast(new \App\Events\EmailProgressUpdated([
+            'total' => $this->total,
+            'current' => $current,
+            'message' => "Mengirim email hasil ujian... ($current/{$this->total})",
+            'type' => 'result'
+        ]));
+
+        if ($current >= $this->total) {
+            Storage::disk('public')->delete([$this->pdfPath, $this->excelPath]);
+            Cache::forget($this->progressKey);
         }
     }
 }
