@@ -1,6 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui';
+import StateScreen from '@/components/StateScreen';
+import { participantMicroLabelClass } from '@/utils/participantTypography';
 
 const ActionPage = ({ 
     icon: Icon, 
@@ -15,14 +17,20 @@ const ActionPage = ({
     children 
 }) => {
     return (
-        <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none opacity-50"></div>
-
+        <StateScreen
+            backgroundClassName="opacity-50"
+            contentClassName="max-w-lg text-center"
+            footer={footerText ? (
+                <span className={`text-zinc-400 opacity-30 tracking-[0.3em] font-mono ${participantMicroLabelClass}`}>
+                    {footerText}
+                </span>
+            ) : null}
+        >
             <motion.div 
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.5 }}
-                className="relative z-10 max-w-lg w-full text-center space-y-8"
+                className="space-y-8"
             >
                 {Icon && (
                     <div className={`mx-auto w-24 h-24 ${iconBg} ${iconBorder} border-2 rounded-3xl flex items-center justify-center shadow-sm rotate-2 hover:rotate-0 transition-transform duration-500`}>
@@ -67,15 +75,7 @@ const ActionPage = ({
                     </div>
                 )}
             </motion.div>
-
-            {footerText && (
-                <div className="absolute bottom-8 text-center opacity-30 z-10">
-                    <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-[0.3em]">
-                        {footerText}
-                    </span>
-                </div>
-            )}
-        </div>
+        </StateScreen>
     );
 };
 

@@ -1,24 +1,240 @@
-import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useMemo } from 'react';
 import { CheckCircle2, Mail, ShieldAlert, XCircle } from 'lucide-react';
 
 import { Card } from '@/components/ui';
-import { cn } from '@/utils/utils';
 import NavActions from '@/components/NavActions';
 import PublicLayout from '@/components/PublicLayout';
+import { StatusBadge } from '@/components/StatusBadge';
+import { useAuth } from '@/context/AuthContext';
+import {
+    PARTICIPANT_RESULT_EMAIL_NOTICE,
+    PARTICIPANT_RESULT_STATUS_NOTICE,
+    PARTICIPANT_SUPPORT_CTA,
+} from '@/utils/participantCopy';
+import { hasCompletedExamStatus, getResolvedParticipantExam } from '@/utils/participantExamStatus';
+import { cn } from '@/utils/utils';
+import {
+    participantMicroLabelClass,
+    participantMicroTextStrongClass,
+    participantNumberBadgeClass,
+} from '@/utils/participantTypography';
+
+const RESULT_STATE_CONFIG = {
+    submitted: {
+        status: 'submitted',
+        badgeStatus: 'submitted',
+        accentClassName: 'text-blue-700',
+        surfaceClassName: 'bg-blue-50 border-blue-100',
+        iconWrapClassName: 'bg-green-50 border-green-100 text-green-600',
+        InfoIcon: Mail,
+        Icon: CheckCircle2,
+        title: 'Ujian Berhasil Dikirim',
+        subtitle: 'Lembar jawaban Anda telah diterima oleh sistem dan saat ini sedang menunggu verifikasi serta penilaian dari panitia.',
+        summaryTitle: 'Menunggu Penilaian Panitia',
+        summaryBody: `${PARTICIPANT_RESULT_STATUS_NOTICE} ${PARTICIPANT_RESULT_EMAIL_NOTICE}`,
+        infoTitle: 'Pengumuman Hasil',
+        infoBody: PARTICIPANT_RESULT_EMAIL_NOTICE,
+        nextSteps: [
+            'Pastikan email terdaftar Anda aktif dan dapat menerima pesan dari panitia.',
+            'Tidak perlu mengulang atau mengirim ulang sesi ujian yang sudah berhasil dikirim.',
+            'Hasil resmi dan informasi nilai akan disampaikan melalui email, bukan dari halaman ini.',
+        ],
+    },
+    forced_submitted: {
+        status: 'forced_submitted',
+        badgeStatus: 'forced_submitted',
+        accentClassName: 'text-amber-700',
+        surfaceClassName: 'bg-amber-50 border-amber-100',
+        iconWrapClassName: 'bg-amber-50 border-amber-100 text-amber-600',
+        InfoIcon: Mail,
+        Icon: CheckCircle2,
+        title: 'Sesi Diselesaikan Otomatis',
+        subtitle: 'Sistem mengakhiri sesi Anda secara otomatis. Jawaban yang sempat tersimpan tetap akan diproses lebih lanjut oleh panitia.',
+        summaryTitle: 'Tetap Menunggu Verifikasi',
+        summaryBody: `${PARTICIPANT_RESULT_STATUS_NOTICE} ${PARTICIPANT_RESULT_EMAIL_NOTICE}`,
+        infoTitle: 'Pengumuman Hasil',
+        infoBody: PARTICIPANT_RESULT_EMAIL_NOTICE,
+        nextSteps: [
+            'Status ini biasanya terjadi karena waktu habis atau gangguan koneksi melewati batas aman.',
+            'Jawaban yang sempat tersimpan tidak hilang dan tetap masuk ke proses penilaian.',
+            'Periksa email terdaftar Anda untuk hasil resmi setelah panitia selesai memverifikasi sesi.',
+        ],
+    },
+    cheated: {
+        status: 'cheated',
+        badgeStatus: 'cheated',
+        accentClassName: 'text-red-700',
+        surfaceClassName: 'bg-red-50 border-red-100',
+        iconWrapClassName: 'bg-red-50 border-red-100 text-red-600',
+        InfoIcon: ShieldAlert,
+        Icon: XCircle,
+        title: 'Sesi Ujian Dihentikan',
+        subtitle: 'Sistem mendeteksi pelanggaran integritas sehingga sesi ujian Anda dihentikan secara otomatis.',
+        summaryTitle: 'Status Diskualifikasi',
+        summaryBody: 'Sesi ini tercatat sebagai diskualifikasi. Hasil ujian tidak diproses sebagai kelulusan normal dan tindak lanjut akhir tetap mengikuti verifikasi panitia.',
+        infoTitle: 'Tindak Lanjut Panitia',
+        infoBody: `Jika Anda membutuhkan klarifikasi status sesi, siapkan kronologi singkat lalu ${PARTICIPANT_SUPPORT_CTA.charAt(0).toLowerCase()}${PARTICIPANT_SUPPORT_CTA.slice(1)}`,
+        nextSteps: [
+            `Jika Anda merasa terjadi kesalahan teknis, ${PARTICIPANT_SUPPORT_CTA.charAt(0).toLowerCase()}${PARTICIPANT_SUPPORT_CTA.slice(1)}`,
+            'Siapkan kronologi singkat dan waktu kejadian agar proses pengecekan lebih mudah.',
+            'Keputusan akhir tetap mengikuti hasil verifikasi data pengawasan oleh panitia.',
+        ],
+    },
+    default: {
+        status: 'submitted',
+        badgeStatus: 'submitted',
+        accentClassName: 'text-blue-700',
+        surfaceClassName: 'bg-blue-50 border-blue-100',
+        iconWrapClassName: 'bg-green-50 border-green-100 text-green-600',
+        InfoIcon: Mail,
+        Icon: CheckCircle2,
+        title: 'Ujian Selesai',
+        subtitle: 'Sesi Anda telah ditutup dan data jawaban berhasil diterima sistem.',
+        summaryTitle: 'Menunggu Penilaian Panitia',
+        summaryBody: `${PARTICIPANT_RESULT_STATUS_NOTICE} ${PARTICIPANT_RESULT_EMAIL_NOTICE}`,
+        infoTitle: 'Pengumuman Hasil',
+        infoBody: PARTICIPANT_RESULT_EMAIL_NOTICE,
+        nextSteps: [
+            'Pastikan email terdaftar tetap aktif.',
+            'Hasil resmi akan disampaikan melalui email.',
+            PARTICIPANT_SUPPORT_CTA,
+        ],
+    },
+    empty: {
+        status: 'empty',
+        badgeStatus: undefined,
+        accentClassName: 'text-slate-700',
+        surfaceClassName: 'bg-slate-50 border-slate-200',
+        iconWrapClassName: 'bg-slate-100 border-slate-200 text-slate-600',
+        InfoIcon: Mail,
+        Icon: CheckCircle2,
+        title: 'Status Ujian Belum Tersedia',
+        subtitle: 'Halaman ini belum menemukan data status ujian yang bisa ditampilkan untuk akun Anda saat ini.',
+        summaryTitle: 'Kembali ke Dashboard Peserta',
+        summaryBody: 'Gunakan dashboard untuk melihat apakah Anda perlu memulai ujian, melanjutkan sesi aktif, atau menunggu status terbaru dari panitia.',
+        infoTitle: 'Akses Status Ujian',
+        infoBody: 'Jika Anda baru saja menyelesaikan ujian, buka kembali halaman ini dari dashboard peserta agar sistem memakai status terbaru akun Anda.',
+        nextSteps: [
+            'Kembali ke dashboard peserta untuk melihat tindakan yang tersedia.',
+            'Jika Anda masih punya sesi aktif, gunakan tombol Lanjutkan Ujian dari dashboard.',
+            'Jika ada kendala teknis, hubungi panitia melalui tombol Bantuan.',
+        ],
+    },
+};
+
+const getResultState = (results) => {
+    const normalizedStatus = results?.status;
+
+    if (!hasCompletedExamStatus(normalizedStatus)) {
+        return RESULT_STATE_CONFIG.empty;
+    }
+
+    return RESULT_STATE_CONFIG[normalizedStatus] || RESULT_STATE_CONFIG.default;
+};
+
+const ResultHero = ({ config }) => {
+    const { Icon } = config;
+
+    return (
+        <div className="space-y-5 text-center">
+            <div className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm">
+                <img src="/LOGO HIMAKES.PNG" alt="Logo Himakes" className="w-6 h-6 object-contain" />
+                <span>Sistem Ujian Terintegrasi</span>
+            </div>
+
+            <div className={cn("w-16 h-16 sm:w-20 sm:h-20 rounded-[1.75rem] mx-auto flex items-center justify-center border shadow-sm", config.iconWrapClassName)}>
+                <Icon className="w-8 h-8 sm:w-10 sm:h-10" />
+            </div>
+
+            <div className="space-y-3">
+                <div className="flex justify-center">
+                    <StatusBadge type="exam" status={config.badgeStatus} />
+                </div>
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-800 tracking-tight leading-tight">
+                    <span className={config.accentClassName}>{config.title}</span>
+                </h1>
+                <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+                    {config.subtitle}
+                </p>
+            </div>
+        </div>
+    );
+};
+
+const ResultSummaryCard = ({ config }) => (
+    <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-5 sm:p-6 lg:p-7 space-y-4">
+            <div className={cn("rounded-2xl border p-4 sm:p-5 text-left", config.surfaceClassName)}>
+                <p className={`text-slate-500 mb-2 tracking-[0.18em] ${participantMicroLabelClass}`}>Status Sesi</p>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">{config.summaryTitle}</h2>
+                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{config.summaryBody}</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 sm:p-5 text-left">
+                <div className="flex items-start gap-3">
+                    <config.InfoIcon className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1.5">
+                        <p className="text-sm font-bold text-slate-900">{config.infoTitle}</p>
+                        <p className="text-sm text-slate-600 leading-relaxed">
+                            {config.infoBody}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </Card>
+);
+
+const ResultNextStepsCard = ({ config, isCheated }) => (
+    <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-5 sm:p-6 lg:p-7 space-y-4 text-left">
+            <div className="flex items-start gap-3">
+                {isCheated ? (
+                    <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                ) : (
+                    <Mail className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                )}
+                <div className="space-y-1.5">
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900">Yang Perlu Anda Ketahui</h2>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        Berikut ringkasan tindak lanjut yang paling relevan setelah sesi ini selesai.
+                    </p>
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                {config.nextSteps.map((item, index) => (
+                    <div key={`${config.status}-${index}`} className="flex items-start gap-3 rounded-xl border border-slate-100 bg-white p-3.5">
+                        <div className={cn(
+                            `mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${participantNumberBadgeClass}`,
+                            isCheated ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"
+                        )}>
+                            {index + 1}
+                        </div>
+                        <p className="text-sm text-slate-600 leading-relaxed">{item}</p>
+                    </div>
+                ))}
+            </div>
+        </div>
+    </Card>
+);
+
+const ResultHelpCard = () => (
+    <div className="pt-6 border-t border-slate-100 max-w-3xl mx-auto text-center">
+        <div className="max-w-2xl mx-auto space-y-2">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Bantuan & Kendala</p>
+            <p className={`text-slate-500 leading-relaxed ${participantMicroTextStrongClass}`}>
+                Jika Anda mengalami kendala teknis atau perlu klarifikasi status sesi, <strong>{PARTICIPANT_SUPPORT_CTA}</strong>
+            </p>
+        </div>
+    </div>
+);
 
 const ExamFinished = () => {
-    const [results] = React.useState(() => {
-        const stored = localStorage.getItem('exam_result_details');
-        if (!stored) return null;
-        try {
-            return JSON.parse(stored);
-        } catch (e) {
-            return null;
-        }
-    });
-    const isCheated = results?.status === 'cheated' || results?.status === 'disqualified';
-    const isForcedSubmitted = results?.status === 'forced_submitted';
+    const { user } = useAuth();
+    const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
+    const config = useMemo(() => getResultState(results), [results]);
+    const isCheated = config.status === 'cheated';
 
     useEffect(() => {
         localStorage.removeItem('exam_attempt');
@@ -32,95 +248,41 @@ const ExamFinished = () => {
 
     return (
         <PublicLayout>
-            <div className="max-w-4xl w-full text-center space-y-10 px-4 py-8 md:py-12">
-                <div className="space-y-6">
-                    <div className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-full text-xs font-semibold text-slate-600 shadow-sm">
-                        <img src="/LOGO HIMAKES.PNG" alt="Logo Himakes" className="w-6 h-6 object-contain" />
-                        <span>Sistem Ujian Terintegrasi</span>
+            <div className="max-w-5xl w-full px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+                <div className="space-y-8 sm:space-y-10">
+                    <ResultHero config={config} />
+
+                    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-5 lg:gap-6 items-start">
+                        <ResultSummaryCard config={config} />
+                        <ResultNextStepsCard config={config} isCheated={isCheated} />
                     </div>
 
-                    <h1 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight leading-[1.1]">
-                        {isCheated
-                            ? <>Ujian <span className="text-red-700">Dihentikan!</span></>
-                            : isForcedSubmitted
-                                ? <>Ujian <span className="text-amber-700">Diselesaikan Otomatis!</span></>
-                                : <>Ujian <span className="text-blue-700">Selesai!</span></>}
-                    </h1>
-
-                    <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-                        {isCheated
-                            ? <>Sistem mendeteksi pelanggaran integritas sehingga sesi ujian dihentikan.</>
-                            : isForcedSubmitted
-                                ? <>Sistem menyelesaikan ujian Anda secara otomatis. Jawaban yang sudah sempat tersimpan tetap dihitung oleh sistem.</>
-                                : <>Terima kasih telah menyelesaikan ujian ini. <br className="hidden md:block"/>Jawaban Anda telah berhasil kami terima dan disimpan ke dalam sistem.</>}
-                    </p>
-                </div>
-
-                <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm overflow-hidden">
-                    <div className="p-6 sm:p-8 space-y-6">
-                        {isCheated ? (
-                            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-red-50 border border-red-100 rounded-2xl mx-auto flex items-center justify-center text-red-600">
-                                <XCircle className="w-7 h-7 sm:w-8 sm:h-8" />
-                            </div>
-                        ) : (
-                            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-green-50 border border-green-100 rounded-2xl mx-auto flex items-center justify-center text-green-600">
-                                <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
-                            </div>
-                        )}
-
-                        <div className="space-y-4 text-center">
-                            <div className="bg-zinc-50 rounded-xl p-4 border border-zinc-100">
-                                <p className="text-[10px] text-zinc-400 tracking-wider font-bold uppercase mb-1">Skor Akhir</p>
-                                <p className="text-2xl font-black text-zinc-900">{results?.score || 0}</p>
-                            </div>
-
-                            <div className={cn(
-                                "flex gap-3 sm:gap-4 items-start text-left p-4 border rounded-xl",
-                                isCheated ? "bg-red-50 border-red-100" : "bg-blue-50/30 border-blue-100"
-                            )}>
-                                {isCheated ? (
-                                    <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 shrink-0 mt-0.5" />
-                                ) : (
-                                    <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0 mt-0.5" />
-                                )}
-                                <div className="space-y-1">
-                                    <p className={cn("text-xs sm:text-sm font-bold leading-tight", isCheated ? "text-red-800" : "text-slate-800")}>
-                                        {isCheated ? "Status: Diskualifikasi" : isForcedSubmitted ? "Status: Selesai Otomatis" : "Informasi Hasil"}
-                                    </p>
-                                    <p className="text-[10px] sm:text-xs text-slate-500 leading-relaxed font-medium">
-                                        {isCheated
-                                            ? "Sistem mendeteksi pelanggaran integritas. Hasil ujian dibatalkan."
-                                            : isForcedSubmitted
-                                                ? "Biasanya ini terjadi karena waktu habis atau koneksi terlalu lama terputus. Hasil lengkap tetap akan diproses dan dikirim ke email Anda."
-                                                : "Hasil lengkap akan dikirimkan otomatis ke email Anda dalam waktu maksimal 48 jam."}
-                                    </p>
-                                </div>
+                    <Card className="bg-white border border-slate-200 shadow-sm">
+                        <div className="p-5 sm:p-6 text-center">
+                            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
+                                {config.status === 'empty'
+                                    ? 'Halaman ini digunakan untuk melihat status sesi ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
+                                    : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
+                            </p>
+                            <div className="pt-5">
+                                <NavActions
+                                    homeLabel="Kembali ke Dashboard"
+                                    homePath="/"
+                                    showBack={false}
+                                />
                             </div>
                         </div>
+                    </Card>
 
-                        <div className="pt-2 sm:pt-4">
-                            <NavActions
-                                homeLabel="Kembali ke Dashboard"
-                                homePath="/"
-                                showBack={false}
-                                className="w-full"
-                            />
-                        </div>
-                    </div>
-                </Card>
+                    <ResultHelpCard />
 
-                <div className="pt-6 border-t border-slate-100 max-w-sm mx-auto">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Bantuan & Kendala</p>
-                    <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
-                        Jika Anda mengalami kendala teknis, silakan gunakan tombol <strong>Bantuan</strong> di pojok kanan bawah layar.
-                    </p>
+                    <footer className="text-center text-xs text-slate-400 font-medium">
+                        &copy; 2026 Heco by Himakes.
+                    </footer>
                 </div>
-
-                <footer className="text-xs text-slate-400 font-medium">
-                    &copy; 2026 Heco by Himakes.
-                </footer>
             </div>
         </PublicLayout>
     );
 };
+
 export default ExamFinished;

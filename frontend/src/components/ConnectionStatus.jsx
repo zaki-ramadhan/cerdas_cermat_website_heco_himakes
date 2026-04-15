@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { WifiOff, RefreshCw, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui';
+import {
+    participantMicroLabelClass,
+    participantMicroTextStrongClass,
+} from '@/utils/participantTypography';
 
 const ConnectionStatus = () => {
     const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -53,7 +57,7 @@ const ConnectionStatus = () => {
                             <Button 
                                 onClick={() => window.location.reload()}
                                 variant="ghost"
-                                className="text-zinc-400 hover:text-zinc-600 text-[10px] font-bold uppercase tracking-widest"
+                                className={`text-zinc-400 hover:text-zinc-600 ${participantMicroLabelClass}`}
                             >
                                 Paksa Segarkan Halaman
                             </Button>
@@ -61,7 +65,7 @@ const ConnectionStatus = () => {
 
                         <div className="flex items-center gap-2 justify-center pt-2">
                             <AlertCircle className="w-3 h-3 text-amber-500" />
-                            <span className="text-[10px] font-bold text-amber-600 uppercase">Progres tersimpan secara lokal</span>
+                            <span className={`text-amber-600 uppercase ${participantMicroTextStrongClass}`}>Progres yang sempat tersimpan tetap aman</span>
                         </div>
                     </motion.div>
                 </motion.div>

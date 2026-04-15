@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import api from '@/api/axios';
+import { clearExamSimulationProctoring } from '@/utils/examSimulationMode';
 
 export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
     const [initialTime, setInitialTime] = useState(3600);
@@ -126,6 +127,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             setQueuedFinishState(null);
             pendingFinishRef.current = null;
             localStorage.removeItem('exam_attempt');
+            clearExamSimulationProctoring();
 
             const blob = evidenceBlob || await stopRecording();
             
@@ -160,6 +162,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             });
 
             localStorage.removeItem('exam_attempt');
+            clearExamSimulationProctoring();
             navigate('/exam/finished');
         } finally {
             if (!pendingFinishRef.current) {
@@ -235,6 +238,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         });
         setIsExamComplete(true);
         localStorage.removeItem('exam_attempt');
+        clearExamSimulationProctoring();
 
         let blob = null;
         try {

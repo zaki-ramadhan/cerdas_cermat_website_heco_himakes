@@ -1,6 +1,10 @@
 import React from "react";
 import { AlertTriangle, LampDesk } from "lucide-react";
 import { BaseModal } from "@/components/ui";
+import {
+    participantMicroLabelClass,
+    participantMicroTextClass,
+} from "@/utils/participantTypography";
 
 const LowLightLockModal = ({ isOpen }) => {
     return (
@@ -20,18 +24,18 @@ const LowLightLockModal = ({ isOpen }) => {
                 </p>
 
                 <div className="bg-zinc-50 border border-zinc-100 rounded-xl p-4 space-y-2">
-                    <div className="flex items-center gap-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                    <div className={`${participantMicroLabelClass} text-zinc-500 flex items-center gap-2`}>
                         <LampDesk className="w-4 h-4 text-amber-600" />
                         Langkah Cepat
                     </div>
-                    <ul className="text-[13px] text-zinc-600 leading-relaxed list-disc list-inside space-y-1">
+                    <ul className={`text-zinc-600 leading-relaxed list-disc list-inside space-y-1 ${participantMicroTextClass}`}>
                         <li>Nyalakan lampu / hadap ke sumber cahaya.</li>
                         <li>Pastikan wajah terlihat jelas di kamera.</li>
                         <li>Bersihkan lensa kamera jika buram.</li>
                     </ul>
                 </div>
 
-                <div className="text-[11px] text-zinc-500">
+                <div className={`text-zinc-500 ${participantMicroTextClass}`}>
                     Modal ini akan tertutup otomatis ketika pencahayaan sudah normal kembali.
                 </div>
             </div>
@@ -40,4 +44,3 @@ const LowLightLockModal = ({ isOpen }) => {
 };
 
 export default LowLightLockModal;
-

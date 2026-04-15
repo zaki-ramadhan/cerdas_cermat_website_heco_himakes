@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
@@ -12,6 +11,7 @@ import PreparationStep1 from './exam/preparation/components/PreparationStep1';
 import PreparationStep2 from './exam/preparation/components/PreparationStep2';
 import PreparationStep3 from './exam/preparation/components/PreparationStep3';
 import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
+import { getAdminProctoringPreference, persistExamSimulationProctoring } from '@/utils/examSimulationMode';
 
 const ExamPreparation = () => {
     const { user } = useAuth();
@@ -41,10 +41,11 @@ const ExamPreparation = () => {
     const [agreed, setAgreed] = useState(false);
 
     const webcamRef = useRef(null);
-    const screenStreamRef = useRef(null);
     const navigate = useNavigate();
+    const isAdminSimulation = user?.role === 'admin' || user?.role === 'super_admin';
+    const simulationProctoringEnabled = isAdminSimulation && getAdminProctoringPreference();
 
-    const { isLowLight, avgBrightness } = useLowLightMonitor({
+    const { isLowLight } = useLowLightMonitor({
         enabled: step === 2,
         webcamRef,
         logEventWithMedia: null,
@@ -56,59 +57,6 @@ const ExamPreparation = () => {
         thresholdOk: 50,
         samplesToTrigger: 4
     });
-
-    const requestMediaAccess = useCallback(async () => {
-        setError('');
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-            handleUserMedia(stream);
-            setRetryKey(prev => prev + 1);
-            toast.success("Akses kamera & mikrofon berhasil.");
-        } catch (err) {
-            handleUserMediaError(err);
-        }
-    }, []);
-
-    const requestScreenShare = useCallback(async () => {
-        setError('');
-        try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({
-                video: {
-                    cursor: "always",
-                    displaySurface: "monitor"
-                },
-                audio: false
-            });
-
-            const track = stream.getVideoTracks()[0];
-            const settings = track?.getSettings ? track.getSettings() : {};
-
-            if (settings.displaySurface && settings.displaySurface !== 'monitor') {
-                stream.getTracks().forEach((t) => t.stop());
-                window.examScreenStream = null;
-                const msg = "Anda wajib membagikan SELURUH LAYAR (Entire Screen), bukan hanya Tab atau Jendela tertentu.";
-                toast.error(msg, { autoClose: 5000 });
-                setError(msg);
-                setScreenReady(false);
-                return;
-            }
-
-            track.onended = () => {
-                setScreenReady(false);
-                window.examScreenStream = null;
-                toast.error("Berbagi layar dihentikan! Anda wajib berbagi layar untuk ujian.");
-            };
-
-            setScreenReady(true);
-            window.examScreenStream = stream;
-            toast.success("Berbagi layar aktif.");
-        } catch (err) {
-            console.error(err);
-            const msg = "Gagal mengakses layar. Pastikan Anda memberi izin Berbagi Layar dan pilih 'Seluruh Layar'.";
-            toast.error(msg);
-            setScreenReady(false);
-        }
-    }, []);
 
     useEffect(() => {
         const supportsMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -210,6 +158,59 @@ const ExamPreparation = () => {
         setMicReady(false);
     }, []);
 
+    const requestMediaAccess = useCallback(async () => {
+        setError('');
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            handleUserMedia(stream);
+            setRetryKey(prev => prev + 1);
+            toast.success("Akses kamera & mikrofon berhasil.");
+        } catch (err) {
+            handleUserMediaError(err);
+        }
+    }, [handleUserMedia, handleUserMediaError]);
+
+    const requestScreenShare = useCallback(async () => {
+        setError('');
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: {
+                    cursor: "always",
+                    displaySurface: "monitor"
+                },
+                audio: false
+            });
+
+            const track = stream.getVideoTracks()[0];
+            const settings = track?.getSettings ? track.getSettings() : {};
+
+            if (settings.displaySurface && settings.displaySurface !== 'monitor') {
+                stream.getTracks().forEach((t) => t.stop());
+                window.examScreenStream = null;
+                const msg = "Anda wajib membagikan SELURUH LAYAR (Entire Screen), bukan hanya Tab atau Jendela tertentu.";
+                toast.error(msg, { autoClose: 5000 });
+                setError(msg);
+                setScreenReady(false);
+                return;
+            }
+
+            track.onended = () => {
+                setScreenReady(false);
+                window.examScreenStream = null;
+                toast.error("Berbagi layar dihentikan! Anda wajib berbagi layar untuk ujian.");
+            };
+
+            setScreenReady(true);
+            window.examScreenStream = stream;
+            toast.success("Berbagi layar aktif.");
+        } catch (err) {
+            console.error(err);
+            const msg = "Gagal mengakses layar. Pastikan Anda memberi izin Berbagi Layar dan pilih 'Seluruh Layar'.";
+            toast.error(msg);
+            setScreenReady(false);
+        }
+    }, []);
+
     const handleStartExam = async () => {
         if (!cameraReady || !micReady || !screenReady || !isOnline || !browserSupported || !agreed) {
             setError("Mohon setujui tata tertib dan pastikan semua perangkat (kamera, mikrofon, layar) siap.");
@@ -222,14 +223,7 @@ const ExamPreparation = () => {
             if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
             setLoading(true);
             const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-            const isProctoringEnabled = localStorage.getItem('admin_proctoring_enabled') === 'true';
-
-            const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
-            const isSimulation = isAdmin;
-
-            if (isSimulation && !isProctoringEnabled) {
-                localStorage.removeItem('violation_start_time');
-            }
+            const isSimulation = isAdminSimulation;
 
             const response = await api.post('/exam/start', {
                 code: code.replace(/-/g, '').trim(),
@@ -238,6 +232,10 @@ const ExamPreparation = () => {
                 is_bypass: isBypass
             });
 
+            persistExamSimulationProctoring({
+                isSimulation,
+                isEnabled: simulationProctoringEnabled
+            });
             localStorage.removeItem('last_question_idx');
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
             if (response.data.session_token) {
@@ -289,7 +287,6 @@ const ExamPreparation = () => {
                             browserSupported={browserSupported}
                             isOnline={isOnline}
                             isLowLight={isLowLight}
-                            avgBrightness={avgBrightness}
                             requestMediaAccess={requestMediaAccess}
                             requestScreenShare={requestScreenShare}
                             onNext={() => setStep(3)}
@@ -306,6 +303,8 @@ const ExamPreparation = () => {
                             readTimer={readTimer}
                             loading={loading}
                             onStart={handleStartExam}
+                            isSimulation={isAdminSimulation}
+                            simulationProctoringEnabled={simulationProctoringEnabled}
                         />
                     </motion.div>
                 )}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\AuthUserPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -10,7 +11,7 @@ class ProfileController extends Controller
 {
     public function me(Request $request)
     {
-        return response()->json($request->user());
+        return response()->json(AuthUserPayload::make($request->user()));
     }
 
     public function update(Request $request)
@@ -36,7 +37,7 @@ class ProfileController extends Controller
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui.',
-            'user' => $user
+            'user' => AuthUserPayload::make($user)
         ]);
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\AccessCode;
 use App\Jobs\SendAccessCodeJob;
+use App\Support\AuthUserPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -71,10 +72,12 @@ class LoginController extends Controller
             $codeSent = true;
         }
 
+        $user->loadMissing('latestExamAttempt');
+
         return response()->json([
             'access_token' => $token,
             'token_type' => 'Bearer',
-            'user' => $user,
+            'user' => AuthUserPayload::make($user),
             'access_code_sent' => (bool) $codeSent
         ]);
     }

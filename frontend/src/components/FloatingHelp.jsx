@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { cn } from '@/utils/utils';
 import { useAuth } from '@/context/AuthContext';
+import { PARTICIPANT_SUPPORT_TEAM } from '@/utils/participantCopy';
 import { generateWALink } from '@/utils/whatsapp';
+import { participantMicroLabelClass } from '@/utils/participantTypography';
 
 import HelpToggle from './help/HelpToggle';
 import HelpHeader from './help/HelpHeader';
@@ -63,7 +65,7 @@ const FloatingHelp = () => {
                 </div>
 
                 <div className="p-3 bg-slate-50 text-center border-t border-slate-100">
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Pusat Bantuan Resmi HECO</p>
+                    <p className={`text-slate-400 ${participantMicroLabelClass}`}>Pusat Bantuan Resmi {PARTICIPANT_SUPPORT_TEAM}</p>
                 </div>
             </div>
 

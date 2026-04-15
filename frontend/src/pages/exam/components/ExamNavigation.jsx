@@ -1,6 +1,7 @@
 import React from "react";
 import { Card } from "@/components/ui";
 import { cn } from "@/utils/utils";
+import { participantMicroLabelClass, participantNumberBadgeClass } from "@/utils/participantTypography";
 
 const LegendItem = ({ color, label, count, badgeColor, badgeBorder }) => (
     <div className="flex items-center justify-between">
@@ -9,7 +10,7 @@ const LegendItem = ({ color, label, count, badgeColor, badgeBorder }) => (
             <span className="font-semibold">{label}</span>
         </div>
         {count !== undefined && (
-            <span className={cn("aspect-square flex items-center font-bold px-2 py-0.5 rounded-md border text-[10px]", badgeColor, badgeBorder)}>
+            <span className={cn(`aspect-square flex items-center px-2 py-0.5 rounded-md border ${participantNumberBadgeClass}`, badgeColor, badgeBorder)}>
                 {count}
             </span>
         )}
@@ -25,7 +26,7 @@ const ExamNavigation = ({ questions, currentIdx, setCurrentIdx, answers, flagged
         <Card className="flex-1 flex flex-col border-zinc-100 shadow-sm">
             <div className="p-4 border-b border-zinc-50 flex justify-between items-center">
                 <span className="font-bold text-zinc-700">Navigasi Soal</span>
-                <span className="text-[11px] bg-zinc-100 text-zinc-600 px-2.5 py-1 rounded-md font-bold uppercase tracking-wider">{questions.length} Soal</span>
+                <span className={`${participantMicroLabelClass} bg-zinc-100 text-zinc-600 px-2.5 py-1 rounded-md`}>{questions.length} Soal</span>
             </div>
             <div className="p-4 grid grid-cols-5 gap-3 overflow-y-auto max-h-[400px]">
                 {questions.map((q, idx) => (
@@ -45,7 +46,7 @@ const ExamNavigation = ({ questions, currentIdx, setCurrentIdx, answers, flagged
                 ))}
             </div>
             <div className="mt-auto p-4 border-t border-zinc-50 bg-zinc-50/50">
-                <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest mb-3">Keterangan</div>
+                <div className={`${participantMicroLabelClass} text-zinc-400 mb-3`}>Keterangan</div>
                 <div className="text-xs text-zinc-600 grid grid-cols-2 gap-x-4 gap-y-3">
                     <LegendItem color="bg-blue-600" label="Sekarang" />
                     <LegendItem

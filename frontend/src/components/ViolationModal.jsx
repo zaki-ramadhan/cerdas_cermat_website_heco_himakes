@@ -2,6 +2,10 @@ import React from 'react';
 import { ShieldAlert, AlertTriangle } from 'lucide-react';
 import { Button, BaseModal } from '@/components/ui';
 import { cn } from '@/utils/utils';
+import {
+    participantCompactActionClass,
+    participantMicroLabelClass,
+} from '@/utils/participantTypography';
 
 const ViolationModal = ({
     isOpen,
@@ -43,7 +47,7 @@ const ViolationModal = ({
 
                     {!isDisqualified && absentSeconds <= 2 && (
                         <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3">
-                            <div className="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase tracking-wider">
+                            <div className={`flex items-center justify-between text-slate-500 ${participantMicroLabelClass}`}>
                                 <span>Akumulasi Pelanggaran</span>
                                 <span className={cn(violationCount >= 2 ? "text-red-600" : "text-amber-600")}>
                                     {violationCount} / 3
@@ -72,7 +76,7 @@ const ViolationModal = ({
                     <Button
                         onClick={onAcknowledge}
                         variant={isCritical ? "danger" : "dark"}
-                        className="w-full sm:w-auto min-w-35 font-bold h-10 text-[13px] shadow-sm"
+                        className={`w-full sm:w-auto min-w-35 h-10 shadow-sm ${participantCompactActionClass}`}
                     >
                         {isDisqualified ? 'Keluar Sekarang' : (absentSeconds > 2) ? 'Saya Kembali' : 'Saya Mengerti'}
                     </Button>

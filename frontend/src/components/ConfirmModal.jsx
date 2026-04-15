@@ -2,6 +2,10 @@ import React from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button, BaseModal } from "@/components/ui";
 import { cn } from "@/utils/utils";
+import {
+    participantCompactActionClass,
+    participantMicroTextClass,
+} from "@/utils/participantTypography";
 
 const ConfirmModal = ({
     isOpen,
@@ -32,7 +36,7 @@ const ConfirmModal = ({
         >
             <div className="mb-4">
                 <div className={cn(
-                    "text-zinc-600 leading-relaxed text-[14px] break-words",
+                    `text-zinc-600 leading-relaxed break-words ${participantMicroTextClass}`,
                     type === "danger" ? "[&_strong]:text-red-600" : type === "info" ? "[&_strong]:text-blue-600" : "[&_strong]:text-amber-600",
                     "[&_strong]:font-semibold",
                 )}>
@@ -66,7 +70,7 @@ const ConfirmModal = ({
                             variant="secondary"
                             onClick={onClose}
                             disabled={isLoading}
-                            className="flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold"
+                            className={`flex-1 sm:flex-none h-10 px-5 ${participantCompactActionClass}`}
                         >
                             {cancelText}
                         </Button>
@@ -76,7 +80,7 @@ const ConfirmModal = ({
                             variant={type === "danger" ? "danger" : type === "info" ? "primary" : "dark"}
                             onClick={onConfirm}
                             disabled={isLoading}
-                            className="flex-1 sm:flex-none h-10 px-5 text-[13px] font-semibold min-w-[120px]"
+                            className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}
                         >
                             {isLoading ? (
                                 <div className="flex items-center gap-2">

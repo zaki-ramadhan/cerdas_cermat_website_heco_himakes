@@ -33,6 +33,7 @@ import SessionExpiredModal from '@/components/SessionExpiredModal';
 import FloatingHelp from '@/components/FloatingHelp';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
+import { hasCompletedExamStatus, isInProgressExamStatus, readStoredExamAttempt, readStoredExamResult } from '@/utils/participantExamStatus';
 
 function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
@@ -50,22 +51,24 @@ function App() {
 
     try {
       if (isExamMain) {
-        const raw = localStorage.getItem('exam_attempt');
-        const attempt = raw ? JSON.parse(raw) : null;
-        return attempt?.status === 'in_progress';
+        const attempt = readStoredExamAttempt();
+        return attempt?.status === 'in_progress' || isInProgressExamStatus(user?.latest_exam_attempt?.status);
       }
 
       if (isExamFinished) {
-        return !!localStorage.getItem('exam_result_details');
+        return !!readStoredExamResult() || hasCompletedExamStatus(user?.latest_exam_attempt?.status);
       }
     } catch (e) { /* ignore parsing/storage errors */ }
 
     return false;
-  }, [isMaintenance, location.pathname]);
+  }, [isMaintenance, location.pathname, user]);
 
   useEffect(() => {
-    if (appError) setTimeout(() => setAppError(null), 0);
-  }, [location.pathname]);
+    if (!appError) return undefined;
+
+    const resetTimer = setTimeout(() => setAppError(null), 0);
+    return () => clearTimeout(resetTimer);
+  }, [appError, location.pathname]);
 
   useEffect(() => {
     const handleError = (e) => {
@@ -162,7 +165,7 @@ function App() {
 
         <Route path="*" element={<NotFound onClose={() => setAppError(null)} />} />
       </Routes>
-      {!['/exam/main', '/exam/prep'].includes(location.pathname) && (
+      {!['/exam/main'].includes(location.pathname) && (
         <FloatingHelp />
       )}
     </ErrorBoundary>
@@ -172,8 +175,12 @@ function App() {
 const AuthCallback = () => {
   const { checkAuth } = useAuth();
   const navigate = useNavigate();
+  const hasHandledAuth = React.useRef(false);
 
   useEffect(() => {
+    if (hasHandledAuth.current) return;
+    hasHandledAuth.current = true;
+
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
     const codeSent = params.get('code_sent');
@@ -202,7 +209,7 @@ const AuthCallback = () => {
     } else {
       navigate('/login');
     }
-  }, []);
+  }, [checkAuth, navigate]);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4">

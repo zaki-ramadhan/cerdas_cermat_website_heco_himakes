@@ -1,6 +1,8 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api from '@/api/axios';
+import { clearClientSessionState } from '@/utils/clientSessionState';
 
 const AuthContext = createContext();
 
@@ -13,6 +15,7 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         const response = await api.post('/login', { email, password });
+        clearClientSessionState();
         localStorage.setItem('token', response.data.access_token);
         setUser(response.data.user);
         lastActivityRef.current = Date.now();
@@ -47,9 +50,7 @@ export const AuthProvider = ({ children }) => {
                 autoClose: 2000
             });
         } finally {
-            localStorage.removeItem('token');
-            localStorage.removeItem('exam_attempt');
-            sessionStorage.clear();
+            clearClientSessionState();
             setUser(null);
             setIsSessionExpired(false);
             setTimeout(() => {
@@ -59,10 +60,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     const forceLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        localStorage.removeItem('exam_attempt');
-        sessionStorage.clear();
+        clearClientSessionState();
         setUser(null);
         setIsSessionExpired(false);
     };
@@ -100,9 +98,7 @@ export const AuthProvider = ({ children }) => {
             const wasAdmin = user?.role === 'admin' || user?.role === 'super_admin';
             const isAdminRequest = e.detail?.isAdminRequest;
 
-            localStorage.removeItem('token');
-            localStorage.removeItem('exam_attempt');
-            sessionStorage.clear();
+            clearClientSessionState();
             setUser(null);
 
             if (wasAdmin || isAdminRequest) {

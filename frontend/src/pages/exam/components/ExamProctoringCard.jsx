@@ -4,8 +4,9 @@ import { Card } from "@/components/ui";
 import { PictureInPicture2 } from "lucide-react";
 import { cn } from "@/utils/utils";
 import { toast } from "react-toastify";
+import { participantMicroLabelClass } from "@/utils/participantTypography";
 
-const ExamProctoringCard = ({ webcamRef, onUserMedia, user, isSimulation, isLowLight = false }) => {
+const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLowLight = false }) => {
     const [webcamStream, setWebcamStream] = useState(null);
     const pipVideoRef = useRef(null);
     const pipSourceVideoRef = useRef(null);
@@ -155,12 +156,12 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, isSimulation, isLowL
         <Card className="overflow-hidden border-zinc-100 shadow-sm">
             <div className="bg-zinc-800 aspect-video relative flex items-center justify-center">
                 <Webcam
-                    audio={!isSimulation}
+                    audio={simulationMode.shouldCaptureAudio}
                     ref={webcamRef}
                     mirrored={true}
                     onUserMedia={(stream) => {
                         setWebcamStream(stream);
-                        if (!isSimulation) onUserMedia?.(stream);
+                        onUserMedia?.(stream);
                     }}
                     className="w-full h-full object-cover opacity-90"
                     screenshotFormat="image/jpeg"
@@ -209,34 +210,49 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, isSimulation, isLowL
                 <button
                     type="button"
                     onClick={handleTogglePiP}
-                    className="absolute top-2 right-2 flex items-center gap-1 bg-white/90 hover:bg-white text-zinc-800 text-[10px] px-2 py-1 rounded-md font-bold border border-white/40 shadow-sm transition-colors"
+                    className={`absolute top-2 right-2 flex items-center gap-1 bg-white/90 hover:bg-white text-zinc-800 px-2 py-1 rounded-md border border-white/40 shadow-sm transition-colors ${participantMicroLabelClass}`}
                     title="Buka kamera sebagai jendela mengambang (PiP)"
                 >
                     <PictureInPicture2 className="w-3.5 h-3.5" />
                     <span className="uppercase tracking-wider">PiP</span>
                 </button>
 
-                {!isSimulation ? (
-                    <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold animate-pulse">
+                {!simulationMode.isSimulation ? (
+                    <div className={`absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white px-2 py-0.5 rounded-md animate-pulse ${participantMicroLabelClass}`}>
                         <div className="w-1.5 h-1.5 bg-white rounded-full" /> AKTIF + AUDIO
                     </div>
-                ) : (
-                    <div className="absolute top-2 left-2 flex items-center gap-1 bg-red-500/90 text-white text-[10px] px-2 py-0.5 rounded-md uppercase font-bold">
+                ) : simulationMode.isPreviewOnly ? (
+                    <div className={`absolute top-2 left-2 flex items-center gap-1 bg-red-500/90 text-white px-2 py-0.5 rounded-md ${participantMicroLabelClass}`}>
                         <div className="w-1.5 h-1.5 bg-white rounded-full" /> KAMERA AKTIF (PREVIEW)
+                    </div>
+                ) : (
+                    <div className={`absolute top-2 left-2 flex items-center gap-1 bg-amber-500/90 text-white px-2 py-0.5 rounded-md animate-pulse ${participantMicroLabelClass}`}>
+                        <div className="w-1.5 h-1.5 bg-white rounded-full" /> SIMULASI QA + AUDIO
                     </div>
                 )}
 
                 {isLowLight && (
-                    <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-amber-500/95 text-white text-[10px] px-2 py-1 rounded-md uppercase font-bold shadow">
+                    <div className={`absolute bottom-2 left-2 flex items-center gap-1 bg-amber-500/95 text-white px-2 py-1 rounded-md shadow ${participantMicroLabelClass}`}>
                         Pencahayaan kurang
                     </div>
                 )}
             </div>
             <div className="p-3 bg-white flex flex-col items-center gap-0.5 border-t border-zinc-50">
                 <span className="text-sm font-semibold text-zinc-700 truncate w-full text-center">{user?.name}</span>
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", isSimulation ? "bg-red-400" : "bg-green-500")} />
-                    Peserta {isSimulation ? 'Simulasi' : 'Aktif'}
+                <span className={`${participantMicroLabelClass} text-zinc-400 flex items-center gap-1.5`}>
+                    <div className={cn(
+                        "w-1.5 h-1.5 rounded-full animate-pulse",
+                        !simulationMode.isSimulation
+                            ? "bg-green-500"
+                            : simulationMode.isPreviewOnly
+                                ? "bg-red-400"
+                                : "bg-amber-500"
+                    )} />
+                    {!simulationMode.isSimulation
+                        ? 'Peserta Aktif'
+                        : simulationMode.isPreviewOnly
+                            ? 'Peserta Simulasi'
+                            : 'Simulasi QA Aktif'}
                 </span>
             </div>
         </Card>

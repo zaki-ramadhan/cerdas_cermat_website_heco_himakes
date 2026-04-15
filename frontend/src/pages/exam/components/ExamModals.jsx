@@ -10,17 +10,19 @@ const ExamModals = ({
     isOfflineLockOpen, offlineSeconds, offlineGraceSeconds, offlineGraceRemaining, hasOfflineGraceExpired, queuedFinishState,
     isConfirmOpen, setIsConfirmOpen, confirmMessage, onAutoSubmit,
     isDownloadModalOpen, onDownloadCancel, onDownloadConfirm,
-    isSimulation
+    shouldShowAbsentViolation
 }) => {
+    const visibleAbsentSeconds = shouldShowAbsentViolation ? absentSeconds : 0;
+
     return (
         <>
             <ViolationModal 
-                isOpen={isViolationModalOpen || isDisqualified || (!isSimulation && absentSeconds > 0)} 
+                isOpen={isViolationModalOpen || isDisqualified || visibleAbsentSeconds > 0} 
                 violationCount={isDisqualified ? 3 : violationCountDisplay} 
                 message={isDisqualified ? "Sesi ujian Anda telah dihentikan otomatis karena pelanggaran serius terhadap tata tertib." : violationMessage} 
                 onAcknowledge={onViolationAcknowledge} 
                 isDisqualified={isDisqualified}
-                absentSeconds={isSimulation ? 0 : absentSeconds}
+                absentSeconds={visibleAbsentSeconds}
             />
             <LowLightLockModal isOpen={!!isLowLightLockOpen} />
             <OfflineLockModal

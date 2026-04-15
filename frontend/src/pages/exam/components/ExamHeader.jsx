@@ -2,6 +2,7 @@ import React from "react";
 import { Loader2, CloudOff, Check, WifiOff, Maximize, Clock } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/utils/utils";
+import { participantMicroLabelClass } from "@/utils/participantTypography";
 
 const SyncStatus = ({ status }) => {
     const configs = {
@@ -34,7 +35,7 @@ const SyncStatus = ({ status }) => {
     return (
         <div className={cn("flex items-center gap-2", config.color, config.animate)}>
             <Icon size={12} className={config.iconAnimate} />
-            <span className="text-[10px] font-bold uppercase tracking-wider">{config.text}</span>
+            <span className={participantMicroLabelClass}>{config.text}</span>
         </div>
     );
 };

@@ -9,6 +9,7 @@ import { useProctoring } from '@/hooks/useProctoring';
 import { useMediaRecorder } from '@/hooks/useMediaRecorder';
 import { useExamLogic } from '@/hooks/useExamLogic';
 import { getCachedMaintenanceNotice } from '@/utils/maintenanceStatus';
+import { getExamSimulationMode } from '@/utils/examSimulationMode';
 
 import { useExamKeyboard } from './exam/hooks/useExamKeyboard';
 import { useExamEvents } from './exam/hooks/useExamEvents';
@@ -69,8 +70,9 @@ const ExamMain = () => {
     }, [exam]);
 
     const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => examRef.current?.handleAutoSubmit());
+    const simulationMode = React.useMemo(() => getExamSimulationMode(exam.isSimulation), [exam.isSimulation]);
 
-    const isProctoringActive = !exam.isExamComplete && !exam.submitting && !exam.isDisqualified && (!exam.isSimulation || localStorage.getItem('admin_proctoring_enabled') === 'true');
+    const isProctoringActive = !exam.isExamComplete && !exam.submitting && !exam.isDisqualified && simulationMode.isProctoringEnabled;
 
     const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds, logEventWithMedia } = useProctoring(
         isProctoringActive,
@@ -86,7 +88,7 @@ const ExamMain = () => {
         0,
         captureSnapshot,
         async (eventType) => {
-            if (!isProctoringActive || exam.isSimulation) return;
+            if (!isProctoringActive || !simulationMode.shouldCaptureEvidence) return;
             await recordAndUploadClip({ seconds: 15, reason: eventType });
         }
     );
@@ -187,9 +189,9 @@ const ExamMain = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 relative overflow-hidden select-none">
-            {exam.isSimulation && (
-                <div className="bg-red-500 text-white text-xs font-semibold py-1 text-center shadow-sm z-[100] animate-pulse">
-                    Mode Simulasi Aktif - Data Pengawasan Tidak Direkam
+            {simulationMode.bannerMessage && (
+                <div className={`${simulationMode.bannerVariant === 'warning' ? 'bg-amber-500' : 'bg-red-500'} text-white text-xs font-semibold py-1 text-center shadow-sm z-[100] animate-pulse`}>
+                    {simulationMode.bannerMessage}
                 </div>
             )}
 
@@ -227,7 +229,7 @@ const ExamMain = () => {
                 isDownloadModalOpen={exam.isDownloadModalOpen}
                 onDownloadCancel={() => navigate('/exam/finished')}
                 onDownloadConfirm={exam.handleActualDownload}
-                isSimulation={exam.isSimulation}
+                shouldShowAbsentViolation={simulationMode.shouldEnforceAbsenceRules}
             />
 
             <ExamHeader
@@ -262,7 +264,7 @@ const ExamMain = () => {
                         webcamRef={webcamRef}
                         onUserMedia={isProctoringActive ? registerWebcamStream : undefined}
                         user={user}
-                        isSimulation={exam.isSimulation}
+                        simulationMode={simulationMode}
                         isLowLight={isLowLight}
                     />
                     <ExamNavigation

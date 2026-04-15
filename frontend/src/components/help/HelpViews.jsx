@@ -2,6 +2,10 @@ import React from 'react';
 import { MessageCircle, HelpCircle, ChevronRight, ExternalLink, Lock } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import { HELP_CATEGORIES } from '@/utils/whatsapp';
+import {
+    participantCompactActionClass,
+    participantMicroTextStrongClass,
+} from '@/utils/participantTypography';
 
 export const HelpMenuView = ({ onSelectWhatsApp }) => (
     <>
@@ -11,7 +15,7 @@ export const HelpMenuView = ({ onSelectWhatsApp }) => (
             </div>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-slate-700 truncate">Hubungi Panitia</p>
-                <p className="text-[11px] text-slate-400 font-medium truncate">Chat langsung via WhatsApp</p>
+                <p className={`text-slate-400 truncate ${participantMicroTextStrongClass}`}>Chat langsung via WhatsApp</p>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-300" />
         </button>
@@ -21,7 +25,7 @@ export const HelpMenuView = ({ onSelectWhatsApp }) => (
             </div>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-slate-700 truncate">Pusat Bantuan (FAQ)</p>
-                <p className="text-[11px] text-slate-400 font-medium truncate">Panduan tata tertib & alur ujian</p>
+                <p className={`text-slate-400 truncate ${participantMicroTextStrongClass}`}>Panduan aturan, konsekuensi & status hasil</p>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-300" />
         </a>
@@ -42,7 +46,7 @@ export const HelpWhatsAppView = ({ user, onContactClick, onRestrictedClick }) =>
                     )}
                 >
                     <span className={cn(
-                        "text-[13px] font-bold flex items-center gap-3",
+                        `flex items-center gap-3 ${participantCompactActionClass}`,
                         isRestricted ? "text-slate-400" : "text-slate-600"
                     )}>
                         <cat.icon size={16} className={cn("shrink-0", cat.color)} />

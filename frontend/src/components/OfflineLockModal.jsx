@@ -1,6 +1,10 @@
 import React from "react";
 import { WifiOff, RefreshCw, ShieldAlert } from "lucide-react";
 import { BaseModal } from "@/components/ui";
+import {
+    participantMicroLabelClass,
+    participantMicroTextClass,
+} from "@/utils/participantTypography";
 
 const formatSeconds = (totalSeconds = 0) => {
     const s = Math.max(0, Number(totalSeconds) || 0);
@@ -42,7 +46,7 @@ const OfflineLockModal = ({
 
                 <div className="bg-zinc-50 border border-zinc-100 rounded-xl p-4 flex items-center justify-between gap-4">
                     <div className="space-y-1 min-w-0">
-                        <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-2">
+                        <div className={`${participantMicroLabelClass} text-zinc-500 flex items-center gap-2`}>
                             <RefreshCw className="w-4 h-4 text-red-600" />
                             Durasi Offline
                         </div>
@@ -56,11 +60,11 @@ const OfflineLockModal = ({
                 </div>
 
                 <div className={`border rounded-xl p-4 space-y-2 ${shouldAutoFinish ? "bg-amber-50 border-amber-200" : "bg-white border-zinc-200"}`}>
-                    <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                    <p className={`${participantMicroLabelClass} text-zinc-500`}>
                         {shouldAutoFinish ? "Status Penyelesaian" : "Batas Aman Offline"}
                     </p>
                     <div className="flex items-center justify-between gap-4">
-                        <p className="text-[13px] text-zinc-600 leading-relaxed">
+                        <p className={`text-zinc-600 leading-relaxed ${participantMicroTextClass}`}>
                             {shouldAutoFinish
                                 ? "Begitu koneksi stabil, sistem akan langsung menyimpan dan menutup sesi ujian."
                                 : `Jika offline melebihi ${formatSeconds(graceSeconds)}, sesi akan selesai otomatis untuk mencegah penyalahgunaan dan attempt nyangkut.`}
@@ -72,10 +76,10 @@ const OfflineLockModal = ({
                 </div>
 
                 <div className="bg-white border border-zinc-200 rounded-xl p-4 space-y-2">
-                    <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                    <p className={`${participantMicroLabelClass} text-zinc-500`}>
                         Tips Cepat
                     </p>
-                    <ul className="text-[13px] text-zinc-600 leading-relaxed list-disc list-inside space-y-1">
+                    <ul className={`text-zinc-600 leading-relaxed list-disc list-inside space-y-1 ${participantMicroTextClass}`}>
                         <li>Aktifkan data/WiFi kembali lalu tunggu beberapa detik.</li>
                         <li>Jika memakai hotspot, pastikan sinyal stabil.</li>
                         <li>Jawaban yang sudah sempat tersimpan tetap dihitung oleh sistem.</li>

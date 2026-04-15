@@ -1,17 +1,27 @@
 import React from 'react';
 import { ShieldCheck, Clock, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
+import StateScreen from '@/components/StateScreen';
 import { getCachedMaintenanceDuration } from '@/utils/maintenanceStatus';
+import { participantMicroLabelClass, participantMicroTextStrongClass } from '@/utils/participantTypography';
 
 const Maintenance = () => {
     const [duration] = React.useState(getCachedMaintenanceDuration());
 
     return (
-        <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-6 text-center">
+        <StateScreen
+            className="p-6 text-center"
+            contentClassName="max-w-md"
+            footer={(
+                <p className={`font-black text-zinc-300 tracking-[0.2em] ${participantMicroLabelClass}`}>
+                    HECO BY HIMAKES &copy; 2026
+                </p>
+            )}
+        >
             <motion.div 
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="max-w-md w-full"
+                className="w-full"
             >
                 <div className="w-24 h-24 bg-red-100 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-sm border border-red-200">
                     <ShieldCheck size={48} className="text-red-600" />
@@ -35,7 +45,7 @@ const Maintenance = () => {
                         <div>
                             <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Estimasi Selesai</p>
                             <p className="text-sm font-bold text-zinc-800">Sekitar {duration}</p>
-                            <p className="text-[10px] text-zinc-400 font-medium italic mt-1">*Sistem dapat kembali normal lebih cepat jika perbaikan selesai lebih awal.</p>
+                            <p className={`text-zinc-400 italic mt-1 ${participantMicroTextStrongClass}`}>*Sistem dapat kembali normal lebih cepat jika perbaikan selesai lebih awal.</p>
                         </div>
                     </div>
                     <div className="h-px bg-zinc-100 w-full" />
@@ -54,12 +64,8 @@ const Maintenance = () => {
                 >
                     Segarkan Halaman
                 </button>
-
-                <p className="mt-12 text-[10px] font-black text-zinc-300 uppercase tracking-[0.2em]">
-                    HECO BY HIMAKES &copy; 2026
-                </p>
             </motion.div>
-        </div>
+        </StateScreen>
     );
 };
 

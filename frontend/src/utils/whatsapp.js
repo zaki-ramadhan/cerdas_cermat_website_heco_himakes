@@ -25,7 +25,7 @@ export const HELP_CATEGORIES = [
     },
     {
         id: 'sertifikat',
-        label: 'Hasil & E-Sertifikat',
+        label: 'Hasil, Status & Email Resmi',
         icon: Award,
         color: 'text-emerald-500',
         requiresAuth: true

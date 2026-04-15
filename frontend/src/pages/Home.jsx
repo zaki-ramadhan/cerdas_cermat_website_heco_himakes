@@ -1,29 +1,31 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, LogIn, LayoutDashboard, BookOpen, LogOut } from 'lucide-react';
+import { ArrowRight, LogIn, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { Card, Button } from '@/components/ui';
+import { Card } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
 import ConfirmModal from '@/components/ConfirmModal';
-import { cn } from '@/utils/utils';
-import { getGreeting } from '@/utils/greeting';
+import ParticipantExamOverview from '@/components/ParticipantExamOverview';
+import { participantMicroTextClass } from '@/utils/participantTypography';
+import { cn, maskEmail } from '@/utils/utils';
+import { getAdminProctoringPreference, setAdminProctoringPreference } from '@/utils/examSimulationMode';
 
 const AdminProctoringToggle = () => {
-    const [enabled, setEnabled] = useState(() => {
-        return localStorage.getItem('admin_proctoring_enabled') === 'true';
-    });
+    const [enabled, setEnabled] = useState(() => getAdminProctoringPreference());
 
     const toggle = () => {
         const newValue = !enabled;
         setEnabled(newValue);
-        localStorage.setItem('admin_proctoring_enabled', newValue);
+        setAdminProctoringPreference(newValue);
     };
 
     return (
         <div className="flex items-center justify-between px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-lg mb-4">
             <div className="flex flex-col items-start text-left gap-0.5">
                 <span className="text-xs font-bold text-zinc-700 uppercase">Simulasi Pengawasan</span>
-                <span className="text-xs text-zinc-500 font-medium">Aktifkan deteksi pelanggaran</span>
+                <span className="text-xs text-zinc-500 font-medium">
+                    {enabled ? 'Mode QA penuh aktif' : 'Mode aman tanpa enforcement'}
+                </span>
             </div>
             <button
                 onClick={toggle}
@@ -47,6 +49,8 @@ const Home = () => {
     const { user, logout } = useAuth();
     const [loggingOut, setLoggingOut] = useState(false);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+    const accountEmail = isAdmin ? user?.email : maskEmail(user?.email);
 
     const handleLogout = async () => {
         setIsConfirmOpen(false);
@@ -74,30 +78,39 @@ const Home = () => {
                     </p>
                 </div>
 
-                <Card className="max-w-sm mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <Card className="max-w-md mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
                     <div className="p-8">
                         {user ? (
                             <div className="space-y-3">
                                 <div className="space-y-1 text-center">
                                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
                                     <h3 className="text-xl font-semibold text-slate-800 truncate">{user.name}</h3>
+                                    {accountEmail ? (
+                                        <p className={`text-slate-500 break-all sm:break-normal ${participantMicroTextClass}`}>
+                                            {accountEmail}
+                                        </p>
+                                    ) : null}
                                 </div>
 
                                 <div className="space-y-3 pt-2">
-                                    {(user.role === 'admin' || user.role === 'super_admin') && (
+                                    {isAdmin && (
                                         <AdminProctoringToggle />
                                     )}
 
-                                    {user.role === 'admin' || user.role === 'super_admin' ? (
-                                        <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
-                                            <LayoutDashboard className="w-4 h-4" />
-                                            Admin Dashboard
-                                        </Link>
-                                    ) : null}
-                                    <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-all text-sm shadow-sm shadow-blue-600/10 cursor-pointer active:scale-[0.98]">
-                                        Masuk Ruang Ujian
-                                        <ArrowRight className="w-4 h-4" />
-                                    </Link>
+                                    {isAdmin ? (
+                                        <>
+                                            <Link to="/admin" className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-800 text-white py-3 rounded-lg font-medium transition-all text-sm cursor-pointer active:scale-[0.98]">
+                                                <LayoutDashboard className="w-4 h-4" />
+                                                Admin Dashboard
+                                            </Link>
+                                            <Link to="/exam/prep" className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-all text-sm shadow-sm shadow-blue-600/10 cursor-pointer active:scale-[0.98]">
+                                                Masuk Ruang Ujian
+                                                <ArrowRight className="w-4 h-4" />
+                                            </Link>
+                                        </>
+                                    ) : (
+                                        <ParticipantExamOverview user={user} />
+                                    )}
 
                                     <button
                                         onClick={() => setIsConfirmOpen(true)}
