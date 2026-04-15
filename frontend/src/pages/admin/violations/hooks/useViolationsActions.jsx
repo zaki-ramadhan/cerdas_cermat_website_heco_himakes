@@ -53,14 +53,16 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
         );
     };
 
-    const handleExportViolations = async () => {
+    const handleExportViolations = async ({ search = '', accessCodeId = 'all', status = 'all', simulation = false } = {}) => {
         const toastId = toast.loading("Menyiapkan data pelanggaran...");
         try {
-            const urlParams = new URLSearchParams(window.location.search);
             const response = await api.get('/admin/proctoring/export', {
                 responseType: 'blob',
                 params: {
-                    search: urlParams.get('search') || ''
+                    search,
+                    access_code_id: accessCodeId,
+                    status,
+                    simulation: simulation ? 'true' : 'false',
                 }
             });
 

@@ -39,7 +39,11 @@ const Violations = () => {
                 <ViolationsHeader
                     loading={loading}
                     onRefresh={() => fetchData(true)}
-                    onExport={handleExportViolations}
+                    onExport={() => handleExportViolations({
+                        search: debouncedSearch,
+                        accessCodeId: filterAccessCode,
+                        status: filterStatus
+                    })}
                     hasData={totalServerItems > 0}
                 />
             </div>

@@ -20,6 +20,7 @@ class ProctoringController extends Controller
     {
         try {
             $search = $request->query('search');
+            $status = $request->query('status', 'all');
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
@@ -28,10 +29,18 @@ class ProctoringController extends Controller
             $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
 
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
-                ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId) {
+                ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status) {
                     $q->where('is_simulation', $simulation);
                     if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
                         $q->where('access_code_id', $accessCodeId);
+                    }
+
+                    if ($status === 'in_progress') {
+                        $q->where('status', 'in_progress');
+                    } elseif ($status === 'finished') {
+                        $q->whereIn('status', ['submitted', 'forced_submitted']);
+                    } elseif ($status === 'cheated') {
+                        $q->where('status', 'cheated');
                     }
                 })
                 ->whereNotIn('event_type', $excludedEvents);

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AccessCode;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
+use App\Models\User;
+use App\Jobs\SendAccessCodeJob;
 
 class AccessCodeController extends Controller
 {
@@ -121,6 +123,50 @@ class AccessCodeController extends Controller
             return $this->success($code, 'Status kode akses diperbarui');
         } catch (\Exception $e) {
             return $this->error('Gagal mengubah status', 500, $e);
+        }
+    }
+
+    // Route alias: /access-codes/toggle/{id}
+    public function toggle($id)
+    {
+        return $this->toggleActive($id);
+    }
+
+    public function send(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'id' => 'required|integer|exists:access_codes,id',
+                'user_ids' => 'nullable|array',
+                'user_ids.*' => 'integer',
+            ]);
+
+            $accessCode = AccessCode::findOrFail($validated['id']);
+            if (!$accessCode->isValid()) {
+                return $this->error('Kode akses tidak aktif / sudah kedaluwarsa / kuota penuh.', 422);
+            }
+
+            $userIds = $validated['user_ids'] ?? [];
+            if (empty($userIds)) {
+                // Default behavior: only send to participants that have not started the exam at all.
+                $userIds = User::where('role', 'user')
+                    ->whereDoesntHave('examAttempts')
+                    ->pluck('id')
+                    ->toArray();
+            } else {
+                $userIds = User::where('role', 'user')->whereIn('id', $userIds)->pluck('id')->toArray();
+            }
+
+            if (empty($userIds)) {
+                return $this->error('Tidak ada peserta yang memenuhi kriteria pengiriman.', 404);
+            }
+
+            SendAccessCodeJob::dispatch($accessCode, $userIds);
+            return $this->success([ 'total' => count($userIds) ], 'Antrean pengiriman kode akses dibuat.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return $this->error('Gagal memulai pengiriman kode akses', 500, $e);
         }
     }
 
