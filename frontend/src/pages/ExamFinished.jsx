@@ -6,6 +6,7 @@ import NavActions from '@/components/NavActions';
 import PublicLayout from '@/components/PublicLayout';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
+import { useParticipantResultDeliverySync } from '@/hooks/useParticipantResultDeliverySync';
 import {
     PARTICIPANT_RESULT_EMAIL_NOTICE,
     PARTICIPANT_RESULT_STATUS_NOTICE,
@@ -228,6 +229,7 @@ const ResultDeliveryCard = ({ deliveryState }) => {
                     <p className="text-sm font-bold text-slate-900">{deliveryState.metaLabel}</p>
                     <p className="mt-1 text-sm text-slate-600 leading-relaxed">{deliveryState.metaValue}</p>
                     <p className="mt-3 text-sm text-slate-500 leading-relaxed">{deliveryState.helperText}</p>
+                    <p className="mt-3 text-xs text-slate-400 leading-relaxed">{deliveryState.indicatorText}</p>
                 </div>
             </div>
         </Card>
@@ -281,6 +283,7 @@ const ResultHelpCard = () => (
 
 const ExamFinished = () => {
     const { user } = useAuth();
+    useParticipantResultDeliverySync(user);
     const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
     const config = useMemo(() => getResultState(results), [results]);
     const deliveryState = useMemo(() => getParticipantResultDeliveryState(results), [results]);

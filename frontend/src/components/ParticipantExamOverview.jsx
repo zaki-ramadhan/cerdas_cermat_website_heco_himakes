@@ -3,6 +3,7 @@ import { ArrowRight, FileClock, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { StatusBadge } from '@/components/StatusBadge';
+import { useParticipantResultDeliverySync } from '@/hooks/useParticipantResultDeliverySync';
 import { cn } from '@/utils/utils';
 import { getParticipantDashboardState } from '@/utils/participantExamStatus';
 import {
@@ -42,6 +43,7 @@ const ICON_MAP = {
 };
 
 const ParticipantExamOverview = ({ user }) => {
+    useParticipantResultDeliverySync(user);
     const state = useMemo(() => getParticipantDashboardState(user), [user]);
     const StatusIcon = ICON_MAP[state.status] || FileClock;
 

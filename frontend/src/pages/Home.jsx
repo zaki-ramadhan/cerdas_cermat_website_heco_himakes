@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, LogIn, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -6,9 +6,18 @@ import { Card } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
 import ConfirmModal from '@/components/ConfirmModal';
 import ParticipantExamOverview from '@/components/ParticipantExamOverview';
+import { getParticipantDashboardState } from '@/utils/participantExamStatus';
 import { participantMicroTextClass } from '@/utils/participantTypography';
 import { cn, maskEmail } from '@/utils/utils';
 import { getAdminProctoringPreference, setAdminProctoringPreference } from '@/utils/examSimulationMode';
+
+const PARTICIPANT_CARD_WIDTH_MAP = {
+    default: 'max-w-xl',
+    in_progress: 'max-w-xl',
+    submitted: 'max-w-2xl',
+    forced_submitted: 'max-w-2xl',
+    cheated: 'max-w-2xl',
+};
 
 const AdminProctoringToggle = () => {
     const [enabled, setEnabled] = useState(() => getAdminProctoringPreference());
@@ -51,6 +60,18 @@ const Home = () => {
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
     const accountEmail = isAdmin ? user?.email : maskEmail(user?.email);
+    const participantState = useMemo(
+        () => (!user || isAdmin ? null : getParticipantDashboardState(user)),
+        [isAdmin, user]
+    );
+    const cardClassName = cn(
+        'mx-auto w-full bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300',
+        user
+            ? isAdmin
+                ? 'max-w-md'
+                : PARTICIPANT_CARD_WIDTH_MAP[participantState?.status] || 'max-w-xl'
+            : 'max-w-md'
+    );
 
     const handleLogout = async () => {
         setIsConfirmOpen(false);
@@ -78,7 +99,7 @@ const Home = () => {
                     </p>
                 </div>
 
-                <Card className="max-w-md mx-auto bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <Card className={cardClassName}>
                     <div className="p-8">
                         {user ? (
                             <div className="space-y-3">

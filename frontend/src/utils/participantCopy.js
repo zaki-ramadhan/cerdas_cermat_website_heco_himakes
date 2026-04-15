@@ -15,3 +15,5 @@ export const PARTICIPANT_RESULT_QUEUED_NOTICE = 'Hasil resmi Anda sedang masuk a
 export const PARTICIPANT_RESULT_SENT_NOTICE = 'Panitia telah mengirim hasil resmi ke email terdaftar Anda. Periksa folder Inbox dan Spam jika email belum terlihat.';
 
 export const PARTICIPANT_RESULT_FAILED_NOTICE = 'Status email hasil masih memerlukan tindak lanjut panitia. Jika email belum diterima setelah periode pengumuman selesai, segera hubungi panitia melalui tombol Bantuan.';
+
+export const PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE = 'Indikator ini mengikuti catatan distribusi email resmi di sistem, bukan dari apakah email tersebut sudah dibuka oleh peserta.';

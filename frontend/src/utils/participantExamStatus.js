@@ -1,4 +1,5 @@
 import {
+    PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
     PARTICIPANT_RESULT_EMAIL_NOTICE,
     PARTICIPANT_RESULT_FAILED_NOTICE,
     PARTICIPANT_RESULT_PENDING_NOTICE,
@@ -26,6 +27,14 @@ const readStoredJson = (key) => {
     }
 };
 
+const getResolvedAttemptValue = (latestAttempt, fallbackAttempt, key) => {
+    if (latestAttempt?.[key] !== undefined && latestAttempt?.[key] !== null) {
+        return latestAttempt[key];
+    }
+
+    return fallbackAttempt?.[key] ?? null;
+};
+
 const normalizeAttempt = (attempt) => {
     if (!attempt) return null;
 
@@ -36,6 +45,25 @@ const normalizeAttempt = (attempt) => {
         ...attempt,
         status,
         result_delivery_status: normalizeResultDeliveryStatus(attempt.result_delivery_status, status),
+    };
+};
+
+const mergeResolvedAttempt = ({ latestAttempt, fallbackAttempt, source }) => {
+    const resolvedStatus = normalizeExamStatus(latestAttempt?.status || fallbackAttempt?.status);
+    if (!resolvedStatus) {
+        return null;
+    }
+
+    return {
+        ...fallbackAttempt,
+        ...latestAttempt,
+        status: resolvedStatus,
+        result_delivery_status: normalizeResultDeliveryStatus(
+            getResolvedAttemptValue(latestAttempt, fallbackAttempt, 'result_delivery_status'),
+            resolvedStatus
+        ),
+        result_sent_at: getResolvedAttemptValue(latestAttempt, fallbackAttempt, 'result_sent_at'),
+        source,
     };
 };
 
@@ -80,20 +108,20 @@ export const getResolvedParticipantExam = ({ user } = {}) => {
     const storedAttempt = readStoredExamAttempt();
 
     if (isInProgressExamStatus(storedAttempt?.status)) {
-        return {
-            ...latestAttempt,
-            ...storedAttempt,
+        return mergeResolvedAttempt({
+            latestAttempt,
+            fallbackAttempt: storedAttempt,
             source: 'stored_attempt',
-        };
+        });
     }
 
     const storedResult = readStoredExamResult();
     if (hasCompletedExamStatus(storedResult?.status)) {
-        return {
-            ...latestAttempt,
-            ...storedResult,
+        return mergeResolvedAttempt({
+            latestAttempt,
+            fallbackAttempt: storedResult,
             source: 'stored_result',
-        };
+        });
     }
 
     if (!latestAttempt) {
@@ -128,6 +156,7 @@ export const getParticipantResultDeliveryState = (exam) => {
             metaLabel: 'Waktu Pengiriman',
             metaValue: sentAtLabel || 'Pengiriman email berhasil dicatat',
             helperText: 'Jika email belum terlihat, periksa folder Spam atau Promosi sebelum menghubungi panitia.',
+            indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
         };
     }
 
@@ -142,6 +171,7 @@ export const getParticipantResultDeliveryState = (exam) => {
             metaLabel: 'Status Distribusi',
             metaValue: 'Sedang masuk antrean pengiriman panitia',
             helperText: 'Tidak perlu mengirim ulang ujian. Sistem akan memperbarui status ini setelah proses pengiriman selesai.',
+            indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
         };
     }
 
@@ -156,6 +186,7 @@ export const getParticipantResultDeliveryState = (exam) => {
             metaLabel: 'Status Distribusi',
             metaValue: 'Panitia perlu mengulangi proses pengiriman email',
             helperText: PARTICIPANT_SUPPORT_CTA,
+            indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
         };
     }
 
@@ -171,6 +202,7 @@ export const getParticipantResultDeliveryState = (exam) => {
         helperText: isDisqualified
             ? 'Panitia akan mengirim pemberitahuan status sesi ke email terdaftar Anda setelah proses verifikasi selesai.'
             : PARTICIPANT_RESULT_EMAIL_NOTICE,
+        indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
     };
 };
 
