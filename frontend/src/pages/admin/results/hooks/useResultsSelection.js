@@ -8,7 +8,6 @@ export const useResultsSelection = (debouncedSearch, filterStatus, sortConfig, f
 
     useEffect(() => {
         if (selectedIds.length > 0) {
-            // Avoid synchronous setState in effect body (eslint rule in this repo).
             const t = setTimeout(() => setSelectedIds([]), 0);
             return () => clearTimeout(t);
         }

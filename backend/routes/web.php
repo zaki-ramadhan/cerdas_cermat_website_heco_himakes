@@ -10,7 +10,6 @@ Route::get('/', function () {
 Route::get('/auth/google', [GoogleAuthController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleGoogleCallback']);
 
-// Email Previews (local only)
 if (app()->environment(['local', 'testing'])) {
     Route::prefix('email-preview')->group(function () {
         Route::get('/result', function () {

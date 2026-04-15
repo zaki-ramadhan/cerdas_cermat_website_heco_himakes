@@ -137,7 +137,6 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             setIsWindowFocused(false);
 
             if (typeof requestVideoEvidence === 'function' && ['tab_switch', 'window_blur', 'fullscreen_exit'].includes(eventType)) {
-                // Fire-and-forget: avoid blocking UI and logging flow.
                 setTimeout(() => requestVideoEvidence(eventType), 0);
             }
         };

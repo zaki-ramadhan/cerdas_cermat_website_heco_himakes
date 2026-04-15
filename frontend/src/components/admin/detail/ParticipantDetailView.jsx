@@ -132,7 +132,6 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
         return type?.replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ') || 'Kejadian';
     };
 
-    // Detail view for single proctoring log row (violations "logs" mode).
     const isSingleLogItem = activeTab === 'violations' && !!item?.event_type && !!item?.exam_attempt_id;
     if (isSingleLogItem) {
         const participantName = item?.attempt?.user?.name || item?.name || 'Peserta';

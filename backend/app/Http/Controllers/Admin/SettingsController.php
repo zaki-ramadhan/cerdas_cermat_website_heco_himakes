@@ -32,8 +32,6 @@ class SettingsController extends Controller
                 ? (bool) filter_var($input['is_maintenance_mode'], FILTER_VALIDATE_BOOLEAN)
                 : $prevMaint;
 
-            // Safety invariant: maintenance and exam access must never be active together.
-            // If maintenance is (or will be) enabled, force exam access to OFF even if the client only sends is_exam_active.
             if ($nextMaint) {
                 $input['is_exam_active'] = false;
             }
@@ -45,7 +43,6 @@ class SettingsController extends Controller
             $isMaint = Setting::getValue('is_maintenance_mode', false);
             $isExam = Setting::getValue('is_exam_active', true);
 
-            // Double-enforce in DB to avoid inconsistent states from partial payloads.
             if ((bool) $isMaint && (bool) $isExam) {
                 Setting::autoSetValue('is_exam_active', false);
                 $isExam = false;
@@ -53,7 +50,6 @@ class SettingsController extends Controller
             $countdown = (int) Setting::getValue('maintenance_countdown', 60);
             $windows = Setting::getValue('exam_time_windows', []);
 
-            // Track maintenance start for countdown/grace period (no schema change required).
             if (!$prevMaint && (bool) $isMaint) {
                 Setting::autoSetValue('maintenance_started_at', now()->toISOString());
             }

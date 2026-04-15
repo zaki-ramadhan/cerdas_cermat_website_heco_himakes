@@ -13,9 +13,7 @@ export const useResultsData = () => {
         defaultSort: { key: "newest", direction: "desc" },
         initialFilters: { status: "all", category_id: "all", violation_status: "all", access_code_id: "all" },
         realtime: [
-            // When a participant finishes (submitted/forced_submitted/cheated), results list should refresh.
             { channel: 'dashboard-stats', event: '.participant.finished' },
-            // When a new violation is logged, the violations_count column may change.
             { channel: 'admin-notifications', event: '.violation.logged' }
         ]
     });

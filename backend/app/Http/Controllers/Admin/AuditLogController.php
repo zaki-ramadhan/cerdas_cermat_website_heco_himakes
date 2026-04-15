@@ -19,7 +19,6 @@ class AuditLogController extends Controller
         if (!$action) return null;
         $a = strtoupper(trim($action));
 
-        // Canonical keys
         $aliases = [
             'CREATED' => ['CREATED', 'CREATE', 'MENAMBAH', 'TAMBAH', 'ADDED', 'ADD', 'CREATED_AT'],
             'UPDATED' => ['UPDATED', 'UPDATE', 'MENGUBAH', 'UBAH', 'EDIT', 'MENGEDIT', 'MODIFY', 'MODIFIED'],
@@ -37,7 +36,6 @@ class AuditLogController extends Controller
             if (in_array($a, $vals, true)) return $key;
         }
 
-        // Heuristic fallback
         if (str_contains($a, 'FORCE') && str_contains($a, 'DELETE')) return 'FORCE_DELETED';
         if (str_contains($a, 'DELETE') || str_contains($a, 'HAPUS')) return 'DELETED';
         if (str_contains($a, 'UPDATE') || str_contains($a, 'UBAH') || str_contains($a, 'EDIT')) return 'UPDATED';
@@ -57,7 +55,6 @@ class AuditLogController extends Controller
         $t = trim($target);
 
         $map = [
-            // Canonical => aliases
             'User' => ['User', 'Admin', 'Pengguna/Peserta', 'Pengguna', 'Peserta'],
             'Participant' => ['Participant', 'Peserta'],
             'Question' => ['Question', 'Soal'],
@@ -159,19 +156,19 @@ class AuditLogController extends Controller
     public function destroy(Request $request)
     {
         $request->validate(['older_than_days' => 'required|integer|min:0']);
-        
+
         try {
             $days = $request->older_than_days;
-            
+
             return DB::transaction(function () use ($days) {
                 $query = ActivityLog::query();
-                
+
                 if ($days > 0) {
                     $query->where('created_at', '<', now()->subDays($days));
                 }
 
                 $count = $query->delete();
-                
+
                 $this->logActivity('Menghapus', 'Log Audit', "Membersihkan {$count} data log audit (lebih lama dari {$days} hari).");
 
                 return response()->json([

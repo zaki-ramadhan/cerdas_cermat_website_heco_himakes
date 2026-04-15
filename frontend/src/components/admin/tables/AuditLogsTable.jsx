@@ -128,8 +128,8 @@ const AuditLogsTable = ({
             } else if (actionUpper === 'LOGOUT') {
                 description = `Admin keluar dari sistem.`;
             } else {
-                description = (typeof details === 'string' && details.startsWith('{')) 
-                    ? `Aktivitas pada ${targetName} ${label}` 
+                description = (typeof details === 'string' && details.startsWith('{'))
+                    ? `Aktivitas pada ${targetName} ${label}`
                     : (parsed.message || details);
             }
 
@@ -139,7 +139,6 @@ const AuditLogsTable = ({
                 </span>
             );
         } catch (e) {
-            // Handle legacy plain-string logs in a user-friendly Indonesian form.
             const d = String(details || "");
             const act = String(actionKey || "").toUpperCase();
             if (act === 'LOGIN') return <span className="text-zinc-600 font-medium">Admin masuk ke sistem.</span>;

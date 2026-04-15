@@ -36,7 +36,6 @@ export const useLowLightMonitor = ({
             lowStreakRef.current = 0;
             okStreakRef.current = 0;
             isLowLightRef.current = false;
-            // Avoid synchronous setState in effect body (eslint rule in this repo).
             const t = setTimeout(() => {
                 setIsLowLight(false);
                 setAvgBrightness(null);
@@ -78,7 +77,6 @@ export const useLowLightMonitor = ({
                     okStreakRef.current += 1;
                     lowStreakRef.current = 0;
                 } else {
-                    // middle zone: avoid flapping; require clear low/ok signal
                     lowStreakRef.current = 0;
                     okStreakRef.current = 0;
                 }
@@ -124,7 +122,6 @@ export const useLowLightMonitor = ({
                     0
                 );
             } catch (e) {
-                // Ignore capture errors; avoid breaking the exam flow.
             }
         }, intervalMs);
 

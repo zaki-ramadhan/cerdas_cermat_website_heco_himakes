@@ -87,7 +87,7 @@ export const useMediaRecorder = (user) => {
     const recordClip = useCallback(async (seconds = 15) => {
         if (clipInProgressRef.current) return null;
         const now = Date.now();
-        if (now - lastClipAtRef.current < 90_000) return null; // rate-limit: 1 clip / 90s
+        if (now - lastClipAtRef.current < 90_000) return null;
 
         const inputStream = buildRecordStream();
         if (!inputStream) return null;
