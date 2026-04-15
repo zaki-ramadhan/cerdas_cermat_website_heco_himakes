@@ -13,6 +13,7 @@ import {
     PARTICIPANT_SUPPORT_CTA,
 } from '@/utils/participantCopy';
 import {
+    getParticipantDashboardState,
     getParticipantResultDeliveryState,
     getResolvedParticipantExam,
     hasCompletedExamStatus,
@@ -125,16 +126,66 @@ const RESULT_STATE_CONFIG = {
             'Jika ada kendala teknis, hubungi panitia melalui tombol Bantuan.',
         ],
     },
+    in_progress: {
+        status: 'in_progress',
+        badgeStatus: 'in_progress',
+        accentClassName: 'text-blue-700',
+        surfaceClassName: 'bg-blue-50 border-blue-100',
+        iconWrapClassName: 'bg-blue-50 border-blue-100 text-blue-600',
+        InfoIcon: Mail,
+        Icon: CheckCircle2,
+        title: 'Sesi Ujian Masih Aktif',
+        subtitle: 'Halaman hasil tidak bisa dipakai karena sesi ujian Anda ternyata masih berjalan dan belum benar-benar selesai.',
+        summaryTitle: 'Lanjutkan Sesi Aktif',
+        summaryBody: 'Sistem mendeteksi sesi aktif untuk akun Anda. Lanjutkan ujian dari perangkat dan browser yang sama agar progres tetap aman.',
+        infoTitle: 'Arahkan ke Halaman Ujian',
+        infoBody: 'Gunakan tombol di bawah untuk kembali ke sesi aktif. Halaman hasil baru relevan setelah ujian benar-benar diselesaikan.',
+        nextSteps: [
+            'Gunakan tombol Lanjutkan Ujian untuk kembali ke sesi aktif.',
+            'Jangan membuka tab atau perangkat lain saat melanjutkan sesi yang sama.',
+            'Jika Anda yakin tadi sudah submit tetapi status belum berubah, hubungi panitia melalui tombol Bantuan.',
+        ],
+        homeLabel: 'Lanjutkan Ujian',
+        homePath: '/exam/main',
+    },
+    not_started: {
+        status: 'not_started',
+        badgeStatus: undefined,
+        accentClassName: 'text-slate-700',
+        surfaceClassName: 'bg-slate-50 border-slate-200',
+        iconWrapClassName: 'bg-slate-100 border-slate-200 text-slate-600',
+        InfoIcon: Mail,
+        Icon: CheckCircle2,
+        title: 'Belum Ada Hasil Ujian',
+        subtitle: 'Akun Anda belum memiliki sesi ujian selesai yang bisa ditampilkan di halaman ini.',
+        summaryTitle: 'Mulai dari Akses Ujian',
+        summaryBody: 'Halaman ini hanya dipakai setelah ujian selesai. Jika Anda belum memulai sesi, masuk ke halaman persiapan ujian terlebih dahulu.',
+        infoTitle: 'Akses Halaman Ini',
+        infoBody: 'Setelah sesi berhasil dimulai dan diselesaikan, halaman ini akan menampilkan status pengiriman hasil serta tindak lanjutnya.',
+        nextSteps: [
+            'Gunakan tombol Masuk Ruang Ujian untuk membuka halaman persiapan.',
+            'Pastikan perangkat, kamera, mikrofon, dan screen sharing sudah siap sebelum mulai.',
+            'Jika Anda merasa pernah menyelesaikan ujian tetapi data tidak muncul, hubungi panitia melalui tombol Bantuan.',
+        ],
+        homeLabel: 'Masuk Ruang Ujian',
+        homePath: '/exam/prep',
+    },
 };
 
-const getResultState = (results) => {
+const getResultState = (results, user) => {
     const normalizedStatus = results?.status;
 
-    if (!hasCompletedExamStatus(normalizedStatus)) {
-        return RESULT_STATE_CONFIG.empty;
+    if (hasCompletedExamStatus(normalizedStatus)) {
+        return RESULT_STATE_CONFIG[normalizedStatus] || RESULT_STATE_CONFIG.default;
     }
 
-    return RESULT_STATE_CONFIG[normalizedStatus] || RESULT_STATE_CONFIG.default;
+    const dashboardState = getParticipantDashboardState(user);
+
+    if (dashboardState.status === 'in_progress') {
+        return RESULT_STATE_CONFIG.in_progress;
+    }
+
+    return RESULT_STATE_CONFIG.not_started;
 };
 
 const ResultHero = ({ config }) => {
@@ -167,7 +218,7 @@ const ResultHero = ({ config }) => {
 };
 
 const ResultSummaryCard = ({ config }) => (
-    <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <Card className="h-full bg-white border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-5 sm:p-6 lg:p-7 space-y-4">
             <div className={cn("rounded-2xl border p-4 sm:p-5 text-left", config.surfaceClassName)}>
                 <p className={`text-slate-500 mb-2 tracking-[0.18em] ${participantMicroLabelClass}`}>Status Sesi</p>
@@ -223,13 +274,12 @@ const ResultDeliveryCard = ({ deliveryState }) => {
                     <p className={`tracking-[0.18em] ${participantMicroLabelClass}`}>Status Pengiriman Hasil</p>
                     <h2 className={cn('text-lg sm:text-xl font-bold', tone.accent)}>{deliveryState.title}</h2>
                     <p className="text-sm text-slate-600 leading-relaxed">{deliveryState.description}</p>
-                </div>
-
-                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
-                    <p className="text-sm font-bold text-slate-900">{deliveryState.metaLabel}</p>
-                    <p className="mt-1 text-sm text-slate-600 leading-relaxed">{deliveryState.metaValue}</p>
-                    <p className="mt-3 text-sm text-slate-500 leading-relaxed">{deliveryState.helperText}</p>
-                    <p className="mt-3 text-xs text-slate-400 leading-relaxed">{deliveryState.indicatorText}</p>
+                    <div className="pt-2 space-y-2">
+                        <p className="text-sm font-semibold text-slate-900">
+                            {deliveryState.metaLabel}: <span className="font-normal text-slate-600">{deliveryState.metaValue}</span>
+                        </p>
+                        <p className="text-sm text-slate-500 leading-relaxed">{deliveryState.helperText}</p>
+                    </div>
                 </div>
             </div>
         </Card>
@@ -237,7 +287,7 @@ const ResultDeliveryCard = ({ deliveryState }) => {
 };
 
 const ResultNextStepsCard = ({ config, isCheated }) => (
-    <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+    <Card className="h-full bg-white border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-5 sm:p-6 lg:p-7 space-y-4 text-left">
             <div className="flex items-start gap-3">
                 {isCheated ? (
@@ -285,7 +335,7 @@ const ExamFinished = () => {
     const { user } = useAuth();
     useParticipantResultDeliverySync(user);
     const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
-    const config = useMemo(() => getResultState(results), [results]);
+    const config = useMemo(() => getResultState(results, user), [results, user]);
     const deliveryState = useMemo(() => getParticipantResultDeliveryState(results), [results]);
     const isCheated = config.status === 'cheated';
 
@@ -302,10 +352,10 @@ const ExamFinished = () => {
     return (
         <PublicLayout>
             <div className="max-w-5xl w-full px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
-                <div className="space-y-8 sm:space-y-10">
+                <div className="space-y-6 sm:space-y-7">
                     <ResultHero config={config} />
 
-                    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-5 lg:gap-6 items-start">
+                    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-4 lg:gap-5 items-stretch">
                         <ResultSummaryCard config={config} />
                         <ResultNextStepsCard config={config} isCheated={isCheated} />
                     </div>
@@ -323,8 +373,8 @@ const ExamFinished = () => {
                             </p>
                             <div className="pt-5">
                                 <NavActions
-                                    homeLabel="Kembali ke Dashboard"
-                                    homePath="/"
+                                    homeLabel={config.homeLabel || "Kembali ke Dashboard"}
+                                    homePath={config.homePath || "/"}
                                     showBack={false}
                                 />
                             </div>

@@ -27,9 +27,9 @@ const Maintenance = () => {
                     <ShieldCheck size={48} className="text-red-600" />
                 </div>
 
-                <h1 className="text-3xl font-black text-zinc-900 mb-4 tracking-tight">Sistem Sedang Pemeliharaan</h1>
+                <h1 className="text-3xl font-black text-zinc-900 mb-4 tracking-tight">Sistem Sedang Dalam Pemeliharaan</h1>
                 <p className="text-zinc-500 mb-6 leading-relaxed font-medium">
-                    Kami sedang melakukan update rutin untuk memastikan pengalaman ujian yang lebih baik dan stabil. Harap tunggu beberapa saat lagi.
+                    Kami sedang melakukan penyesuaian sistem agar layanan ujian tetap stabil dan aman. Harap tunggu beberapa saat lagi.
                 </p>
 
                 <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 mb-8 text-left flex gap-3">
@@ -45,7 +45,7 @@ const Maintenance = () => {
                         <div>
                             <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Estimasi Selesai</p>
                             <p className="text-sm font-bold text-zinc-800">Sekitar {duration}</p>
-                            <p className={`text-zinc-400 italic mt-1 ${participantMicroTextStrongClass}`}>*Sistem dapat kembali normal lebih cepat jika perbaikan selesai lebih awal.</p>
+                            <p className={`text-zinc-400 italic mt-1 ${participantMicroTextStrongClass}`}>*Layanan dapat kembali normal lebih cepat jika proses pemeliharaan selesai lebih awal.</p>
                         </div>
                     </div>
                     <div className="h-px bg-zinc-100 w-full" />
@@ -53,7 +53,7 @@ const Maintenance = () => {
                         <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><RefreshCw size={20} className="animate-spin" /></div>
                         <div>
                             <p className="text-xs font-bold text-blue-400 uppercase tracking-widest">Status Saat Ini</p>
-                            <p className="text-sm font-bold text-blue-700">Sedang sinkronisasi data...</p>
+                            <p className="text-sm font-bold text-blue-700">Sedang menyiapkan sistem...</p>
                         </div>
                     </div>
                 </div>

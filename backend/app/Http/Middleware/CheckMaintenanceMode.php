@@ -59,8 +59,8 @@ class CheckMaintenanceMode
             } catch (\Exception $e) {
             }
 
-            return response()->json([
-                'message' => 'Sistem sedang dalam pemeliharaan rutin oleh tim IT Himakes. Harap tunggu beberapa saat.',
+                return response()->json([
+                'message' => 'Sistem sedang dalam pemeliharaan oleh tim IT Himakes. Harap tunggu beberapa saat.',
                 'maintenance' => true
             ], 503);
         }

@@ -198,8 +198,8 @@ const ExamMain = () => {
             {maintenanceNotice.mode && (
                 <div className="bg-amber-500 text-white text-xs font-semibold py-1.5 text-center shadow-sm z-[99]">
                     {maintenanceNotice.mode === 'countdown'
-                        ? `Maintenance akan dimulai dalam ${maintenanceNotice.remaining} detik. Ujian ini tetap bisa dilanjutkan, mohon jangan refresh/keluar agar sesi tetap stabil.`
-                        : `Mode Maintenance sedang aktif. Sesi yang sedang berjalan tetap dapat dilanjutkan, mohon tetap di halaman ini sampai ujian selesai.`}
+                        ? `Pemeliharaan sistem akan dimulai dalam ${maintenanceNotice.remaining} detik. Ujian ini tetap bisa dilanjutkan, mohon jangan refresh atau keluar agar sesi tetap stabil.`
+                        : `Mode pemeliharaan sistem sedang aktif. Sesi yang sedang berjalan tetap dapat dilanjutkan, mohon tetap di halaman ini sampai ujian selesai.`}
                     {maintenanceNotice.duration ? ` (Estimasi: ${maintenanceNotice.duration})` : ""}
                 </div>
             )}

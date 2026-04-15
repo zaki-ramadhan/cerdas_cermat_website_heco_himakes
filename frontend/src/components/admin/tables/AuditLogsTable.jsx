@@ -111,9 +111,9 @@ const AuditLogsTable = ({
                             avatar: "Foto",
                             deleted_at: "Status Hapus",
                             password: "Password",
-                            is_maintenance_mode: "Mode Pemeliharaan",
+                            is_maintenance_mode: "Mode Pemeliharaan Sistem",
                             maintenance_duration: "Durasi Pemeliharaan",
-                            maintenance_countdown: "Countdown Maintenance",
+                            maintenance_countdown: "Hitung Mundur Pemeliharaan",
                             exam_time_windows: "Jadwal Sesi Ujian",
                             is_exam_active: "Status Akses Ujian",
                         };

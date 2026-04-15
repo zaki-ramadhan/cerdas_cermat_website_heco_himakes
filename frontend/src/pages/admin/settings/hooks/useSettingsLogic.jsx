@@ -55,9 +55,9 @@ export const useSettingsLogic = (askConfirmation) => {
                 ...settings,
                 is_maintenance_mode: nextState,
                 is_exam_active: nextState ? false : settings.is_exam_active
-            }, nextState ? "Mode Pemeliharaan Aktif" : "Sistem Kembali Normal");
+            }, nextState ? "Mode Pemeliharaan Sistem Aktif" : "Sistem Kembali Normal");
         }, {
-            title: nextState ? "Aktifkan Mode Pemeliharaan?" : "Matikan Mode Pemeliharaan?",
+            title: nextState ? "Aktifkan Mode Pemeliharaan Sistem?" : "Matikan Mode Pemeliharaan Sistem?",
             message: nextState ?
                 "Aplikasi akan terkunci total dan akses ujian akan otomatis dimatikan." :
                 "Aplikasi akan kembali normal dan dapat diakses oleh seluruh peserta.",
@@ -72,10 +72,10 @@ export const useSettingsLogic = (askConfirmation) => {
 
         if (nextState && settings?.is_maintenance_mode) {
             askConfirmation(async () => {
-                await updateField({ ...settings, is_exam_active: true, is_maintenance_mode: false }, "Maintenance Dimatikan & Ujian Dibuka");
+                await updateField({ ...settings, is_exam_active: true, is_maintenance_mode: false }, "Mode Pemeliharaan Dinonaktifkan & Ujian Dibuka");
             }, {
-                title: "Matikan Maintenance & Buka Ujian?",
-                message: "Mode pemeliharaan sedang aktif. Mengaktifkan akses ujian akan otomatis mematikan mode pemeliharaan agar sistem dapat diakses peserta.",
+                title: "Matikan Pemeliharaan Sistem & Buka Ujian?",
+                message: "Mode pemeliharaan sistem sedang aktif. Mengaktifkan akses ujian akan otomatis mematikan mode ini agar sistem dapat diakses peserta.",
                 confirmText: "Ya, Buka Ujian",
                 type: "warning"
             });

@@ -74,10 +74,10 @@ const EXAM_RULE_DEFINITIONS = [
     {
         id: 'maintenance',
         tone: 'info',
-        preparationTitle: 'Mode Maintenance di Tengah Ujian',
-        preparationDescription: 'Jika maintenance dimulai saat Anda sudah mengerjakan ujian, tetaplah di halaman ujian dan jangan refresh atau keluar agar sesi tetap stabil.',
-        faqQuestion: 'Apa yang harus dilakukan jika maintenance aktif saat ujian?',
-        faqAnswer: 'Jika maintenance aktif saat Anda sedang ujian, tetap di halaman ujian dan jangan refresh atau keluar. Sesi aktif tetap dapat dilanjutkan sampai selesai.',
+        preparationTitle: 'Pemeliharaan Sistem di Tengah Ujian',
+        preparationDescription: 'Jika pemeliharaan sistem dimulai saat Anda sudah mengerjakan ujian, tetaplah di halaman ujian dan jangan refresh atau keluar agar sesi tetap stabil.',
+        faqQuestion: 'Apa yang harus dilakukan jika pemeliharaan sistem aktif saat ujian?',
+        faqAnswer: 'Jika pemeliharaan sistem aktif saat Anda sedang ujian, tetap di halaman ujian dan jangan refresh atau keluar. Sesi aktif tetap dapat dilanjutkan sampai selesai.',
     },
 ];
 
@@ -96,9 +96,9 @@ export const EXAM_FAQ_INTEGRITY_ITEMS = EXAM_RULE_DEFINITIONS.map((rule) => ({
 export const EXAM_FAQ_EMERGENCY_ITEMS = [
     { q: 'Laptop mati atau listrik padam saat ujian?', a: 'Jangan panik. Segera nyalakan kembali perangkat atau pindah ke perangkat pengganti. Masuk kembali dengan akun yang sama; jawaban yang sudah tersimpan tetap akan dipulihkan dari server.' },
     { q: 'Apa yang terjadi jika koneksi internet terputus?', a: 'Saat koneksi terputus, ujian akan dikunci sementara dan timer tetap berjalan. Jika gangguan melewati batas aman, sistem dapat menyelesaikan ujian otomatis saat koneksi kembali.' },
-    { q: 'Apa yang harus dilakukan jika maintenance aktif saat ujian?', a: 'Jika maintenance aktif saat Anda sedang ujian, tetap berada di halaman ujian dan jangan refresh atau keluar. Sesi aktif tetap dapat dilanjutkan sampai selesai.' },
+    { q: 'Apa yang harus dilakukan jika pemeliharaan sistem aktif saat ujian?', a: 'Jika pemeliharaan sistem aktif saat Anda sedang ujian, tetap berada di halaman ujian dan jangan refresh atau keluar. Sesi aktif tetap dapat dilanjutkan sampai selesai.' },
     { q: 'Apa yang terjadi jika screen sharing berhenti saat ujian?', a: 'Jika screen sharing berhenti atau dicabut di tengah ujian, sistem dapat menganggap pengawasan tidak valid dan menghentikan sesi secara otomatis. Catat waktu kejadian dan segera hubungi panitia jika diperlukan.' },
-    { q: 'Browser lag atau soal tidak muncul?', a: 'Lakukan refresh hanya jika tidak ada banner maintenance aktif dan koneksi Anda stabil. Sistem akan memuat kembali progres terakhir yang sudah tersimpan di server.' },
+    { q: 'Browser lag atau soal tidak muncul?', a: 'Lakukan refresh hanya jika tidak ada banner pemeliharaan sistem aktif dan koneksi Anda stabil. Sistem akan memuat kembali progres terakhir yang sudah tersimpan di server.' },
 ];
 
 export const EXAM_FAQ_DEVICE_ITEMS = [

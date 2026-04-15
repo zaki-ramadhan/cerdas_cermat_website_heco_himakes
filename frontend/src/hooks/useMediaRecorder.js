@@ -21,14 +21,6 @@ export const useMediaRecorder = (user) => {
         };
     }, []);
 
-    const setScreenStream = useCallback((stream) => {
-        screenStreamRef.current = stream;
-    }, []);
-
-    const registerWebcamStream = useCallback((stream) => {
-        if (stream) webcamStreamRef.current = stream;
-    }, []);
-
     const buildRecordStream = useCallback(() => {
         const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
         const webcamStream = webcamStreamRef.current || null;
@@ -66,16 +58,51 @@ export const useMediaRecorder = (user) => {
         recordRTCRef.current = recorder;
     }, [buildRecordStream]);
 
+    const ensureRecordingStarted = useCallback(() => {
+        if (recordRTCRef.current) return;
+
+        const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
+        const webcamStream = webcamStreamRef.current || null;
+        const hasScreenVideo = !!screenStream?.getVideoTracks?.()?.length;
+        const hasWebcamVideo = !!webcamStream?.getVideoTracks?.()?.length;
+        const hasWebcamAudio = !!webcamStream?.getAudioTracks?.()?.length;
+
+        if ((!hasScreenVideo && !hasWebcamVideo) || !hasWebcamAudio) {
+            return;
+        }
+
+        startRecording();
+    }, [startRecording]);
+
+    const setScreenStream = useCallback((stream) => {
+        screenStreamRef.current = stream;
+        ensureRecordingStarted();
+    }, [ensureRecordingStarted]);
+
+    const registerWebcamStream = useCallback((stream) => {
+        if (stream) webcamStreamRef.current = stream;
+        ensureRecordingStarted();
+    }, [ensureRecordingStarted]);
+
     const stopRecording = useCallback(async () => {
         return new Promise((resolve) => {
-            if (recordRTCRef.current && recordRTCRef.current.getState() !== 'destroyed') {
+            const recorder = recordRTCRef.current;
+            if (recorder && recorder.getState() !== 'destroyed') {
                 try {
-                    recordRTCRef.current.stopRecording(() => {
-                        const blob = recordRTCRef.current ? recordRTCRef.current.getBlob() : null;
+                    recorder.stopRecording(() => {
+                        const blob = recorder.getBlob ? recorder.getBlob() : null;
+                        try { recorder.destroy(); } catch (e) { /* ignore */ }
+                        if (recordRTCRef.current === recorder) {
+                            recordRTCRef.current = null;
+                        }
                         resolve(blob);
                     });
                 } catch (e) {
                     console.warn("Stop recording failed", e);
+                    try { recorder.destroy(); } catch (err) { /* ignore */ }
+                    if (recordRTCRef.current === recorder) {
+                        recordRTCRef.current = null;
+                    }
                     resolve(null);
                 }
             } else {

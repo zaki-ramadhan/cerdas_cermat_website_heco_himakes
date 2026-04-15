@@ -35,6 +35,21 @@ const getResolvedAttemptValue = (latestAttempt, fallbackAttempt, key) => {
     return fallbackAttempt?.[key] ?? null;
 };
 
+const resolveAttemptStatus = (latestStatus, fallbackStatus) => {
+    const normalizedLatestStatus = normalizeExamStatus(latestStatus);
+    const normalizedFallbackStatus = normalizeExamStatus(fallbackStatus);
+
+    if (hasCompletedExamStatus(normalizedLatestStatus) && !hasCompletedExamStatus(normalizedFallbackStatus)) {
+        return normalizedLatestStatus;
+    }
+
+    if (hasCompletedExamStatus(normalizedFallbackStatus) && !hasCompletedExamStatus(normalizedLatestStatus)) {
+        return normalizedFallbackStatus;
+    }
+
+    return normalizedLatestStatus || normalizedFallbackStatus;
+};
+
 const normalizeAttempt = (attempt) => {
     if (!attempt) return null;
 
@@ -49,7 +64,7 @@ const normalizeAttempt = (attempt) => {
 };
 
 const mergeResolvedAttempt = ({ latestAttempt, fallbackAttempt, source }) => {
-    const resolvedStatus = normalizeExamStatus(latestAttempt?.status || fallbackAttempt?.status);
+    const resolvedStatus = resolveAttemptStatus(latestAttempt?.status, fallbackAttempt?.status);
     if (!resolvedStatus) {
         return null;
     }

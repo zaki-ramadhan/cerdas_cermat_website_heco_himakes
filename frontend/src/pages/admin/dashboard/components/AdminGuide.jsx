@@ -192,11 +192,11 @@ const AdminGuide = ({ navigate }) => {
 			</div>
 
 			<AdminNote
-				title="Catatan Maintenance & Keamanan"
+				title="Catatan Pemeliharaan & Keamanan"
 				variant="amber"
 				badge="Urgent"
 			>
-				Jika terjadi kendala sistem yang mendesak, Anda dapat mengaktifkan <span className="text-amber-900 font-bold italic">Mode Maintenance</span> di Halaman <PageLink label="Pengaturan" to="/admin/settings" navigate={navigate} />.
+				Jika terjadi kendala sistem yang mendesak, Anda dapat mengaktifkan <span className="text-amber-900 font-bold italic">Mode Pemeliharaan Sistem</span> di Halaman <PageLink label="Pengaturan" to="/admin/settings" navigate={navigate} />.
 				<span className="block mt-1 font-semibold text-amber-900/90 underline decoration-amber-300 underline-offset-2">
 					Dampak Fatal: Seluruh sesi ujian yang sedang berjalan akan terhenti otomatis dan akses login akan ditutup total hingga mode ini dimatikan kembali.
 				</span>

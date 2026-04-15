@@ -3,10 +3,12 @@ import { Monitor, Video, ArrowRight, CheckCircle2, XCircle, AlertCircle } from '
 import Webcam from 'react-webcam';
 import { Card, CardContent, Button, Badge } from '@/components/ui';
 import {
-    participantCompactActionClass,
     participantMicroLabelClass,
-    participantMicroTextStrongClass,
 } from '@/utils/participantTypography';
+
+const preparationNoticeBodyClass = 'text-[11px] sm:text-xs font-medium leading-relaxed';
+const preparationGuideListClass = 'text-[11px] sm:text-xs font-medium';
+const preparationInlineActionClass = 'text-[10px] sm:text-[11px] font-semibold';
 
 const PreparationStep2 = ({
     retryKey, webcamRef, handleUserMedia, handleUserMediaError,
@@ -55,7 +57,7 @@ const PreparationStep2 = ({
                             </div>
                             <div className="space-y-1">
                                 <h3 className={`${participantMicroLabelClass} text-amber-800`}>SYARAT WAJIB: BERBAGI LAYAR</h3>
-                                <p className={`text-amber-600 ${participantMicroTextStrongClass}`}>Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.</p>
+                                <p className={`text-amber-600 ${preparationNoticeBodyClass}`}>Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.</p>
                             </div>
                         </div>
                         {cameraReady && isLowLight && (
@@ -65,7 +67,7 @@ const PreparationStep2 = ({
                                 </div>
                                 <div className="space-y-1">
                                     <h3 className={`${participantMicroLabelClass} text-orange-800`}>PERINGATAN: PENCAHAYAAN KURANG</h3>
-                                    <p className={`text-orange-700 ${participantMicroTextStrongClass}`}>Nyalakan lampu / hadap ke sumber cahaya agar wajah terlihat jelas.</p>
+                                    <p className={`text-orange-700 ${preparationNoticeBodyClass}`}>Nyalakan lampu / hadap ke sumber cahaya agar wajah terlihat jelas.</p>
                                 </div>
                             </div>
                         )}
@@ -75,7 +77,7 @@ const PreparationStep2 = ({
                         <div className="space-y-4">
                             <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-4">
                                 <h3 className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-2">Panduan Persiapan:</h3>
-                                <ul className={`text-blue-600 space-y-1.5 ${participantMicroTextStrongClass}`}>
+                                <ul className={`text-blue-600 space-y-1.5 ${preparationGuideListClass}`}>
                                     <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Berpakaian rapi dan sopan</span></li>
                                     <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Pencahayaan ruangan cukup terang</span></li>
                                     <li className="flex items-center gap-2"><CheckCircle2 className="w-3 h-3 text-blue-500" /><span>Lingkungan tenang (tidak berisik)</span></li>
@@ -113,7 +115,13 @@ const CheckItem = ({ label, status, onRetry }) => (
         <span className="text-slate-600 font-medium">{label}</span>
         <div className="flex items-center gap-2">
             {!status && onRetry && (
-                <button onClick={onRetry} className={`bg-blue-100 text-blue-700 px-2 py-1 rounded-md hover:bg-blue-100/80 transition-colors uppercase ${participantCompactActionClass}`}>Aktifkan</button>
+                <button
+                    onClick={onRetry}
+                    className={`bg-blue-100 text-blue-700 px-2.5 py-1 rounded-md hover:bg-blue-100/80 transition-colors uppercase leading-none ${preparationInlineActionClass}`}
+                >
+                    Aktifkan
+                </button>
+                
             )}
             {status ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <XCircle className="w-4 h-4 text-red-500" />}
         </div>

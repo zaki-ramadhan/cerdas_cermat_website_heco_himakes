@@ -5,6 +5,9 @@ export const useExamKeyboard = ({
 }) => {
     useEffect(() => {
         const handleKeyDown = (e) => {
+            const targetTag = e.target?.tagName?.toLowerCase();
+            const isTypingContext = ['input', 'textarea', 'select'].includes(targetTag) || e.target?.isContentEditable;
+            if (isTypingContext) return;
             if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || isLowLightLockOpen || isOfflineLockOpen || exam.isDownloadModalOpen) return;
             const key = e.key.toLowerCase();
 
@@ -23,10 +26,11 @@ export const useExamKeyboard = ({
             } else if (key === ' ') {
                 e.preventDefault();
                 exam.handleToggleFlag();
-            } else if (['a', 'b', 'c', 'd'].includes(key) && exam.currentQuestion?.options) {
-                const mapKeyToIdx = { 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
-                const optIdx = mapKeyToIdx[key];
-                if (exam.currentQuestion.options[optIdx]) exam.handleOptionSelect(exam.currentQuestion.id, exam.currentQuestion.options[optIdx].id);
+            } else if (/^[a-z]$/.test(key) && exam.currentQuestion?.options) {
+                const optIdx = key.charCodeAt(0) - 97;
+                if (optIdx >= 0 && exam.currentQuestion.options[optIdx]) {
+                    exam.handleOptionSelect(exam.currentQuestion.id, exam.currentQuestion.options[optIdx].id);
+                }
             }
         };
         window.addEventListener('keydown', handleKeyDown);

@@ -66,7 +66,7 @@ export const useSystemStatus = (user) => {
 
         if (!isAdmin) {
           if (isMaint && remainingCountdown > 0) {
-            toast.warning(`Maintenance akan dimulai dalam ${remainingCountdown} detik.`, { autoClose: 4000 });
+            toast.warning(`Pemeliharaan sistem akan dimulai dalam ${remainingCountdown} detik.`, { autoClose: 4000 });
             setIsMaintenance(false);
             maintenanceTimerRef.current = setTimeout(() => {
               setIsMaintenance(true);

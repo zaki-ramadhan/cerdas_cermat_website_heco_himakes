@@ -21,8 +21,8 @@ const SystemStatusDropdown = () => {
             color: "text-red-500",
             lightColor: "bg-red-50 text-red-600",
             icon: Wrench,
-            title: "Mode Maintenance",
-            desc: `Sistem sedang diperbaiki (Est. ${status.duration}). Seluruh akses peserta dikunci demi keamanan data. Matikan 'Mode Pemeliharaan' di Pengaturan jika sudah selesai.`,
+            title: "Mode Pemeliharaan Sistem",
+            desc: `Sistem sedang dalam pemeliharaan (Est. ${status.duration}). Seluruh akses peserta dikunci demi keamanan data. Matikan 'Mode Pemeliharaan Sistem' di Pengaturan jika sudah selesai.`,
             shadow: "drop-shadow-[0_0_3px_rgba(239,68,68,0.3)]"
         };
         if (status.examInactive) return {

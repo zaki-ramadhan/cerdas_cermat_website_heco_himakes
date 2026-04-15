@@ -31,7 +31,7 @@ class ExamService
             return [
                 'active' => false,
                 'reason' => 'maintenance',
-                'message' => 'Sistem sedang dalam pemeliharaan. Harap tunggu beberapa saat.',
+                'message' => 'Sistem sedang dalam proses pemeliharaan. Harap tunggu beberapa saat.',
             ];
         }
 
