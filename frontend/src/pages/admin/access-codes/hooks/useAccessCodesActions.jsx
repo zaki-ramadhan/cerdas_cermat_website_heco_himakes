@@ -181,10 +181,25 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
                 }
             },
             {
-                title: "PULIHKAN KODE AKSES?",
-                message: "Kode akses ini akan dikembalikan ke daftar aktif dan dapat digunakan kembali.",
-                confirmText: "YA, PULIHKAN",
+                title: "Pulihkan Kode Akses?",
+                message: (
+                    <div className="space-y-3 text-left">
+                        <p className="text-zinc-600 text-xs md:text-sm">
+                            Kode akses ini akan dikembalikan ke daftar aktif dan bisa dipakai lagi untuk distribusi atau login peserta yang relevan.
+                        </p>
+                        <ActionImpactNotice
+                            type="success"
+                            title="Informasi Pemulihan"
+                            items={[
+                                { label: "Status", desc: "Kode kembali aktif dan muncul lagi di daftar utama." },
+                                { label: "Penggunaan", desc: "Kode dapat dipakai lagi sesuai batas penggunaan dan masa aktif yang tersimpan." }
+                            ]}
+                        />
+                    </div>
+                ),
+                confirmText: "Ya, Pulihkan",
                 type: "success",
+                footerNote: "Pastikan kode ini memang masih layak dipakai sebelum dikembalikan ke daftar aktif.",
             }
         );
     };

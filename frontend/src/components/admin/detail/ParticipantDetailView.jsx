@@ -45,13 +45,13 @@ const SummaryStat = ({ tone = "neutral", label, value, icon: Icon }) => {
     );
 };
 
-const SummaryStats = ({ totals }) => {
+const SummaryStats = ({ totals, labels = {} }) => {
     return (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <SummaryStat tone="neutral" label="Total Kejadian" value={totals.totalEvents} icon={Activity} />
-            <SummaryStat tone="danger" label="Pelanggaran" value={totals.violations} icon={ShieldAlert} />
-            <SummaryStat tone="warning" label="Peringatan" value={totals.warnings} icon={AlertTriangle} />
-            <SummaryStat tone="info" label="Info" value={totals.info} icon={Info} />
+            <SummaryStat tone="neutral" label={labels.totalEvents || "Total Kejadian"} value={totals.totalEvents} icon={Activity} />
+            <SummaryStat tone="danger" label={labels.violations || "Pelanggaran"} value={totals.violations} icon={ShieldAlert} />
+            <SummaryStat tone="warning" label={labels.warnings || "Peringatan"} value={totals.warnings} icon={AlertTriangle} />
+            <SummaryStat tone="info" label={labels.info || "Info"} value={totals.info} icon={Info} />
         </div>
     );
 };
@@ -200,6 +200,11 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
         (Array.isArray(attempt?.question_order) ? attempt.question_order.length : null) ||
         (Array.isArray(item?.question_order) ? item.question_order.length : null) ||
         60;
+    const attemptStatus = (attempt?.status || item?.latest_exam_attempt?.status || item?.status || null) === 'disqualified'
+        ? 'cheated'
+        : (attempt?.status || item?.latest_exam_attempt?.status || item?.status || null);
+    const isInProgressAttempt = attemptStatus === 'in_progress';
+    const hasCompletedAttempt = ['submitted', 'forced_submitted', 'cheated'].includes(attemptStatus);
 
     const correctCount = attempt?.correct_answers_count ?? item.correct_count ?? 0;
     const answeredCount = attempt?.answered_count ?? item.answered_count ?? null;
@@ -220,6 +225,15 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
         item.latest_exam_attempt?.violations_count || 0,
         logs.filter(l => !excludedCountEvents.includes(l.event_type)).length
     );
+    const hasProctoringData = totalEventsCount > 0 || computedViolationsCount > 0;
+    const monitoringLabels = isInProgressAttempt
+        ? {
+            totalEvents: 'Kejadian Live',
+            violations: 'Pelanggaran Sementara',
+            warnings: 'Peringatan Live',
+            info: 'Info Sistem',
+        }
+        : undefined;
 
     const rawEmail =
         item?.email ||
@@ -255,9 +269,15 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                 </div>
 
                 <div className="bg-white border border-zinc-200 rounded-xl p-5 space-y-5">
+                    {isInProgressAttempt && (
+                        <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-800 leading-relaxed">
+                            Peserta masih berada dalam sesi ujian aktif. Angka dan kejadian di bawah ini bersifat sementara dan masih bisa berubah sampai sesi benar-benar selesai.
+                        </div>
+                    )}
+
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-5">
                         <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-zinc-400"><Trophy size={14} /><span className="text-xs font-medium uppercase tracking-wider">Skor Akhir</span></div>
+                            <div className="flex items-center gap-2 text-zinc-400"><Trophy size={14} /><span className="text-xs font-medium uppercase tracking-wider">{isInProgressAttempt ? 'Skor Sementara' : 'Skor Akhir'}</span></div>
                             <p className="text-sm font-semibold text-zinc-800">{attempt?.score || item.score || 0} <span className="text-xs text-zinc-400 ml-0.5 font-semibold">POIN</span></p>
                         </div>
                         <div className="space-y-2 text-right sm:text-left">
@@ -265,7 +285,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                             <p className="text-sm font-semibold text-zinc-800">{calculateDuration(attempt?.started_at || item.started_at, attempt?.submitted_at || item.submitted_at) || (item.duration_formatted || "-")}</p>
                         </div>
                         <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-zinc-400"><Target size={14} /><span className="text-xs font-medium uppercase tracking-wider">Jawaban Benar</span></div>
+                            <div className="flex items-center gap-2 text-zinc-400"><Target size={14} /><span className="text-xs font-medium uppercase tracking-wider">{isInProgressAttempt ? 'Benar Saat Ini' : 'Jawaban Benar'}</span></div>
                             <p className="text-sm font-semibold text-zinc-800">{correctCount}/{totalQuestions} <span className="text-xs text-zinc-400 ml-0.5 font-semibold">SOAL</span></p>
                         </div>
                         <div className="space-y-2 text-right sm:text-left">
@@ -280,30 +300,46 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider">Aksi Lanjutan</p>
                     </div>
 
-                    <SummaryStats totals={{ totalEvents: totalEventsCount, violations: computedViolationsCount, warnings: warningsCount, info: infoCount }} />
+                    <SummaryStats
+                        totals={{ totalEvents: totalEventsCount, violations: computedViolationsCount, warnings: warningsCount, info: infoCount }}
+                        labels={monitoringLabels}
+                    />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Button
-                            variant="dark"
-                            className="w-full justify-between"
-                            onClick={() => navigateTo("/admin/results")}
-                        >
-                            <span className="inline-flex items-center gap-2"><Trophy size={16} /> Lihat Hasil Ujian</span>
-                            <ArrowRight size={16} />
-                        </Button>
-                        <Button
-                            variant={computedViolationsCount > 0 ? "danger" : "secondary"}
-                            className="w-full justify-between"
-                            onClick={() => navigateTo("/admin/violations")}
-                        >
-                            <span className="inline-flex items-center gap-2"><ShieldAlert size={16} /> Lihat Pelanggaran</span>
-                            <ArrowRight size={16} />
-                        </Button>
-                    </div>
+                    {hasCompletedAttempt || hasProctoringData ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {hasCompletedAttempt ? (
+                                <Button
+                                    variant="dark"
+                                    className="w-full justify-between"
+                                    onClick={() => navigateTo("/admin/results")}
+                                >
+                                    <span className="inline-flex items-center gap-2"><Trophy size={16} /> Lihat Hasil Ujian</span>
+                                    <ArrowRight size={16} />
+                                </Button>
+                            ) : null}
+
+                            {hasProctoringData ? (
+                                <Button
+                                    variant={computedViolationsCount > 0 ? "danger" : "secondary"}
+                                    className="w-full justify-between"
+                                    onClick={() => navigateTo("/admin/violations")}
+                                >
+                                    <span className="inline-flex items-center gap-2"><ShieldAlert size={16} /> {isInProgressAttempt ? 'Lihat Monitoring Sesi' : 'Lihat Pelanggaran'}</span>
+                                    <ArrowRight size={16} />
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : (
+                        <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs font-medium text-zinc-600 leading-relaxed">
+                            Peserta belum memiliki sesi ujian atau kejadian pengawasan yang bisa ditinjau. Tombol hasil ujian dan pelanggaran akan tersedia setelah sistem mencatat data yang relevan.
+                        </div>
+                    )}
 
                     {computedViolationsCount > 0 && (
                         <p className="text-xs font-medium text-zinc-600 leading-relaxed">
-                            Bukti foto/video dan detail kejadian ditampilkan lengkap di halaman <span className="font-semibold">Pelanggaran</span> atau pada modal detail di halaman <span className="font-semibold">Hasil Ujian</span>.
+                            {isInProgressAttempt
+                                ? <>Bukti foto/video dan detail kejadian di bawah ini dipakai untuk monitoring sementara. Rekap finalnya akan menyesuaikan setelah sesi selesai.</>
+                                : <>Bukti foto/video dan detail kejadian ditampilkan lengkap di halaman <span className="font-semibold">Pelanggaran</span> atau pada modal detail di halaman <span className="font-semibold">Hasil Ujian</span>.</>}
                         </p>
                     )}
                 </div>
@@ -325,9 +361,15 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
             </div>
 
             <div className="bg-white border border-zinc-200 rounded-xl p-5 space-y-5">
+                {isInProgressAttempt && (
+                    <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-800 leading-relaxed">
+                        Peserta masih berada dalam sesi ujian aktif. Statistik dan log di bawah ini dipakai untuk monitoring berjalan, bukan hasil final.
+                    </div>
+                )}
+
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-5">
                     <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-zinc-400"><Trophy size={14} /><span className="text-xs font-medium uppercase tracking-wider">Skor Akhir</span></div>
+                        <div className="flex items-center gap-2 text-zinc-400"><Trophy size={14} /><span className="text-xs font-medium uppercase tracking-wider">{isInProgressAttempt ? 'Skor Sementara' : 'Skor Akhir'}</span></div>
                         <p className="text-sm font-semibold text-zinc-800">{attempt?.score || item.score || 0} <span className="text-xs text-zinc-400 ml-0.5 font-semibold">POIN</span></p>
                     </div>
                     <div className="space-y-2 text-right sm:text-left">
@@ -335,7 +377,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         <p className="text-sm font-semibold text-zinc-800">{calculateDuration(attempt?.started_at || item.started_at, attempt?.submitted_at || item.submitted_at) || (item.duration_formatted || "-")}</p>
                     </div>
                     <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-zinc-400"><Target size={14} /><span className="text-xs font-medium uppercase tracking-wider">Jawaban Benar</span></div>
+                        <div className="flex items-center gap-2 text-zinc-400"><Target size={14} /><span className="text-xs font-medium uppercase tracking-wider">{isInProgressAttempt ? 'Benar Saat Ini' : 'Jawaban Benar'}</span></div>
                         <p className="text-sm font-semibold text-zinc-800">{correctCount}/{totalQuestions} <span className="text-xs text-zinc-400 ml-0.5 font-semibold">SOAL</span></p>
                     </div>
                     <div className="space-y-2">
@@ -368,7 +410,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
 
             <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-5">
                 <div className="flex items-center justify-between gap-3 mb-3">
-                    <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider">Log Kejadian Lengkap</p>
+                    <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider">{isInProgressAttempt ? 'Monitoring Kejadian Sesi Berjalan' : 'Log Kejadian Lengkap'}</p>
                     <button
                         type="button"
                         onClick={() => setShowSeverityHelp((v) => !v)}
@@ -389,7 +431,10 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                 </div>
 
                 <div className="mb-4">
-                    <SummaryStats totals={{ totalEvents: totalEventsCount, violations: computedViolationsCount, warnings: warningsCount, info: infoCount }} />
+                    <SummaryStats
+                        totals={{ totalEvents: totalEventsCount, violations: computedViolationsCount, warnings: warningsCount, info: infoCount }}
+                        labels={monitoringLabels}
+                    />
                 </div>
 
                 {showSeverityHelp && (
@@ -400,7 +445,11 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                             <li><span className="font-semibold text-amber-700">Peringatan</span>: khusus peringatan pencahayaan kurang (tidak menambah pelanggaran).</li>
                             <li><span className="font-semibold text-zinc-700">Info</span>: kejadian transisi/sistem seperti snapshot rutin atau “kembali ke ujian” (tidak menambah pelanggaran).</li>
                         </ul>
-                        <p className="text-zinc-500 font-medium">Catatan: nilai ujian tidak berkurang oleh peringatan/info; nilai bisa menjadi 0 hanya jika peserta <span className="font-semibold">diskualifikasi</span>.</p>
+                        <p className="text-zinc-500 font-medium">
+                            {isInProgressAttempt
+                                ? <>Catatan: selama sesi masih berjalan, data ini dipakai untuk monitoring dan masih bisa berubah. Status akhir baru tetap setelah ujian selesai atau dihentikan sistem.</>
+                                : <>Catatan: nilai ujian tidak berkurang oleh peringatan/info; nilai bisa menjadi 0 hanya jika peserta <span className="font-semibold">diskualifikasi</span>.</>}
+                        </p>
                     </div>
                 )}
 
@@ -432,7 +481,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                                                         "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border",
                                                         isWarning ? "bg-amber-50 text-amber-700 border-amber-100" : isEvidence ? "bg-blue-50 text-blue-700 border-blue-100" : isViolation ? "bg-red-50 text-red-700 border-red-100" : "bg-zinc-50 text-zinc-600 border-zinc-100"
                                                     )}>
-                                                        {isWarning ? "Peringatan" : isEvidence ? "Bukti" : isViolation ? "Pelanggaran" : "Info"}
+                                                        {isWarning ? "Peringatan" : isEvidence ? "Bukti" : isViolation ? (isInProgressAttempt ? "Sementara" : "Pelanggaran") : "Info"}
                                                     </span>
                                                 </div>
                                                 <span className="text-[10px] font-medium text-zinc-400">{new Date(log.created_at).toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit', second: '2-digit'})} WIB</span>

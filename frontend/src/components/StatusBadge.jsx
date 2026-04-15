@@ -39,15 +39,16 @@ const VIOLATION_TYPE_MAP = {
 
 export const StatusBadge = ({ type, status, category, usage, limit, isActive = true, expiresAt = null }) => {
     let content = { text: "", color: "" };
+    const normalizedStatus = status === 'disqualified' ? 'cheated' : status;
 
     switch (type) {
         case 'exam':
-            content = EXAM_STATUS_MAP[status] || EXAM_STATUS_MAP.default;
+            content = EXAM_STATUS_MAP[normalizedStatus] || EXAM_STATUS_MAP.default;
             break;
 
         case 'participants':
         case 'dashboard':
-            content = PARTICIPANT_STATUS_MAP[status] || PARTICIPANT_STATUS_MAP.default;
+            content = PARTICIPANT_STATUS_MAP[normalizedStatus] || PARTICIPANT_STATUS_MAP.default;
             break;
 
         case 'access-codes': {
@@ -86,8 +87,8 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
             break;
 
         case 'violations':
-            content = VIOLATION_TYPE_MAP[status] || {
-                text: (status?.replace(/_/g, ' ') || "Kejadian").replace(/^\w/, (c) => c.toUpperCase()),
+            content = VIOLATION_TYPE_MAP[normalizedStatus] || {
+                text: (normalizedStatus?.replace(/_/g, ' ') || "Kejadian").replace(/^\w/, (c) => c.toUpperCase()),
                 color: "bg-zinc-100 text-zinc-600 border-zinc-200"
             };
             break;

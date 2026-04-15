@@ -11,7 +11,7 @@ const ViolationRow = ({ item, viewMode, setPreviewMedia, ...props }) => {
                 {item.violations_count || 0}
             </span>
         ),
-        () => <StatusBadge type="participants" status={item.status} />,
+        () => <StatusBadge type="exam" status={item.status} />,
         () => <span className="text-xs font-medium text-zinc-500">{formatDateTime(item.last_violation || item.updated_at)}</span>,
     ];
 

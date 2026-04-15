@@ -1,50 +1,42 @@
-import { useState, useEffect, useCallback } from "react";
-import api from "@/api/axios";
+import { useEffect, useRef, useState } from "react";
+import { useAdminQueueStatusQuery } from "@/hooks/useAdminQueueStatusQuery";
 
 export const useQueueStatus = () => {
-    const [hasActiveTask, setHasActiveTask] = useState(false);
-    const [activeJobsCount, setActiveJobsCount] = useState(0);
     const [isTaskAlertVisible, setIsTaskAlertVisible] = useState(true);
     const [showSuccessAlert, setShowSuccessAlert] = useState(false);
-
-    const checkQueueStatus = useCallback(async () => {
-        try {
-            const res = await api.get("/admin/queue-status");
-            const count = res.data.active_jobs || 0;
-            const isActive = count > 0;
-            
-            setHasActiveTask(prev => {
-                if (prev && !isActive) {
-                    setShowSuccessAlert(true);
-                    setIsTaskAlertVisible(false);
-                    setTimeout(() => setShowSuccessAlert(false), 5000);
-                }
-                if (!prev && isActive) {
-                    setIsTaskAlertVisible(true);
-                    setShowSuccessAlert(false);
-                }
-                return isActive;
-            });
-
-            setActiveJobsCount(count);
-        } catch (err) {
-            if (err.response?.status !== 401 && err.response?.status !== 403) {
-                console.error("Queue status check failed");
-            }
-        }
-    }, []);
+    const previousActiveStateRef = useRef(false);
+    const queueStatus = useAdminQueueStatusQuery({ enabled: !!localStorage.getItem("token") });
+    const hasActiveTask = queueStatus.hasActiveTask;
+    const activeJobsCount = queueStatus.activeJobsCount;
 
     useEffect(() => {
-        checkQueueStatus();
-        
-        const interval = setInterval(() => {
-            if (document.visibilityState === 'visible') {
-                checkQueueStatus();
-            }
-        }, 15000);
-        
-        return () => clearInterval(interval);
-    }, [checkQueueStatus]);
+        const wasActive = previousActiveStateRef.current;
+
+        if (wasActive && !hasActiveTask) {
+            const stateTimeoutId = window.setTimeout(() => {
+                setShowSuccessAlert(true);
+                setIsTaskAlertVisible(false);
+            }, 0);
+            const timeoutId = window.setTimeout(() => setShowSuccessAlert(false), 5000);
+            previousActiveStateRef.current = hasActiveTask;
+            return () => {
+                window.clearTimeout(stateTimeoutId);
+                window.clearTimeout(timeoutId);
+            };
+        }
+
+        if (!wasActive && hasActiveTask) {
+            const stateTimeoutId = window.setTimeout(() => {
+                setIsTaskAlertVisible(true);
+                setShowSuccessAlert(false);
+            }, 0);
+            previousActiveStateRef.current = hasActiveTask;
+            return () => window.clearTimeout(stateTimeoutId);
+        }
+
+        previousActiveStateRef.current = hasActiveTask;
+        return undefined;
+    }, [hasActiveTask]);
 
     return {
         hasActiveTask,
@@ -53,6 +45,6 @@ export const useQueueStatus = () => {
         setIsTaskAlertVisible,
         showSuccessAlert,
         setShowSuccessAlert,
-        checkQueueStatus
+        checkQueueStatus: queueStatus.refetch
     };
 };

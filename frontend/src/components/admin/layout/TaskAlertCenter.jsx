@@ -1,62 +1,54 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Loader2, CheckCheck, X, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import api from "@/api/axios";
+import { useAdminQueueStatusQuery } from "@/hooks/useAdminQueueStatusQuery";
 
 const TaskAlertCenter = ({ showInfoAlert, setShowInfoAlert, infoMessage }) => {
-    const [hasActiveTask, setHasActiveTask] = useState(false);
-    const [activeJobsCount, setActiveJobsCount] = useState(0);
     const [isVisible, setIsVisible] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const isInitialized = React.useRef(false);
     const stateRef = useRef({ hasActiveTask: false, activeJobsCount: 0 });
-
-    const checkQueueStatus = useCallback(async () => {
-        if (!localStorage.getItem("token")) return;
-        try {
-            const res = await api.get("/admin/queue-status");
-            const count = res.data.active_jobs || 0;
-            const isActive = count > 0;
-
-            if (!isInitialized.current) {
-                setHasActiveTask(isActive);
-                setActiveJobsCount(count);
-                stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
-                isInitialized.current = true;
-                return;
-            }
-
-            const { hasActiveTask: prevIsActive, activeJobsCount: prevCount } = stateRef.current;
-
-            if (prevIsActive && !isActive) {
-                setShowSuccess(true);
-                setIsVisible(false);
-                setTimeout(() => setShowSuccess(false), 5000);
-            }
-
-            if (count > prevCount) {
-                setIsVisible(true);
-                setShowSuccess(false);
-            }
-
-            setHasActiveTask(isActive);
-            setActiveJobsCount(count);
-            stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
-        } catch (err) {
-            console.error("Queue check failed");
-        }
-    }, []);
+    const queueStatus = useAdminQueueStatusQuery({ enabled: !!localStorage.getItem("token") });
+    const hasActiveTask = queueStatus.hasActiveTask;
+    const activeJobsCount = queueStatus.activeJobsCount;
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            checkQueueStatus();
-        }, 0);
-        const interval = setInterval(checkQueueStatus, 15000);
-        return () => {
-            clearTimeout(timer);
-            clearInterval(interval);
-        };
-    }, [checkQueueStatus]);
+        const isActive = hasActiveTask;
+        const count = activeJobsCount;
+
+        if (!isInitialized.current) {
+            stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
+            isInitialized.current = true;
+            return;
+        }
+
+        const { hasActiveTask: prevIsActive, activeJobsCount: prevCount } = stateRef.current;
+
+        if (prevIsActive && !isActive) {
+            const stateTimeoutId = window.setTimeout(() => {
+                setShowSuccess(true);
+                setIsVisible(false);
+            }, 0);
+            const timeoutId = window.setTimeout(() => setShowSuccess(false), 5000);
+            stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
+            return () => {
+                window.clearTimeout(stateTimeoutId);
+                window.clearTimeout(timeoutId);
+            };
+        }
+
+        if (count > prevCount) {
+            const stateTimeoutId = window.setTimeout(() => {
+                setIsVisible(true);
+                setShowSuccess(false);
+            }, 0);
+            stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
+            return () => window.clearTimeout(stateTimeoutId);
+        }
+
+        stateRef.current = { hasActiveTask: isActive, activeJobsCount: count };
+        return undefined;
+    }, [activeJobsCount, hasActiveTask]);
 
     return (
         <div className="fixed bottom-4 inset-x-0 md:inset-x-auto md:right-4 z-60 flex flex-col items-center md:items-end gap-2.5 select-none pointer-events-none px-4">

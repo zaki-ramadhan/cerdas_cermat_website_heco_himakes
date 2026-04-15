@@ -1,10 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
-import api from "@/api/axios";
+import { useAdminAccessCodeOptions } from "@/hooks/useAdminReferenceData";
 
 export const useViolationsData = () => {
     const [viewMode, setViewMode] = useState("summary");
-    const [accessCodes, setAccessCodes] = useState([]);
+    const { accessCodes } = useAdminAccessCodeOptions();
 
     const endpoint = viewMode === "summary" ? "/admin/proctoring-summary" : "/admin/proctoring-logs";
 
@@ -17,6 +17,7 @@ export const useViolationsData = () => {
                 name: item.user?.name || "Unknown",
                 email: item.user?.email || "-",
                 last_violation: item.updated_at,
+                status: item.status === 'disqualified' ? 'cheated' : item.status,
             }))
             : rawData.map(log => ({
                 ...log,
@@ -39,17 +40,11 @@ export const useViolationsData = () => {
         ]
     });
 
-    useEffect(() => {
-        api.get('/admin/access-codes?per_page=200&sort_key=newest&sort_dir=desc&trash=false')
-            .then(res => setAccessCodes(res.data?.data || []))
-            .catch(() => setAccessCodes([]));
-    }, []);
-
     return {
         ...adminTable,
         viewMode,
         setViewMode,
-        accessCodes,
+        accessCodes: useMemo(() => accessCodes, [accessCodes]),
         filterStatus: adminTable.filters.status || "all",
         setFilterStatus: (val) => adminTable.setFilters(prev => ({ ...prev, status: val })),
         filterAccessCode: adminTable.filters.access_code_id || "all",

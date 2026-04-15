@@ -109,7 +109,9 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
                 title: "Pulihkan Pertanyaan?",
                 message: (
                     <div className="space-y-3 text-left">
-                        <p className="text-zinc-600 text-xs md:text-sm">Soal ini akan dikembalikan ke daftar bank soal aktif.</p>
+                        <p className="text-zinc-600 text-xs md:text-sm">
+                            Soal ini akan dikembalikan ke daftar bank soal aktif dan bisa digunakan lagi jika masuk kriteria paket ujian.
+                        </p>
                         <ActionImpactNotice 
                             type="success"
                             title="Informasi Pemulihan"
@@ -122,6 +124,7 @@ export const useQuestionsActions = (fetchData, askConfirmation) => {
                 ),
                 confirmText: "Ya, Pulihkan",
                 type: "success",
+                footerNote: "Tinjau kembali isi dan kategori soal setelah dipulihkan untuk memastikan masih layak digunakan.",
             }
         );
     }, [askConfirmation, fetchData]);

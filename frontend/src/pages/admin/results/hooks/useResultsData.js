@@ -1,12 +1,9 @@
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
-import api from "@/api/axios";
+import { useAdminAccessCodeOptions, useAdminCategoriesOptions } from "@/hooks/useAdminReferenceData";
+import { useAdminQueueStatusQuery } from "@/hooks/useAdminQueueStatusQuery";
 
 export const useResultsData = () => {
-    const [categories, setCategories] = useState([]);
-    const [accessCodes, setAccessCodes] = useState([]);
-    const [hasActiveTask, setHasActiveTask] = useState(false);
-
     const adminTable = useAdminDataTable({
         endpoint: "/admin/exam-results",
         subject: "Hasil Ujian",
@@ -17,41 +14,16 @@ export const useResultsData = () => {
             { channel: 'admin-notifications', event: '.violation.logged' }
         ]
     });
-
-    const checkQueueStatus = async () => {
-        try {
-            const res = await api.get("/admin/queue-status");
-            setHasActiveTask(res.data.active_jobs > 0);
-        } catch (e) {
-            setHasActiveTask(false);
-        }
-    };
-
-    useEffect(() => {
-        const t = setTimeout(() => checkQueueStatus(), 0);
-        const interval = setInterval(checkQueueStatus, 10000);
-        return () => {
-            clearTimeout(t);
-            clearInterval(interval);
-        };
-    }, []);
-
-    useEffect(() => {
-        api.get('/admin/categories?simple=true').then(res => {
-            setCategories(res.data);
-        });
-    }, []);
-
-    useEffect(() => {
-        api.get('/admin/access-codes?per_page=200&sort_key=newest&sort_dir=desc&trash=false')
-            .then(res => setAccessCodes(res.data?.data || []))
-            .catch(() => setAccessCodes([]));
-    }, []);
+    const { categories } = useAdminCategoriesOptions();
+    const { accessCodes } = useAdminAccessCodeOptions();
+    const queueStatus = useAdminQueueStatusQuery({ refetchInterval: 10000 });
+    const hasActiveTask = queueStatus.hasActiveTask;
+    const checkQueueStatus = queueStatus.refetch;
 
     return {
         ...adminTable,
-        categories,
-        accessCodes,
+        categories: useMemo(() => categories, [categories]),
+        accessCodes: useMemo(() => accessCodes, [accessCodes]),
         hasActiveTask,
         checkQueueStatus,
         filterStatus: adminTable.filters.status,

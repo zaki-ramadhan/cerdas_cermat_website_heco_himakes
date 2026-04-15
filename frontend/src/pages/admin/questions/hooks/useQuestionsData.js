@@ -1,21 +1,9 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import api from "@/api/axios";
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
+import { useAdminCategoriesOptions } from "@/hooks/useAdminReferenceData";
 
 export const useQuestionsData = () => {
-    const { data: categoriesData } = useQuery({
-        queryKey: ['admin_categories_simple'],
-        queryFn: async () => {
-            const res = await api.get("/admin/categories?simple=true");
-            if (Array.isArray(res.data?.data)) return res.data.data;
-            if (Array.isArray(res.data)) return res.data;
-            return [];
-        },
-        staleTime: 10 * 60 * 1000,
-    });
-
-    const categories = categoriesData || [];
+    const { categories } = useAdminCategoriesOptions();
 
     const adminTable = useAdminDataTable({
         endpoint: "/admin/questions",

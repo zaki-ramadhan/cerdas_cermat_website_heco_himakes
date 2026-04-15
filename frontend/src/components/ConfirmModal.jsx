@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { Button, BaseModal } from "@/components/ui";
 import { cn } from "@/utils/utils";
 import {
@@ -19,25 +19,53 @@ const ConfirmModal = ({
     footerNote = null,
     isLoading = false,
 }) => {
-    const iconStyles = {
-        danger: "bg-red-50 text-red-600",
-        info: "bg-blue-50 text-blue-600",
-        warning: "bg-amber-50 text-amber-600",
+    const modalStyles = {
+        danger: {
+            icon: AlertTriangle,
+            iconClassName: "bg-red-50 text-red-600",
+            confirmVariant: "danger",
+            footerClassName: "bg-red-50 border-red-100 text-red-700",
+        },
+        info: {
+            icon: Info,
+            iconClassName: "bg-blue-50 text-blue-600",
+            confirmVariant: "primary",
+            footerClassName: "bg-blue-50 border-blue-100 text-blue-700",
+        },
+        warning: {
+            icon: AlertTriangle,
+            iconClassName: "bg-amber-50 text-amber-600",
+            confirmVariant: "dark",
+            footerClassName: "bg-amber-50 border-amber-100 text-amber-700",
+        },
+        success: {
+            icon: CheckCircle2,
+            iconClassName: "bg-emerald-50 text-emerald-600",
+            confirmVariant: "primary",
+            footerClassName: "bg-emerald-50 border-emerald-100 text-emerald-700",
+        },
     };
+    const currentStyle = modalStyles[type] || modalStyles.warning;
 
     return (
         <BaseModal
             isOpen={isOpen}
             onClose={onClose}
             title={title}
-            icon={AlertTriangle}
-            iconClassName={iconStyles[type]}
+            icon={currentStyle.icon}
+            iconClassName={currentStyle.iconClassName}
             preventClose={isLoading}
         >
             <div className="mb-4">
                 <div className={cn(
                     `text-zinc-600 leading-relaxed break-words ${participantMicroTextClass}`,
-                    type === "danger" ? "[&_strong]:text-red-600" : type === "info" ? "[&_strong]:text-blue-600" : "[&_strong]:text-amber-600",
+                    type === "danger"
+                        ? "[&_strong]:text-red-600"
+                        : type === "info"
+                            ? "[&_strong]:text-blue-600"
+                            : type === "success"
+                                ? "[&_strong]:text-emerald-600"
+                                : "[&_strong]:text-amber-600",
                     "[&_strong]:font-semibold",
                 )}>
                     {React.isValidElement(message) ? (
@@ -56,9 +84,9 @@ const ConfirmModal = ({
                 </div>
 
                 {footerNote && (
-                    <div className="mt-4 p-3 bg-amber-50 border border-amber-100 rounded-lg flex gap-2 items-start">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-700 mt-0.5" />
-                        <p className="text-xs text-amber-700 font-medium">{footerNote}</p>
+                    <div className={cn("mt-4 p-3 border rounded-lg flex gap-2 items-start", currentStyle.footerClassName)}>
+                        <currentStyle.icon className="w-3.5 h-3.5 mt-0.5" />
+                        <p className="text-xs font-medium">{footerNote}</p>
                     </div>
                 )}
             </div>
@@ -77,7 +105,7 @@ const ConfirmModal = ({
                     )}
                     {confirmText && (
                         <Button
-                            variant={type === "danger" ? "danger" : type === "info" ? "primary" : "dark"}
+                            variant={currentStyle.confirmVariant}
                             onClick={onConfirm}
                             disabled={isLoading}
                             className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}

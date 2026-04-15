@@ -86,10 +86,25 @@ export const useCategoriesActions = (fetchData, askConfirmation) => {
                 }
             },
             {
-                title: "PULIHKAN DATA?",
-                message: "Kategori ini akan dikembalikan ke daftar aktif.",
+                title: "Pulihkan Kategori?",
+                message: (
+                    <div className="space-y-3 text-left">
+                        <p className="text-zinc-600 text-xs md:text-sm">
+                            Kategori ini akan dikembalikan ke daftar aktif dan bisa dipakai lagi untuk pengelompokan soal seperti sebelumnya.
+                        </p>
+                        <ActionImpactNotice
+                            type="success"
+                            title="Informasi Pemulihan"
+                            items={[
+                                { label: "Kategori", desc: "Nama kategori kembali muncul di daftar aktif admin." },
+                                { label: "Relasi Soal", desc: "Soal yang masih terhubung ke kategori ini dapat kembali terbaca normal di bank soal." }
+                            ]}
+                        />
+                    </div>
+                ),
                 confirmText: "Ya, Pulihkan",
                 type: "success",
+                footerNote: "Pastikan struktur kategori ini masih relevan sebelum dipulihkan ke daftar aktif.",
             }
         );
     };

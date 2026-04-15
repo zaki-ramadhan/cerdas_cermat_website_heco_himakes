@@ -96,6 +96,7 @@ export const useAdminDataTable = ({
         },
         enabled: !!localStorage.getItem("token"),
         staleTime: 2 * 60 * 1000,
+        placeholderData: (previousData) => previousData,
     });
 
     const fetchData = useCallback((mode = "initial") => {

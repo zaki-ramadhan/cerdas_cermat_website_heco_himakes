@@ -30,7 +30,7 @@ const ViolationsTable = ({
                 {item.violations_count || 0}
             </span>
         ),
-        (item) => <StatusBadge type="participants" status={item.status} />,
+        (item) => <StatusBadge type="exam" status={item.status} />,
         (item) => <span className="text-xs font-medium text-zinc-500">{formatDateTime(item.last_violation || item.updated_at)}</span>
     ];
 

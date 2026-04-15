@@ -76,7 +76,7 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
             {
                 title: "Pulihkan Peserta?",
                 message: (
-                    <div className="space-y-3">
+                    <div className="space-y-3 text-left">
                         <p className="text-zinc-600 text-left text-xs md:text-sm">Peserta <strong>{item.name}</strong> dan seluruh data ujian terkaitnya akan dikembalikan ke daftar aktif.</p>
                         <ActionImpactNotice 
                             type="success"
@@ -89,7 +89,8 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
                     </div>
                 ),
                 type: "success",
-                confirmText: "Ya, Pulihkan Data"
+                confirmText: "Ya, Pulihkan Data",
+                footerNote: "Pastikan akun dan riwayat ujian peserta ini memang perlu diaktifkan kembali sebelum melanjutkan.",
             }
         );
     };
