@@ -34,6 +34,7 @@ import FloatingHelp from '@/components/FloatingHelp';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
 import { hasCompletedExamStatus, isInProgressExamStatus, readStoredExamAttempt, readStoredExamResult } from '@/utils/participantExamStatus';
+import { isParticipantExamResultPath, PARTICIPANT_EXAM_ROUTE } from '@/utils/participantExamRoutes';
 
 function App() {
   const { user, loading, isSessionExpired, forceLogout } = useAuth();
@@ -46,8 +47,8 @@ function App() {
     if (!isMaintenance) return false;
 
     const path = location.pathname || "";
-    const isExamMain = path.startsWith('/exam/main');
-    const isExamFinished = path.startsWith('/exam/finished');
+    const isExamMain = path.startsWith(PARTICIPANT_EXAM_ROUTE.main);
+    const isExamFinished = isParticipantExamResultPath(path);
 
     try {
       if (isExamMain) {
@@ -142,9 +143,12 @@ function App() {
 
         <Route path="/auth/callback" element={<AuthCallback />} />
 
-        <Route path="/exam/prep" element={user ? <ExamPreparation /> : <Navigate to="/login" />} />
-        <Route path="/exam/main" element={user ? <ExamMain /> : <Navigate to="/login" />} />
-        <Route path="/exam/finished" element={user ? <ExamFinished /> : <Navigate to="/login" />} />
+        <Route path={PARTICIPANT_EXAM_ROUTE.prep} element={user ? <ExamPreparation /> : <Navigate to="/login" />} />
+        <Route path={PARTICIPANT_EXAM_ROUTE.main} element={user ? <ExamMain /> : <Navigate to="/login" />} />
+        <Route path={PARTICIPANT_EXAM_ROUTE.legacyFinished} element={user ? <ExamFinished /> : <Navigate to="/login" />} />
+        <Route path={PARTICIPANT_EXAM_ROUTE.submitted} element={user ? <ExamFinished /> : <Navigate to="/login" />} />
+        <Route path={PARTICIPANT_EXAM_ROUTE.forcedSubmitted} element={user ? <ExamFinished /> : <Navigate to="/login" />} />
+        <Route path={PARTICIPANT_EXAM_ROUTE.disqualified} element={user ? <ExamFinished /> : <Navigate to="/login" />} />
 
         <Route
           path="/admin"

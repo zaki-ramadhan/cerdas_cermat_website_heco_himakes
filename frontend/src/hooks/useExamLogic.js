@@ -4,6 +4,7 @@ import api from '@/api/axios';
 import { useExamSession } from './exam/useExamSession';
 import { useExamQuestions } from './exam/useExamQuestions';
 import { useExamAnswers } from './exam/useExamAnswers';
+import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
 export const useExamLogic = ({
     user, navigate, stopRecording, uploadEvidence, downloadRecording,
@@ -97,7 +98,7 @@ export const useExamLogic = ({
 
     const handleActualDownload = async () => {
         if (session.recordedBlob) await downloadRecording(session.recordedBlob);
-        navigate('/exam/finished');
+        navigate(getParticipantCompletedExamRoute(session.finalExamStatus));
     };
 
     return {
@@ -120,6 +121,7 @@ export const useExamLogic = ({
         queuedFinishState: session.queuedFinishState,
         recordedBlob: session.recordedBlob,
         isDownloadModalOpen: session.isDownloadModalOpen,
+        finalResultPath: getParticipantCompletedExamRoute(session.finalExamStatus),
         setIsDownloadModalOpen: session.setIsDownloadModalOpen,
         handleOptionSelect: ans.handleOptionSelect,
         handleToggleFlag: () => quest.handleToggleFlag(ans.answers),

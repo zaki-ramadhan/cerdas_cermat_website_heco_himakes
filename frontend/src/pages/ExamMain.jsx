@@ -227,7 +227,7 @@ const ExamMain = () => {
                 confirmMessage={confirmMessage}
                 onAutoSubmit={exam.handleAutoSubmit}
                 isDownloadModalOpen={exam.isDownloadModalOpen}
-                onDownloadCancel={() => navigate('/exam/finished')}
+                onDownloadCancel={() => navigate(exam.finalResultPath)}
                 onDownloadConfirm={exam.handleActualDownload}
                 shouldShowAbsentViolation={simulationMode.shouldEnforceAbsenceRules}
             />

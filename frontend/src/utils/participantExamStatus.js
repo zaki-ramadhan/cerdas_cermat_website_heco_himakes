@@ -7,6 +7,7 @@ import {
     PARTICIPANT_RESULT_SENT_NOTICE,
     PARTICIPANT_SUPPORT_CTA,
 } from '@/utils/participantCopy';
+import { getParticipantExamRouteByStatus } from '@/utils/participantExamRoutes';
 
 const ACTIVE_EXAM_STATUSES = new Set(['in_progress']);
 const COMPLETED_EXAM_STATUSES = new Set(['submitted', 'forced_submitted', 'cheated']);
@@ -236,7 +237,7 @@ export const getParticipantDashboardState = (user) => {
             metaValue: formatExamTimestamp(exam?.started_at) || 'Status aktif terdeteksi',
             helperText: 'Jika Anda sempat keluar dari halaman ujian, gunakan tombol di bawah untuk melanjutkan sesi.',
             ctaLabel: 'Lanjutkan Ujian',
-            ctaPath: '/exam/main',
+            ctaPath: getParticipantExamRouteByStatus(status),
             ctaVariant: 'primary',
         };
     }
@@ -251,7 +252,7 @@ export const getParticipantDashboardState = (user) => {
             metaValue: formatExamTimestamp(exam?.submitted_at) || 'Status terkirim berhasil tercatat',
             helperText: PARTICIPANT_RESULT_EMAIL_NOTICE,
             ctaLabel: 'Lihat Status Ujian',
-            ctaPath: '/exam/finished',
+            ctaPath: getParticipantExamRouteByStatus(status),
             ctaVariant: 'secondary',
             resultDelivery,
         };
@@ -267,7 +268,7 @@ export const getParticipantDashboardState = (user) => {
             metaValue: formatExamTimestamp(exam?.submitted_at) || 'Penyelesaian otomatis tercatat',
             helperText: PARTICIPANT_RESULT_EMAIL_NOTICE,
             ctaLabel: 'Lihat Status Ujian',
-            ctaPath: '/exam/finished',
+            ctaPath: getParticipantExamRouteByStatus(status),
             ctaVariant: 'secondary',
             resultDelivery,
         };
@@ -283,7 +284,7 @@ export const getParticipantDashboardState = (user) => {
             metaValue: formatExamTimestamp(exam?.submitted_at) || 'Status diskualifikasi tercatat',
             helperText: `Jika Anda merasa terjadi kesalahan teknis, buka halaman status ujian lalu ${PARTICIPANT_SUPPORT_CTA.charAt(0).toLowerCase()}${PARTICIPANT_SUPPORT_CTA.slice(1)}`,
             ctaLabel: 'Lihat Status Ujian',
-            ctaPath: '/exam/finished',
+            ctaPath: getParticipantExamRouteByStatus(status),
             ctaVariant: 'danger',
             resultDelivery,
         };
@@ -298,7 +299,7 @@ export const getParticipantDashboardState = (user) => {
         metaValue: 'Gunakan tombol di bawah saat Anda siap memulai sesi.',
         helperText: 'Jika panitia belum membuka akses, sistem akan memberi tahu saat Anda mencoba masuk.',
         ctaLabel: 'Masuk Ruang Ujian',
-        ctaPath: '/exam/prep',
+        ctaPath: getParticipantExamRouteByStatus(status),
         ctaVariant: 'primary',
     };
 };

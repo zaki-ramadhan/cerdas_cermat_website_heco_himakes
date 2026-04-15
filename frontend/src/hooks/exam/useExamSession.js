@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import api from '@/api/axios';
 import { clearExamSimulationProctoring } from '@/utils/examSimulationMode';
+import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
 export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
     const [initialTime, setInitialTime] = useState(3600);
@@ -14,6 +15,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
     const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
     const [queuedFinishState, setQueuedFinishState] = useState(null);
+    const [finalExamStatus, setFinalExamStatus] = useState(null);
 
     const heartbeatIntervalRef = useRef(null);
     const channelRef = useRef(null);
@@ -124,6 +126,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             });
 
             setIsExamComplete(true);
+            setFinalExamStatus(finalStatus);
             setQueuedFinishState(null);
             pendingFinishRef.current = null;
             localStorage.removeItem('exam_attempt');
@@ -141,7 +144,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                 setRecordedBlob(blob);
                 setIsDownloadModalOpen(true);
             } else {
-                navigate('/exam/finished');
+                navigate(getParticipantCompletedExamRoute(finalStatus));
             }
         } catch (e) {
             toast.dismiss(tid);
@@ -152,18 +155,21 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                 return;
             }
 
+            const resolvedFinalStatus = status === 'cheated' ? 'cheated' : status;
+
             persistExamResult({
                 score: 0,
                 raw_score: 0,
                 penalty_points: 0,
                 violations_count: 0,
-                status: status === 'cheated' ? 'cheated' : status,
+                status: resolvedFinalStatus,
                 message,
             });
 
+            setFinalExamStatus(resolvedFinalStatus);
             localStorage.removeItem('exam_attempt');
             clearExamSimulationProctoring();
-            navigate('/exam/finished');
+            navigate(getParticipantCompletedExamRoute(resolvedFinalStatus));
         } finally {
             if (!pendingFinishRef.current) {
                 endingRef.current = false;
@@ -228,15 +234,17 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         stopHeartbeat();
         setQueuedFinishState(null);
         pendingFinishRef.current = null;
+        const resolvedFinalStatus = payload.final_status || 'forced_submitted';
         persistExamResult({
             score: payload.score,
             raw_score: payload.raw_score,
             penalty_points: payload.penalty_points,
             violations_count: payload.violations_count,
-            status: payload.final_status || 'forced_submitted',
+            status: resolvedFinalStatus,
             message: 'Waktu ujian habis dan sesi Anda telah diselesaikan otomatis.',
         });
         setIsExamComplete(true);
+        setFinalExamStatus(resolvedFinalStatus);
         localStorage.removeItem('exam_attempt');
         clearExamSimulationProctoring();
 
@@ -255,7 +263,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             setRecordedBlob(blob);
             setIsDownloadModalOpen(true);
         } else {
-            navigate('/exam/finished');
+            navigate(getParticipantCompletedExamRoute(resolvedFinalStatus));
         }
     }, [isExamComplete, isDisqualified, stopHeartbeat, persistExamResult, stopRecording, navigate]);
 
@@ -330,6 +338,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         recordedBlob, setRecordedBlob,
         isDownloadModalOpen, setIsDownloadModalOpen,
         initialViolationCount, setInitialViolationCount,
+        finalExamStatus,
         queuedFinishState,
         handleAutoSubmit,
         handleForcedSubmit,

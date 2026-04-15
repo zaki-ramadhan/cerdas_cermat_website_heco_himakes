@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { Navigate, useLocation } from 'react-router';
 import { CheckCircle2, Mail, ShieldAlert, XCircle } from 'lucide-react';
 
 import { Card } from '@/components/ui';
@@ -18,6 +19,7 @@ import {
     getResolvedParticipantExam,
     hasCompletedExamStatus,
 } from '@/utils/participantExamStatus';
+import { getParticipantExamRouteByStatus, isParticipantExamResultPath } from '@/utils/participantExamRoutes';
 import { cn } from '@/utils/utils';
 import {
     participantMicroLabelClass,
@@ -268,7 +270,7 @@ const ResultDeliveryCard = ({ deliveryState }) => {
     const tone = DELIVERY_TONE_MAP[deliveryState.tone] || DELIVERY_TONE_MAP.neutral;
 
     return (
-        <Card className="bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <Card className="h-full bg-white border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-5 sm:p-6 lg:p-7 space-y-4 text-left">
                 <div className={cn('rounded-2xl border p-4 sm:p-5 space-y-2', tone.wrap)}>
                     <p className={`tracking-[0.18em] ${participantMicroLabelClass}`}>Status Pengiriman Hasil</p>
@@ -285,6 +287,27 @@ const ResultDeliveryCard = ({ deliveryState }) => {
         </Card>
     );
 };
+
+const ResultActionCard = ({ config, deliveryState }) => (
+    <Card className="h-full bg-white border border-slate-200 shadow-sm">
+        <div className="p-5 sm:p-6 text-center h-full flex flex-col justify-center">
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
+                {config.status === 'empty'
+                    ? 'Halaman ini digunakan untuk melihat status sesi ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
+                    : deliveryState?.status === 'sent'
+                        ? <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan ulang di aplikasi</strong> karena hasil resmi sudah dikirim ke email terdaftar Anda.</>
+                        : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
+            </p>
+            <div className="pt-5">
+                <NavActions
+                    homeLabel={config.homeLabel || "Kembali ke Dashboard"}
+                    homePath={config.homePath || "/"}
+                    showBack={false}
+                />
+            </div>
+        </div>
+    </Card>
+);
 
 const ResultNextStepsCard = ({ config, isCheated }) => (
     <Card className="h-full bg-white border border-slate-200 shadow-sm overflow-hidden">
@@ -333,11 +356,14 @@ const ResultHelpCard = () => (
 
 const ExamFinished = () => {
     const { user } = useAuth();
+    const location = useLocation();
     useParticipantResultDeliverySync(user);
     const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
     const config = useMemo(() => getResultState(results, user), [results, user]);
     const deliveryState = useMemo(() => getParticipantResultDeliveryState(results), [results]);
     const isCheated = config.status === 'cheated';
+    const expectedPath = useMemo(() => getParticipantExamRouteByStatus(results?.status), [results?.status]);
+    const shouldRedirect = isParticipantExamResultPath(location.pathname) && location.pathname !== expectedPath;
 
     useEffect(() => {
         localStorage.removeItem('exam_attempt');
@@ -349,37 +375,24 @@ const ExamFinished = () => {
         }
     }, []);
 
+    if (shouldRedirect) {
+        return <Navigate to={expectedPath} replace />;
+    }
+
     return (
         <PublicLayout>
             <div className="max-w-5xl w-full px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
                 <div className="space-y-6 sm:space-y-7">
                     <ResultHero config={config} />
 
-                    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-4 lg:gap-5 items-stretch">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 items-stretch">
                         <ResultSummaryCard config={config} />
                         <ResultNextStepsCard config={config} isCheated={isCheated} />
                     </div>
 
                     <ResultDeliveryCard deliveryState={deliveryState} />
 
-                    <Card className="bg-white border border-slate-200 shadow-sm">
-                        <div className="p-5 sm:p-6 text-center">
-                            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
-                                {config.status === 'empty'
-                                    ? 'Halaman ini digunakan untuk melihat status sesi ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
-                                    : deliveryState?.status === 'sent'
-                                        ? <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan ulang di aplikasi</strong> karena hasil resmi sudah dikirim ke email terdaftar Anda.</>
-                                        : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
-                            </p>
-                            <div className="pt-5">
-                                <NavActions
-                                    homeLabel={config.homeLabel || "Kembali ke Dashboard"}
-                                    homePath={config.homePath || "/"}
-                                    showBack={false}
-                                />
-                            </div>
-                        </div>
-                    </Card>
+                    <ResultActionCard config={config} deliveryState={deliveryState} />
 
                     <ResultHelpCard />
 
