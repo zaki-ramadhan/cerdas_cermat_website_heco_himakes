@@ -125,6 +125,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
 
         // Proctoring / Violations
+        Route::get('/proctoring/export', [ProctoringController::class, 'export']);
         Route::get('/proctoring-summary', [ProctoringController::class, 'summary']);
         Route::get('/proctoring-logs', [ProctoringController::class, 'index']);
 

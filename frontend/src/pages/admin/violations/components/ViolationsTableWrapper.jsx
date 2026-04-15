@@ -53,7 +53,7 @@ const ViolationsTableWrapper = ({
             <DetailModal
                 isOpen={isDetailModalOpen}
                 onClose={() => setIsDetailModalOpen(false)}
-                activeTab={viewMode === "summary" ? "participants" : "violations"}
+                activeTab="violations"
                 user={user}
                 selectedItem={selectedItem}
             />

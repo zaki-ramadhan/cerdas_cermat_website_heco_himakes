@@ -50,7 +50,12 @@ const Results = () => {
                 <ResultsHeader
                     loading={loading}
                     onRefresh={() => fetchData(true)}
-                    onExport={handleExportResults}
+                    onExport={() => handleExportResults({
+                        search: debouncedSearch || "",
+                        accessCodeId: filterAccessCode || "all",
+                        violationStatus: filterViolation || "all",
+                        simulation: false,
+                    })}
                     onSendResults={handleSend}
                     hasActiveTask={dataHook.hasActiveTask}
                     hasData={totalServerItems > 0}
@@ -127,6 +132,8 @@ const Results = () => {
                 onClose={() => setIsDetailModalOpen(false)}
                 selectedItem={selectedItem}
                 activeTab="results"
+                user={user}
+                loading={loading}
             />
         </div>
     );

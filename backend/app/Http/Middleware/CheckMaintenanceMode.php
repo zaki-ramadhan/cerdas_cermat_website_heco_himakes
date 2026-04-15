@@ -24,6 +24,24 @@ class CheckMaintenanceMode
                 return $next($request);
             }
 
+            // Grace period before fully blocking the app (countdown window).
+            try {
+                $countdown = (int) Setting::getValue('maintenance_countdown', 0);
+                $startedAtRaw = Setting::getValue('maintenance_started_at', null);
+
+                if ($countdown > 0 && $startedAtRaw) {
+                    $startedAt = \Carbon\Carbon::parse($startedAtRaw, 'Asia/Jakarta');
+                    $diff = now('Asia/Jakarta')->diffInSeconds($startedAt, false);
+                    // diff < 0 means now is after startedAt.
+                    $elapsed = max(0, -$diff);
+                    if ($elapsed < $countdown) {
+                        return $next($request);
+                    }
+                }
+            } catch (\Exception $e) {
+                // fallthrough to blocking response
+            }
+
             return response()->json([
                 'message' => 'Sistem sedang dalam pemeliharaan rutin oleh tim IT Himakes. Harap tunggu beberapa saat.',
                 'maintenance' => true

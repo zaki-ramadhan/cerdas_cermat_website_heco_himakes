@@ -33,6 +33,8 @@ class CategoryController extends Controller
         if ($search) $query->where('name', 'like', "%{$search}%");
 
         $query->applySort($sortKey, $sortDir, [
+            // avg_score is a computed column from scopeWithStats().
+            'score' => fn($q, $dir) => $q->orderBy('avg_score', $dir),
             'name_asc' => fn($q) => $q->orderBy('name', 'asc'),
             'name_desc' => fn($q) => $q->orderBy('name', 'desc'),
             'count_asc' => fn($q) => $q->orderBy('questions_count', 'asc'),

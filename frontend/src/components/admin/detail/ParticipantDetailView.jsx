@@ -1,13 +1,66 @@
 import React, { useState } from "react";
-import { User, Trophy, Clock, Target, Monitor, ShieldAlert, CheckCircle2, ChevronDown, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
+import { useNavigate } from "react-router";
+import { User, Trophy, Clock, Target, Monitor, ShieldAlert, CheckCircle2, ChevronDown, Image as ImageIcon, Video as VideoIcon, ArrowRight, Info, AlertTriangle, Activity, HelpCircle } from "lucide-react";
 import { cn, maskEmail } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Button } from "@/components/ui";
+
+const SummaryStat = ({ tone = "neutral", label, value, icon: Icon }) => {
+    const tones = {
+        danger: {
+            wrap: "bg-red-50 border-red-100",
+            label: "text-red-700",
+            value: "text-red-800",
+            icon: "text-red-600"
+        },
+        warning: {
+            wrap: "bg-amber-50 border-amber-100",
+            label: "text-amber-700",
+            value: "text-amber-800",
+            icon: "text-amber-600"
+        },
+        info: {
+            wrap: "bg-zinc-50 border-zinc-100",
+            label: "text-zinc-700",
+            value: "text-zinc-900",
+            icon: "text-zinc-600"
+        },
+        neutral: {
+            wrap: "bg-white border-zinc-200",
+            label: "text-zinc-600",
+            value: "text-zinc-900",
+            icon: "text-zinc-500"
+        }
+    };
+
+    const conf = tones[tone] || tones.neutral;
+    const isMuted = !(typeof value === "number" ? value > 0 : !!value);
+
+    return (
+        <div className={cn("flex items-center gap-2 rounded-xl border px-3 py-2", conf.wrap, isMuted && "opacity-60")}>
+            {Icon ? <Icon size={16} className={cn("shrink-0", conf.icon)} /> : null}
+            <span className={cn("text-[10px] font-semibold uppercase tracking-wider", conf.label)}>{label}</span>
+            <span className={cn("ml-auto text-sm font-semibold tabular-nums", conf.value)}>{value}</span>
+        </div>
+    );
+};
+
+const SummaryStats = ({ totals }) => {
+    return (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <SummaryStat tone="neutral" label="Total Kejadian" value={totals.totalEvents} icon={Activity} />
+            <SummaryStat tone="danger" label="Pelanggaran" value={totals.violations} icon={ShieldAlert} />
+            <SummaryStat tone="warning" label="Peringatan" value={totals.warnings} icon={AlertTriangle} />
+            <SummaryStat tone="info" label="Info" value={totals.info} icon={Info} />
+        </div>
+    );
+};
 
 const MediaWrapper = ({ mediaUrl, mediaType, isVideo }) => {
     const [isLoaded, setIsLoaded] = useState(false);
 
     return (
-        <div className="relative group/media overflow-hidden rounded-lg border border-zinc-100 bg-zinc-950 min-h-[160px] flex items-center justify-center">
+        <div className="relative group/media overflow-hidden rounded-lg border border-zinc-100 bg-zinc-950 min-h-40 flex items-center justify-center">
             {!isLoaded && (
                 <div className="absolute inset-0 bg-zinc-900 animate-pulse flex flex-col items-center justify-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-600">
@@ -16,26 +69,26 @@ const MediaWrapper = ({ mediaUrl, mediaType, isVideo }) => {
                     <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Memuat Media...</span>
                 </div>
             )}
-            
+
             {isVideo ? (
-                <video 
-                    src={mediaUrl} 
-                    controls 
+                <video
+                    src={mediaUrl}
+                    controls
                     className={cn("w-full aspect-video shadow-sm transition-opacity duration-300", isLoaded ? "opacity-100" : "opacity-0")}
                     onLoadedData={() => setIsLoaded(true)}
                 />
             ) : (
-                <img 
-                    src={mediaUrl} 
-                    alt="Bukti Pelanggaran" 
+                <img
+                    src={mediaUrl}
+                    alt="Bukti Pelanggaran"
                     className={cn("w-full h-auto object-contain max-h-87.5 shadow-sm transition-opacity duration-300", isLoaded ? "opacity-100" : "opacity-0")}
                     onLoad={() => setIsLoaded(true)}
                 />
             )}
-            
+
             {isLoaded && (
                 <div className="absolute top-2 right-2 opacity-0 group-hover/media:opacity-100 transition-opacity">
-                    <a href={mediaUrl} download target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="bg-white/90 backdrop-blur px-2.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-900 shadow-xl hover:bg-white transition-all flex items-center gap-1.5">Download Bukti</a>
+                    <a href={mediaUrl} download target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="cursor-pointer bg-white/90 backdrop-blur px-2.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-900 shadow-xl hover:bg-white transition-all flex items-center gap-1.5">Download Bukti</a>
                 </div>
             )}
         </div>
@@ -44,6 +97,8 @@ const MediaWrapper = ({ mediaUrl, mediaType, isVideo }) => {
 
 const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const [expandedLogId, setExpandedLogId] = useState(null);
+    const [showSeverityHelp, setShowSeverityHelp] = useState(false);
+    const navigate = useNavigate();
     const isSuperAdmin = user?.role === 'super_admin';
     const excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
 
@@ -139,6 +194,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     }
 
     const attempt = item.latest_exam_attempt || item;
+    const isParticipantsCompact = activeTab === 'participants';
 
     const totalQuestions =
         attempt?.total_questions ||
@@ -152,13 +208,109 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const unansweredCount = typeof answeredCount === 'number' ? Math.max(0, totalQuestions - answeredCount) : null;
 
     const logs = item.proctoring_logs || attempt?.proctoring_logs || [];
+    const totalEventsCount = logs.length;
     const warningsCount = logs.filter(l => l.event_type === 'low_light').length;
-    const eventsCount = logs.length;
+    const infoCount = logs.filter((log) => {
+        const isWarning = log.event_type === 'low_light';
+        const isEvidence = log.event_type === 'full_recording_evidence' || log.media_type === 'video';
+        const isViolation = !isWarning && !excludedCountEvents.includes(log.event_type) && !isEvidence;
+        return !isWarning && !isEvidence && !isViolation;
+    }).length;
     const computedViolationsCount = Math.max(
         item.violations_count || 0,
         item.latest_exam_attempt?.violations_count || 0,
         logs.filter(l => !excludedCountEvents.includes(l.event_type)).length
     );
+
+    const rawEmail =
+        item?.email ||
+        item?.user?.email ||
+        attempt?.user?.email ||
+        attempt?.participant?.email ||
+        "";
+
+    const rawName =
+        item?.name ||
+        item?.user?.name ||
+        attempt?.user?.name ||
+        attempt?.participant?.name ||
+        "";
+
+    const navigateTo = (path) => {
+        const initialSearch = rawEmail || rawName || "";
+        navigate(path, initialSearch ? { state: { initialSearch } } : undefined);
+    };
+
+    if (isParticipantsCompact) {
+        return (
+            <div className="space-y-5">
+                <div className="bg-zinc-50 p-5 rounded-xl border border-zinc-200 flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-white border border-zinc-200 flex items-center justify-center text-zinc-400 shrink-0"><User size={24} /></div>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h4 className="font-semibold text-zinc-900 truncate">{(item.name || item.user?.name) || 'Peserta'}</h4>
+                            <StatusBadge type="violation-indicator" status={item.latest_exam_attempt?.status === 'cheated' || item.status === 'cheated' ? 'cheated' : (computedViolationsCount > 0 ? 'violation' : 'clean')} />
+                        </div>
+                        <p className="text-xs text-zinc-500 truncate mt-0.5 font-medium">{isSuperAdmin ? (item.email || item.user?.email) : maskEmail(item.email || item.user?.email)}</p>
+                    </div>
+                </div>
+
+                <div className="bg-white border border-zinc-200 rounded-xl p-5 space-y-5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-5">
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-zinc-400"><Trophy size={14} /><span className="text-xs font-medium uppercase tracking-wider">Skor Akhir</span></div>
+                            <p className="text-sm font-semibold text-zinc-800">{attempt?.score || item.score || 0} <span className="text-xs text-zinc-400 ml-0.5 font-semibold">POIN</span></p>
+                        </div>
+                        <div className="space-y-2 text-right sm:text-left">
+                            <div className="flex items-center justify-end sm:justify-start gap-2 text-zinc-400"><Clock size={14} /><span className="text-xs font-medium uppercase tracking-wider">Durasi</span></div>
+                            <p className="text-sm font-semibold text-zinc-800">{calculateDuration(attempt?.started_at || item.started_at, attempt?.submitted_at || item.submitted_at) || (item.duration_formatted || "-")}</p>
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-zinc-400"><Target size={14} /><span className="text-xs font-medium uppercase tracking-wider">Jawaban Benar</span></div>
+                            <p className="text-sm font-semibold text-zinc-800">{correctCount}/{totalQuestions} <span className="text-xs text-zinc-400 ml-0.5 font-semibold">SOAL</span></p>
+                        </div>
+                        <div className="space-y-2 text-right sm:text-left">
+                            <div className="flex items-center justify-end sm:justify-start gap-2 text-zinc-400"><Monitor size={14} /><span className="text-xs font-medium uppercase tracking-wider">Perangkat</span></div>
+                            <p className="text-sm font-semibold text-zinc-800 capitalize truncate">{attempt?.device_type || item.device_type || 'Personal Computer'}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider">Aksi Lanjutan</p>
+                    </div>
+
+                    <SummaryStats totals={{ totalEvents: totalEventsCount, violations: computedViolationsCount, warnings: warningsCount, info: infoCount }} />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Button
+                            variant="dark"
+                            className="w-full justify-between"
+                            onClick={() => navigateTo("/admin/results")}
+                        >
+                            <span className="inline-flex items-center gap-2"><Trophy size={16} /> Lihat Hasil Ujian</span>
+                            <ArrowRight size={16} />
+                        </Button>
+                        <Button
+                            variant={computedViolationsCount > 0 ? "danger" : "secondary"}
+                            className="w-full justify-between"
+                            onClick={() => navigateTo("/admin/violations")}
+                        >
+                            <span className="inline-flex items-center gap-2"><ShieldAlert size={16} /> Lihat Pelanggaran</span>
+                            <ArrowRight size={16} />
+                        </Button>
+                    </div>
+
+                    {computedViolationsCount > 0 && (
+                        <p className="text-xs font-medium text-zinc-600 leading-relaxed">
+                            Bukti foto/video dan detail kejadian ditampilkan lengkap di halaman <span className="font-semibold">Pelanggaran</span> atau pada modal detail di halaman <span className="font-semibold">Hasil Ujian</span>.
+                        </p>
+                    )}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-5">
@@ -216,15 +368,42 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
             </div>
 
             <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-5">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between gap-3 mb-3">
                     <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider">Log Kejadian Lengkap</p>
-                    <div className="flex items-center gap-1.5 text-zinc-900 font-semibold text-sm">
-                        <ShieldAlert size={16} className={cn(computedViolationsCount > 0 ? "text-red-500" : "text-zinc-400")} />
-                        <span>{computedViolationsCount} pelanggaran</span>
-                        {warningsCount > 0 && <span className="text-amber-700">• {warningsCount} peringatan</span>}
-                        <span className="text-zinc-400 font-semibold">• {eventsCount} kejadian</span>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowSeverityHelp((v) => !v)}
+                        aria-expanded={showSeverityHelp}
+                        aria-controls="severity-help"
+                        title="Klik untuk melihat keterangan kategori"
+                        className={cn(
+                            "cursor-pointer inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                            showSeverityHelp
+                                ? "bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800"
+                                : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300"
+                        )}
+                    >
+                        <HelpCircle size={16} />
+                        Keterangan
+                        <ChevronDown size={16} className={cn("transition-transform", showSeverityHelp && "rotate-180")} />
+                    </button>
                 </div>
+
+                <div className="mb-4">
+                    <SummaryStats totals={{ totalEvents: totalEventsCount, violations: computedViolationsCount, warnings: warningsCount, info: infoCount }} />
+                </div>
+
+                {showSeverityHelp && (
+                    <div id="severity-help" className="mb-4 bg-white border border-zinc-200 rounded-xl p-4 text-xs text-zinc-600 space-y-2">
+                        <p className="text-xs font-semibold text-zinc-800">Kategori & dampaknya</p>
+                        <ul className="list-disc pl-5 space-y-1">
+                            <li><span className="font-semibold text-red-700">Pelanggaran</span>: pindah tab, keluar layar penuh, membuka aplikasi lain, meninggalkan ujian terlalu lama, dan kejadian lain yang menambah hitungan pelanggaran.</li>
+                            <li><span className="font-semibold text-amber-700">Peringatan</span>: khusus peringatan pencahayaan kurang (tidak menambah pelanggaran).</li>
+                            <li><span className="font-semibold text-zinc-700">Info</span>: kejadian transisi/sistem seperti snapshot rutin atau “kembali ke ujian” (tidak menambah pelanggaran).</li>
+                        </ul>
+                        <p className="text-zinc-500 font-medium">Catatan: nilai ujian tidak berkurang oleh peringatan/info; nilai bisa menjadi 0 hanya jika peserta <span className="font-semibold">diskualifikasi</span>.</p>
+                    </div>
+                )}
 
                 {logs.length > 0 ? (
                     <div className="space-y-2">
@@ -235,6 +414,12 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                             const isWarning = log.event_type === 'low_light';
                             const isEvidence = log.event_type === 'full_recording_evidence' || log.media_type === 'video';
                             const isViolation = !isWarning && !excludedCountEvents.includes(log.event_type) && !isEvidence;
+
+                            const evidenceCtx = log?.details?.context || null;
+                            const evidenceMetaParts = [];
+                            if (evidenceCtx?.display_surface) evidenceMetaParts.push(`Surface: ${String(evidenceCtx.display_surface).toUpperCase()}`);
+                            if (evidenceCtx?.screen_source_resolution) evidenceMetaParts.push(`Source: ${evidenceCtx.screen_source_resolution}`);
+                            if (evidenceCtx?.window_resolution) evidenceMetaParts.push(`Window: ${evidenceCtx.window_resolution}`);
 
                             return (
                                 <div key={log.id || i} className={cn("bg-white rounded-xl border transition-all duration-200 overflow-hidden", isExpanded ? "border-zinc-400 shadow-sm" : "border-zinc-200/80 hover:border-zinc-400/70", hasMedia && "cursor-pointer")} onClick={() => hasMedia && setExpandedLogId(isExpanded ? null : log.id)}>
@@ -265,10 +450,15 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                                     </div>
                                     {isExpanded && mediaUrl && (
                                         <div className="px-4 pb-4 animate-in slide-in-from-top-2 duration-300">
-                                            <MediaWrapper 
-                                                mediaUrl={mediaUrl} 
-                                                mediaType={log.media_type} 
-                                                isVideo={log.event_type === 'full_recording_evidence' || log.media_type === 'video'} 
+                                            {evidenceMetaParts.length > 0 && (
+                                                <p className="mb-3 text-[10px] font-semibold text-zinc-600">
+                                                    {evidenceMetaParts.join(' • ')}
+                                                </p>
+                                            )}
+                                            <MediaWrapper
+                                                mediaUrl={mediaUrl}
+                                                mediaType={log.media_type}
+                                                isVideo={log.event_type === 'full_recording_evidence' || log.media_type === 'video'}
                                             />
                                         </div>
                                     )}

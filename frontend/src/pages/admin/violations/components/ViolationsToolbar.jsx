@@ -19,14 +19,21 @@ const ViolationsToolbar = ({
         { v: "logs", l: "Detail Log", icon: <List size={14} /> },
     ];
 
-    const sortOptions = [
-        { v: "newest", l: "Data Terbaru", d: "desc" },
-        { v: "oldest", l: "Data Terlama", d: "asc" },
-        { v: "violations_desc", l: "Pelanggaran Terbanyak", d: "desc" },
-        { v: "violations_asc", l: "Pelanggaran Tersedikit", d: "asc" },
-        { v: "name_asc", l: "Nama A-Z", d: "asc" },
-        { v: "name_desc", l: "Nama Z-A", d: "desc" },
-    ];
+    const sortOptions = viewMode === "logs"
+        ? [
+            { v: "newest", l: "Data Terbaru", d: "desc" },
+            { v: "oldest", l: "Data Terlama", d: "asc" },
+            { v: "name_asc", l: "Nama A-Z", d: "asc" },
+            { v: "name_desc", l: "Nama Z-A", d: "desc" },
+        ]
+        : [
+            { v: "newest", l: "Data Terbaru", d: "desc" },
+            { v: "oldest", l: "Data Terlama", d: "asc" },
+            { v: "violations_desc", l: "Pelanggaran Terbanyak", d: "desc" },
+            { v: "violations_asc", l: "Pelanggaran Tersedikit", d: "asc" },
+            { v: "name_asc", l: "Nama A-Z", d: "asc" },
+            { v: "name_desc", l: "Nama Z-A", d: "desc" },
+        ];
 
     const filterOptions = [
         { v: "all", l: "Semua Status" },

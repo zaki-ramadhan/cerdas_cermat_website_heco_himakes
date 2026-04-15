@@ -88,7 +88,7 @@ export const useSettingsLogic = (askConfirmation) => {
             title: nextState ? "Buka Akses Ujian?" : "Tutup Akses Ujian?",
             message: nextState ? 
                 "Peserta akan diperbolehkan untuk login dan mulai mengerjakan soal." : 
-                "Tindakan ini akan memutus paksa seluruh pengerjaan yang sedang berlangsung.",
+                "Peserta tidak bisa memulai ujian baru sampai akses dibuka kembali. Pengerjaan yang sedang berjalan tidak diputus otomatis (disarankan koordinasikan terlebih dahulu).",
             confirmText: nextState ? "Ya, Buka" : "Ya, Tutup",
             type: nextState ? "info" : "danger",
         });

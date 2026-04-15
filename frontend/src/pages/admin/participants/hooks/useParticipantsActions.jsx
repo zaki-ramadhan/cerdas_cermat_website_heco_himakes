@@ -94,14 +94,18 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
         );
     };
 
-    const handleExportParticipants = async () => {
+    const handleExportParticipants = async ({ search = '', status = 'all', isTrashMode = false } = {}) => {
+        if (isTrashMode) {
+            toast.warning("Ekspor tidak tersedia untuk data arsip/terhapus.");
+            return;
+        }
         const toastId = toast.loading("Menyiapkan data peserta...");
         try {
             const response = await api.get('/admin/participants/export', {
                 responseType: 'blob',
                 params: {
-                    search: new URLSearchParams(window.location.search).get('search') || '',
-                    status: new URLSearchParams(window.location.search).get('status') || 'all'
+                    search,
+                    status
                 }
             });
 

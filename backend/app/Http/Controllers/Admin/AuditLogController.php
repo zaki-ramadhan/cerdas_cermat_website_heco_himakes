@@ -14,6 +14,72 @@ class AuditLogController extends Controller
 {
     use LogsActivity;
 
+    private function normalizeActionKey(?string $action): ?string
+    {
+        if (!$action) return null;
+        $a = strtoupper(trim($action));
+
+        // Canonical keys
+        $aliases = [
+            'CREATED' => ['CREATED', 'CREATE', 'MENAMBAH', 'TAMBAH', 'ADDED', 'ADD', 'CREATED_AT'],
+            'UPDATED' => ['UPDATED', 'UPDATE', 'MENGUBAH', 'UBAH', 'EDIT', 'MENGEDIT', 'MODIFY', 'MODIFIED'],
+            'DELETED' => ['DELETED', 'DELETE', 'MENGHAPUS', 'HAPUS', 'TRASHED', 'REMOVED'],
+            'RESTORED' => ['RESTORED', 'RESTORE', 'MEMULIHKAN', 'PULIHKAN'],
+            'FORCE_DELETED' => ['FORCE_DELETED', 'FORCEDELETE', 'FORCEDELETED', 'MENGHAPUS PERMANEN', 'HAPUS PERMANEN'],
+            'LOGIN' => ['LOGIN', 'MASUK', 'SIGNIN'],
+            'LOGOUT' => ['LOGOUT', 'KELUAR', 'SIGNOUT'],
+            'RESET' => ['RESET', 'ATUR ULANG', 'RESETTING'],
+            'SEND' => ['SEND', 'KIRIM', 'SENT'],
+            'EXPORT' => ['EXPORT', 'EKSPOR'],
+        ];
+
+        foreach ($aliases as $key => $vals) {
+            if (in_array($a, $vals, true)) return $key;
+        }
+
+        // Heuristic fallback
+        if (str_contains($a, 'FORCE') && str_contains($a, 'DELETE')) return 'FORCE_DELETED';
+        if (str_contains($a, 'DELETE') || str_contains($a, 'HAPUS')) return 'DELETED';
+        if (str_contains($a, 'UPDATE') || str_contains($a, 'UBAH') || str_contains($a, 'EDIT')) return 'UPDATED';
+        if (str_contains($a, 'CREATE') || str_contains($a, 'TAMBAH')) return 'CREATED';
+        if (str_contains($a, 'RESTORE') || str_contains($a, 'PULIH')) return 'RESTORED';
+        if (str_contains($a, 'LOGIN') || str_contains($a, 'MASUK')) return 'LOGIN';
+        if (str_contains($a, 'LOGOUT') || str_contains($a, 'KELUAR')) return 'LOGOUT';
+        if (str_contains($a, 'EXPORT') || str_contains($a, 'EKSPOR')) return 'EXPORT';
+        if (str_contains($a, 'SEND') || str_contains($a, 'KIRIM')) return 'SEND';
+
+        return $a;
+    }
+
+    private function normalizeTargetKey(?string $target): ?string
+    {
+        if (!$target) return null;
+        $t = trim($target);
+
+        $map = [
+            // Canonical => aliases
+            'User' => ['User', 'Admin', 'Pengguna/Peserta', 'Pengguna', 'Peserta'],
+            'Participant' => ['Participant', 'Peserta'],
+            'Question' => ['Question', 'Soal'],
+            'Category' => ['Category', 'Kategori'],
+            'AccessCode' => ['AccessCode', 'Kode Akses', 'Access Codes', 'Access-Code'],
+            'Setting' => ['Setting', 'Settings', 'Pengaturan'],
+            'Option' => ['Option', 'Opsi Jawaban', 'Pilihan Jawaban'],
+            'ExamAttempt' => ['ExamAttempt', 'Sesi Ujian', 'Ujian'],
+            'ProctoringLog' => ['ProctoringLog', 'Log', 'Log Proctoring'],
+            'ExamResults' => ['ExamResults', 'Nilai', 'Hasil Ujian'],
+            'AuditLog' => ['AuditLog', 'Log Audit'],
+        ];
+
+        foreach ($map as $key => $aliases) {
+            foreach ($aliases as $alias) {
+                if (strcasecmp($t, $alias) === 0) return $key;
+            }
+        }
+
+        return $t;
+    }
+
     public function index(Request $request)
     {
         try {
@@ -27,17 +93,47 @@ class AuditLogController extends Controller
             $query = ActivityLog::with('user:id,name');
 
             if ($search) {
-                $query->where('details', 'like', "%{$search}%");
+                $query->where(function ($q) use ($search) {
+                    $q->where('details', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+                });
             }
             if ($action && $action !== 'all') {
-                $query->where('action', strtoupper($action));
+                $requested = $this->normalizeActionKey($action);
+                $known = [
+                    'CREATED' => ['Menambah', 'Tambah', 'CREATED', 'created', 'CREATE'],
+                    'UPDATED' => ['Mengubah', 'Ubah', 'UPDATED', 'updated', 'UPDATE'],
+                    'DELETED' => ['Menghapus', 'Hapus', 'DELETED', 'deleted', 'DELETE'],
+                    'RESTORED' => ['Memulihkan', 'Pulihkan', 'RESTORED', 'restored', 'RESTORE'],
+                    'FORCE_DELETED' => ['Menghapus Permanen', 'Hapus Permanen', 'FORCE_DELETED', 'forceDeleted', 'forcedeleted', 'FORCEDELETE'],
+                    'LOGIN' => ['LOGIN', 'Masuk'],
+                    'LOGOUT' => ['LOGOUT', 'Keluar'],
+                    'RESET' => ['RESET', 'Atur Ulang'],
+                    'SEND' => ['SEND', 'Kirim'],
+                    'EXPORT' => ['EXPORT', 'Ekspor'],
+                ];
+                $query->whereIn('action', $known[$requested] ?? [$action]);
             }
             if ($target && $target !== 'all') {
-                $query->where('target', $target);
+                $requested = $this->normalizeTargetKey($target);
+                $known = [
+                    'User' => ['User', 'Admin', 'Pengguna/Peserta', 'Pengguna', 'Peserta'],
+                    'Participant' => ['Participant', 'Peserta', 'Pengguna/Peserta'],
+                    'Question' => ['Question', 'Soal'],
+                    'Category' => ['Category', 'Kategori'],
+                    'AccessCode' => ['AccessCode', 'Kode Akses'],
+                    'Setting' => ['Setting', 'Settings', 'Pengaturan'],
+                    'Option' => ['Option', 'Opsi Jawaban', 'Pilihan Jawaban'],
+                    'ExamAttempt' => ['ExamAttempt', 'Sesi Ujian', 'Ujian'],
+                    'ProctoringLog' => ['ProctoringLog', 'Log', 'Log Proctoring'],
+                    'ExamResults' => ['ExamResults', 'Nilai', 'Hasil Ujian'],
+                    'AuditLog' => ['AuditLog', 'Log Audit'],
+                ];
+                $query->whereIn('target', $known[$requested] ?? [$target]);
             }
 
             $query->applySort($sortKey, $sortDir, [
-                'name' => fn($q, $dir) => $query->join('users', 'activity_logs.user_id', '=', 'users.id')
+                'name' => fn($q, $dir) => $q->join('users', 'activity_logs.user_id', '=', 'users.id')
                     ->orderBy('users.name', $dir)
                     ->orderBy('activity_logs.created_at', 'desc')
                     ->select('activity_logs.*'),
@@ -46,7 +142,14 @@ class AuditLogController extends Controller
 
             $query->orderBy('id', 'desc');
 
-            return response()->json($query->paginate($perPage));
+            $paginated = $query->paginate($perPage);
+            $paginated->getCollection()->transform(function ($item) {
+                $item->action_key = $this->normalizeActionKey($item->action);
+                $item->target_key = $this->normalizeTargetKey($item->target);
+                return $item;
+            });
+
+            return response()->json($paginated);
         } catch (\Exception $e) {
             Log::error('Audit Logs Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal memuat log audit'], 500);

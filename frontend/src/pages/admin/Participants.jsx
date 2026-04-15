@@ -19,7 +19,7 @@ const Participants = () => {
     const dataHook = useParticipantsData(user);
     const {
         data, totalServerItems, loading, isFetching, isError, fetchData,
-        searchTerm, setSearchTerm, filterStatus, setFilterStatus,
+        searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, isInitialized, isTrashMode, setIsTrashMode
     } = dataHook;
@@ -32,8 +32,8 @@ const Participants = () => {
             <ParticipantsHeader 
                 loading={loading} 
                 onRefresh={() => fetchData(true)} 
-                onExport={handleExportParticipants} 
-                hasData={totalServerItems > 0}
+                onExport={() => handleExportParticipants({ search: debouncedSearch || "", status: filterStatus || "all", isTrashMode })}
+                hasData={!isTrashMode && totalServerItems > 0}
             />
             <ParticipantsToolbar
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
@@ -64,7 +64,14 @@ const Participants = () => {
                 </div>
             )}
 
-            <DetailModal isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} selectedItem={selectedItem} activeTab="participants" />
+            <DetailModal
+                isOpen={isDetailOpen}
+                onClose={() => setIsDetailOpen(false)}
+                selectedItem={selectedItem}
+                activeTab="participants"
+                user={user}
+                loading={loading}
+            />
             <TrashCleanupModal trash={trash} targetName="peserta" />
         </div>
     );

@@ -125,14 +125,15 @@ export const useMediaRecorder = (user) => {
     }, [buildRecordStream]);
 
     const captureSnapshot = useCallback(async (violationMsg = null) => {
+        const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
         const canvas = document.createElement('canvas');
         canvas.width = 1280;
         canvas.height = 720;
         const ctx = canvas.getContext('2d');
 
-        if (screenStreamRef.current) {
+        if (screenStream) {
             const video = document.createElement('video');
-            video.srcObject = screenStreamRef.current;
+            video.srcObject = screenStream;
             video.muted = true;
             try {
                 await video.play();
@@ -210,8 +211,7 @@ export const useMediaRecorder = (user) => {
         ctx.fillRect(0, 660, 1280, 60);
 
         ctx.fillStyle = "white";
-        ctx.font = "bold 18px monospace";
-        ctx.textBaseline = "middle";
+        ctx.textBaseline = "top";
 
         const timestamp = new Date().toLocaleString('id-ID', {
             year: 'numeric', month: '2-digit', day: '2-digit',
@@ -219,8 +219,18 @@ export const useMediaRecorder = (user) => {
             hour12: false
         });
 
-        const text = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${timestamp} WIB`;
-        ctx.fillText(text, 30, 690);
+        const header = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${timestamp} WIB`;
+        ctx.font = "bold 14px monospace";
+        ctx.fillText(header, 30, 666);
+
+        const track = screenStream?.getVideoTracks?.()?.[0] || null;
+        const settings = track?.getSettings?.() || {};
+        const surface = settings.displaySurface ? String(settings.displaySurface).toUpperCase() : "UNKNOWN";
+        const srcRes = settings.width && settings.height ? `${settings.width}x${settings.height}` : "UNKNOWN";
+        const footer = `SURF:${surface} | SRC:${srcRes}`;
+        ctx.font = "12px monospace";
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.fillText(footer, 30, 688);
 
         return new File([await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))], "evidence.jpg", { type: "image/jpeg" });
     }, [user]);

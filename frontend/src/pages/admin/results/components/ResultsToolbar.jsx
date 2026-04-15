@@ -17,8 +17,8 @@ const ResultsToolbar = ({
         { v: "score_asc", l: "Skor Terendah", d: "asc" },
         { v: "duration_asc", l: "Durasi Tercepat", d: "asc" },
         { v: "duration_desc", l: "Durasi Terlama", d: "desc" },
-        { v: "violation_desc", l: "Pelanggaran Terbanyak", d: "desc" },
-        { v: "violation_asc", l: "Pelanggaran Tersedikit", d: "asc" },
+        { v: "violations_desc", l: "Pelanggaran Terbanyak", d: "desc" },
+        { v: "violations_asc", l: "Pelanggaran Tersedikit", d: "asc" },
         { v: "name_asc", l: "Nama A-Z", d: "asc" },
         { v: "name_desc", l: "Nama Z-A", d: "desc" },
     ];

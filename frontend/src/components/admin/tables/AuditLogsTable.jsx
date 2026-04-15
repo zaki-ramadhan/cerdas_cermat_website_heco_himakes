@@ -25,11 +25,11 @@ const AuditLogsTable = ({
     const translateAction = (action) => {
         if (!action) return "";
         const map = {
-            created: "Tambah",
-            updated: "Ubah",
-            deleted: "Hapus",
-            restored: "Pulihkan",
-            forceDeleted: "Hapus Permanen",
+            CREATED: "Tambah",
+            UPDATED: "Ubah",
+            DELETED: "Hapus",
+            RESTORED: "Pulihkan",
+            FORCE_DELETED: "Hapus Permanen",
             LOGIN: "Masuk",
             LOGOUT: "Keluar",
             DELETE: "Hapus",
@@ -49,8 +49,8 @@ const AuditLogsTable = ({
             Option: "Pilihan Jawaban",
             AccessCode: "Kode Akses",
             Participant: "Peserta",
-            User: "Admin",
-            Settings: "Pengaturan",
+            User: "Pengguna",
+            Setting: "Pengaturan",
             ExamResults: "Nilai",
             Violation: "Pelanggaran",
             ProctoringLog: "Log",
@@ -60,38 +60,38 @@ const AuditLogsTable = ({
         return map[target] || target;
     };
 
-    const getActionColor = (action) => {
-        const act = action.toLowerCase();
-        if (act.includes("delete") || act.includes("failed")) return "bg-red-50 text-red-700 border-red-100";
-        if (act.includes("create")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
-        if (act.includes("update") || act.includes("toggle")) return "bg-amber-50 text-amber-700 border-amber-100";
-        if (act.includes("restored")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
-        if (act.includes("login") || act.includes("logout")) return "bg-blue-50 text-blue-700 border-blue-100";
-        if (act.includes("reset")) return "bg-purple-50 text-purple-700 border-purple-100";
-        if (act.includes("send") || act.includes("export")) return "bg-indigo-50 text-indigo-700 border-indigo-100";
+    const getActionColor = (actionKey) => {
+        const act = String(actionKey || "").toUpperCase();
+        if (act === "DELETED" || act === "FORCE_DELETED" || act.includes("DELETE")) return "bg-red-50 text-red-700 border-red-100";
+        if (act === "CREATED" || act.includes("CREATE")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (act === "UPDATED" || act.includes("UPDATE") || act.includes("TOGGLE")) return "bg-amber-50 text-amber-700 border-amber-100";
+        if (act === "RESTORED" || act.includes("RESTORE")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
+        if (act === "LOGIN" || act === "LOGOUT") return "bg-blue-50 text-blue-700 border-blue-100";
+        if (act === "RESET") return "bg-purple-50 text-purple-700 border-purple-100";
+        if (act === "SEND" || act === "EXPORT") return "bg-indigo-50 text-indigo-700 border-indigo-100";
         return "bg-zinc-50 text-zinc-700 border-zinc-100";
     };
 
-    const renderDetails = (details, action, target) => {
+    const renderDetails = (details, actionKey, targetKey) => {
         if (!details) return "-";
 
         try {
             const parsed = typeof details === 'string' ? JSON.parse(details) : details;
             const label = parsed.label || `#${parsed.id || '?'}`;
-            const targetName = translateTarget(target);
+            const targetName = translateTarget(targetKey);
 
             let description = "";
-            const actionLower = action.toLowerCase();
+            const actionUpper = String(actionKey || "").toUpperCase();
 
-            if (actionLower === 'created') {
+            if (actionUpper === 'CREATED') {
                 description = `Menambah ${targetName} baru: ${label}`;
-            } else if (actionLower === 'deleted') {
+            } else if (actionUpper === 'DELETED') {
                 description = `Menghapus ${targetName} ke sampah: ${label}`;
-            } else if (actionLower === 'forcedeleted') {
+            } else if (actionUpper === 'FORCE_DELETED') {
                 description = `Menghapus ${targetName} secara permanen: ${label}`;
-            } else if (actionLower === 'restored') {
+            } else if (actionUpper === 'RESTORED') {
                 description = `Memulihkan ${targetName} dari sampah: ${label}`;
-            } else if (actionLower === 'updated') {
+            } else if (actionUpper === 'UPDATED') {
                 const changes = parsed.attributes ? Object.keys(parsed.attributes) : [];
                 if (changes.length > 0) {
                     const fields = changes.map(f => {
@@ -113,7 +113,9 @@ const AuditLogsTable = ({
                             password: "Password",
                             is_maintenance_mode: "Mode Pemeliharaan",
                             maintenance_duration: "Durasi Pemeliharaan",
-                            is_exam_active: "Status Ujian",
+                            maintenance_countdown: "Countdown Maintenance",
+                            exam_time_windows: "Jadwal Sesi Ujian",
+                            is_exam_active: "Status Akses Ujian",
                         };
                         return fieldMap[f] || f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                     }).join(", ");
@@ -121,6 +123,10 @@ const AuditLogsTable = ({
                 } else {
                     description = `Memperbarui data ${targetName}: ${label}`;
                 }
+            } else if (actionUpper === 'LOGIN') {
+                description = `Admin masuk ke sistem.`;
+            } else if (actionUpper === 'LOGOUT') {
+                description = `Admin keluar dari sistem.`;
             } else {
                 description = (typeof details === 'string' && details.startsWith('{')) 
                     ? `Aktivitas pada ${targetName} ${label}` 
@@ -133,7 +139,14 @@ const AuditLogsTable = ({
                 </span>
             );
         } catch (e) {
-            return <span className="text-zinc-500">{details}</span>;
+            // Handle legacy plain-string logs in a user-friendly Indonesian form.
+            const d = String(details || "");
+            const act = String(actionKey || "").toUpperCase();
+            if (act === 'LOGIN') return <span className="text-zinc-600 font-medium">Admin masuk ke sistem.</span>;
+            if (act === 'LOGOUT') return <span className="text-zinc-600 font-medium">Admin keluar dari sistem.</span>;
+            if (d.includes('logged in')) return <span className="text-zinc-600 font-medium">Admin masuk ke sistem.</span>;
+            if (d.includes('logged out')) return <span className="text-zinc-600 font-medium">Admin keluar dari sistem.</span>;
+            return <span className="text-zinc-500">{d}</span>;
         }
     };
 
@@ -154,6 +167,8 @@ const AuditLogsTable = ({
                     <TableSkeleton rows={itemsPerPage || 10} cols={6} />
                 ) : (
                     data.map((item, index) => {
+                        const actionKey = item.action_key || item.action;
+                        const targetKey = item.target_key || item.target;
                         return (
                             <tr key={item.id} className="hover:bg-zinc-50/50 transition-colors text-zinc-700 border-b border-zinc-100">
                                 <TableTd.Number
@@ -177,21 +192,21 @@ const AuditLogsTable = ({
                                 <TableTd align="center">
                                     <span className={cn(
                                         "inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
-                                        getActionColor(item.action)
+                                        getActionColor(actionKey)
                                     )}>
-                                        {translateAction(item.action)}
+                                        {translateAction(String(actionKey || "").toUpperCase())}
                                     </span>
                                 </TableTd>
 
                                 <TableTd align="center">
                                     <span className="bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full border border-zinc-200 text-[11px] font-semibold">
-                                        {translateTarget(item.target)}
+                                        {translateTarget(targetKey)}
                                     </span>
                                 </TableTd>
 
                                 <TableTd className="text-xs text-zinc-600 max-w-md">
                                     <EmptyStateWrapper>
-                                        {renderDetails(item.details, item.action, item.target)}
+                                        {renderDetails(item.details, actionKey, targetKey)}
                                     </EmptyStateWrapper>
                                 </TableTd>
                             </tr>

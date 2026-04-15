@@ -75,6 +75,8 @@ class ExamResultController extends Controller
             }
 
             $query->applySort($sortKey, $sortDir, [
+                'newest' => fn($q) => $q->orderBy('submitted_at', 'desc')->orderBy('id', 'desc'),
+                'oldest' => fn($q) => $q->orderBy('submitted_at', 'asc')->orderBy('id', 'asc'),
                 'name' => fn($q, $dir) => $q->orderBy(
                     \App\Models\User::select('name')
                         ->whereColumn('users.id', 'exam_attempts.user_id')
@@ -116,9 +118,11 @@ class ExamResultController extends Controller
     {
         try {
             $search  = $request->query('search');
-            $trash   = $request->query('trash') === 'true';
+            // Reports should only include active (non-trashed) data.
+            $trash   = false;
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
+            $violationStatus = $request->query('violation_status', 'all');
 
             $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ['submitted', 'forced_submitted', 'cheated']);
 
@@ -150,6 +154,12 @@ class ExamResultController extends Controller
                 $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             }
 
+            if ($violationStatus === 'has_violation') {
+                $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']));
+            } elseif ($violationStatus === 'no_violation') {
+                $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light']));
+            }
+
             $attempts = $query->orderBy('score', 'desc')->orderBy('submitted_at', 'asc')->get();
 
             if ($attempts->isEmpty()) {
@@ -160,8 +170,9 @@ class ExamResultController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Laporan Hasil Ujian');
 
-            $headers = ['Peringkat', 'Nama Peserta', 'Alamat Email', 'Skor Akhir', 'Benar', 'Salah', 'Waktu Mulai', 'Waktu Selesai', 'Durasi (Menit)', 'Jumlah Pelanggaran', 'Status Kelulusan'];
-            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+            // Keep report lean: align with table's essential columns.
+            $headers = ['Peringkat', 'Nama Peserta', 'Alamat Email', 'Skor Akhir', 'Durasi', 'Jumlah Pelanggaran', 'Status', 'Waktu Selesai'];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
             
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
@@ -186,27 +197,22 @@ class ExamResultController extends Controller
                     elseif ($m > 0) $durationStr = "{$m}m";
                     else $durationStr = "{$s}d";
                 }
-                $totalQuestions = is_array($at->question_order) ? count($at->question_order) : 60;
-                $wrongCount = $totalQuestions - $at->correct_count;
 
                 $sheet->setCellValue('A'.$row, $at->calculated_rank);
                 $sheet->setCellValue('B'.$row, $at->user->name);
                 $sheet->setCellValue('C'.$row, $at->user->email);
                 $sheet->setCellValue('D'.$row, $at->score);
                 $sheet->getStyle('D'.$row)->getNumberFormat()->setFormatCode('#,##0');
-                $sheet->setCellValue('E'.$row, $at->correct_count);
-                $sheet->setCellValue('F'.$row, $wrongCount);
-                $sheet->setCellValue('G'.$row, $startedAt ? $startedAt->format('d/m/Y H:i') : '-');
+                $sheet->setCellValue('E'.$row, $durationStr);
+                $sheet->setCellValue('F'.$row, $at->violations_count);
+                $sheet->getStyle('F'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->setCellValue('G'.$row, $statusMapping[$at->status] ?? $at->status);
                 $sheet->setCellValue('H'.$row, $submittedAt ? $submittedAt->format('d/m/Y H:i') : '-');
-                $sheet->setCellValue('I'.$row, $durationStr);
-                $sheet->setCellValue('J'.$row, $at->violations_count);
-                $sheet->getStyle('J'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $sheet->setCellValue('K'.$row, $statusMapping[$at->status] ?? $at->status);
                 $row++;
             }
 
             foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
-            $sheet->freezePane('A2'); $sheet->setAutoFilter('A1:K1');
+            $sheet->freezePane('A2'); $sheet->setAutoFilter('A1:H1');
 
             $writer = new Xlsx($spreadsheet);
             $fileName = 'Hasil_Ujian_Peserta_' . date('d-m-Y_H-i') . '.xlsx';

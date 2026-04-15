@@ -13,11 +13,11 @@ const ParticipantsHeader = ({ loading, onRefresh, onExport, hasData = true }) =>
                     loading={loading}
                     onClick={onRefresh}
                 />
-                <HeaderActions.Export 
+                <HeaderActions.Export
                     onClick={onExport}
                     loading={loading}
                     disabled={!hasData}
-                    title={!hasData ? "Tidak ada data untuk diekspor" : "Ekspor ke Excel"}
+                    tooltip={!hasData ? "Ekspor tidak tersedia untuk data arsip/terhapus atau data kosong" : "Ekspor ke Excel"}
                 />
             </HeaderActions>
         </div>

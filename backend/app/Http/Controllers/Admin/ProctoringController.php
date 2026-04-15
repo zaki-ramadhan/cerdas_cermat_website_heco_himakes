@@ -24,7 +24,8 @@ class ProctoringController extends Controller
             $accessCodeId = $request->query('access_code_id', 'all');
 
             // Keep evidence logs visible in admin (video/photo), but ignore periodic/return markers.
-            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
+            // For Excel report, export only "real violations" (exclude warnings & evidence-only markers).
+            $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
 
             $query = ProctoringLog::with(['attempt.user:id,name,email'])
                 ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId) {
@@ -111,7 +112,8 @@ class ProctoringController extends Controller
         try {
             $perPage = $request->query('per_page', 20);
             $search = $request->query('search');
-            $status = $request->query('status', 'all'); 
+            // status here means attempt status (consistent with UI filter), not event_type.
+            $status = $request->query('status', 'all');
             $sortKey = $request->query('sort_key', 'created_at');
             $sortDir = $request->query('sort_dir', 'desc');
             $simulation = $request->query('simulation') === 'true';
@@ -121,22 +123,29 @@ class ProctoringController extends Controller
             $excludedEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start'];
 
             $query = ProctoringLog::with(['attempt.user:id,name,email', 'media'])
-                ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId) {
+                ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status, $excludedEvents) {
                     $q->where('is_simulation', $simulation);
                     if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
                         $q->where('access_code_id', $accessCodeId);
                     }
+
+                    if ($status !== 'all') {
+                        if ($status === 'in_progress') $q->where('status', 'in_progress');
+                        elseif ($status === 'finished') $q->whereIn('status', ['submitted', 'forced_submitted']);
+                        elseif ($status === 'cheated') $q->where('status', 'cheated');
+                        elseif ($status === 'violation') $q->whereHas('proctoringLogs', fn($p) => $p->whereNotIn('event_type', $excludedEvents));
+                    }
                 });
 
-            if ($status === 'all') {
-                $query->whereNotIn('event_type', $excludedEvents);
-            } else {
-                $query->where('event_type', $status);
-            }
+            $query->whereNotIn('event_type', $excludedEvents);
 
             if ($search) {
-                $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+                $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
             }
+
+            // Support *_asc / *_desc keys used by the toolbar.
+            if (str_ends_with($sortKey, '_asc')) { $sortKey = str_replace('_asc', '', $sortKey); $sortDir = 'asc'; }
+            if (str_ends_with($sortKey, '_desc')) { $sortKey = str_replace('_desc', '', $sortKey); $sortDir = 'desc'; }
 
             if ($sortKey === 'newest') { $sortKey = 'created_at'; $sortDir = 'desc'; }
             if ($sortKey === 'oldest') { $sortKey = 'created_at'; $sortDir = 'asc'; }
@@ -148,6 +157,12 @@ class ProctoringController extends Controller
                     ->orderBy('proctoring_logs.created_at', 'desc')
                     ->select('proctoring_logs.*');
             } else {
+                // Whitelist to avoid accidental SQL errors from unexpected sort keys.
+                $allowed = ['created_at', 'updated_at', 'duration', 'severity', 'event_type'];
+                if (!in_array($sortKey, $allowed, true)) {
+                    $sortKey = 'created_at';
+                    $sortDir = 'desc';
+                }
                 $query->orderBy($sortKey, $sortDir)->orderBy('proctoring_logs.id', 'desc');
             }
 
@@ -194,10 +209,16 @@ class ProctoringController extends Controller
                 elseif ($status === 'cheated') $query->where('status', 'cheated');
             }
 
-            if ($search) { $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%")); }
+            if ($search) { $query->whereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")); }
+
+            // Support *_asc / *_desc keys used by the toolbar.
+            if (str_ends_with($sortKey, '_asc')) { $sortKey = str_replace('_asc', '', $sortKey); $sortDir = 'asc'; }
+            if (str_ends_with($sortKey, '_desc')) { $sortKey = str_replace('_desc', '', $sortKey); $sortDir = 'desc'; }
 
             if ($sortKey === 'newest') { $sortKey = 'updated_at'; $sortDir = 'desc'; }
             if ($sortKey === 'oldest') { $sortKey = 'updated_at'; $sortDir = 'asc'; }
+
+            if ($sortKey === 'violations') { $sortKey = 'violations_count'; }
 
             if ($sortKey === 'name') {
                 $query->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $sortDir)->select('exam_attempts.*');

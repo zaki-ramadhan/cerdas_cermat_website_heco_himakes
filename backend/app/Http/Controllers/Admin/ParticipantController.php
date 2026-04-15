@@ -89,7 +89,8 @@ class ParticipantController extends Controller
         try {
             $search = $request->query('search');
             $status = $request->query('status', 'all');
-            $trash  = $request->query('trash') === 'true';
+            // Reports should only include active (non-trashed) data.
+            $trash  = false;
 
             $query = User::where('role', 'user');
             if ($trash) $query->onlyTrashed();
@@ -98,6 +99,18 @@ class ParticipantController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");
                 });
+            }
+
+            if ($status !== 'all') {
+                switch ($status) {
+                    case 'verified': $query->whereNotNull('email_verified_at'); break;
+                    case 'unverified': $query->whereNull('email_verified_at'); break;
+                    case 'idle': $query->whereDoesntHave('examAttempts'); break;
+                    case 'in_progress': $query->whereHas('examAttempts', fn($q) => $q->where('status', 'in_progress')); break;
+                    case 'submitted': $query->whereHas('examAttempts', fn($q) => $q->whereIn('status', ['submitted', 'forced_submitted'])); break;
+                    case 'cheated': $query->whereHas('examAttempts', fn($q) => $q->where('status', 'cheated')); break;
+                    case 'violation': $query->whereHas('examAttempts', fn($q) => $q->whereHas('proctoringLogs')); break;
+                }
             }
 
             $participants = $query->with(['latestExamAttempt'])->orderBy('name', 'asc')->get();
@@ -110,8 +123,8 @@ class ParticipantController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Daftar Peserta');
 
-            $headers = ['Nama Lengkap', 'Alamat Email', 'Metode Pendaftaran', 'Status Verifikasi', 'Status Ujian Terakhir', 'Skor', 'Tgl Registrasi'];
-            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+            $headers = ['Nama Lengkap', 'Alamat Email', 'Status Verifikasi', 'Status Ujian Terakhir', 'Tgl Registrasi'];
+            $cols = ['A', 'B', 'C', 'D', 'E'];
 
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
@@ -131,32 +144,25 @@ class ParticipantController extends Controller
             $row = 2;
             foreach ($participants as $p) {
                 $statusUjian = 'Belum Mengikuti';
-                $skor = 0;
                 if ($p->latestExamAttempt) {
                     $statusUjian = $statusMapping[$p->latestExamAttempt->status] ?? $p->latestExamAttempt->status;
-                    $skor = $p->latestExamAttempt->score;
                 }
 
                 $sheet->setCellValue('A'.$row, $p->name);
                 $sheet->setCellValue('B'.$row, $p->email);
-                $sheet->setCellValue('C'.$row, $p->google_id ? 'Akun Google' : 'Email & Password');
-
                 $verifiedAt = $p->email_verified_at ? 'Terverifikasi (' . Carbon::parse($p->email_verified_at)->format('d/m/Y H:i') . ')' : 'Belum Verifikasi';
-                $sheet->setCellValue('D'.$row, $verifiedAt);
-                $sheet->setCellValue('E'.$row, $statusUjian);
-
-                $sheet->setCellValue('F'.$row, $skor);
-                $sheet->getStyle('F'.$row)->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->setCellValue('C'.$row, $verifiedAt);
+                $sheet->setCellValue('D'.$row, $statusUjian);
 
                 $createdAt = $p->created_at ? Carbon::parse($p->created_at)->format('d/m/Y H:i') : '-';
-                $sheet->setCellValue('G'.$row, $createdAt);
+                $sheet->setCellValue('E'.$row, $createdAt);
 
                 $row++;
             }
 
             foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
             $sheet->freezePane('A2');
-            $sheet->setAutoFilter('A1:G1');
+            $sheet->setAutoFilter('A1:E1');
 
             $writer = new Xlsx($spreadsheet);
             $fileName = 'Data_Peserta_HECO_' . date('d-m-Y_H-i') . '.xlsx';

@@ -9,6 +9,70 @@ use Carbon\Carbon;
 
 class ExamService
 {
+    /**
+     * Get exam access status and reason (for user-facing messages).
+     *
+     * @return array{active:bool, reason:?string, message:?string}
+     */
+    public function getExamAccessStatus(): array
+    {
+        if ($this->isMaintenanceMode()) {
+            return [
+                'active' => false,
+                'reason' => 'maintenance',
+                'message' => 'Sistem sedang dalam pemeliharaan. Harap tunggu beberapa saat.',
+            ];
+        }
+
+        $isEnabled = (bool) \App\Models\Setting::getValue('is_exam_active', true);
+        if (!$isEnabled) {
+            return [
+                'active' => false,
+                'reason' => 'manual_closed',
+                'message' => 'Akses pengerjaan ujian sedang ditutup sementara oleh panitia.',
+            ];
+        }
+
+        $windows = \App\Models\Setting::getValue('exam_time_windows', []);
+        if (!is_array($windows) || empty($windows)) {
+            return ['active' => true, 'reason' => null, 'message' => null];
+        }
+
+        $now = Carbon::now('Asia/Jakarta');
+        $validWindows = 0;
+
+        foreach ($windows as $w) {
+            if (!is_array($w)) continue;
+            $start = $w['start_at'] ?? null;
+            $end = $w['end_at'] ?? null;
+            if (!$start || !$end) continue;
+
+            try {
+                $startAt = Carbon::parse($start, 'Asia/Jakarta');
+                $endAt = Carbon::parse($end, 'Asia/Jakarta');
+            } catch (\Exception $e) {
+                continue;
+            }
+
+            if ($endAt->lte($startAt)) continue;
+
+            $validWindows++;
+            if ($now->betweenIncluded($startAt, $endAt)) {
+                return ['active' => true, 'reason' => null, 'message' => null];
+            }
+        }
+
+        // If the admin saved only invalid/empty rows, do not accidentally lock the exam forever.
+        if ($validWindows === 0) {
+            return ['active' => true, 'reason' => null, 'message' => null];
+        }
+
+        return [
+            'active' => false,
+            'reason' => 'outside_schedule',
+            'message' => 'Ujian sedang di luar jadwal sesi yang ditentukan panitia.',
+        ];
+    }
     public function calculateScore(ExamAttempt $attempt)
     {
         $answers = $attempt->answers()->with('option:id,is_correct')->get();
@@ -210,28 +274,7 @@ class ExamService
      */
     public function isExamActive(): bool
     {
-        $isEnabled = (bool) \App\Models\Setting::getValue('is_exam_active', true);
-        if (!$isEnabled) return false;
-
-        $windows = \App\Models\Setting::getValue('exam_time_windows', []);
-        if (!is_array($windows) || empty($windows)) return true;
-
-        $now = Carbon::now('Asia/Jakarta');
-        foreach ($windows as $w) {
-            $start = $w['start_at'] ?? null;
-            $end = $w['end_at'] ?? null;
-            if (!$start || !$end) continue;
-
-            try {
-                $startAt = Carbon::parse($start, 'Asia/Jakarta');
-                $endAt = Carbon::parse($end, 'Asia/Jakarta');
-                if ($now->betweenIncluded($startAt, $endAt)) return true;
-            } catch (\Exception $e) {
-                continue;
-            }
-        }
-
-        return false;
+        return (bool) ($this->getExamAccessStatus()['active'] ?? false);
     }
 
     /**

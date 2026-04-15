@@ -173,12 +173,18 @@ const GenericAdminPage = ({
                 </div>
             )}
 
-            <AdminForms 
-                isOpen={isFormOpen} onClose={() => setIsFormOpen(false)}
-                type={type} mode={formMode} data={editingItem}
-                onSuccess={() => { setIsFormOpen(false); fetchData(); }}
-                {...extraFormProps}
+            <AdminForms
                 {...dataHook}
+                {...extraFormProps}
+                isOpen={isFormOpen}
+                onClose={() => setIsFormOpen(false)}
+                type={type}
+                mode={formMode}
+                data={editingItem}
+                onSuccess={() => {
+                    setIsFormOpen(false);
+                    fetchData();
+                }}
             />
             <DetailModal 
                 isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)}

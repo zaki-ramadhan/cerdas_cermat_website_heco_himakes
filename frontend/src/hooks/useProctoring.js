@@ -34,6 +34,30 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         return () => clearTimeout(t);
     }, [initialViolationCount]);
 
+    const getEvidenceContext = useCallback(() => {
+        try {
+            const stream = globalThis.examScreenStream || null;
+            const track = stream?.getVideoTracks?.()?.[0] || null;
+            const settings = track?.getSettings?.() || {};
+
+            const displaySurface = settings.displaySurface || null;
+            const screenSourceResolution = settings.width && settings.height ? `${settings.width}x${settings.height}` : null;
+
+            return {
+                client_time: new Date().toISOString(),
+                display_surface: displaySurface,
+                screen_source_resolution: screenSourceResolution,
+                window_resolution: `${window.innerWidth}x${window.innerHeight}`,
+                device_pixel_ratio: window.devicePixelRatio || 1,
+                is_fullscreen: !!document.fullscreenElement,
+                visibility_state: document.visibilityState || null,
+                user_agent: (navigator.userAgent || "").slice(0, 180) || null,
+            };
+        } catch (e) {
+            return { client_time: new Date().toISOString() };
+        }
+    }, []);
+
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
         const now = Date.now();
         if (lastLoggedRef.current.type === type && now - lastLoggedRef.current.at < 1200) return;
@@ -109,7 +133,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
                 }
             }
 
-            logEventWithMedia(eventType, severity, { message: msg }, evidenceFile, 'image');
+            logEventWithMedia(eventType, severity, { message: msg, context: getEvidenceContext() }, evidenceFile, 'image');
             setIsWindowFocused(false);
 
             if (typeof requestVideoEvidence === 'function' && ['tab_switch', 'window_blur', 'fullscreen_exit'].includes(eventType)) {
@@ -128,7 +152,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
                 const activeType = activeViolationTypeRef.current;
                 const returnEvent = activeType ? returnEventMap[activeType] : null;
                 if (returnEvent) {
-                    logEventWithMedia(returnEvent, 'medium', { message: 'Peserta kembali ke halaman ujian' }, null, null, duration);
+                    logEventWithMedia(returnEvent, 'medium', { message: 'Peserta kembali ke halaman ujian', context: getEvidenceContext() }, null, null, duration);
                 }
                 violationStartRef.current = null;
                 activeViolationTypeRef.current = null;
@@ -215,7 +239,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
         };
-    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence]);
+    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext]);
 
     useEffect(() => {
 

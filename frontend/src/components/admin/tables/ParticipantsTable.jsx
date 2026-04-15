@@ -52,7 +52,7 @@ const ParticipantsTable = ({
                             isTrashMode={isTrashMode}
                             extraColumns={[
                                 ...extraColumns,
-                                (item) => <span className="text-xs text-zinc-500 font-medium">{item.email_verified_at ? formatDateTime(item.email_verified_at) : "Belum Verifikasi"}</span>
+                                (item) => <span className="text-xs text-zinc-500 font-medium">{formatDateTime(item.created_at)}</span>
                             ]}
                         />
                     ))

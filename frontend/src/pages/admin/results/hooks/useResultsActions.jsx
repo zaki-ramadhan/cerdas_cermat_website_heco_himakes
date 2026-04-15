@@ -77,15 +77,16 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
         );
     };
 
-    const handleExport = async () => {
+    const handleExport = async ({ search = '', accessCodeId = 'all', violationStatus = 'all', simulation = false } = {}) => {
         const toastId = toast.loading("Menyiapkan laporan hasil ujian...");
         try {
-            const urlParams = new URLSearchParams(window.location.search);
             const response = await api.get('/admin/exam-results/export', {
                 responseType: 'blob',
                 params: {
-                    search: urlParams.get('search') || '',
-                    trash: urlParams.get('trash') || 'false'
+                    search,
+                    access_code_id: accessCodeId,
+                    violation_status: violationStatus,
+                    simulation: simulation ? 'true' : 'false',
                 }
             });
 

@@ -17,21 +17,23 @@ const AuditLogsToolbar = ({
 
     const actionOptions = [
         { v: "all", l: "Semua Aksi" },
-        { v: "Menambah", l: "Menambah Data" },
-        { v: "Mengubah", l: "Mengubah Data" },
-        { v: "Menghapus", l: "Menghapus Data" },
-        { v: "Masuk", l: "Login" },
-        { v: "Keluar", l: "Logout" },
+        { v: "CREATED", l: "Menambah Data" },
+        { v: "UPDATED", l: "Mengubah Data" },
+        { v: "DELETED", l: "Menghapus Data" },
+        { v: "RESTORED", l: "Memulihkan Data" },
+        { v: "FORCE_DELETED", l: "Hapus Permanen" },
+        { v: "LOGIN", l: "Login" },
+        { v: "LOGOUT", l: "Logout" },
     ];
 
     const targetOptions = [
         { v: "all", l: "Semua Target" },
-        { v: "Pengguna/Peserta", l: "Peserta" },
-        { v: "Soal", l: "Soal" },
-        { v: "Kategori", l: "Kategori" },
-        { v: "Kode Akses", l: "Kode Akses" },
-        { v: "Admin", l: "Admin" },
-        { v: "Pengaturan", l: "Pengaturan" },
+        { v: "Participant", l: "Peserta" },
+        { v: "User", l: "Pengguna (Admin/Peserta)" },
+        { v: "Question", l: "Soal" },
+        { v: "Category", l: "Kategori" },
+        { v: "AccessCode", l: "Kode Akses" },
+        { v: "Setting", l: "Pengaturan" },
     ];
 
     return (

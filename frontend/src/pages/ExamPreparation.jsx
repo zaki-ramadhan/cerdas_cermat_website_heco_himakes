@@ -81,10 +81,11 @@ const ExamPreparation = () => {
             });
 
             const track = stream.getVideoTracks()[0];
-            const settings = track.getSettings();
+            const settings = track?.getSettings ? track.getSettings() : {};
 
             if (settings.displaySurface && settings.displaySurface !== 'monitor') {
-                track.stop();
+                stream.getTracks().forEach((t) => t.stop());
+                window.examScreenStream = null;
                 const msg = "Anda wajib membagikan SELURUH LAYAR (Entire Screen), bukan hanya Tab atau Jendela tertentu.";
                 toast.error(msg, { autoClose: 5000 });
                 setError(msg);

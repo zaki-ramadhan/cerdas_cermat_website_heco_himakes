@@ -27,8 +27,11 @@ class ExamFlowController extends Controller
             $isAdmin = in_array($user->role, ['admin', 'super_admin']);
             $isBypass = $isAdmin && $request->input('is_bypass') === true;
 
-            if (!$this->examService->isExamActive() && !$isAdmin) {
-                return $this->error('Akses pengerjaan ujian sedang ditutup sementara oleh panitia.', 403);
+            if (!$isAdmin) {
+                $accessStatus = $this->examService->getExamAccessStatus();
+                if (!$accessStatus['active']) {
+                    return $this->error($accessStatus['message'] ?? 'Akses pengerjaan ujian sedang ditutup sementara oleh panitia.', 403);
+                }
             }
 
             if ($isBypass) {
@@ -121,11 +124,15 @@ class ExamFlowController extends Controller
         $user = $request->user();
         $isAdmin = in_array($user->role, ['admin', 'super_admin']);
 
-        if (!$this->examService->isExamActive() && !$isAdmin) {
+        if (!$isAdmin) {
+            $accessStatus = $this->examService->getExamAccessStatus();
+            if (!$accessStatus['active']) {
             return response()->json([
-                'message' => 'Akses pengerjaan ujian sedang ditutup sementara oleh panitia.',
-                'code' => 'EXAM_INACTIVE'
-            ], 403);
+                    'message' => $accessStatus['message'] ?? 'Akses pengerjaan ujian sedang ditutup sementara oleh panitia.',
+                    'code' => 'EXAM_INACTIVE',
+                    'reason' => $accessStatus['reason'] ?? null,
+                ], 403);
+            }
         }
 
         $isBypass = $isAdmin && $request->input('is_bypass') === true;
