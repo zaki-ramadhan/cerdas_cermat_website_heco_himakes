@@ -55,8 +55,8 @@ class DashboardController extends Controller
                 'total_access_codes' => AccessCode::count(),
                 'violation_count'    => (int) $violationCount,
                 'average_score'      => round((float) ($stats->avg_score ?? 0), 1),
-                'total_logs'         => ActivityLog::count(),
-                'recent_logs'        => ActivityLog::with('user:id,name')->latest('id')->take(5)->get(),
+                'total_logs'         => ActivityLog::adminActors()->count(),
+                'recent_logs'        => ActivityLog::adminActors()->with('user:id,name,role,deleted_at')->latest('id')->take(5)->get(),
                 'total_admins'       => User::where('role', 'admin')->count(),
                 'total_super_admins' => User::where('role', 'super_admin')->count(),
             ];

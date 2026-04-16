@@ -21,6 +21,13 @@ class ActivityLog extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
+    }
+
+    public function scopeAdminActors($query)
+    {
+        return $query->whereHas('user', function ($q) {
+            $q->withTrashed()->whereIn('role', ['admin', 'super_admin']);
+        });
     }
 }

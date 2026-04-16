@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Request;
 
 class GlobalAdminObserver
 {
+    private function shouldLogAdminActivity(): bool
+    {
+        return Auth::check() && in_array(Auth::user()?->role, ['admin', 'super_admin'], true);
+    }
+
     private function log($model, $action)
     {
         $modelName = class_basename($model);
@@ -23,7 +28,7 @@ class GlobalAdminObserver
 
         broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
 
-        if ($modelName !== 'ActivityLog' && Auth::check()) {
+        if ($modelName !== 'ActivityLog' && $this->shouldLogAdminActivity()) {
             $actionTranslations = [
                 'created' => 'Menambah',
                 'updated' => 'Mengubah',

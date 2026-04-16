@@ -87,7 +87,7 @@ class AuditLogController extends Controller
             $action = $request->query('action');
             $target = $request->query('target');
 
-            $query = ActivityLog::with('user:id,name');
+            $query = ActivityLog::adminActors()->with('user:id,name,role,deleted_at');
 
             if ($search) {
                 $query->where(function ($q) use ($search) {
@@ -161,7 +161,7 @@ class AuditLogController extends Controller
             $days = $request->older_than_days;
 
             return DB::transaction(function () use ($days) {
-                $query = ActivityLog::query();
+                $query = ActivityLog::adminActors();
 
                 if ($days > 0) {
                     $query->where('created_at', '<', now()->subDays($days));
