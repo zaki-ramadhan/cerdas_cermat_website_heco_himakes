@@ -31,7 +31,7 @@ const ExamMain = () => {
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
 
-    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, uploadEvidence, recordAndUploadClip, downloadRecording } = useMediaRecorder(user);
+    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, downloadRecording } = useMediaRecorder(user);
 
     const examRef = React.useRef(null);
     const syncTimeRef = React.useRef(null);
@@ -60,7 +60,7 @@ const ExamMain = () => {
     const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);
 
     const exam = useExamLogic({
-        user, navigate, stopRecording, uploadEvidence,
+        user, navigate, stopRecording,
         downloadRecording, syncTime: handleSyncTime,
         syncAbsentSeconds: handleSyncAbsentSeconds,
         isViolationModalOpen, absentSeconds: 0
@@ -89,7 +89,7 @@ const ExamMain = () => {
         captureSnapshot,
         async (eventType) => {
             if (!isProctoringActive || !simulationMode.shouldCaptureEvidence) return;
-            await recordAndUploadClip({ seconds: 15, reason: eventType });
+            await recordAndUploadClip({ reason: eventType });
         }
     );
 

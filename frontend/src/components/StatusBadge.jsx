@@ -31,7 +31,7 @@ const VIOLATION_TYPE_MAP = {
     absent_timeout: { text: "Terlalu Lama Pergi", color: "bg-red-600 text-white border-red-700 shadow-sm" },
     periodic_snapshot: { text: "Snapshot Kamera", color: "bg-blue-50 text-blue-700 border-blue-200" },
     copy_paste_detected: { text: "Copy-Paste", color: "bg-zinc-100 text-zinc-700 border-zinc-200" },
-    full_recording_evidence: { text: "Rekaman Bukti", color: "bg-purple-50 text-purple-700 border-purple-200" },
+    full_recording_evidence: { text: "Video Bukti", color: "bg-purple-50 text-purple-700 border-purple-200" },
     low_light: { text: "Pencahayaan Kurang", color: "bg-amber-50 text-amber-800 border-amber-200" },
     camera_error: { text: "Kamera Mati", color: "bg-red-50 text-red-700 border-red-200" },
     disqualified: { text: "Diskualifikasi", color: "bg-red-600 text-white border-red-700" }

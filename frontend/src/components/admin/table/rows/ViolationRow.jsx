@@ -3,6 +3,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import ParticipantBaseRow from "@/components/admin/tables/shared/ParticipantBaseRow";
 import TableActions from "@/components/admin/TableActions";
 import { cn, formatDateTime } from "@/utils/utils";
+import { buildEvidencePreviewState, getEvidenceSummary } from "@/components/admin/table/utils/mediaPreview";
 
 const ViolationRow = ({ item, viewMode, setPreviewMedia, ...props }) => {
     const summaryColumns = [
@@ -18,15 +19,24 @@ const ViolationRow = ({ item, viewMode, setPreviewMedia, ...props }) => {
     const detailColumns = [
         () => <StatusBadge type="violations" status={item.event_type} />,
         () => <span className="text-xs font-medium text-zinc-500">{formatDateTime(item.created_at)}</span>,
-        () => item.media_url ? (
-            <TableActions.Image
-                onClick={(event) => {
-                    event.stopPropagation();
-                    setPreviewMedia?.({ url: item.media_url, type: item.media_type });
-                }}
-                title="Lihat Bukti"
-            />
-        ) : null,
+        () => {
+            const previewState = buildEvidencePreviewState(item);
+            if (!previewState) return null;
+
+            const evidenceSummary = getEvidenceSummary(item);
+            return (
+                <TableActions.Media
+                    mediaCount={evidenceSummary.mediaCount}
+                    hasImage={evidenceSummary.hasImage}
+                    hasVideo={evidenceSummary.hasVideo}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        setPreviewMedia?.(previewState);
+                    }}
+                    title={evidenceSummary.mediaCount > 1 ? `Lihat ${evidenceSummary.mediaCount} bukti media` : "Lihat bukti media"}
+                />
+            );
+        },
     ];
 
     return (

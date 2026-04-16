@@ -11,7 +11,7 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
     const pipVideoRef = useRef(null);
     const pipSourceVideoRef = useRef(null);
     const pipCanvasRef = useRef(null);
-    const pipDrawTimerRef = useRef(null);
+    const pipDrawFrameRef = useRef(null);
     const pipMirrorStreamRef = useRef(null);
 
     useEffect(() => {
@@ -24,9 +24,9 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
     }, [webcamStream]);
 
     const stopPipMirror = useCallback(() => {
-        if (pipDrawTimerRef.current) {
-            clearInterval(pipDrawTimerRef.current);
-            pipDrawTimerRef.current = null;
+        if (pipDrawFrameRef.current) {
+            cancelAnimationFrame(pipDrawFrameRef.current);
+            pipDrawFrameRef.current = null;
         }
 
         const pipVideo = pipVideoRef.current;
@@ -59,7 +59,7 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
         const settings = videoTrack.getSettings?.() || {};
         const width = Number(settings.width) || 480;
         const height = Number(settings.height) || 360;
-        const fps = Number(settings.frameRate) || 15;
+        const fps = Number(settings.frameRate) || 24;
 
         if (!pipCanvasRef.current) pipCanvasRef.current = document.createElement("canvas");
         const canvas = pipCanvasRef.current;
@@ -84,20 +84,27 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
         pipVideo.autoplay = true;
         await pipVideo.play().catch(() => {});
 
-        if (pipDrawTimerRef.current) clearInterval(pipDrawTimerRef.current);
-        pipDrawTimerRef.current = setInterval(() => {
-            if (!pipSourceVideoRef.current || pipSourceVideoRef.current.readyState < 2) return;
-            try {
-                ctx.save();
-                ctx.clearRect(0, 0, width, height);
-                ctx.translate(width, 0);
-                ctx.scale(-1, 1);
-                ctx.drawImage(pipSourceVideoRef.current, 0, 0, width, height);
-                ctx.restore();
-            } catch (e) {
-                // ignore draw errors
+        const targetFrameInterval = 1000 / Math.min(30, Math.max(12, fps));
+        let lastDrawAt = 0;
+        const drawFrame = (now) => {
+            if (pipSourceVideoRef.current && pipSourceVideoRef.current.readyState >= 2) {
+                if (now - lastDrawAt >= targetFrameInterval) {
+                    lastDrawAt = now;
+                    try {
+                        ctx.save();
+                        ctx.clearRect(0, 0, width, height);
+                        ctx.translate(width, 0);
+                        ctx.scale(-1, 1);
+                        ctx.drawImage(pipSourceVideoRef.current, 0, 0, width, height);
+                        ctx.restore();
+                    } catch (e) {
+                        // ignore draw errors and keep the loop alive
+                    }
+                }
             }
-        }, Math.round(1000 / Math.min(30, Math.max(5, fps))));
+            pipDrawFrameRef.current = requestAnimationFrame(drawFrame);
+        };
+        pipDrawFrameRef.current = requestAnimationFrame(drawFrame);
 
         return true;
     }, []);
@@ -166,9 +173,9 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                     className="w-full h-full object-cover opacity-90"
                     screenshotFormat="image/jpeg"
                     videoConstraints={{
-                        width: 480,
-                        height: 360,
-                        frameRate: 15,
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        frameRate: { ideal: 24, max: 30 },
                         facingMode: "user"
                     }}
                 />

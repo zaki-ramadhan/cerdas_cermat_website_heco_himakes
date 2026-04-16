@@ -28,10 +28,14 @@ class GoogleAuthController extends Controller
             $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
 
             if (empty($googleUser->user['verified_email'])) {
-                return redirect()->away($frontendUrl . "/login?message=Email Google tidak terverifikasi.");
+                return redirect()->away($frontendUrl . "/login?message=Email Google tidak terverifikasi.&type=warning");
             }
 
-            $user = User::where('email', $googleUser->getEmail())->first();
+            $user = User::withTrashed()->where('email', $googleUser->getEmail())->first();
+
+            if ($user?->trashed()) {
+                return redirect()->away($frontendUrl . "/login?message=Akun dengan email ini sedang dinonaktifkan. Silakan hubungi panitia untuk pemulihan akun.&type=warning");
+            }
 
             if (!$user) {
                 $user = User::create([
@@ -80,7 +84,7 @@ class GoogleAuthController extends Controller
             return redirect()->away($redirectUrl);
         } catch (\Exception $e) {
             Log::error('Google Auth Error: ' . $e->getMessage());
-            return redirect()->away(config('app.frontend_url', 'http://localhost:5173') . "/login?message=Gagal terhubung dengan Google.");
+            return redirect()->away(config('app.frontend_url', 'http://localhost:5173') . "/login?message=Gagal terhubung dengan Google.&type=warning");
         }
     }
 }

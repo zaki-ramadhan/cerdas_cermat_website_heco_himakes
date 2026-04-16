@@ -76,7 +76,7 @@ const PreparationStep3 = ({
 
     return (
         <div className="w-full max-w-5xl z-10">
-            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
                 <Card className="border border-red-100 shadow-sm bg-white overflow-hidden">
                     <div className="px-6 py-4 border-b border-red-50 bg-red-50/30 flex items-center gap-3">
                         <AlertCircle className="w-5 h-5 text-red-600" />

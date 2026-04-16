@@ -70,14 +70,18 @@ export const useExamEvents = ({ exam }) => {
         }
 
         if (!offlineSinceRef.current) offlineSinceRef.current = Date.now();
-        setTimeout(() => setOfflineSeconds(0), 0);
-
-        if (timerRef.current) clearInterval(timerRef.current);
-        timerRef.current = setInterval(() => {
+        const updateOfflineSeconds = () => {
             const since = offlineSinceRef.current || Date.now();
             const next = Math.floor((Date.now() - since) / 1000);
             lastOfflineDurationRef.current = next;
             setOfflineSeconds(next);
+        };
+
+        updateOfflineSeconds();
+
+        if (timerRef.current) clearInterval(timerRef.current);
+        timerRef.current = setInterval(() => {
+            updateOfflineSeconds();
         }, 1000);
 
         return () => {

@@ -3,6 +3,12 @@ import RecordRTC from 'recordrtc';
 import fixWebmDuration from 'fix-webm-duration';
 import api from '@/api/axios';
 
+const EVIDENCE_PREBUFFER_SECONDS = 5;
+const EVIDENCE_POSTBUFFER_SECONDS = 5;
+const EVIDENCE_TOTAL_SECONDS = EVIDENCE_PREBUFFER_SECONDS + EVIDENCE_POSTBUFFER_SECONDS;
+const EVIDENCE_TIMESLICE_MS = 1000;
+const EVIDENCE_BUFFER_WINDOW_MS = (EVIDENCE_PREBUFFER_SECONDS + 2) * 1000;
+
 export const useMediaRecorder = (user) => {
     const recordRTCRef = useRef(null);
     const startTimeRef = useRef(null);
@@ -11,6 +17,10 @@ export const useMediaRecorder = (user) => {
     const webcamStreamRef = useRef(null);
     const clipInProgressRef = useRef(false);
     const lastClipAtRef = useRef(0);
+    const rollingRecorderRef = useRef(null);
+    const rollingChunksRef = useRef([]);
+    const rollingChunkStartedAtRef = useRef(0);
+    const rollingStreamSignatureRef = useRef(null);
 
     useEffect(() => {
         return () => {
@@ -18,7 +28,29 @@ export const useMediaRecorder = (user) => {
                 recordRTCRef.current.destroy();
                 recordRTCRef.current = null;
             }
+            if (rollingRecorderRef.current && rollingRecorderRef.current.state !== 'inactive') {
+                try { rollingRecorderRef.current.stop(); } catch (e) { /* ignore */ }
+            }
+            rollingRecorderRef.current = null;
+            rollingChunksRef.current = [];
+            rollingStreamSignatureRef.current = null;
         };
+    }, []);
+
+    const getStreamSignature = useCallback((stream) => {
+        if (!stream?.getTracks) return null;
+        return stream.getTracks().map((track) => `${track.kind}:${track.id}`).join('|');
+    }, []);
+
+    const stopRollingRecorder = useCallback(() => {
+        const recorder = rollingRecorderRef.current;
+        if (recorder && recorder.state !== 'inactive') {
+            try { recorder.stop(); } catch (e) { /* ignore */ }
+        }
+        rollingRecorderRef.current = null;
+        rollingChunksRef.current = [];
+        rollingChunkStartedAtRef.current = 0;
+        rollingStreamSignatureRef.current = null;
     }, []);
 
     const buildRecordStream = useCallback(() => {
@@ -38,6 +70,68 @@ export const useMediaRecorder = (user) => {
 
         return recordStream.getTracks().length > 0 ? recordStream : null;
     }, []);
+
+    const ensureRollingRecorderStarted = useCallback(() => {
+        if (typeof MediaRecorder === 'undefined') return;
+
+        const inputStream = buildRecordStream();
+        if (!inputStream) return;
+
+        const streamSignature = getStreamSignature(inputStream);
+        const existingRecorder = rollingRecorderRef.current;
+
+        if (existingRecorder && existingRecorder.state !== 'inactive' && rollingStreamSignatureRef.current === streamSignature) {
+            return;
+        }
+
+        stopRollingRecorder();
+
+        let recorder;
+        try {
+            recorder = new MediaRecorder(inputStream, {
+                mimeType: 'video/webm;codecs=vp8,opus',
+                videoBitsPerSecond: 256000,
+            });
+        } catch (e) {
+            try {
+                recorder = new MediaRecorder(inputStream);
+            } catch (err) {
+                return;
+            }
+        }
+
+        rollingChunksRef.current = [];
+        rollingChunkStartedAtRef.current = Date.now();
+        rollingStreamSignatureRef.current = streamSignature;
+
+        recorder.ondataavailable = (event) => {
+            if (!event.data || event.data.size <= 0) return;
+
+            const chunkEndedAt = Date.now();
+            const chunkStartedAt = rollingChunkStartedAtRef.current || (chunkEndedAt - EVIDENCE_TIMESLICE_MS);
+            rollingChunkStartedAtRef.current = chunkEndedAt;
+
+            rollingChunksRef.current.push({
+                blob: event.data,
+                startedAt: chunkStartedAt,
+                endedAt: chunkEndedAt,
+            });
+
+            const cutoff = chunkEndedAt - EVIDENCE_BUFFER_WINDOW_MS;
+            rollingChunksRef.current = rollingChunksRef.current.filter((chunk) => chunk.endedAt >= cutoff);
+        };
+
+        recorder.onerror = () => {
+            stopRollingRecorder();
+        };
+
+        try {
+            recorder.start(EVIDENCE_TIMESLICE_MS);
+            rollingRecorderRef.current = recorder;
+        } catch (e) {
+            stopRollingRecorder();
+        }
+    }, [buildRecordStream, getStreamSignature, stopRollingRecorder]);
 
     const startRecording = useCallback(() => {
         if (recordRTCRef.current) return;
@@ -59,8 +153,6 @@ export const useMediaRecorder = (user) => {
     }, [buildRecordStream]);
 
     const ensureRecordingStarted = useCallback(() => {
-        if (recordRTCRef.current) return;
-
         const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
         const webcamStream = webcamStreamRef.current || null;
         const hasScreenVideo = !!screenStream?.getVideoTracks?.()?.length;
@@ -71,8 +163,9 @@ export const useMediaRecorder = (user) => {
             return;
         }
 
-        startRecording();
-    }, [startRecording]);
+        ensureRollingRecorderStarted();
+        if (!recordRTCRef.current) startRecording();
+    }, [ensureRollingRecorderStarted, startRecording]);
 
     const setScreenStream = useCallback((stream) => {
         screenStreamRef.current = stream;
@@ -95,6 +188,7 @@ export const useMediaRecorder = (user) => {
                         if (recordRTCRef.current === recorder) {
                             recordRTCRef.current = null;
                         }
+                        stopRollingRecorder();
                         resolve(blob);
                     });
                 } catch (e) {
@@ -103,53 +197,65 @@ export const useMediaRecorder = (user) => {
                     if (recordRTCRef.current === recorder) {
                         recordRTCRef.current = null;
                     }
+                    stopRollingRecorder();
                     resolve(null);
                 }
             } else {
+                stopRollingRecorder();
                 resolve(null);
             }
         });
+    }, [stopRollingRecorder]);
+
+    const waitForPostbuffer = useCallback((targetEndedAt) => {
+        return new Promise((resolve) => {
+            const timeoutAt = Date.now() + (EVIDENCE_POSTBUFFER_SECONDS * 1000) + 2500;
+
+            const check = () => {
+                const latestChunkEnd = rollingChunksRef.current[rollingChunksRef.current.length - 1]?.endedAt || 0;
+                if (latestChunkEnd >= targetEndedAt || Date.now() >= timeoutAt) {
+                    resolve();
+                    return;
+                }
+                setTimeout(check, 250);
+            };
+
+            check();
+        });
     }, []);
 
-    const recordClip = useCallback(async (seconds = 15) => {
+    const recordClip = useCallback(async ({ reason = null } = {}) => {
+        if (!reason) return null;
         if (clipInProgressRef.current) return null;
         const now = Date.now();
         if (now - lastClipAtRef.current < 90_000) return null;
 
-        const inputStream = buildRecordStream();
-        if (!inputStream) return null;
+        ensureRollingRecorderStarted();
+        if (!rollingRecorderRef.current || rollingRecorderRef.current.state === 'inactive') return null;
 
         clipInProgressRef.current = true;
         lastClipAtRef.current = now;
-        startTimeRef.current = Date.now();
+        startTimeRef.current = now - (EVIDENCE_PREBUFFER_SECONDS * 1000);
 
-        const recorder = new RecordRTC(inputStream, {
-            type: 'video',
-            mimeType: 'video/webm;codecs=vp8,opus',
-            bitsPerSecond: 256000,
-            frameRate: 10,
-            video: { width: 1280, height: 720 },
-            canvas: { width: 1280, height: 720 }
-        });
+        const targetStartedAt = now - (EVIDENCE_PREBUFFER_SECONDS * 1000);
+        const targetEndedAt = now + (EVIDENCE_POSTBUFFER_SECONDS * 1000);
 
-        return new Promise((resolve) => {
-            recorder.startRecording();
-            setTimeout(() => {
-                try {
-                    recorder.stopRecording(() => {
-                        const blob = recorder.getBlob();
-                        recorder.destroy();
-                        clipInProgressRef.current = false;
-                        resolve(blob || null);
-                    });
-                } catch (e) {
-                    try { recorder.destroy(); } catch (err) { /* ignore */ }
-                    clipInProgressRef.current = false;
-                    resolve(null);
-                }
-            }, Math.max(5, seconds) * 1000);
-        });
-    }, [buildRecordStream]);
+        try {
+            await waitForPostbuffer(targetEndedAt);
+
+            const selectedChunks = rollingChunksRef.current.filter(
+                (chunk) => chunk.endedAt > targetStartedAt && chunk.startedAt < targetEndedAt
+            );
+
+            if (selectedChunks.length === 0) return null;
+
+            return new Blob(selectedChunks.map((chunk) => chunk.blob), {
+                type: selectedChunks[0].blob.type || 'video/webm'
+            });
+        } finally {
+            clipInProgressRef.current = false;
+        }
+    }, [ensureRollingRecorderStarted, waitForPostbuffer]);
 
     const captureSnapshot = useCallback(async (violationMsg = null) => {
         const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
@@ -262,16 +368,16 @@ export const useMediaRecorder = (user) => {
         return new File([await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))], "evidence.jpg", { type: "image/jpeg" });
     }, [user]);
 
-    const uploadEvidence = useCallback(async (blob, reason = null) => {
-        if (!blob) return false;
+    const uploadEvidence = useCallback(async (blob, reason = null, durationMs = null) => {
+        if (!blob || !reason) return false;
 
-        const duration = Date.now() - (startTimeRef.current || Date.now());
+        const duration = durationMs ?? (Date.now() - (startTimeRef.current || Date.now()));
 
         return new Promise((resolve) => {
             fixWebmDuration(blob, duration, async (fixedBlob) => {
                 const formData = new FormData();
                 formData.append('video', fixedBlob, 'evidence_dq.webm');
-                if (reason) formData.append('reason', reason);
+                formData.append('reason', reason);
                 try {
                     await api.post('/exam/upload-recording', formData, {
                         headers: { 'Content-Type': 'multipart/form-data' }
@@ -285,10 +391,10 @@ export const useMediaRecorder = (user) => {
         });
     }, []);
 
-    const recordAndUploadClip = useCallback(async ({ seconds = 15, reason = null } = {}) => {
-        const blob = await recordClip(seconds);
+    const recordAndUploadClip = useCallback(async ({ reason = null } = {}) => {
+        const blob = await recordClip({ reason });
         if (!blob) return false;
-        return uploadEvidence(blob, reason);
+        return uploadEvidence(blob, reason, EVIDENCE_TOTAL_SECONDS * 1000);
     }, [recordClip, uploadEvidence]);
 
     const downloadRecording = useCallback((blob) => {

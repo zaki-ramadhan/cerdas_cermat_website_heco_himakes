@@ -23,10 +23,16 @@ class LoginController extends Controller
             'password' => 'required|string',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::withTrashed()->where('email', $request->email)->first();
 
         if (!$user) {
             return response()->json(['message' => 'Email ini belum terdaftar.'], 404);
+        }
+
+        if ($user->trashed()) {
+            return response()->json([
+                'message' => 'Akun dengan email ini sedang dinonaktifkan. Silakan hubungi panitia untuk pemulihan akun.'
+            ], 403);
         }
 
         if (!Hash::check($request->password, $user->password)) {

@@ -4,7 +4,7 @@ import api from '@/api/axios';
 import { clearExamSimulationProctoring } from '@/utils/examSimulationMode';
 import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
-export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
+export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
     const [initialTime, setInitialTime] = useState(3600);
     const [loading, setLoading] = useState(true);
     const [isSimulation, setIsSimulation] = useState(false);
@@ -133,10 +133,6 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             clearExamSimulationProctoring();
 
             const blob = evidenceBlob || await stopRecording();
-            
-            if (blob && (finalStatus === 'cheated' || (res.data.violations_count && res.data.violations_count > 0))) {
-                uploadEvidence(blob).catch(() => { /* ignore */ });
-            }
 
             toast.dismiss(tid);
 
@@ -175,7 +171,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                 endingRef.current = false;
             }
         }
-    }, [submitting, isExamComplete, stopHeartbeat, queueFinishSubmission, persistExamResult, navigate, stopRecording, uploadEvidence]);
+    }, [submitting, isExamComplete, stopHeartbeat, queueFinishSubmission, persistExamResult, navigate, stopRecording]);
 
     const handleDisqualified = useCallback(async () => {
         if (disqualifyingRef.current || endingRef.current || isDisqualified || isExamComplete) return;
@@ -194,7 +190,6 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         let blob = null;
         try {
             blob = await stopRecording();
-            if (blob) await uploadEvidence(blob);
         } catch (e) { /* ignore */ }
 
         await endExamSession({
@@ -204,7 +199,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             showDownload: true,
             evidenceBlob: blob
         });
-    }, [isDisqualified, isExamComplete, stopHeartbeat, stopRecording, uploadEvidence, endExamSession]);
+    }, [isDisqualified, isExamComplete, stopHeartbeat, stopRecording, endExamSession]);
 
     const handleAutoSubmit = useCallback(async () => {
         await endExamSession({

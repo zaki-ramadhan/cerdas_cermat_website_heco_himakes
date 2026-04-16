@@ -141,7 +141,7 @@ class ExamProctoringController extends Controller
     {
         $request->validate([
             'video' => 'required|file|mimes:webm,mp4|max:256000',
-            'reason' => 'nullable|string|max:100',
+            'reason' => 'required|string|max:100',
         ]);
         $attempt = $request->user()->currentExamAttempt;
 
@@ -155,7 +155,7 @@ class ExamProctoringController extends Controller
             'event_type' => 'full_recording_evidence',
             'severity' => 'high',
             'details' => [
-                'message' => 'Rekaman bukti pelanggaran.',
+                'message' => 'Video bukti pelanggaran.',
                 'reason' => $request->input('reason'),
             ],
             'media_path' => $path,

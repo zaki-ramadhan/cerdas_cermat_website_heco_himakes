@@ -13,47 +13,91 @@ const AuditLogsTable = lazy(() => import("./tables/AuditLogsTable"));
 
 import { Loader2, Image as ImageIcon, Video as VideoIcon, X } from "lucide-react";
 
-const PreviewMediaItem = ({ url, type, onClose }) => {
+const PreviewMediaItem = ({ items = [], initialIndex = 0, onClose }) => {
     const [isLoaded, setIsLoaded] = useState(false);
-    const isVideo = type === 'video' || url.toLowerCase().endsWith('.mp4') || url.toLowerCase().endsWith('.webm');
+    const [activeIndex, setActiveIndex] = useState(initialIndex);
+    const activeItem = items[activeIndex] || items[0] || null;
+
+    useEffect(() => {
+        setActiveIndex(initialIndex);
+    }, [initialIndex, items]);
+
+    useEffect(() => {
+        setIsLoaded(false);
+    }, [activeIndex, activeItem?.url]);
+
+    if (!activeItem?.url) return null;
+
+    const isVideo = activeItem.type === 'video' || activeItem.url.toLowerCase().endsWith('.mp4') || activeItem.url.toLowerCase().endsWith('.webm');
 
     return (
-        <div className="relative w-full h-full flex items-center justify-center">
-            {!isLoaded && (
-                <div className="flex flex-col items-center justify-center gap-4 text-zinc-500">
-                    <div className="relative">
-                        <Loader2 className="w-12 h-12 animate-spin text-blue-500/50" />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            {isVideo ? <VideoIcon size={18} /> : <ImageIcon size={18} />}
-                        </div>
-                    </div>
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] animate-pulse">Memproses Media...</p>
-                </div>
-            )}
-            
+        <div className="relative w-full max-w-5xl">
             <button 
                 onClick={onClose}
-                className="absolute -top-12 right-0 md:-right-12 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all cursor-pointer"
+                className="absolute top-0 right-0 z-30 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all cursor-pointer"
             >
                 <X size={24} />
             </button>
 
-            {isVideo ? (
-                <video 
-                    src={url} 
-                    controls 
-                    autoPlay 
-                    className={cn("max-h-[80vh] w-auto rounded-xl shadow-2xl transition-all duration-500", isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95")}
-                    onLoadedData={() => setIsLoaded(true)}
-                />
-            ) : (
-                <img 
-                    src={url} 
-                    alt="Evidence" 
-                    className={cn("max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl transition-all duration-500", isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95")}
-                    onLoad={() => setIsLoaded(true)}
-                />
-            )}
+            <div className="flex flex-col items-center gap-4 pt-12">
+                {items.length > 1 && (
+                    <div className="relative z-20 flex flex-wrap justify-center gap-2 px-4">
+                        {items.map((item, index) => {
+                            const thumbIsVideo = item.type === 'video' || item.url?.toLowerCase().endsWith('.mp4') || item.url?.toLowerCase().endsWith('.webm');
+
+                            return (
+                                <button
+                                    key={item.id || `${item.url}-${index}`}
+                                    type="button"
+                                    onClick={() => setActiveIndex(index)}
+                                    className={cn(
+                                        "cursor-pointer inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                                        activeIndex === index
+                                            ? "bg-white text-zinc-900 border-white shadow-sm"
+                                            : "bg-white/10 text-white border-white/10 hover:bg-white/20"
+                                    )}
+                                >
+                                    {thumbIsVideo ? <VideoIcon size={14} /> : <ImageIcon size={14} />}
+                                    <span>{item.label || `Media ${index + 1}`}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
+                <div className="relative z-10 w-full min-h-[240px] flex items-center justify-center">
+                    {!isLoaded && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-zinc-500">
+                            <div className="relative">
+                                <Loader2 className="w-12 h-12 animate-spin text-blue-500/50" />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    {isVideo ? <VideoIcon size={18} /> : <ImageIcon size={18} />}
+                                </div>
+                            </div>
+                            <p className="text-xs font-bold uppercase tracking-[0.2em] animate-pulse">Memproses Media...</p>
+                        </div>
+                    )}
+
+                    {isVideo ? (
+                        <video 
+                            src={activeItem.url} 
+                            controls 
+                            autoPlay 
+                            preload="metadata"
+                            className={cn("max-h-[72vh] max-w-full w-auto rounded-xl shadow-2xl transition-all duration-500", isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95")}
+                            onLoadedData={() => setIsLoaded(true)}
+                        />
+                    ) : (
+                        <img 
+                            src={activeItem.url} 
+                            alt="Evidence" 
+                            loading="lazy"
+                            className={cn("max-h-[72vh] max-w-full w-auto object-contain rounded-xl shadow-2xl transition-all duration-500", isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95")}
+                            onLoad={() => setIsLoaded(true)}
+                        />
+                    )}
+                </div>
+            </div>
         </div>
     );
 };
@@ -225,8 +269,8 @@ const AdminTable = React.memo(({
                 <div className="fixed inset-0 z-[10000] bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer" onClick={() => setPreviewMedia(null)}>
                     <div className="relative max-w-4xl w-full flex items-center justify-center min-h-[200px]" onClick={(e) => e.stopPropagation()}>
                         <PreviewMediaItem 
-                            url={previewMedia.url} 
-                            type={previewMedia.type} 
+                            items={previewMedia.items || (previewMedia.url ? [{ url: previewMedia.url, type: previewMedia.type }] : [])}
+                            initialIndex={previewMedia.initialIndex || 0}
                             onClose={() => setPreviewMedia(null)} 
                         />
                     </div>

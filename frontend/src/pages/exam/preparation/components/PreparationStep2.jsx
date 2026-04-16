@@ -42,7 +42,12 @@ const PreparationStep2 = ({
                                 onUserMedia={handleUserMedia}
                                 onUserMediaError={handleUserMediaError}
                                 className="w-full h-full object-cover"
-                                videoConstraints={{ width: 640, height: 480, facingMode: "user" }}
+                                videoConstraints={{
+                                    width: { ideal: 640 },
+                                    height: { ideal: 480 },
+                                    frameRate: { ideal: 24, max: 30 },
+                                    facingMode: "user"
+                                }}
                             />
                             {!cameraReady && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400">

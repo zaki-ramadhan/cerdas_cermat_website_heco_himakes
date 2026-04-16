@@ -5,6 +5,86 @@ import { cn, maskEmail } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui";
 
+const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
+const STORAGE_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/api$/, "");
+
+const getLogMediaUrl = (log) => {
+    if (log?.media_path) return `${STORAGE_BASE_URL}/storage/${log.media_path}`;
+    if (log?.media?.[0]?.media_url) return `${STORAGE_BASE_URL}/storage/${log.media[0].media_url}`;
+    return null;
+};
+
+const isVideoEvidenceLog = (log) => log?.event_type === RECORDING_EVIDENCE_EVENT || log?.media_type === "video";
+
+const getEvidenceMetaParts = (log) => {
+    const evidenceCtx = log?.details?.context || null;
+    const evidenceMetaParts = [];
+
+    if (evidenceCtx?.display_surface) evidenceMetaParts.push(`Surface: ${String(evidenceCtx.display_surface).toUpperCase()}`);
+    if (evidenceCtx?.screen_source_resolution) evidenceMetaParts.push(`Source: ${evidenceCtx.screen_source_resolution}`);
+    if (evidenceCtx?.window_resolution) evidenceMetaParts.push(`Window: ${evidenceCtx.window_resolution}`);
+
+    return evidenceMetaParts;
+};
+
+const buildEvidenceItem = (log, kind = "primary", fallbackKey = "item") => {
+    const mediaUrl = getLogMediaUrl(log);
+    if (!mediaUrl) return null;
+
+    const isVideo = isVideoEvidenceLog(log);
+
+    return {
+        id: `${kind}-${log?.id || fallbackKey}`,
+        mediaUrl,
+        mediaType: log?.media_type,
+        isVideo,
+        createdAt: log?.created_at,
+        label: kind === "linked"
+            ? (isVideo ? "Rekaman Bukti Terkait" : "Foto Bukti Terkait")
+            : (isVideo ? "Video Bukti" : "Foto Bukti"),
+        metaParts: getEvidenceMetaParts(log),
+    };
+};
+
+const createIncidentGroups = (logs = []) => {
+    const groups = [];
+    const pendingEvidenceLogs = [];
+
+    logs.forEach((log, index) => {
+        if (log?.event_type === RECORDING_EVIDENCE_EVENT) {
+            pendingEvidenceLogs.push({ log, index });
+            return;
+        }
+
+        const evidenceItems = [];
+        const baseEvidence = buildEvidenceItem(log, "primary", index);
+        if (baseEvidence) evidenceItems.push(baseEvidence);
+
+        groups.push({
+            id: `incident-${log?.id || index}`,
+            log,
+            index,
+            evidenceItems,
+        });
+    });
+
+    pendingEvidenceLogs.forEach(({ log, index }) => {
+        const relatedEventType = log?.details?.reason || null;
+        const targetGroup = [...groups]
+            .reverse()
+            .find((group) => group.index <= index && group.log?.event_type === relatedEventType);
+
+        const linkedEvidence = buildEvidenceItem(log, "linked", index);
+        if (!linkedEvidence) return;
+
+        if (targetGroup) {
+            targetGroup.evidenceItems.push(linkedEvidence);
+        }
+    });
+
+    return groups.sort((a, b) => a.index - b.index);
+};
+
 const SummaryStat = ({ tone = "neutral", label, value, icon: Icon }) => {
     const tones = {
         danger: {
@@ -74,6 +154,7 @@ const MediaWrapper = ({ mediaUrl, mediaType, isVideo }) => {
                 <video
                     src={mediaUrl}
                     controls
+                    preload="metadata"
                     className={cn("w-full aspect-video shadow-sm transition-opacity duration-300", isLoaded ? "opacity-100" : "opacity-0")}
                     onLoadedData={() => setIsLoaded(true)}
                 />
@@ -81,6 +162,7 @@ const MediaWrapper = ({ mediaUrl, mediaType, isVideo }) => {
                 <img
                     src={mediaUrl}
                     alt="Bukti Pelanggaran"
+                    loading="lazy"
                     className={cn("w-full h-auto object-contain max-h-87.5 shadow-sm transition-opacity duration-300", isLoaded ? "opacity-100" : "opacity-0")}
                     onLoad={() => setIsLoaded(true)}
                 />
@@ -124,7 +206,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
             'periodic_snapshot': 'Snapshot Kamera Rutin',
             'camera_error': 'Kamera Terputus',
             'disqualified': 'Diskualifikasi Sistem',
-            'full_recording_evidence': 'Rekaman Aktivitas Ujian',
+            'full_recording_evidence': 'Video Bukti Pelanggaran',
             'absent_timeout': 'Terlalu Lama Meninggalkan Halaman',
             'low_light': 'Peringatan: Pencahayaan Kurang'
         };
@@ -136,10 +218,21 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     if (isSingleLogItem) {
         const participantName = item?.attempt?.user?.name || item?.name || 'Peserta';
         const participantEmail = isSuperAdmin ? (item?.attempt?.user?.email || item?.email) : maskEmail(item?.attempt?.user?.email || item?.email);
-        const mediaUrl = item?.media_path
-            ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${item.media_path}`
-            : (item?.media?.[0]?.media_url ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${item.media[0].media_url}` : null);
-        const isVideo = item?.event_type === 'full_recording_evidence' || item?.media_type === 'video';
+        const evidenceItems = Array.isArray(item?.evidence_media) && item.evidence_media.length > 0
+            ? item.evidence_media.map((evidence, index) => ({
+                id: evidence.id || `detail-${index}`,
+                mediaUrl: evidence.mediaUrl || evidence.url,
+                mediaType: evidence.mediaType || evidence.type,
+                isVideo: typeof evidence.isVideo === "boolean" ? evidence.isVideo : evidence.type === "video",
+                label: evidence.label || `Bukti ${index + 1}`,
+                createdAt: evidence.createdAt || evidence.created_at || item?.created_at || null,
+                metaParts: evidence.metaParts || [],
+            }))
+            : (() => {
+                const fallbackEvidence = buildEvidenceItem(item, "primary", item?.id || "detail");
+                return fallbackEvidence ? [fallbackEvidence] : [];
+            })();
+        const primaryEvidence = evidenceItems[0] || null;
         const createdAt = item?.created_at ? new Date(item.created_at).toLocaleString('id-ID', { hour12: false }) : '-';
 
         return (
@@ -163,9 +256,9 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         </div>
                         <span className={cn(
                             "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0",
-                            isVideo ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-red-50 text-red-700 border-red-100"
+                            primaryEvidence?.isVideo ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-red-50 text-red-700 border-red-100"
                         )}>
-                            {isVideo ? "Bukti Video" : "Bukti Foto"}
+                            {primaryEvidence?.isVideo ? "Bukti Video" : "Bukti Foto"}
                         </span>
                     </div>
 
@@ -180,8 +273,28 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         </div>
                     </div>
 
-                    {mediaUrl ? (
-                        <MediaWrapper mediaUrl={mediaUrl} mediaType={item?.media_type} isVideo={isVideo} />
+                    {evidenceItems.length > 0 ? (
+                        <div className="space-y-3">
+                            {evidenceItems.map((evidence) => (
+                                <div key={evidence.id} className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-3">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-xs font-semibold text-zinc-800">{evidence.label}</p>
+                                        <span className={cn(
+                                            "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0",
+                                            evidence.isVideo ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                                        )}>
+                                            {evidence.isVideo ? "Video" : "Foto"}
+                                        </span>
+                                    </div>
+                                    {evidence.metaParts.length > 0 ? (
+                                        <p className="text-[10px] font-semibold text-zinc-600">
+                                            {evidence.metaParts.join(' • ')}
+                                        </p>
+                                    ) : null}
+                                    <MediaWrapper mediaUrl={evidence.mediaUrl} mediaType={evidence.mediaType} isVideo={evidence.isVideo} />
+                                </div>
+                            ))}
+                        </div>
                     ) : (
                         <div className="py-8 text-center text-xs text-zinc-500 border border-dashed border-zinc-200 rounded-xl">
                             Bukti media tidak tersedia untuk kejadian ini.
@@ -212,11 +325,12 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const unansweredCount = typeof answeredCount === 'number' ? Math.max(0, totalQuestions - answeredCount) : null;
 
     const logs = item.proctoring_logs || attempt?.proctoring_logs || [];
-    const totalEventsCount = logs.length;
+    const incidentGroups = createIncidentGroups(logs);
+    const totalEventsCount = incidentGroups.length;
     const warningsCount = logs.filter(l => l.event_type === 'low_light').length;
     const infoCount = logs.filter((log) => {
         const isWarning = log.event_type === 'low_light';
-        const isEvidence = log.event_type === 'full_recording_evidence' || log.media_type === 'video';
+        const isEvidence = isVideoEvidenceLog(log);
         const isViolation = !isWarning && !excludedCountEvents.includes(log.event_type) && !isEvidence;
         return !isWarning && !isEvidence && !isViolation;
     }).length;
@@ -453,24 +567,17 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                     </div>
                 )}
 
-                {logs.length > 0 ? (
+                {incidentGroups.length > 0 ? (
                     <div className="space-y-2">
-                        {logs.map((log, i) => {
-                            const hasMedia = log.media_path || log.media?.length > 0;
-                            const mediaUrl = log.media_path ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${log.media_path}` : (log.media?.[0] ? `${import.meta.env.VITE_API_URL.replace(/\/api$/, '')}/storage/${log.media[0].media_url}` : null);
-                            const isExpanded = expandedLogId === log.id;
+                        {incidentGroups.map(({ id, log, evidenceItems }, i) => {
+                            const hasMedia = evidenceItems.length > 0;
+                            const isExpanded = expandedLogId === id;
                             const isWarning = log.event_type === 'low_light';
-                            const isEvidence = log.event_type === 'full_recording_evidence' || log.media_type === 'video';
+                            const isEvidence = log.event_type === RECORDING_EVIDENCE_EVENT;
                             const isViolation = !isWarning && !excludedCountEvents.includes(log.event_type) && !isEvidence;
 
-                            const evidenceCtx = log?.details?.context || null;
-                            const evidenceMetaParts = [];
-                            if (evidenceCtx?.display_surface) evidenceMetaParts.push(`Surface: ${String(evidenceCtx.display_surface).toUpperCase()}`);
-                            if (evidenceCtx?.screen_source_resolution) evidenceMetaParts.push(`Source: ${evidenceCtx.screen_source_resolution}`);
-                            if (evidenceCtx?.window_resolution) evidenceMetaParts.push(`Window: ${evidenceCtx.window_resolution}`);
-
                             return (
-                                <div key={log.id || i} className={cn("bg-white rounded-xl border transition-all duration-200 overflow-hidden", isExpanded ? "border-zinc-400 shadow-sm" : "border-zinc-200/80 hover:border-zinc-400/70", hasMedia && "cursor-pointer")} onClick={() => hasMedia && setExpandedLogId(isExpanded ? null : log.id)}>
+                                <div key={id} className={cn("bg-white rounded-xl border transition-all duration-200 overflow-hidden", isExpanded ? "border-zinc-400 shadow-sm" : "border-zinc-200/80 hover:border-zinc-400/70", hasMedia && "cursor-pointer")} onClick={() => hasMedia && setExpandedLogId(isExpanded ? null : id)}>
                                     <div className="px-4 py-3.5 flex justify-between items-center select-none">
                                         <div className="flex items-center gap-3">
                                             <div className={cn("w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0", isExpanded ? "bg-zinc-800 text-white" : "bg-zinc-100 text-zinc-400")}>{i+1}</div>
@@ -489,25 +596,63 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                                         </div>
                                         {hasMedia && (
                                             <div className="flex items-center gap-2">
+                                                <span className="hidden sm:inline-flex text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full border border-zinc-200 bg-zinc-50 text-zinc-600">
+                                                    {evidenceItems.length} Bukti
+                                                </span>
                                                 <div className={cn("p-1.5 rounded-lg transition-colors", isExpanded ? "bg-zinc-100 text-zinc-900" : "bg-zinc-50 text-zinc-400")}>
-                                                    {log.event_type === 'full_recording_evidence' || log.media_type === 'video' ? <VideoIcon size={17} /> : <ImageIcon size={17} />}
+                                                    {evidenceItems.some((evidence) => evidence.isVideo) ? <VideoIcon size={17} /> : <ImageIcon size={17} />}
                                                 </div>
                                                 <ChevronDown size={20} className={cn("text-zinc-400 transition-transform duration-300", isExpanded && "rotate-180")} />
                                             </div>
                                         )}
                                     </div>
-                                    {isExpanded && mediaUrl && (
+                                    {isExpanded && hasMedia && (
                                         <div className="px-4 pb-4 animate-in slide-in-from-top-2 duration-300">
-                                            {evidenceMetaParts.length > 0 && (
-                                                <p className="mb-3 text-[10px] font-semibold text-zinc-600">
-                                                    {evidenceMetaParts.join(' • ')}
-                                                </p>
-                                            )}
-                                            <MediaWrapper
-                                                mediaUrl={mediaUrl}
-                                                mediaType={log.media_type}
-                                                isVideo={log.event_type === 'full_recording_evidence' || log.media_type === 'video'}
-                                            />
+                                            <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-3">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                                                        Bukti Terkait Kejadian Ini
+                                                    </p>
+                                                    <span className="text-[10px] font-medium text-zinc-500">
+                                                        {evidenceItems.length} media
+                                                    </span>
+                                                </div>
+
+                                                <div className="space-y-3">
+                                                    {evidenceItems.map((evidence) => (
+                                                        <div key={evidence.id} className="rounded-xl border border-zinc-200 bg-white p-3 space-y-3">
+                                                            <div className="flex items-start justify-between gap-3">
+                                                                <div className="min-w-0">
+                                                                    <p className="text-xs font-semibold text-zinc-800">{evidence.label}</p>
+                                                                    {evidence.createdAt ? (
+                                                                        <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
+                                                                            {new Date(evidence.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB
+                                                                        </p>
+                                                                    ) : null}
+                                                                </div>
+                                                                <span className={cn(
+                                                                    "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0",
+                                                                    evidence.isVideo ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                                                                )}>
+                                                                    {evidence.isVideo ? "Video" : "Foto"}
+                                                                </span>
+                                                            </div>
+
+                                                            {evidence.metaParts.length > 0 ? (
+                                                                <p className="text-[10px] font-semibold text-zinc-600">
+                                                                    {evidence.metaParts.join(' • ')}
+                                                                </p>
+                                                            ) : null}
+
+                                                            <MediaWrapper
+                                                                mediaUrl={evidence.mediaUrl}
+                                                                mediaType={evidence.mediaType}
+                                                                isVideo={evidence.isVideo}
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
                                 </div>

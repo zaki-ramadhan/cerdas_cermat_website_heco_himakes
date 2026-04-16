@@ -9,6 +9,7 @@ export const FormField = ({
     error,
     type = "text",
     className,
+    errorClassName,
     value,
     onChange,
     ...props
@@ -68,7 +69,10 @@ export const FormField = ({
                 )}
             </div>
             {error && (
-                <p className="text-[11px] text-red-600 flex items-center gap-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                <p className={cn(
+                    "text-[10px] sm:text-[11px] leading-relaxed text-red-600 flex items-center gap-1 animate-in fade-in slide-in-from-top-1 duration-200",
+                    errorClassName
+                )}>
                     <span className="w-1 h-1 bg-red-600 rounded-full" /> {Array.isArray(error) ? error[0] : error}
                 </p>
             )}

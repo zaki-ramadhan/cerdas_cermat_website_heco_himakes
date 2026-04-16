@@ -16,6 +16,45 @@ use Illuminate\Support\Facades\Log;
 
 class BulkActionController extends Controller
 {
+    private function getRestoreConflict(string $target, $item): ?string
+    {
+        return match ($target) {
+            'participants', 'admins' => User::where('email', $item->email)
+                ->whereNull('deleted_at')
+                ->where('id', '!=', $item->id)
+                ->exists()
+                    ? "Email '{$item->email}' sudah digunakan oleh akun aktif lain."
+                    : null,
+            'categories' => Category::where('name', $item->name)
+                ->whereNull('deleted_at')
+                ->where('id', '!=', $item->id)
+                ->exists()
+                    ? "Kategori '{$item->name}' sudah ada di daftar aktif."
+                    : null,
+            'access-codes' => AccessCode::where('code', $item->code)
+                ->whereNull('deleted_at')
+                ->where('id', '!=', $item->id)
+                ->exists()
+                    ? "Kode akses '{$item->code}' sudah ada di daftar aktif."
+                    : null,
+            'questions' => Category::onlyTrashed()->where('id', $item->category_id)->exists()
+                    ? 'Kategori soal ini masih berada di tempat sampah.'
+                    : null,
+            default => null,
+        };
+    }
+
+    private function getItemLabel($item): string
+    {
+        return (string) (
+            $item->name
+            ?? $item->code
+            ?? $item->question_text
+            ?? $item->email
+            ?? ('#' . $item->id)
+        );
+    }
+
     public function bulkAction(Request $request)
     {
         try {
@@ -40,8 +79,18 @@ class BulkActionController extends Controller
 
             if (!$query) return $this->error('Target tidak valid', 400);
 
-            DB::transaction(function () use ($query, $ids, $type, $force, $target) {
+            $result = [
+                'success' => 0,
+                'failed' => 0,
+                'failed_items' => [],
+            ];
+
+            DB::transaction(function () use ($query, $ids, $type, $force, $target, &$result) {
                 $items = $query->whereIn('id', $ids)->get();
+
+                if ($type === 'restore') {
+                    $items = $items->sortBy(fn ($item) => ($item->deleted_at?->timestamp ?? 0) . '-' . $item->id)->values();
+                }
 
                 foreach ($items as $item) {
                     if ($type === 'delete') {
@@ -64,17 +113,56 @@ class BulkActionController extends Controller
                         }
 
                         $force ? $item->forceDelete() : $item->delete();
+                        $result['success']++;
                     } elseif ($type === 'restore') {
-                        $item->restore();
+                        $conflict = $this->getRestoreConflict($target, $item);
+
+                        if ($conflict) {
+                            $result['failed']++;
+                            $result['failed_items'][] = [
+                                'id' => $item->id,
+                                'label' => $this->getItemLabel($item),
+                                'reason' => $conflict,
+                            ];
+                            continue;
+                        }
+
+                        try {
+                            $item->restore();
+                            $result['success']++;
+                        } catch (\Throwable $e) {
+                            $result['failed']++;
+                            $result['failed_items'][] = [
+                                'id' => $item->id,
+                                'label' => $this->getItemLabel($item),
+                                'reason' => 'Gagal dipulihkan karena bentrok data atau error database.',
+                            ];
+                        }
                     } elseif ($type === 'reset' && $item instanceof ExamAttempt) {
                         $item->answers()->delete();
                         $item->proctoringLogs()->delete();
                         $item->delete();
+                        $result['success']++;
                     }
                 }
             });
 
-            return $this->success(null, 'Aksi masal berhasil dijalankan');
+            if ($type === 'restore') {
+                $message = "Berhasil memulihkan {$result['success']} data.";
+                if ($result['failed'] > 0) {
+                    $message .= " {$result['failed']} data gagal dipulihkan karena konflik atau bentrok nilai unik.";
+                }
+
+                return $this->success([
+                    'restored_count' => $result['success'],
+                    'failed_count' => $result['failed'],
+                    'failed_items' => $result['failed_items'],
+                ], $message);
+            }
+
+            return $this->success([
+                'processed_count' => $result['success'],
+            ], 'Aksi masal berhasil dijalankan');
         } catch (\Exception $e) {
             Log::error('BulkAction Error: ' . $e->getMessage());
             return $this->error('Gagal menjalankan aksi masal', 500);

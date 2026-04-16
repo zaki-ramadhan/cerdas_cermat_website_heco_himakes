@@ -12,21 +12,49 @@ const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
+    const [notice, setNotice] = useState({ type: '', message: '' });
     const [fieldErrors, setFieldErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
 
+    const resolveNoticeType = (message, explicitType = null) => {
+        if (explicitType === 'success' || explicitType === 'warning' || explicitType === 'error') {
+            return explicitType;
+        }
+
+        const normalized = String(message || '').toLowerCase();
+
+        if (
+            normalized.includes('habis') ||
+            normalized.includes('gagal') ||
+            normalized.includes('tidak valid') ||
+            normalized.includes('dinonaktifkan') ||
+            normalized.includes('hubungi panitia') ||
+            normalized.includes('belum diverifikasi')
+        ) {
+            return 'warning';
+        }
+
+        return 'success';
+    };
+
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         const msg = params.get('message');
+        const type = params.get('type');
         if (msg) {
-            if (msg.toLowerCase().includes('habis') || msg.toLowerCase().includes('gagal') || msg.toLowerCase().includes('tidak valid')) {
+            const noticeType = resolveNoticeType(msg, type);
+
+            if (noticeType === 'warning') {
+                setNotice({ type: 'warning', message: msg });
                 toast.warning(msg, { toastId: 'auth-warning', position: "top-center", autoClose: 6000 });
+            } else if (noticeType === 'error') {
+                setNotice({ type: 'error', message: msg });
+                toast.error(msg, { toastId: 'auth-error', position: "top-center", autoClose: 6000 });
             } else {
-                setSuccessMessage(msg);
+                setNotice({ type: 'success', message: msg });
                 toast.success("Pendaftaran Berhasil! Silakan masuk ke akun Anda.", { toastId: 'auth-success', position: "top-center" });
             }
             navigate(location.pathname, { replace: true });
@@ -90,10 +118,16 @@ const Login = () => {
             footerLink="/register"
             footerLinkText="Daftar di sini"
         >
-            {successMessage && (
-                <div className="bg-blue-50 text-blue-600 text-sm p-3 rounded-md flex items-center gap-3 mb-6 border border-blue-100 animate-in fade-in slide-in-from-top-2 duration-500">
+            {notice.message && (
+                <div className={`text-sm p-3 rounded-md flex items-center gap-3 mb-6 border animate-in fade-in slide-in-from-top-2 duration-500 ${
+                    notice.type === 'warning'
+                        ? 'bg-amber-50 text-amber-700 border-amber-100'
+                        : notice.type === 'error'
+                            ? 'bg-red-50 text-red-600 border-red-100'
+                            : 'bg-blue-50 text-blue-600 border-blue-100'
+                }`}>
                     <Mail size={20} className="shrink-0" />
-                    <span className="font-medium">{successMessage}</span>
+                    <span className="font-medium">{notice.message}</span>
                 </div>
             )}
 

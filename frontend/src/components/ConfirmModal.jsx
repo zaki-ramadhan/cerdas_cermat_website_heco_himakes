@@ -25,27 +25,36 @@ const ConfirmModal = ({
             iconClassName: "bg-red-50 text-red-600",
             confirmVariant: "danger",
             footerClassName: "bg-red-50 border-red-100 text-red-700",
+            footerIcon: AlertTriangle,
+            footerIconClassName: "text-red-600",
         },
         info: {
             icon: Info,
             iconClassName: "bg-blue-50 text-blue-600",
             confirmVariant: "primary",
             footerClassName: "bg-blue-50 border-blue-100 text-blue-700",
+            footerIcon: Info,
+            footerIconClassName: "text-blue-600",
         },
         warning: {
             icon: AlertTriangle,
             iconClassName: "bg-amber-50 text-amber-600",
             confirmVariant: "dark",
             footerClassName: "bg-amber-50 border-amber-100 text-amber-700",
+            footerIcon: Info,
+            footerIconClassName: "text-amber-600",
         },
         success: {
             icon: CheckCircle2,
             iconClassName: "bg-emerald-50 text-emerald-600",
             confirmVariant: "primary",
-            footerClassName: "bg-emerald-50 border-emerald-100 text-emerald-700",
+            footerClassName: "bg-zinc-50 border-zinc-200 text-zinc-700",
+            footerIcon: Info,
+            footerIconClassName: "text-zinc-500",
         },
     };
     const currentStyle = modalStyles[type] || modalStyles.warning;
+    const FooterIcon = currentStyle.footerIcon || currentStyle.icon;
 
     return (
         <BaseModal
@@ -85,7 +94,7 @@ const ConfirmModal = ({
 
                 {footerNote && (
                     <div className={cn("mt-4 p-3 border rounded-lg flex gap-2 items-start", currentStyle.footerClassName)}>
-                        <currentStyle.icon className="w-3.5 h-3.5 mt-0.5" />
+                        <FooterIcon className={cn("w-3.5 h-3.5 mt-0.5 shrink-0", currentStyle.footerIconClassName)} />
                         <p className="text-xs font-medium">{footerNote}</p>
                     </div>
                 )}

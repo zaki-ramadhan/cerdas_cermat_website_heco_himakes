@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, Info, CheckCircle2 } from "lucide-react";
+import { AlertCircle, Info, RotateCcw } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 const ActionImpactNotice = ({ title, items = [], type = 'danger' }) => {
@@ -32,7 +32,7 @@ const ActionImpactNotice = ({ title, items = [], type = 'danger' }) => {
             titleColor: "text-emerald-900",
             textColor: "text-emerald-800/80",
             dotColor: "bg-emerald-400",
-            Icon: CheckCircle2
+            Icon: RotateCcw
         }
     };
 
