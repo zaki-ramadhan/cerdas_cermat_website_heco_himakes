@@ -285,6 +285,69 @@ class ParticipantController extends Controller
         }
     }
 
+    public function bulkDeleteWithEmail(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'ids' => 'required|array|min:1',
+                'ids.*' => 'integer',
+            ]);
+
+            $participants = User::where('role', 'user')
+                ->whereIn('id', $validated['ids'])
+                ->get();
+
+            if ($participants->isEmpty()) {
+                return $this->error('Tidak ada peserta valid yang dapat diproses.', 404);
+            }
+
+            $processed = 0;
+            $skipped = [];
+
+            foreach ($participants as $participant) {
+                $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->exists();
+
+                if ($activeAttempt) {
+                    $skipped[] = [
+                        'id' => $participant->id,
+                        'name' => $participant->name,
+                        'reason' => 'Peserta sedang mengerjakan ujian.',
+                    ];
+                    continue;
+                }
+
+                $participantId = $participant->id;
+                $participantName = $participant->name;
+                $participantEmail = $participant->email;
+
+                $participant->examAttempts()->delete();
+                $participant->delete();
+
+                \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
+                    $participantId,
+                    $participantName,
+                    $participantEmail,
+                    auth()->id(),
+                    null,
+                    now()->toISOString()
+                );
+
+                $processed++;
+            }
+
+            return $this->success([
+                'processed_count' => $processed,
+                'skipped' => $skipped,
+            ], $processed > 0
+                ? "Peserta berhasil dipindahkan ke sampah dan email notifikasi dijadwalkan untuk {$processed} akun."
+                : 'Tidak ada peserta yang dapat diproses.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return $this->error('Gagal memproses penghapusan massal dengan email', 500, $e);
+        }
+    }
+
     public function cleanup(Request $request)
     {
         return $this->performCleanup($request, function ($type) {

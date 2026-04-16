@@ -9,6 +9,7 @@ use App\Support\ProctoringEventCatalog;
 use App\Support\ResultDeliveryStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -305,6 +306,13 @@ class ExamResultController extends Controller
 
     public function sendBatchResults()
     {
+        $lockKey = 'dispatch_exam_result_email_batch';
+        $lockAcquired = Cache::add($lockKey, now()->timestamp, now()->addMinutes(15));
+
+        if (!$lockAcquired) {
+            return $this->error('Antrean pengiriman hasil baru saja dibuat. Tunggu beberapa saat sebelum mencoba lagi.', 429);
+        }
+
         $hasDeliverableResults = ExamAttempt::whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
             ->whereHas('user', fn($q) => $q->where('role', 'user'))
             ->where(function ($query) {
@@ -314,10 +322,11 @@ class ExamResultController extends Controller
             ->exists();
 
         if (!$hasDeliverableResults) {
+            Cache::forget($lockKey);
             return $this->success(null, 'Semua hasil ujian yang tersedia sudah pernah dikirim.');
         }
 
-        SendExamResultsJob::dispatch();
+        SendExamResultsJob::dispatch($lockKey);
         return $this->success(null, 'Proses pengiriman hasil ujian dimulai.');
     }
 }

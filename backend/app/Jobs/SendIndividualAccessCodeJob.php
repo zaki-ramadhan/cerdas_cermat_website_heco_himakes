@@ -34,7 +34,19 @@ class SendIndividualAccessCodeJob implements ShouldQueue
 
     public function handle(): void
     {
-        Mail::to($this->user->email)->send(new AccessCodeMail($this->user, $this->accessCode));
+        $freshUser = $this->user->fresh();
+        $freshCode = $this->accessCode->fresh();
+
+        if (!$freshUser || !$freshCode || empty($freshUser->email) || !$freshCode->isValid()) {
+            Log::warning("Skipping access code email because recipient/code is no longer valid.", [
+                'user_id' => $this->user->id ?? null,
+                'access_code_id' => $this->accessCode->id ?? null,
+            ]);
+            $this->updateProgress();
+            return;
+        }
+
+        Mail::to($freshUser->email)->send(new AccessCodeMail($freshUser, $freshCode));
         $this->updateProgress();
     }
 

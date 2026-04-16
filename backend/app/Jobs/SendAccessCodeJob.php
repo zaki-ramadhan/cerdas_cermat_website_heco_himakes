@@ -21,42 +21,57 @@ class SendAccessCodeJob implements ShouldQueue
 
     protected $accessCode;
     protected $userIds;
+    protected $lockKey;
 
     /**
      * @param AccessCode $accessCode
      * @param array $userIds Optional user IDs to filter
      */
-    public function __construct(AccessCode $accessCode, array $userIds = [])
+    public function __construct(AccessCode $accessCode, array $userIds = [], ?string $lockKey = null)
     {
         $this->accessCode = $accessCode;
         $this->userIds = $userIds;
+        $this->lockKey = $lockKey;
     }
 
     public function handle()
     {
-        $query = User::where('role', 'user');
+        try {
+            $accessCode = AccessCode::find($this->accessCode->id);
 
-        if (!empty($this->userIds)) {
-            $query->whereIn('id', $this->userIds);
-        }
+            if (!$accessCode || !$accessCode->isValid()) {
+                Log::warning("Access code batch skipped because code {$this->accessCode->id} is no longer valid.");
+                return;
+            }
 
-        $users = $query->get();
-        if ($users->isEmpty()) return;
+            $query = User::where('role', 'user')->whereNotNull('email');
 
-        $total = $users->count();
-        $batchId = 'access_' . time();
-        $progressKey = 'access_code_progress_' . $batchId;
-        Cache::put($progressKey, 0, now()->addHours(2));
+            if (!empty($this->userIds)) {
+                $query->whereIn('id', $this->userIds);
+            }
 
-        broadcast(new EmailProgressUpdated([
-            'total'   => $total,
-            'current' => 1,
-            'message' => "Menyiapkan pengiriman kode akses ke $total peserta...",
-            'type'    => 'access_code'
-        ]));
+            $users = $query->get();
+            if ($users->isEmpty()) return;
 
-        foreach ($users as $user) {
-            SendIndividualAccessCodeJob::dispatch($user, $this->accessCode, $progressKey, $total);
+            $total = $users->count();
+            $batchId = 'access_' . time();
+            $progressKey = 'access_code_progress_' . $batchId;
+            Cache::put($progressKey, 0, now()->addHours(2));
+
+            broadcast(new EmailProgressUpdated([
+                'total'   => $total,
+                'current' => 1,
+                'message' => "Menyiapkan pengiriman kode akses ke $total peserta...",
+                'type'    => 'access_code'
+            ]));
+
+            foreach ($users as $user) {
+                SendIndividualAccessCodeJob::dispatch($user, $accessCode, $progressKey, $total);
+            }
+        } finally {
+            if ($this->lockKey) {
+                Cache::forget($this->lockKey);
+            }
         }
     }
 }

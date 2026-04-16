@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\AccessCode;
-use App\Jobs\SendAccessCodeJob;
+use App\Support\AccessCodeEmailDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Cache;
 
 class VerificationController extends Controller
 {
@@ -25,11 +25,7 @@ class VerificationController extends Controller
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
-
-            $activeCode = AccessCode::where('is_active', true)->first();
-            if ($activeCode && $user->role === 'user') {
-                SendAccessCodeJob::dispatch($activeCode, [$user->id]);
-            }
+            AccessCodeEmailDispatcher::dispatchLatestForUser($user);
         }
 
         return response()->json(['message' => 'Email berhasil diverifikasi!']);
@@ -39,6 +35,15 @@ class VerificationController extends Controller
     {
         if ($request->user()->hasVerifiedEmail()) {
             return response()->json(['message' => 'Email sudah terverifikasi.']);
+        }
+
+        $cacheKey = "verification_email_resend:{$request->user()->id}";
+        $allowed = Cache::add($cacheKey, now()->timestamp, now()->addMinutes(2));
+
+        if (!$allowed) {
+            return response()->json([
+                'message' => 'Permintaan kirim ulang terlalu cepat. Silakan tunggu sekitar 2 menit sebelum mencoba lagi.'
+            ], 429);
         }
 
         $request->user()->sendEmailVerificationNotification();

@@ -14,6 +14,13 @@ class SendExamResultsJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    protected $lockKey;
+
+    public function __construct(?string $lockKey = null)
+    {
+        $this->lockKey = $lockKey;
+    }
+
     public function handle(): void
     {
         broadcast(new EmailProgressUpdated([
@@ -23,6 +30,6 @@ class SendExamResultsJob implements ShouldQueue
             'type'    => 'result'
         ]));
 
-        GenerateSharedReportsJob::dispatch();
+        GenerateSharedReportsJob::dispatch($this->lockKey);
     }
 }

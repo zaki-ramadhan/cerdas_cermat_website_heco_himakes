@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\AccessCode;
-use App\Jobs\SendAccessCodeJob;
+use App\Support\AccessCodeEmailDispatcher;
 use App\Support\AuthUserPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -58,25 +57,7 @@ class LoginController extends Controller
             $this->logActivity('LOGIN', 'User', "{$roleLabel} {$user->name} logged in.");
         }
 
-        $now = now();
-        $activeCode = AccessCode::where('is_active', true)
-            ->where(function ($q) use ($now) {
-                $q->whereNull('start_at')->orWhere('start_at', '<=', $now);
-            })
-            ->where(function ($q) use ($now) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-            })
-            ->where(function ($q) {
-                $q->where('usage_limit', 0)->orWhereRaw('usage_count < usage_limit');
-            })
-            ->first();
-
-        $codeSent = false;
-
-        if ($activeCode && $user->role === 'user') {
-            SendAccessCodeJob::dispatch($activeCode, [$user->id]);
-            $codeSent = true;
-        }
+        $codeSent = AccessCodeEmailDispatcher::dispatchLatestForUser($user);
 
         $user->loadMissing('latestExamAttempt');
 

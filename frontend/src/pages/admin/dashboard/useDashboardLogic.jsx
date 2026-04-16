@@ -82,7 +82,7 @@ export const useDashboardLogic = () => {
             },
             {
                 title: "Kirim Hasil Ujian?",
-                message: <>Hasil ujian akan dikirimkan ke <span className="font-semibold text-zinc-900">email seluruh peserta</span> secara bertahap.</>,
+                message: <>Hasil ujian akan dikirimkan ke <span className="font-semibold text-zinc-900">peserta yang status pengirimannya masih tertunda atau perlu dikirim ulang</span> secara bertahap.</>,
                 type: "info",
                 confirmText: "Ya, Kirim Sekarang",
             }

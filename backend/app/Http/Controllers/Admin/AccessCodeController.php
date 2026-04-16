@@ -8,6 +8,7 @@ use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Jobs\SendAccessCodeJob;
+use Illuminate\Support\Facades\Cache;
 
 class AccessCodeController extends Controller
 {
@@ -161,7 +162,14 @@ class AccessCodeController extends Controller
                 return $this->error('Tidak ada peserta yang memenuhi kriteria pengiriman.', 404);
             }
 
-            SendAccessCodeJob::dispatch($accessCode, $userIds);
+            $lockKey = "dispatch_access_code_email_batch:{$accessCode->id}";
+            $lockAcquired = Cache::add($lockKey, now()->timestamp, now()->addMinutes(10));
+
+            if (!$lockAcquired) {
+                return $this->error('Antrean pengiriman untuk kode akses ini baru saja dibuat. Tunggu beberapa saat sebelum mencoba lagi.', 429);
+            }
+
+            SendAccessCodeJob::dispatch($accessCode, $userIds, $lockKey);
             return $this->success([ 'total' => count($userIds) ], 'Antrean pengiriman kode akses dibuat.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;

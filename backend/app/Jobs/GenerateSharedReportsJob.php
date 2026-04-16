@@ -19,6 +19,12 @@ class GenerateSharedReportsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $timeout = 600;
+    protected $lockKey;
+
+    public function __construct(?string $lockKey = null)
+    {
+        $this->lockKey = $lockKey;
+    }
 
     public function handle(ExamService $service): void
     {
@@ -68,6 +74,10 @@ class GenerateSharedReportsJob implements ShouldQueue
             Log::error("GenerateSharedReportsJob Failed: " . $e->getMessage());
             $this->updateProgress(0, 'Terjadi kesalahan saat menyiapkan laporan.');
             throw $e;
+        } finally {
+            if ($this->lockKey) {
+                Cache::forget($this->lockKey);
+            }
         }
     }
 

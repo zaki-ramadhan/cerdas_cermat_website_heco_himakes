@@ -25,7 +25,10 @@ class SendMaintenanceModeNotification implements ShouldQueue
 
     public function handle(): void
     {
-        $users = User::where('role', 'user')->select('id', 'name', 'email')->get();
+        $users = User::where('role', 'user')
+            ->whereNotNull('email')
+            ->select('id', 'name', 'email')
+            ->get();
         if ($users->isEmpty()) return;
 
         $total = $users->count();

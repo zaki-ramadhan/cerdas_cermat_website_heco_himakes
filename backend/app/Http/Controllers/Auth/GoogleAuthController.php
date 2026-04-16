@@ -4,8 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\AccessCode;
-use App\Jobs\SendAccessCodeJob;
+use App\Support\AccessCodeEmailDispatcher;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -70,13 +69,7 @@ class GoogleAuthController extends Controller
                 $this->logActivity('LOGIN', 'User', "{$roleLabel} {$user->name} logged in via Google.");
             }
 
-            $activeCode = AccessCode::where('is_active', true)->first();
-            $codeSent = false;
-
-            if ($activeCode && $user->role === 'user') {
-                SendAccessCodeJob::dispatch($activeCode, [$user->id]);
-                $codeSent = true;
-            }
+            $codeSent = AccessCodeEmailDispatcher::dispatchLatestForUser($user);
 
             $redirectUrl = rtrim($frontendUrl, '/') . "/auth/callback?token=" . $token;
             if ($codeSent) $redirectUrl .= "&code_sent=1";
