@@ -37,7 +37,6 @@ const ViolationsTable = ({
 
     const detailColumns = [
         (item) => <StatusBadge type="violations" status={item.event_type} />,
-        (item) => <span className="text-xs font-bold text-red-600">{item.duration > 0 ? `${item.duration}s` : '-'}</span>,
         (item) => <span className="text-xs font-medium text-zinc-500">{formatDateTime(item.created_at)}</span>,
         (item) => {
             const previewState = buildEvidencePreviewState(item);
@@ -85,8 +84,7 @@ const ViolationsTable = ({
                     ) : (
                         <>
                             <TableTh width="180px">Jenis Pelanggaran</TableTh>
-                            <TableTh width="100px">Durasi</TableTh>
-                            <TableTh width="120px">Waktu</TableTh>
+                            <TableTh width="160px">Waktu</TableTh>
                             <TableTh width="80px">Bukti</TableTh>
                         </>
                     )}

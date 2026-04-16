@@ -1,7 +1,6 @@
 import React from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import { cn } from '@/utils/utils';
-import { participantMicroLabelClass } from '@/utils/participantTypography';
 
 const HelpToggle = ({ isOpen, onClick }) => (
     <button
@@ -13,7 +12,7 @@ const HelpToggle = ({ isOpen, onClick }) => (
     >
         {isOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />}
         {!isOpen && (
-            <span className={`hidden sm:block absolute right-16 px-3 py-2 bg-slate-800 text-white rounded-xl opacity-0 group-hover:opacity-100 translate-x-4 group-hover:translate-x-0 transition-all whitespace-nowrap shadow-xl ${participantMicroLabelClass}`}>
+            <span className="hidden sm:block absolute right-16 px-3 py-2 bg-slate-800 text-white rounded-xl opacity-0 group-hover:opacity-100 translate-x-4 group-hover:translate-x-0 transition-all whitespace-nowrap shadow-xl text-[10px] font-semibold uppercase tracking-wider">
                 Ada Kendala?
             </span>
         )}

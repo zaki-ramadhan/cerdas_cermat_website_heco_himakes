@@ -81,7 +81,7 @@ const ContactCTA = () => {
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16" />
             <MessageCircle className="w-12 h-12 text-blue-400 mx-auto bg-slate-800 p-2.5 rounded-2xl border border-slate-700 mb-2" />
             <h3 className="text-lg font-bold text-white">Masih ada kendala?</h3>
-            <p className="text-slate-400 text-sm max-w-sm mx-auto font-medium">Panitia HECO Himakes siap membantu kendala teknis, klarifikasi status sesi, dan informasi hasil resmi Anda.</p>
+            <p className="text-slate-400 text-sm max-w-sm mx-auto font-medium">Panitia HECO Himakes siap membantu kendala teknis, klarifikasi status ujian, dan informasi hasil resmi Anda.</p>
             
             <div className="pt-4 flex flex-col items-center justify-center gap-4">
                 {!showOptions ? (

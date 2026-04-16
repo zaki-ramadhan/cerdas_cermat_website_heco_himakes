@@ -159,7 +159,7 @@ export const getParticipantResultDeliveryState = (exam) => {
     const deliveryStatus = normalizeResultDeliveryStatus(exam?.result_delivery_status, examStatus);
     const sentAtLabel = formatExamTimestamp(exam?.result_sent_at);
     const isDisqualified = examStatus === 'cheated';
-    const subjectLabel = isDisqualified ? 'pemberitahuan status sesi' : 'hasil resmi';
+    const subjectLabel = isDisqualified ? 'pemberitahuan status ujian' : 'hasil resmi';
 
     if (deliveryStatus === 'sent') {
         return {
@@ -167,7 +167,7 @@ export const getParticipantResultDeliveryState = (exam) => {
             tone: 'success',
             title: isDisqualified ? 'Pemberitahuan Status Telah Dikirim ke Email' : 'Hasil Telah Dikirim ke Email',
             description: isDisqualified
-                ? 'Panitia telah mengirim pemberitahuan status sesi Anda ke email terdaftar. Periksa folder Inbox dan Spam jika email belum terlihat.'
+                ? 'Panitia telah mengirim pemberitahuan status ujian Anda ke email terdaftar. Periksa folder Inbox dan Spam jika email belum terlihat.'
                 : PARTICIPANT_RESULT_SENT_NOTICE,
             metaLabel: 'Waktu Pengiriman',
             metaValue: sentAtLabel || 'Pengiriman email berhasil dicatat',
@@ -182,9 +182,9 @@ export const getParticipantResultDeliveryState = (exam) => {
             tone: 'warning',
             title: isDisqualified ? 'Pemberitahuan Status Sedang Diproses untuk Dikirim' : 'Hasil Sedang Diproses untuk Dikirim',
             description: isDisqualified
-                ? 'Pemberitahuan status sesi Anda sedang masuk antrean pengiriman email. Tunggu hingga proses distribusi panitia selesai, lalu periksa Inbox dan Spam.'
+                ? 'Pemberitahuan status ujian Anda sedang masuk antrean pengiriman email. Tunggu hingga proses distribusi panitia selesai, lalu periksa Inbox dan Spam.'
                 : PARTICIPANT_RESULT_QUEUED_NOTICE,
-            metaLabel: 'Status Distribusi',
+            metaLabel: 'Proses Pengiriman',
             metaValue: 'Sedang masuk antrean pengiriman panitia',
             helperText: 'Tidak perlu mengirim ulang ujian. Sistem akan memperbarui status ini setelah proses pengiriman selesai.',
             indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
@@ -199,7 +199,7 @@ export const getParticipantResultDeliveryState = (exam) => {
             description: isDisqualified
                 ? 'Status email pemberitahuan sesi masih memerlukan tindak lanjut panitia. Jika email belum diterima setelah periode pengumuman selesai, segera hubungi panitia melalui tombol Bantuan.'
                 : PARTICIPANT_RESULT_FAILED_NOTICE,
-            metaLabel: 'Status Distribusi',
+            metaLabel: 'Proses Pengiriman',
             metaValue: 'Panitia perlu mengulangi proses pengiriman email',
             helperText: PARTICIPANT_SUPPORT_CTA,
             indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
@@ -213,10 +213,10 @@ export const getParticipantResultDeliveryState = (exam) => {
         description: isDisqualified
             ? `Panitia belum mengirim ${subjectLabel} ke email terdaftar Anda. Status ini akan diperbarui setelah proses verifikasi dan distribusi email dimulai.`
             : PARTICIPANT_RESULT_PENDING_NOTICE,
-        metaLabel: 'Status Distribusi',
+        metaLabel: 'Proses Pengiriman',
         metaValue: 'Menunggu proses pengiriman resmi dari panitia',
         helperText: isDisqualified
-            ? 'Panitia akan mengirim pemberitahuan status sesi ke email terdaftar Anda setelah proses verifikasi selesai.'
+            ? 'Panitia akan mengirim pemberitahuan status ujian ke email terdaftar Anda setelah proses verifikasi selesai.'
             : PARTICIPANT_RESULT_EMAIL_NOTICE,
         indicatorText: PARTICIPANT_RESULT_DELIVERY_SOURCE_NOTICE,
     };

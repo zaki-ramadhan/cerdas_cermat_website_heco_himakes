@@ -8,6 +8,12 @@ const EVIDENCE_POSTBUFFER_SECONDS = 5;
 const EVIDENCE_TOTAL_SECONDS = EVIDENCE_PREBUFFER_SECONDS + EVIDENCE_POSTBUFFER_SECONDS;
 const EVIDENCE_TIMESLICE_MS = 1000;
 const EVIDENCE_BUFFER_WINDOW_MS = (EVIDENCE_PREBUFFER_SECONDS + 2) * 1000;
+const RECORDING_CANVAS_WIDTH = 1280;
+const RECORDING_CANVAS_HEIGHT = 720;
+const FACE_OVERLAY_WIDTH = 320;
+const FACE_OVERLAY_HEIGHT = 240;
+const FACE_OVERLAY_MARGIN = 20;
+const COMPOSITE_FRAME_RATE = 12;
 
 export const useMediaRecorder = (user) => {
     const recordRTCRef = useRef(null);
@@ -21,6 +27,11 @@ export const useMediaRecorder = (user) => {
     const rollingChunksRef = useRef([]);
     const rollingChunkStartedAtRef = useRef(0);
     const rollingStreamSignatureRef = useRef(null);
+    const compositeCanvasRef = useRef(null);
+    const compositeFrameRef = useRef(null);
+    const compositeOutputStreamRef = useRef(null);
+    const compositeStreamSignatureRef = useRef(null);
+    const compositeVideosRef = useRef({ screen: null, webcam: null });
 
     useEffect(() => {
         return () => {
@@ -34,6 +45,18 @@ export const useMediaRecorder = (user) => {
             rollingRecorderRef.current = null;
             rollingChunksRef.current = [];
             rollingStreamSignatureRef.current = null;
+            if (compositeFrameRef.current) {
+                cancelAnimationFrame(compositeFrameRef.current);
+                compositeFrameRef.current = null;
+            }
+            if (compositeOutputStreamRef.current) {
+                try { compositeOutputStreamRef.current.getTracks().forEach((track) => track.stop()); } catch (e) { /* ignore */ }
+            }
+            try { compositeVideosRef.current.screen?.pause?.(); } catch (e) { /* ignore */ }
+            try { compositeVideosRef.current.webcam?.pause?.(); } catch (e) { /* ignore */ }
+            compositeVideosRef.current = { screen: null, webcam: null };
+            compositeOutputStreamRef.current = null;
+            compositeStreamSignatureRef.current = null;
         };
     }, []);
 
@@ -53,6 +76,69 @@ export const useMediaRecorder = (user) => {
         rollingStreamSignatureRef.current = null;
     }, []);
 
+    const stopCompositeStream = useCallback(() => {
+        if (compositeFrameRef.current) {
+            cancelAnimationFrame(compositeFrameRef.current);
+            compositeFrameRef.current = null;
+        }
+
+        if (compositeOutputStreamRef.current) {
+            try { compositeOutputStreamRef.current.getTracks().forEach((track) => track.stop()); } catch (e) { /* ignore */ }
+        }
+
+        const { screen, webcam } = compositeVideosRef.current;
+        if (screen) {
+            try { screen.pause?.(); } catch (e) { /* ignore */ }
+            try { screen.srcObject = null; } catch (e) { /* ignore */ }
+        }
+        if (webcam) {
+            try { webcam.pause?.(); } catch (e) { /* ignore */ }
+            try { webcam.srcObject = null; } catch (e) { /* ignore */ }
+        }
+
+        compositeVideosRef.current = { screen: null, webcam: null };
+        compositeOutputStreamRef.current = null;
+        compositeStreamSignatureRef.current = null;
+    }, []);
+
+    const createHiddenVideo = useCallback((stream) => {
+        const video = document.createElement('video');
+        video.srcObject = stream;
+        video.muted = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.play().catch(() => { /* ignore */ });
+        return video;
+    }, []);
+
+    const startCompositeRenderer = useCallback((canvas, ctx, screenVideo, webcamVideo) => {
+        const drawFrame = () => {
+            ctx.clearRect(0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
+
+            if (screenVideo && screenVideo.readyState >= 2) {
+                ctx.drawImage(screenVideo, 0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
+            } else {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
+            }
+
+            if (webcamVideo && webcamVideo.readyState >= 2) {
+                const faceX = RECORDING_CANVAS_WIDTH - FACE_OVERLAY_WIDTH - FACE_OVERLAY_MARGIN;
+                const faceY = RECORDING_CANVAS_HEIGHT - FACE_OVERLAY_HEIGHT - FACE_OVERLAY_MARGIN;
+
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(faceX, faceY, FACE_OVERLAY_WIDTH, FACE_OVERLAY_HEIGHT);
+                ctx.drawImage(webcamVideo, faceX, faceY, FACE_OVERLAY_WIDTH, FACE_OVERLAY_HEIGHT);
+            }
+
+            compositeFrameRef.current = requestAnimationFrame(drawFrame);
+        };
+
+        compositeFrameRef.current = requestAnimationFrame(drawFrame);
+    }, []);
+
     const buildRecordStream = useCallback(() => {
         const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
         const webcamStream = webcamStreamRef.current || null;
@@ -60,6 +146,49 @@ export const useMediaRecorder = (user) => {
         const hasScreenVideo = !!(screenStream && screenStream.getVideoTracks && screenStream.getVideoTracks().length > 0);
         const hasWebcamVideo = !!(webcamStream && webcamStream.getVideoTracks && webcamStream.getVideoTracks().length > 0);
         const hasWebcamAudio = !!(webcamStream && webcamStream.getAudioTracks && webcamStream.getAudioTracks().length > 0);
+
+        if (hasScreenVideo && hasWebcamVideo) {
+            const screenTrack = screenStream.getVideoTracks()[0];
+            const webcamTrack = webcamStream.getVideoTracks()[0];
+            const webcamAudioTrack = hasWebcamAudio ? webcamStream.getAudioTracks()[0] : null;
+            const compositeSignature = [
+                `screen:${screenTrack.id}`,
+                `webcam:${webcamTrack.id}`,
+                `audio:${webcamAudioTrack?.id || 'none'}`
+            ].join('|');
+
+            if (compositeOutputStreamRef.current && compositeStreamSignatureRef.current === compositeSignature) {
+                return compositeOutputStreamRef.current;
+            }
+
+            stopCompositeStream();
+
+            const canvas = compositeCanvasRef.current || document.createElement('canvas');
+            canvas.width = RECORDING_CANVAS_WIDTH;
+            canvas.height = RECORDING_CANVAS_HEIGHT;
+            compositeCanvasRef.current = canvas;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return null;
+
+            const screenVideo = createHiddenVideo(screenStream);
+            const webcamVideo = createHiddenVideo(webcamStream);
+            compositeVideosRef.current = { screen: screenVideo, webcam: webcamVideo };
+
+            startCompositeRenderer(canvas, ctx, screenVideo, webcamVideo);
+
+            const canvasStream = canvas.captureStream(COMPOSITE_FRAME_RATE);
+            const compositeStream = new MediaStream();
+            const compositeVideoTrack = canvasStream.getVideoTracks()[0];
+            if (compositeVideoTrack) compositeStream.addTrack(compositeVideoTrack);
+            if (webcamAudioTrack) compositeStream.addTrack(webcamAudioTrack);
+
+            compositeOutputStreamRef.current = compositeStream;
+            compositeStreamSignatureRef.current = compositeSignature;
+            return compositeStream;
+        }
+
+        stopCompositeStream();
 
         const recordStream = new MediaStream();
 
@@ -69,7 +198,7 @@ export const useMediaRecorder = (user) => {
         if (hasWebcamAudio) recordStream.addTrack(webcamStream.getAudioTracks()[0]);
 
         return recordStream.getTracks().length > 0 ? recordStream : null;
-    }, []);
+    }, [createHiddenVideo, startCompositeRenderer, stopCompositeStream]);
 
     const ensureRollingRecorderStarted = useCallback(() => {
         if (typeof MediaRecorder === 'undefined') return;
@@ -189,6 +318,7 @@ export const useMediaRecorder = (user) => {
                             recordRTCRef.current = null;
                         }
                         stopRollingRecorder();
+                        stopCompositeStream();
                         resolve(blob);
                     });
                 } catch (e) {
@@ -198,14 +328,16 @@ export const useMediaRecorder = (user) => {
                         recordRTCRef.current = null;
                     }
                     stopRollingRecorder();
+                    stopCompositeStream();
                     resolve(null);
                 }
             } else {
                 stopRollingRecorder();
+                stopCompositeStream();
                 resolve(null);
             }
         });
-    }, [stopRollingRecorder]);
+    }, [stopRollingRecorder, stopCompositeStream]);
 
     const waitForPostbuffer = useCallback((targetEndedAt) => {
         return new Promise((resolve) => {

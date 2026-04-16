@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ResultDeliveryStatus;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -89,6 +90,7 @@ class ParticipantController extends Controller
             $search = $request->query('search');
             $status = $request->query('status', 'all');
             $trash  = false;
+            $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
 
             $query = User::where('role', 'user');
             if ($trash) $query->onlyTrashed();
@@ -111,7 +113,14 @@ class ParticipantController extends Controller
                 }
             }
 
-            $participants = $query->with(['latestExamAttempt'])->orderBy('name', 'asc')->get();
+            $participants = $query->with([
+                'latestExamAttempt' => function ($q) use ($excludedCountEvents) {
+                    $q->with('accessCode:id,code')
+                        ->withCount([
+                            'proctoringLogs as violations_count' => fn($p) => $p->whereNotIn('event_type', $excludedCountEvents),
+                        ]);
+                }
+            ])->orderBy('name', 'asc')->get();
 
             if ($participants->isEmpty()) {
                 return response()->json(['message' => 'Tidak ada data peserta yang cocok untuk diekspor.'], 404);
@@ -121,8 +130,19 @@ class ParticipantController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Daftar Peserta');
 
-            $headers = ['Nama Lengkap', 'Alamat Email', 'Status Verifikasi', 'Status Ujian Terakhir', 'Tgl Registrasi'];
-            $cols = ['A', 'B', 'C', 'D', 'E'];
+            $headers = [
+                'Nama Lengkap',
+                'Alamat Email',
+                'Status Verifikasi',
+                'Status Ujian Terakhir',
+                'Kode Akses Terakhir',
+                'Skor Terakhir',
+                'Total Pelanggaran Terakhir',
+                'Status Kirim Hasil',
+                'Selesai Ujian Terakhir',
+                'Tgl Registrasi',
+            ];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
@@ -132,35 +152,31 @@ class ParticipantController extends Controller
                 $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
 
-            $statusMapping = [
-                'in_progress' => 'Sedang Mengerjakan',
-                'submitted' => 'Selesai',
-                'forced_submitted' => 'Selesai (Otomatis)',
-                'cheated' => 'Diskualifikasi',
-            ];
-
             $row = 2;
             foreach ($participants as $p) {
-                $statusUjian = 'Belum Mengikuti';
-                if ($p->latestExamAttempt) {
-                    $statusUjian = $statusMapping[$p->latestExamAttempt->status] ?? $p->latestExamAttempt->status;
-                }
+                $attempt = $p->latestExamAttempt;
+                $statusUjian = $this->participantAttemptStatusLabel($attempt?->status);
+                $statusPengiriman = $this->deliveryStatusLabel($attempt?->result_delivery_status, $attempt?->status);
+                $submittedAt = $attempt?->submitted_at ? Carbon::parse($attempt->submitted_at)->format('d/m/Y H:i') : '-';
 
                 $sheet->setCellValue('A'.$row, $p->name);
                 $sheet->setCellValue('B'.$row, $p->email);
                 $verifiedAt = $p->email_verified_at ? 'Terverifikasi (' . Carbon::parse($p->email_verified_at)->format('d/m/Y H:i') . ')' : 'Belum Verifikasi';
                 $sheet->setCellValue('C'.$row, $verifiedAt);
                 $sheet->setCellValue('D'.$row, $statusUjian);
-
-                $createdAt = $p->created_at ? Carbon::parse($p->created_at)->format('d/m/Y H:i') : '-';
-                $sheet->setCellValue('E'.$row, $createdAt);
+                $sheet->setCellValue('E'.$row, $attempt?->accessCode?->code ?? '-');
+                $sheet->setCellValue('F'.$row, $attempt?->score ?? '-');
+                $sheet->setCellValue('G'.$row, $attempt?->violations_count ?? 0);
+                $sheet->setCellValue('H'.$row, $statusPengiriman);
+                $sheet->setCellValue('I'.$row, $submittedAt);
+                $sheet->setCellValue('J'.$row, $p->created_at ? Carbon::parse($p->created_at)->format('d/m/Y H:i') : '-');
 
                 $row++;
             }
 
             foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
             $sheet->freezePane('A2');
-            $sheet->setAutoFilter('A1:E1');
+            $sheet->setAutoFilter('A1:J1');
 
             $writer = new Xlsx($spreadsheet);
             $fileName = 'Data_Peserta_HECO_' . date('d-m-Y_H-i') . '.xlsx';
@@ -174,6 +190,33 @@ class ParticipantController extends Controller
             Log::error('Export Participants Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal export data peserta'], 500);
         }
+    }
+
+    private function participantAttemptStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            'in_progress' => 'Sedang Mengerjakan',
+            'submitted' => 'Selesai',
+            'forced_submitted' => 'Selesai (Otomatis)',
+            'cheated' => 'Diskualifikasi',
+            null => 'Belum Mengikuti',
+            default => $status,
+        };
+    }
+
+    private function deliveryStatusLabel(?string $status, ?string $attemptStatus = null): string
+    {
+        if (!$attemptStatus || !in_array($attemptStatus, ProctoringEventCatalog::completedAttemptStatuses(), true)) {
+            return '-';
+        }
+
+        return match ($status) {
+            ResultDeliveryStatus::SENT => 'Terkirim',
+            ResultDeliveryStatus::QUEUED => 'Dalam Antrean',
+            ResultDeliveryStatus::FAILED => 'Gagal Terkirim',
+            ResultDeliveryStatus::PENDING, null => 'Belum Dikirim',
+            default => $status,
+        };
     }
 
     public function destroy($id)

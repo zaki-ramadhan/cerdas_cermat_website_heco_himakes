@@ -128,7 +128,7 @@ class ExamResultController extends Controller
                 $query->where('access_code_id', $accessCodeId);
             }
 
-            $query->with(['user:id,name,email'])
+            $query->with(['user:id,name,email', 'accessCode:id,code'])
                 ->select('*')
                 ->selectRaw("
                     (SELECT COUNT(*) + 1
@@ -144,6 +144,7 @@ class ExamResultController extends Controller
                     ) as calculated_rank
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
+                ->withCount(['answers as answered_count' => fn($q) => $q->whereNotNull('option_id')])
                 ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->whereNotIn('event_type', $excludedCountEvents)]);
 
             if ($search) {
@@ -166,8 +167,22 @@ class ExamResultController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Laporan Hasil Ujian');
 
-            $headers = ['Peringkat', 'Nama Peserta', 'Alamat Email', 'Skor Akhir', 'Durasi', 'Jumlah Pelanggaran', 'Status', 'Waktu Selesai'];
-            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+            $headers = [
+                'Peringkat',
+                'Nama Peserta',
+                'Alamat Email',
+                'Kode Akses',
+                'Skor Akhir',
+                'Benar / Total Soal',
+                'Jawaban Terisi',
+                'Durasi',
+                'Jumlah Pelanggaran',
+                'Status Ujian',
+                'Status Kirim Hasil',
+                'Waktu Selesai',
+                'Terkirim Pada',
+            ];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
 
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
@@ -177,37 +192,34 @@ class ExamResultController extends Controller
                 $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
 
-            $statusMapping = [ 'submitted' => 'Selesai Tepat Waktu', 'forced_submitted' => 'Selesai (Waktu Habis)', 'cheated' => 'Diskualifikasi (Kecurangan)', ];
-
             $row = 2;
             foreach ($attempts as $at) {
                 $startedAt = $at->started_at ? Carbon::parse($at->started_at) : null;
                 $submittedAt = $at->submitted_at ? Carbon::parse($at->submitted_at) : null;
-                $durationStr = '-';
-                if ($startedAt && $submittedAt) {
-                    $totalSec = $startedAt->diffInSeconds($submittedAt);
-                    $m = floor($totalSec / 60);
-                    $s = $totalSec % 60;
-                    if ($m > 0 && $s > 0) $durationStr = "{$m}m {$s}d";
-                    elseif ($m > 0) $durationStr = "{$m}m";
-                    else $durationStr = "{$s}d";
-                }
+                $totalQuestions = is_array($at->question_order) ? count($at->question_order) : 60;
+                $deliveryStatus = $this->resultDeliveryStatusLabel($at->result_delivery_status);
+                $sentAt = $at->result_sent_at ? Carbon::parse($at->result_sent_at)->format('d/m/Y H:i') : '-';
 
                 $sheet->setCellValue('A'.$row, $at->calculated_rank);
                 $sheet->setCellValue('B'.$row, $at->user->name);
                 $sheet->setCellValue('C'.$row, $at->user->email);
-                $sheet->setCellValue('D'.$row, $at->score);
-                $sheet->getStyle('D'.$row)->getNumberFormat()->setFormatCode('#,##0');
-                $sheet->setCellValue('E'.$row, $durationStr);
-                $sheet->setCellValue('F'.$row, $at->violations_count);
-                $sheet->getStyle('F'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $sheet->setCellValue('G'.$row, $statusMapping[$at->status] ?? $at->status);
-                $sheet->setCellValue('H'.$row, $submittedAt ? $submittedAt->format('d/m/Y H:i') : '-');
+                $sheet->setCellValue('D'.$row, $at->accessCode?->code ?? '-');
+                $sheet->setCellValue('E'.$row, $at->score);
+                $sheet->getStyle('E'.$row)->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->setCellValue('F'.$row, "{$at->correct_count} / {$totalQuestions}");
+                $sheet->setCellValue('G'.$row, $at->answered_count);
+                $sheet->setCellValue('H'.$row, $this->formatAttemptDuration($startedAt, $submittedAt));
+                $sheet->setCellValue('I'.$row, $at->violations_count);
+                $sheet->getStyle('I'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->setCellValue('J'.$row, $this->attemptStatusLabel($at->status));
+                $sheet->setCellValue('K'.$row, $deliveryStatus);
+                $sheet->setCellValue('L'.$row, $submittedAt ? $submittedAt->format('d/m/Y H:i') : '-');
+                $sheet->setCellValue('M'.$row, $sentAt);
                 $row++;
             }
 
             foreach ($cols as $col) { $sheet->getColumnDimension($col)->setAutoSize(true); }
-            $sheet->freezePane('A2'); $sheet->setAutoFilter('A1:H1');
+            $sheet->freezePane('A2'); $sheet->setAutoFilter('A1:M1');
 
             $writer = new Xlsx($spreadsheet);
             $fileName = 'Hasil_Ujian_Peserta_' . date('d-m-Y_H-i') . '.xlsx';
@@ -219,6 +231,48 @@ class ExamResultController extends Controller
             Log::error('Export Results Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal export data hasil ujian'], 500);
         }
+    }
+
+    private function formatAttemptDuration(?Carbon $startedAt, ?Carbon $submittedAt): string
+    {
+        if (!$startedAt || !$submittedAt) {
+            return '-';
+        }
+
+        $totalSec = $startedAt->diffInSeconds($submittedAt);
+        $m = floor($totalSec / 60);
+        $s = $totalSec % 60;
+
+        if ($m > 0 && $s > 0) {
+            return "{$m}m {$s}d";
+        }
+
+        if ($m > 0) {
+            return "{$m}m";
+        }
+
+        return "{$s}d";
+    }
+
+    private function attemptStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            'submitted' => 'Selesai Tepat Waktu',
+            'forced_submitted' => 'Selesai (Waktu Habis)',
+            'cheated' => 'Diskualifikasi (Kecurangan)',
+            default => $status ?? '-',
+        };
+    }
+
+    private function resultDeliveryStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            ResultDeliveryStatus::SENT => 'Terkirim',
+            ResultDeliveryStatus::QUEUED => 'Dalam Antrean',
+            ResultDeliveryStatus::FAILED => 'Gagal Terkirim',
+            ResultDeliveryStatus::PENDING, null => 'Belum Dikirim',
+            default => $status,
+        };
     }
 
     public function reset($id)

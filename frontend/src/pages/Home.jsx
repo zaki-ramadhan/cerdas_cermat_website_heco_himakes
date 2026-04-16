@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, LogIn, LayoutDashboard, LogOut } from 'lucide-react';
+import { ArrowRight, LogIn, LayoutDashboard, LogOut, Mail } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Card } from '@/components/ui';
 import PublicLayout from '@/components/PublicLayout';
@@ -107,9 +107,10 @@ const Home = () => {
                                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Akun Aktif</p>
                                     <h3 className="text-xl font-semibold text-slate-800 truncate">{user.name}</h3>
                                     {accountEmail ? (
-                                        <p className={`text-slate-500 break-all sm:break-normal ${participantMicroTextClass}`}>
-                                            {accountEmail}
-                                        </p>
+                                        <div className={`flex items-center justify-center gap-1.5 text-slate-500 break-all sm:break-normal ${participantMicroTextClass}`}>
+                                            <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                            <p>{accountEmail}</p>
+                                        </div>
                                     ) : null}
                                 </div>
 

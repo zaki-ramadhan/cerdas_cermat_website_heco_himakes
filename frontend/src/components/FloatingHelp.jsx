@@ -5,8 +5,6 @@ import { cn } from '@/utils/utils';
 import { useAuth } from '@/context/AuthContext';
 import { PARTICIPANT_SUPPORT_TEAM } from '@/utils/participantCopy';
 import { generateWALink } from '@/utils/whatsapp';
-import { participantMicroLabelClass } from '@/utils/participantTypography';
-
 import HelpToggle from './help/HelpToggle';
 import HelpHeader from './help/HelpHeader';
 import { HelpMenuView, HelpWhatsAppView } from './help/HelpViews';
@@ -65,7 +63,9 @@ const FloatingHelp = () => {
                 </div>
 
                 <div className="p-3 bg-slate-50 text-center border-t border-slate-100">
-                    <p className={`text-slate-400 ${participantMicroLabelClass}`}>Pusat Bantuan Resmi {PARTICIPANT_SUPPORT_TEAM}</p>
+                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Pusat Bantuan Resmi {PARTICIPANT_SUPPORT_TEAM}
+                    </p>
                 </div>
             </div>
 

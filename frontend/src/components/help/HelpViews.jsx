@@ -2,10 +2,7 @@ import React from 'react';
 import { MessageCircle, HelpCircle, ChevronRight, ExternalLink, Lock } from 'lucide-react';
 import { cn } from '@/utils/utils';
 import { HELP_CATEGORIES } from '@/utils/whatsapp';
-import {
-    participantCompactActionClass,
-    participantMicroTextStrongClass,
-} from '@/utils/participantTypography';
+import { participantCompactActionClass } from '@/utils/participantTypography';
 
 export const HelpMenuView = ({ onSelectWhatsApp }) => (
     <>
@@ -14,8 +11,8 @@ export const HelpMenuView = ({ onSelectWhatsApp }) => (
                 <MessageCircle className="w-5 h-5 text-emerald-500" />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-700 truncate">Hubungi Panitia</p>
-                <p className={`text-slate-400 truncate ${participantMicroTextStrongClass}`}>Chat langsung via WhatsApp</p>
+                <p className="text-xs sm:text-[13px] font-semibold text-slate-700 truncate">Hubungi Panitia</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Chat langsung via WhatsApp</p>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-300" />
         </button>
@@ -24,8 +21,8 @@ export const HelpMenuView = ({ onSelectWhatsApp }) => (
                 <HelpCircle className="w-5 h-5 text-blue-500" />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-700 truncate">Pusat Bantuan (FAQ)</p>
-                <p className={`text-slate-400 truncate ${participantMicroTextStrongClass}`}>Panduan aturan, konsekuensi & status hasil</p>
+                <p className="text-xs sm:text-[13px] font-semibold text-slate-700 truncate">Pusat Bantuan (FAQ)</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Panduan aturan, konsekuensi & status hasil</p>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-300" />
         </a>

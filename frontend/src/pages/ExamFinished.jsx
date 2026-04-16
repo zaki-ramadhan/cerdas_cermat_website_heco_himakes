@@ -81,7 +81,7 @@ const RESULT_STATE_CONFIG = {
         summaryTitle: 'Status Diskualifikasi',
         summaryBody: 'Sesi ini tercatat sebagai diskualifikasi. Hasil ujian tidak diproses sebagai kelulusan normal dan tindak lanjut akhir tetap mengikuti verifikasi panitia.',
         infoTitle: 'Tindak Lanjut Panitia',
-        infoBody: `Jika Anda membutuhkan klarifikasi status sesi, siapkan kronologi singkat lalu ${PARTICIPANT_SUPPORT_CTA.charAt(0).toLowerCase()}${PARTICIPANT_SUPPORT_CTA.slice(1)}`,
+        infoBody: `Jika Anda membutuhkan klarifikasi status ujian, siapkan kronologi singkat lalu ${PARTICIPANT_SUPPORT_CTA.charAt(0).toLowerCase()}${PARTICIPANT_SUPPORT_CTA.slice(1)}`,
         nextSteps: [
             `Jika Anda merasa terjadi kesalahan teknis, ${PARTICIPANT_SUPPORT_CTA.charAt(0).toLowerCase()}${PARTICIPANT_SUPPORT_CTA.slice(1)}`,
             'Siapkan kronologi singkat dan waktu kejadian agar proses pengecekan lebih mudah.',
@@ -223,7 +223,7 @@ const ResultSummaryCard = ({ config }) => (
     <Card className="h-full bg-white border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-5 sm:p-6 lg:p-7 space-y-4">
             <div className={cn("rounded-2xl border p-4 sm:p-5 text-left", config.surfaceClassName)}>
-                <p className={`text-slate-500 mb-2 tracking-[0.18em] ${participantMicroLabelClass}`}>Status Sesi</p>
+                <p className={`text-slate-500 mb-2 tracking-[0.18em] ${participantMicroLabelClass}`}>Status Ujian</p>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900">{config.summaryTitle}</h2>
                 <p className="mt-2 text-sm text-slate-600 leading-relaxed">{config.summaryBody}</p>
             </div>
@@ -293,7 +293,7 @@ const ResultActionCard = ({ config, deliveryState }) => (
         <div className="p-5 sm:p-6 text-center h-full flex flex-col justify-center">
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
                 {config.status === 'empty'
-                    ? 'Halaman ini digunakan untuk melihat status sesi ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
+                    ? 'Halaman ini digunakan untuk melihat status ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
                     : deliveryState?.status === 'sent'
                         ? <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan ulang di aplikasi</strong> karena hasil resmi sudah dikirim ke email terdaftar Anda.</>
                         : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
@@ -348,7 +348,7 @@ const ResultHelpCard = () => (
         <div className="max-w-2xl mx-auto space-y-2">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Bantuan & Kendala</p>
             <p className={`text-slate-500 leading-relaxed ${participantMicroTextStrongClass}`}>
-                Jika Anda mengalami kendala teknis atau perlu klarifikasi status sesi, <strong>{PARTICIPANT_SUPPORT_CTA}</strong>
+                Jika Anda mengalami kendala teknis atau perlu klarifikasi status ujian, <strong>{PARTICIPANT_SUPPORT_CTA}</strong>
             </p>
         </div>
     </div>

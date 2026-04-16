@@ -111,6 +111,6 @@ export const EXAM_FAQ_DEVICE_ITEMS = [
 
 export const EXAM_FAQ_RESULT_ITEMS = [
     { q: 'Kapan hasil ujian diumumkan?', a: 'Status akhir dan informasi nilai akan dikirimkan ke email terdaftar setelah panitia selesai melakukan verifikasi data pengerjaan dan penilaian.' },
-    { q: 'Mengapa nilai tidak ditampilkan langsung di halaman hasil?', a: 'Halaman hasil peserta hanya menampilkan status sesi, bukan nilai final. Nilai menunggu verifikasi panitia dan akan disampaikan melalui email resmi.' },
+    { q: 'Mengapa nilai tidak ditampilkan langsung di halaman hasil?', a: 'Halaman hasil peserta hanya menampilkan status ujian, bukan nilai final. Nilai menunggu verifikasi panitia dan akan disampaikan melalui email resmi.' },
     { q: 'Bagaimana dengan sertifikat resmi?', a: 'Jika panitia menerbitkan sertifikat untuk kategori Anda, file atau tautan unduh akan dikirim melalui email resmi setelah proses pengumuman selesai.' },
 ];

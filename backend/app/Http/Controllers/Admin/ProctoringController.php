@@ -25,9 +25,12 @@ class ProctoringController extends Controller
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ProctoringEventCatalog::excludedFromViolationCount();
+            $excludedEvents = array_values(array_unique(array_merge(
+                ProctoringEventCatalog::passiveListEvents(),
+                ProctoringEventCatalog::evidenceOnlyEvents(),
+            )));
 
-            $query = ProctoringLog::with(['attempt.user:id,name,email'])
+            $query = ProctoringLog::with(['attempt.user:id,name,email', 'attempt.accessCode:id,code', 'media'])
                 ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status) {
                     $q->where('is_simulation', $simulation);
                     if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
@@ -45,21 +48,43 @@ class ProctoringController extends Controller
                 ->whereNotIn('event_type', $excludedEvents);
 
             if ($search) {
-                $query->whereHas('attempt.user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+                $query->whereHas('attempt.user', fn($u) => $u
+                    ->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%"));
             }
 
-            $logs = $query->orderBy('created_at', 'desc')->get();
+            $baseLogs = $query->orderBy('created_at', 'asc')->get();
 
-            if ($logs->isEmpty()) {
+            if ($baseLogs->isEmpty()) {
                 return response()->json(['message' => 'Tidak ada data log pelanggaran untuk diekspor.'], 404);
             }
+
+            $evidenceLogs = ProctoringLog::with('media')
+                ->whereIn('exam_attempt_id', $baseLogs->pluck('exam_attempt_id')->unique()->values())
+                ->whereIn('event_type', ProctoringEventCatalog::evidenceOnlyEvents())
+                ->orderBy('created_at', 'asc')
+                ->get();
+
+            $logs = $this->buildExportRows($baseLogs, $evidenceLogs)->sortByDesc(fn($item) => $item['log']->created_at)->values();
 
             $spreadsheet = new Spreadsheet();
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Laporan Pelanggaran');
 
-            $headers = ['Nama Peserta', 'Alamat Email', 'Jenis Pelanggaran', 'Tingkat Bahaya', 'Keterangan Sistem', 'Waktu Kejadian', 'Link Bukti Visual'];
-            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+            $headers = [
+                'Nama Peserta',
+                'Alamat Email',
+                'Kode Akses',
+                'Status Sesi',
+                'Jenis Pelanggaran',
+                'Tingkat Bahaya',
+                'Keterangan Sistem',
+                'Waktu Kejadian',
+                'Jenis Media Bukti',
+                'Link Foto Bukti',
+                'Link Video Bukti',
+            ];
+            $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
 
             foreach ($headers as $i => $h) {
                 $cell = $cols[$i] . '1';
@@ -69,34 +94,22 @@ class ProctoringController extends Controller
                 $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
 
-            $eventMapping = [
-                'tab_switch' => 'Membuka Tab Baru/Aplikasi Lain',
-                'fullscreen_exit' => 'Keluar Mode Layar Penuh',
-                'window_blur' => 'Kehilangan Fokus Jendela',
-                'absent_timeout' => 'Terlalu Lama Meninggalkan Halaman (Fatal)',
-                'low_light' => 'Peringatan: Pencahayaan Kurang',
-            ];
-
-            $severityMapping = [ 'low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi / Bahaya', 'fatal' => 'FATAL / DISKUALIFIKASI', 'warning' => 'Peringatan' ];
-
             $row = 2;
-            foreach ($logs as $log) {
+            foreach ($logs as $entry) {
+                $log = $entry['log'];
                 $details = is_array($log->details) ? ($log->details['message'] ?? json_encode($log->details)) : $log->details;
                 $sheet->setCellValue('A'.$row, $log->attempt->user->name);
                 $sheet->setCellValue('B'.$row, $log->attempt->user->email);
-                $sheet->setCellValue('C'.$row, $eventMapping[$log->event_type] ?? $log->event_type);
-                $sheet->setCellValue('D'.$row, $severityMapping[$log->severity] ?? $log->severity);
-                $sheet->setCellValue('E'.$row, $details);
-                $sheet->setCellValue('F'.$row, Carbon::parse($log->created_at)->format('d/m/Y H:i:s'));
-
-                if ($log->media_path) {
-                    $url = config('app.url') . Storage::url($log->media_path);
-                    $label = ($log->media_type === 'video') ? 'KLIK UNTUK LIHAT VIDEO' : 'KLIK UNTUK LIHAT FOTO';
-                    $sheet->setCellValue('G'.$row, $label);
-                    $sheet->getCell('G'.$row)->getHyperlink()->setUrl($url);
-                    $sheet->getStyle('G'.$row)->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_BLUE);
-                    $sheet->getStyle('G'.$row)->getFont()->setUnderline(true);
-                } else { $sheet->setCellValue('G'.$row, '-'); }
+                $sheet->setCellValue('C'.$row, $log->attempt->accessCode?->code ?? '-');
+                $sheet->setCellValue('D'.$row, $this->attemptStatusLabel($log->attempt->status));
+                $sheet->setCellValue('E'.$row, $this->violationEventLabel($log->event_type));
+                $sheet->setCellValue('F'.$row, $this->severityLabel($log->severity));
+                $sheet->setCellValue('G'.$row, $details);
+                $sheet->setCellValue('H'.$row, Carbon::parse($log->created_at)->format('d/m/Y H:i:s'));
+                $sheet->setCellValue('I'.$row, $this->mediaTypeSummary($entry['media']));
+                $this->fillMediaLinks($sheet, 'J'.$row, $entry['media']['image']);
+                $this->fillMediaLinks($sheet, 'K'.$row, $entry['media']['video']);
+                $sheet->getStyle("G{$row}:K{$row}")->getAlignment()->setWrapText(true);
                 $row++;
             }
 
@@ -113,6 +126,128 @@ class ProctoringController extends Controller
             Log::error('Export Violations Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal export data pelanggaran'], 500);
         }
+    }
+
+    private function buildExportRows($baseLogs, $evidenceLogs): \Illuminate\Support\Collection
+    {
+        $rows = [];
+
+        foreach ($baseLogs as $log) {
+            $rows[] = [
+                'log' => $log,
+                'media' => $this->collectMediaUrls($log),
+            ];
+        }
+
+        foreach ($evidenceLogs as $evidenceLog) {
+            $reason = data_get($evidenceLog->details, 'reason');
+            if (!$reason) {
+                continue;
+            }
+
+            for ($index = count($rows) - 1; $index >= 0; $index--) {
+                $candidate = $rows[$index]['log'];
+
+                if (
+                    $candidate->exam_attempt_id === $evidenceLog->exam_attempt_id &&
+                    $candidate->event_type === $reason &&
+                    $candidate->created_at <= $evidenceLog->created_at
+                ) {
+                    $evidenceMedia = $this->collectMediaUrls($evidenceLog);
+                    $rows[$index]['media']['image'] = array_values(array_unique(array_merge($rows[$index]['media']['image'], $evidenceMedia['image'])));
+                    $rows[$index]['media']['video'] = array_values(array_unique(array_merge($rows[$index]['media']['video'], $evidenceMedia['video'])));
+                    break;
+                }
+            }
+        }
+
+        return collect($rows);
+    }
+
+    private function collectMediaUrls(ProctoringLog $log): array
+    {
+        $media = [
+            'image' => [],
+            'video' => [],
+        ];
+
+        if ($log->relationLoaded('media') && $log->media->isNotEmpty()) {
+            foreach ($log->media as $item) {
+                if (!$item->media_url) {
+                    continue;
+                }
+
+                $type = $item->media_type === 'video' ? 'video' : 'image';
+                $media[$type][] = config('app.url') . Storage::url($item->media_url);
+            }
+        } elseif ($log->media_path) {
+            $type = $log->media_type === 'video' ? 'video' : 'image';
+            $media[$type][] = config('app.url') . Storage::url($log->media_path);
+        }
+
+        $media['image'] = array_values(array_unique($media['image']));
+        $media['video'] = array_values(array_unique($media['video']));
+
+        return $media;
+    }
+
+    private function mediaTypeSummary(array $media): string
+    {
+        $types = [];
+
+        if (!empty($media['image'])) {
+            $types[] = 'Foto';
+        }
+
+        if (!empty($media['video'])) {
+            $types[] = 'Video';
+        }
+
+        return $types ? implode(', ', $types) : '-';
+    }
+
+    private function fillMediaLinks($sheet, string $cell, array $urls): void
+    {
+        if (empty($urls)) {
+            $sheet->setCellValue($cell, '-');
+            return;
+        }
+
+        $sheet->setCellValue($cell, implode(PHP_EOL, $urls));
+
+        if (count($urls) === 1) {
+            $sheet->getCell($cell)->getHyperlink()->setUrl($urls[0]);
+            $sheet->getStyle($cell)->getFont()->getColor()->setARGB(\PhpOffice\PhpSpreadsheet\Style\Color::COLOR_BLUE);
+            $sheet->getStyle($cell)->getFont()->setUnderline(true);
+        }
+    }
+
+    private function violationEventLabel(?string $eventType): string
+    {
+        return ProctoringEventCatalog::friendlyLabels()[$eventType] ?? ($eventType ?? '-');
+    }
+
+    private function severityLabel(?string $severity): string
+    {
+        return match ($severity) {
+            'low' => 'Rendah',
+            'medium' => 'Sedang',
+            'high' => 'Tinggi / Bahaya',
+            'fatal' => 'FATAL / DISKUALIFIKASI',
+            'warning' => 'Peringatan',
+            default => $severity ?? '-',
+        };
+    }
+
+    private function attemptStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            'in_progress' => 'Sedang Mengerjakan',
+            'submitted' => 'Selesai',
+            'forced_submitted' => 'Selesai (Otomatis)',
+            'cheated' => 'Diskualifikasi',
+            default => $status ?? '-',
+        };
     }
 
     public function index(Request $request)
