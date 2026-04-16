@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Jobs\SendParticipantNoticeJob;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
+use App\Support\ParticipantNoticeBuilder;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ResultDeliveryStatus;
 use Illuminate\Support\Facades\DB;
@@ -261,6 +263,13 @@ class ExamService
 
             $this->calculateScore($attempt);
             $attempt->refresh();
+
+            if (!empty($attempt->user?->email)) {
+                SendParticipantNoticeJob::dispatch(
+                    $attempt->user->email,
+                    ParticipantNoticeBuilder::forcedSubmitted($attempt)
+                );
+            }
 
             $participantData = [
                 'id' => $attempt->id,

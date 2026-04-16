@@ -17,8 +17,13 @@ class SystemMaintenanceMail extends Mailable
 
     public function __construct($data)
     {
-        $this->data = $data;
-        $this->item = $data;
+        $this->data = array_merge([
+            'name' => 'Peserta HECO',
+            'start_time' => 'Mengikuti pembaruan sistem',
+            'end_time' => 'Akan diinformasikan kembali',
+            'maintenance_duration' => 'Sesuai pembaruan panitia',
+        ], $data);
+        $this->item = $this->data;
     }
 
     public function envelope(): Envelope

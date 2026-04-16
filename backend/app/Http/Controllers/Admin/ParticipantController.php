@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendParticipantNoticeJob;
 use App\Models\User;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ParticipantNoticeBuilder;
 use App\Support\ResultDeliveryStatus;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
@@ -27,6 +29,18 @@ class ParticipantController extends Controller
             return "Gagal memulihkan! Email '{$item->email}' sudah digunakan oleh peserta aktif lain.";
         }
         return false;
+    }
+
+    protected function afterRestore($item): void
+    {
+        if (!$item instanceof User || $item->role !== 'user' || empty($item->email)) {
+            return;
+        }
+
+        SendParticipantNoticeJob::dispatch(
+            $item->email,
+            ParticipantNoticeBuilder::accountRestored($item)
+        );
     }
 
     public function index(Request $request)
@@ -257,7 +271,14 @@ class ParticipantController extends Controller
 
             $participant->examAttempts()->delete();
             $participant->delete();
-            \App\Jobs\NotifyAndDeleteParticipantJob::dispatch($participantId, $participantName, $participantEmail, auth()->id());
+            \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
+                $participantId,
+                $participantName,
+                $participantEmail,
+                auth()->id(),
+                null,
+                now()->toISOString()
+            );
             return $this->success(null, 'Peserta dipindahkan ke sampah. Email akan dikirim segera.');
         } catch (\Exception $e) {
             return $this->error('Gagal memproses penghapusan', 500, $e);

@@ -12,11 +12,12 @@ class ParticipantDeletionMail extends Mailable
 
     public $item;
 
-    public function __construct($name, $reason = null)
+    public function __construct($name, $reason = null, $deletedAtHuman = null)
     {
         $this->item = [
             'name' => $name,
             'reason' => $reason,
+            'deleted_at_human' => $deletedAtHuman,
         ];
     }
 

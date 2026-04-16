@@ -24,6 +24,9 @@ trait HandlesTrash
             }
 
             $model->restore();
+            if (method_exists($this, 'afterRestore')) {
+                $this->afterRestore($model);
+            }
             return $this->success(null, class_basename($this->model) . ' berhasil dipulihkan');
         } catch (\Exception $e) {
             Log::error("Restore Error: " . $e->getMessage());
@@ -59,6 +62,9 @@ trait HandlesTrash
                         $conflict = method_exists($this, 'checkUniqueConflict') ? $this->checkUniqueConflict($item) : false;
                         if (!$conflict) {
                             $item->restore();
+                            if (method_exists($this, 'afterRestore')) {
+                                $this->afterRestore($item);
+                            }
                             $successCount++;
                         } else {
                             $failCount++;

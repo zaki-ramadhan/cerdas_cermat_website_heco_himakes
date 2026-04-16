@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\ParticipantDeletionMail;
 use App\Models\ActivityLog;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -22,16 +23,20 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
     protected $participantEmail;
     protected $adminId;
     protected $reason;
+    protected $deletedAtHuman;
     public $tries = 3;
     public $backoff = [60, 300, 900];
 
-    public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null)
+    public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null, $deletedAtRaw = null)
     {
         $this->participantId = $participantId;
         $this->participantName = $participantName;
         $this->participantEmail = $participantEmail;
         $this->adminId = $adminId;
         $this->reason = $reason;
+        $this->deletedAtHuman = $deletedAtRaw
+            ? Carbon::parse($deletedAtRaw)->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') . ' WIB'
+            : now('Asia/Jakarta')->translatedFormat('d F Y, H:i') . ' WIB';
     }
 
     public function handle(): void
@@ -46,7 +51,7 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
         }
 
         Mail::to($this->participantEmail)->send(
-            new ParticipantDeletionMail($this->participantName, $this->reason)
+            new ParticipantDeletionMail($this->participantName, $this->reason, $this->deletedAtHuman)
         );
 
         $this->logActivity(

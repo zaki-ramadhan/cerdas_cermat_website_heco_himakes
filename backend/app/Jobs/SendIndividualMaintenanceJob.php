@@ -34,7 +34,11 @@ class SendIndividualMaintenanceJob implements ShouldQueue
 
     public function handle(): void
     {
-        Mail::to($this->user->email)->send(new SystemMaintenanceMail($this->data));
+        $payload = array_merge($this->data, [
+            'name' => $this->data['name'] ?? $this->user->name,
+        ]);
+
+        Mail::to($this->user->email)->send(new SystemMaintenanceMail($payload));
         $this->updateProgress();
     }
 

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendParticipantNoticeJob;
 use App\Models\User;
 use App\Models\Question;
 use App\Models\Category;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Models\AccessCode;
+use App\Support\ParticipantNoticeBuilder;
 use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +131,12 @@ class BulkActionController extends Controller
 
                         try {
                             $item->restore();
+                            if ($target === 'participants' && $item instanceof User && $item->role === 'user' && !empty($item->email)) {
+                                SendParticipantNoticeJob::dispatch(
+                                    $item->email,
+                                    ParticipantNoticeBuilder::accountRestored($item)
+                                );
+                            }
                             $result['success']++;
                         } catch (\Throwable $e) {
                             $result['failed']++;

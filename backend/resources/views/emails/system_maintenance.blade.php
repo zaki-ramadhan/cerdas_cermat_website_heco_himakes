@@ -1,12 +1,13 @@
 @extends('emails.layouts.master', ['title' => 'Pemberitahuan Pemeliharaan Sistem HECO'])
 
 @section('content')
-    <div class="title" style="color: {{ !empty($item['is_maintenance']) ? '#ea580c' : '#059669' }};">
-        {{ !empty($item['is_maintenance']) ? 'Pemberitahuan Pemeliharaan Sistem ⚙️' : 'Sistem Kembali Aktif ✅' }}
-    </div>
+    <p class="eyebrow">{{ !empty($item['is_maintenance']) ? 'Pemeliharaan Sistem' : 'Pemulihan Sistem' }}</p>
+    <h1 class="title" style="color: {{ !empty($item['is_maintenance']) ? '#c2410c' : '#047857' }};">
+        {{ !empty($item['is_maintenance']) ? 'Pemberitahuan Pemeliharaan Sistem' : 'Sistem Kembali Aktif' }}
+    </h1>
 
     <p class="text">
-        Halo, {{ $item['name'] }}!
+        Halo, {{ $item['name'] ?? 'Peserta HECO' }}!
         @if(!empty($item['is_maintenance']))
         Kami ingin menginformasikan bahwa <span class="highlight" style="color: #2563eb;">Sistem Ujian HECO by Himakes</span> akan segera memasuki tahap pemeliharaan rutin.
         @else
@@ -14,12 +15,13 @@
         @endif
     </p>
 
-    <div style="background-color: {{ !empty($item['is_maintenance']) ? '#fff7ed' : '#ecfdf5' }}; border: 1px solid {{ !empty($item['is_maintenance']) ? '#ffedd5' : '#d1fae5' }}; border-radius: 12px; padding: 30px; margin-bottom: 30px;">
-        <p style="margin: 0; font-size: 15px; color: {{ !empty($item['is_maintenance']) ? '#9a3412' : '#166534' }}; line-height: 1.6;">
-            <strong>{{ !empty($item['is_maintenance']) ? 'Jadwal Pemeliharaan' : 'Ringkasan Pemulihan Sistem' }}:</strong><br>
-            • Mulai: <span style="font-weight: 600;">{{ $item['start_time'] }}</span><br>
-            • Estimasi Selesai: <span style="font-weight: 600;">{{ $item['end_time'] }}</span>
-        </p>
+    <div class="panel {{ !empty($item['is_maintenance']) ? 'panel-warning' : 'panel-success' }}">
+        <p class="panel-title">{{ !empty($item['is_maintenance']) ? 'Jadwal Pemeliharaan' : 'Ringkasan Pemulihan Sistem' }}</p>
+        <ul class="meta-list">
+            <li><span class="meta-label">Mulai:</span> {{ $item['start_time'] ?? 'Mengikuti pembaruan sistem' }}</li>
+            <li><span class="meta-label">Estimasi Selesai:</span> {{ $item['end_time'] ?? 'Akan diinformasikan kembali' }}</li>
+            <li><span class="meta-label">Estimasi Durasi:</span> {{ $item['maintenance_duration'] ?? 'Sesuai pembaruan panitia' }}</li>
+        </ul>
     </div>
 
     <p class="text">
@@ -39,13 +41,13 @@
     </p>
 
     <div style="text-align: center; margin-top: 32px;">
-        <a href="{{ config('app.frontend_url', 'http://localhost:5173') }}" class="btn" style="background-color: {{ !empty($item['is_maintenance']) ? '#f59e0b' : '#059669' }};">
+        <a href="{{ config('app.frontend_url', 'http://localhost:5173') }}" class="btn" style="{{ !empty($item['is_maintenance']) ? 'background-color: #ea580c; box-shadow: 0 10px 20px rgba(234, 88, 12, 0.18);' : 'background-color: #059669; box-shadow: 0 10px 20px rgba(5, 150, 105, 0.18);' }}">
             {{ !empty($item['is_maintenance']) ? 'Cek Status Sistem' : 'Masuk ke Sistem' }}
         </a>
     </div>
 
-    <p class="text" style="text-align: center; margin-top: 40px; font-size: 14px;">
-        Terima kasih atas pengertian dan kerjasamanya.<br>
-        <span style="font-weight: 600;">Tim IT & Admin HECO by Himakes</span>
+    <p class="closing">
+        Terima kasih atas pengertian dan kerja samanya.<br>
+        <strong>Tim Admin Sistem HECO by Himakes</strong>
     </p>
 @endsection

@@ -20,8 +20,12 @@ class ExamResultMail extends Mailable
 
     public function __construct($data, $certContent, $personalResultContent)
     {
-        $this->data = $data;
-        $this->item = $data;
+        $this->data = array_merge($data, [
+            'certificate_attached' => (bool) $certContent,
+            'personal_result_attached' => (bool) $personalResultContent,
+            'violation_media_count' => $data['violation_media_count'] ?? 0,
+        ]);
+        $this->item = $this->data;
         $this->certContent = $certContent;
         $this->personalResultContent = $personalResultContent;
     }
