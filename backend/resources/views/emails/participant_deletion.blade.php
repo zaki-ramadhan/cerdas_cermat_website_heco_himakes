@@ -21,12 +21,12 @@
 
     <div style="background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 20px; margin-bottom: 30px;">
         <p style="margin: 0; font-size: 14px; color: #991b1b; line-height: 1.5;">
-            <strong>Penting:</strong> Jika Anda merasa ada kesalahan atau ingin mengajukan pertanyaan lebih lanjut, silakan hubungi tim panitia melalui email resmi atau kontak bantuan kami.
+            <strong>Penting:</strong> Jika Anda merasa ada kesalahan atau ingin mengajukan pertanyaan lebih lanjut, silakan hubungi panitia melalui email resmi <strong>{{ config('mail.from.address') }}</strong>.
         </p>
     </div>
 
     <div style="text-align: center; margin-top: 32px;">
-        <a href="{{ config('app.frontend_url', 'http://localhost:5173') }}" class="btn" style="background-color: #64748b;">Hubungi Panitia</a>
+        <a href="mailto:{{ config('mail.from.address') }}?subject=Permohonan%20Klarifikasi%20Penghapusan%20Akun%20HECO" class="btn" style="background-color: #64748b;">Hubungi Panitia</a>
     </div>
 
     <p class="text" style="text-align: center; margin-top: 40px; font-size: 14px;">

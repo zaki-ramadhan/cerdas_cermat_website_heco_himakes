@@ -12,18 +12,27 @@ class AccessCodeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $user;
-    public $accessCode;
+    public $item;
 
     public function __construct(User $user, AccessCode $accessCode)
     {
-        $this->user = $user;
-        $this->accessCode = $accessCode;
+        $this->item = [
+            'name' => $user->name,
+            'code' => $accessCode->code,
+            'duration' => $accessCode->duration,
+            'usage_limit' => $accessCode->usage_limit,
+            'start_at_human' => $accessCode->start_at
+                ? $accessCode->start_at->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') . ' WIB'
+                : null,
+            'expires_at_human' => $accessCode->expires_at
+                ? $accessCode->expires_at->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') . ' WIB'
+                : null,
+        ];
     }
 
     public function build()
     {
         return $this->subject('🔑 Kode Akses Ujian HECO by Himakes')
-                    ->markdown('emails.access_code_notif');
+                    ->view('emails.access_code_notif');
     }
 }

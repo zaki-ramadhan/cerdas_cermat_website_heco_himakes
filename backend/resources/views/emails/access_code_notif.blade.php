@@ -25,8 +25,15 @@
         <p style="margin: 0; font-size: 15px; color: #475569; line-height: 1.6;">
             <strong>Petunjuk Penting:</strong><br>
             • Kode ini hanya berlaku untuk satu kali pengerjaan.<br>
+            @if(!empty($item['start_at_human']))
+            • Kode mulai dapat digunakan pada <strong>{{ $item['start_at_human'] }}</strong>.<br>
+            @endif
+            @if(!empty($item['expires_at_human']))
+            • Kode ini aktif sampai <strong>{{ $item['expires_at_human'] }}</strong>.<br>
+            @endif
             • Pastikan koneksi internet Anda stabil sebelum memulai.<br>
-            • Seluruh aktivitas ujian diawasi oleh sistem anti-kecurangan terintegrasi.
+            • Seluruh aktivitas ujian diawasi oleh sistem anti-kecurangan terintegrasi.<br>
+            • Jika kode tidak dapat digunakan, balas email ini atau hubungi <strong>{{ config('mail.from.address') }}</strong>.
         </p>
     </div>
 

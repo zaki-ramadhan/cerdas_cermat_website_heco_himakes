@@ -10,13 +10,14 @@ class ParticipantDeletionMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $name;
-    public $reason;
+    public $item;
 
     public function __construct($name, $reason = null)
     {
-        $this->name = $name;
-        $this->reason = $reason;
+        $this->item = [
+            'name' => $name,
+            'reason' => $reason,
+        ];
     }
 
     public function build()

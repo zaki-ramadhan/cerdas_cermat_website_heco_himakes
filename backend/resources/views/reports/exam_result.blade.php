@@ -156,18 +156,17 @@
                 $imageData = '';
                 $isVideo = isset($m['media_type']) && $m['media_type'] === 'video';
                 $local = $m['local_path'] ?? null;
-                $publicUrl = $m['public_url'] ?? null;
                 if (!$isVideo && $local && file_exists($local)) {
                     $imageData = base64_encode(file_get_contents($local));
                 }
             @endphp
-            @if($isVideo && $publicUrl)
+            @if($isVideo)
                 <div style="padding: 18px; background: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0;">
                     <div style="font-size: 12px; color: #475569; margin-bottom: 8px;">
-                        Bukti video tidak ditampilkan di PDF. Silakan akses melalui tautan berikut:
+                        Bukti video tidak ditampilkan di PDF dan tidak dibagikan melalui email demi menjaga privasi data pengawasan peserta.
                     </div>
-                    <div style="font-size: 12px; font-weight: bold; word-break: break-all; color: #2563eb;">
-                        {{ $publicUrl }}
+                    <div style="font-size: 12px; color: #475569;">
+                        Rekaman asli tersimpan di sistem panitia dan hanya dapat ditinjau melalui kanal verifikasi resmi.
                     </div>
                 </div>
             @elseif($imageData)

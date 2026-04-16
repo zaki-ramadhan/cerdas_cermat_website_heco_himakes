@@ -17,17 +17,13 @@ class ExamResultMail extends Mailable
     public $item;
     public $certContent;
     public $personalResultContent;
-    public $pdfReportContent;
-    public $excelReportContent;
 
-    public function __construct($data, $certContent, $personalResultContent, $pdfReportContent, $excelReportContent = null)
+    public function __construct($data, $certContent, $personalResultContent)
     {
         $this->data = $data;
         $this->item = $data;
         $this->certContent = $certContent;
         $this->personalResultContent = $personalResultContent;
-        $this->pdfReportContent = $pdfReportContent;
-        $this->excelReportContent = $excelReportContent;
     }
 
     public function envelope(): Envelope
@@ -63,16 +59,6 @@ class ExamResultMail extends Mailable
         if ($this->personalResultContent) {
             $attachments[] = Attachment::fromData(fn () => $this->personalResultContent, "Laporan_Hasil_Ujian_{$safeName}.pdf")
                 ->withMime('application/pdf');
-        }
-
-        if ($this->pdfReportContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->pdfReportContent, 'Laporan_Transparansi_Publik_HECO.pdf')
-                ->withMime('application/pdf');
-        }
-
-        if ($this->excelReportContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->excelReportContent, 'Rekapitulasi_Nilai_Peserta_HECO.xlsx')
-                ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         }
 
         return $attachments;

@@ -13,10 +13,12 @@ class SystemMaintenanceMail extends Mailable
     use Queueable, SerializesModels;
 
     public $data;
+    public $item;
 
     public function __construct($data)
     {
         $this->data = $data;
+        $this->item = $data;
     }
 
     public function envelope(): Envelope

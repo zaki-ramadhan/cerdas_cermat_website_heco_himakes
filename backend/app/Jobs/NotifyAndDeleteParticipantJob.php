@@ -4,14 +4,14 @@ namespace App\Jobs;
 
 use App\Mail\ParticipantDeletionMail;
 use App\Models\ActivityLog;
-use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class NotifyAndDeleteParticipantJob implements ShouldQueue
 {
@@ -22,6 +22,8 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
     protected $participantEmail;
     protected $adminId;
     protected $reason;
+    public $tries = 3;
+    public $backoff = [60, 300, 900];
 
     public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null)
     {
@@ -34,23 +36,23 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
 
     public function handle(): void
     {
-        $emailSent = false;
-
-        try {
-            if (!empty($this->participantEmail)) {
-                Mail::to($this->participantEmail)->send(
-                    new ParticipantDeletionMail($this->participantName, $this->reason)
-                );
-                $emailSent = true;
-            }
-        } catch (\Exception $e) {
-            Log::error("Participant deletion email notification failed ({$this->participantEmail}): " . $e->getMessage());
+        if (empty($this->participantEmail)) {
+            $this->logActivity(
+                'DELETE',
+                'Participant',
+                "Peserta dipindahkan ke sampah: {$this->participantName} (tanpa email terdaftar). Notifikasi Email: Tidak Dikirim"
+            );
+            return;
         }
+
+        Mail::to($this->participantEmail)->send(
+            new ParticipantDeletionMail($this->participantName, $this->reason)
+        );
 
         $this->logActivity(
             'DELETE',
             'Participant',
-            "Peserta dipindahkan ke sampah: {$this->participantName} ({$this->participantEmail}). Notifikasi Email: " . ($emailSent ? 'Sukses' : 'Gagal')
+            "Peserta dipindahkan ke sampah: {$this->participantName} ({$this->participantEmail}). Notifikasi Email: Sukses"
         );
     }
 
@@ -69,5 +71,16 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
         } catch (\Exception $e) {
             Log::error("Failed to log activity in Job: " . $e->getMessage());
         }
+    }
+
+    public function failed(Throwable $e): void
+    {
+        Log::error("Participant deletion email notification failed ({$this->participantEmail}): " . $e->getMessage());
+
+        $this->logActivity(
+            'DELETE',
+            'Participant',
+            "Peserta dipindahkan ke sampah: {$this->participantName} ({$this->participantEmail}). Notifikasi Email: Gagal"
+        );
     }
 }

@@ -43,6 +43,17 @@ if (app()->environment(['local', 'testing'])) {
         Route::get('/maintenance', function () {
             $item = [
                 'name' => 'Peserta Terdaftar',
+                'is_maintenance' => true,
+                'start_time' => 'Senin, 10 April 2026 22:00 WIB',
+                'end_time' => 'Selasa, 11 April 2026 04:00 WIB'
+            ];
+            return view('emails.system_maintenance', compact('item'));
+        });
+
+        Route::get('/maintenance-restored', function () {
+            $item = [
+                'name' => 'Peserta Terdaftar',
+                'is_maintenance' => false,
                 'start_time' => 'Senin, 10 April 2026 22:00 WIB',
                 'end_time' => 'Selasa, 11 April 2026 04:00 WIB'
             ];

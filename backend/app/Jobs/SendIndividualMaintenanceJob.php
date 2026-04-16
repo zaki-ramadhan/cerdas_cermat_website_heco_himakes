@@ -8,9 +8,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class SendIndividualMaintenanceJob implements ShouldQueue
 {
@@ -20,6 +21,8 @@ class SendIndividualMaintenanceJob implements ShouldQueue
     protected $data;
     protected $progressKey;
     protected $total;
+    public $tries = 3;
+    public $backoff = [60, 300, 900];
 
     public function __construct($user, $data, $progressKey, $total)
     {
@@ -31,12 +34,12 @@ class SendIndividualMaintenanceJob implements ShouldQueue
 
     public function handle(): void
     {
-        try {
-            Mail::to($this->user->email)->send(new SystemMaintenanceMail($this->data));
-        } catch (\Exception $e) {
-            Log::error("Failed to send maintenance email to {$this->user->email}: " . $e->getMessage());
-        }
+        Mail::to($this->user->email)->send(new SystemMaintenanceMail($this->data));
+        $this->updateProgress();
+    }
 
+    private function updateProgress(): void
+    {
         $current = Cache::increment($this->progressKey);
 
         broadcast(new \App\Events\EmailProgressUpdated([
@@ -49,5 +52,11 @@ class SendIndividualMaintenanceJob implements ShouldQueue
         if ($current >= $this->total) {
             Cache::forget($this->progressKey);
         }
+    }
+
+    public function failed(Throwable $e): void
+    {
+        Log::error("Failed to send maintenance email to {$this->user->email}: " . $e->getMessage());
+        $this->updateProgress();
     }
 }
