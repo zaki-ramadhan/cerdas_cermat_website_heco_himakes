@@ -1,18 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { useAdminDataTable } from "@/hooks/useAdminDataTable";
 import { useAdminAccessCodeOptions } from "@/hooks/useAdminReferenceData";
+import { resolveLogMediaUrl } from "@/utils/proctoringMedia";
 
 const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
-const STORAGE_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/api$/, "");
-
-const getLogMediaUrl = (log) => {
-    if (log?.media?.[0]?.media_url) return `${STORAGE_BASE_URL}/storage/${log.media[0].media_url}`;
-    if (log?.media_path) return `${STORAGE_BASE_URL}/storage/${log.media_path}`;
-    return null;
-};
 
 const buildMediaItem = (log, kind = "primary", fallbackKey = "item") => {
-    const url = getLogMediaUrl(log);
+    const url = resolveLogMediaUrl(log);
     if (!url) return null;
 
     const isVideo = log?.event_type === RECORDING_EVIDENCE_EVENT || log?.media_type === "video";
@@ -97,7 +91,7 @@ export const useViolationsData = () => {
                 ...item,
                 name: item.user?.name || "Unknown",
                 email: item.user?.email || "-",
-                last_violation: item.updated_at,
+                last_violation: item.last_violation_at || item.updated_at,
                 status: item.status === 'disqualified' ? 'cheated' : item.status,
             }))
             : groupViolationLogs(rawData);

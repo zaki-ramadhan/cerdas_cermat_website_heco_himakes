@@ -10,14 +10,7 @@ class ProctoringLogResource extends JsonResource
     public function toArray(Request $request): array
     {
         $mediaItem = $this->media->first();
-        $mediaUrl = null;
         $mediaType = $mediaItem ? $mediaItem->media_type : ($this->media_type ?? 'image');
-
-        if ($mediaItem && $mediaItem->media_url) {
-            $mediaUrl = asset('storage/' . $mediaItem->media_url);
-        } elseif ($this->media_path) {
-            $mediaUrl = asset('storage/' . $this->media_path);
-        }
 
         return [
             'id' => $this->id,
@@ -27,7 +20,7 @@ class ProctoringLogResource extends JsonResource
             'event_type' => $this->event_type,
             'details' => $this->details,
             'duration' => (float) ($this->duration ?? 0),
-            'media_url' => $mediaUrl,
+            'media_url' => $this->media_url,
             'media_type' => $mediaType,
             'created_at' => $this->created_at->format('Y-m-d H:i:s'),
             'time_human' => $this->created_at->format('H:i:s'),

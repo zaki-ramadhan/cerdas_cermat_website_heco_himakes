@@ -22,6 +22,7 @@ class ExamAttempt extends Model
         'ends_at', 
         'submitted_at', 
         'status', 
+        'has_violation',
         'result_delivery_status',
         'result_delivery_error',
         'is_simulation',

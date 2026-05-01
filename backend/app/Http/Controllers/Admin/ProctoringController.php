@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ProctoringMediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -178,15 +178,15 @@ class ProctoringController extends Controller
                 }
 
                 $type = $item->media_type === 'video' ? 'video' : 'image';
-                $media[$type][] = config('app.url') . Storage::url($item->media_url);
+                $media[$type][] = ProctoringMediaStorage::url($item->media_url);
             }
         } elseif ($log->media_path) {
             $type = $log->media_type === 'video' ? 'video' : 'image';
-            $media[$type][] = config('app.url') . Storage::url($log->media_path);
+            $media[$type][] = ProctoringMediaStorage::url($log->media_path);
         }
 
-        $media['image'] = array_values(array_unique($media['image']));
-        $media['video'] = array_values(array_unique($media['video']));
+        $media['image'] = array_values(array_filter(array_unique($media['image'])));
+        $media['video'] = array_values(array_filter(array_unique($media['video'])));
 
         return $media;
     }
@@ -323,19 +323,36 @@ class ProctoringController extends Controller
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
 
-            $excludedEvents = ProctoringEventCatalog::passiveListEvents();
-            $excludedForCount = ProctoringEventCatalog::excludedFromViolationCount();
+            $formalViolationExcludedEvents = ProctoringEventCatalog::excludedFromViolationCount();
 
-            $query = ExamAttempt::where('is_simulation', $simulation)->whereHas('proctoringLogs', function ($q) use ($excludedEvents) {
-                $q->whereNotIn('event_type', $excludedEvents);
-            })
+            $query = ExamAttempt::query()
+                ->select('exam_attempts.*')
+                ->where('is_simulation', $simulation)
+                ->whereHas('proctoringLogs', function ($q) use ($formalViolationExcludedEvents) {
+                    $q->whereNotIn('event_type', $formalViolationExcludedEvents);
+                })
                 ->with([
                     'user:id,name,email',
-                    'proctoringLogs' => fn($q) => $q->orderBy('created_at', 'desc')
                 ])
                 ->withCount([
                     'proctoringLogs as violations_count' => fn($q) =>
-                    $q->whereNotIn('event_type', $excludedForCount)
+                    $q->whereNotIn('event_type', $formalViolationExcludedEvents)
+                ])
+                ->addSelect([
+                    'latest_violation_event' => ProctoringLog::query()
+                        ->select('event_type')
+                        ->whereColumn('exam_attempt_id', 'exam_attempts.id')
+                        ->whereNotIn('event_type', $formalViolationExcludedEvents)
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id')
+                        ->limit(1),
+                    'last_violation_at' => ProctoringLog::query()
+                        ->select('created_at')
+                        ->whereColumn('exam_attempt_id', 'exam_attempts.id')
+                        ->whereNotIn('event_type', $formalViolationExcludedEvents)
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id')
+                        ->limit(1),
                 ]);
 
             if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
@@ -359,7 +376,7 @@ class ProctoringController extends Controller
             if ($sortKey === 'violations') { $sortKey = 'violations_count'; }
 
             if ($sortKey === 'name') {
-                $query->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $sortDir)->select('exam_attempts.*');
+                $query->join('users', 'exam_attempts.user_id', '=', 'users.id')->orderBy('users.name', $sortDir);
             } else {
                 $query->orderBy($sortKey, $sortDir);
             }
@@ -367,9 +384,7 @@ class ProctoringController extends Controller
             $paginated = $query->paginate($perPage);
 
             $paginated->getCollection()->transform(function ($attempt) {
-                $latest = $attempt->proctoringLogs->first();
-                $attempt->is_timeout_dq = $latest && $latest->event_type === 'absent_timeout';
-                $attempt->latest_violation_event = $latest ? $latest->event_type : null;
+                $attempt->is_timeout_dq = $attempt->latest_violation_event === 'absent_timeout';
                 return $attempt;
             });
 

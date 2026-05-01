@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\ProctoringMedia;
-use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 
 class PruneProctoringMedia extends Command
@@ -21,9 +20,6 @@ class PruneProctoringMedia extends Command
         $count = 0;
 
         foreach ($media as $item) {
-            if ($item->media_url && Storage::disk('public')->exists($item->media_url)) {
-                Storage::disk('public')->delete($item->media_url);
-            }
             $item->delete();
             $count++;
         }

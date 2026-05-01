@@ -153,12 +153,8 @@
                 Waktu: {{ $m['time'] }} | Jenis: {{ strtoupper(str_replace('_', ' ', $m['type'])) }}
             </div>
             @php
-                $imageData = '';
+                $imageData = $m['inline_base64'] ?? '';
                 $isVideo = isset($m['media_type']) && $m['media_type'] === 'video';
-                $local = $m['local_path'] ?? null;
-                if (!$isVideo && $local && file_exists($local)) {
-                    $imageData = base64_encode(file_get_contents($local));
-                }
             @endphp
             @if($isVideo)
                 <div style="padding: 18px; background: #ffffff; border-radius: 6px; border: 1px solid #e2e8f0;">

@@ -194,10 +194,10 @@ class BulkActionController extends Controller
                 'categories'   => Category::query(),
                 'results'      => ExamAttempt::whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses()),
                 'violations'   => ProctoringLog::query(),
-                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn('event_type', array_merge(
-                    ProctoringEventCatalog::passiveListEvents(),
-                    ProctoringEventCatalog::evidenceOnlyEvents()
-                ))),
+                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn(
+                    'event_type',
+                    ProctoringEventCatalog::excludedFromViolationCount()
+                )),
                 default        => null
             };
 

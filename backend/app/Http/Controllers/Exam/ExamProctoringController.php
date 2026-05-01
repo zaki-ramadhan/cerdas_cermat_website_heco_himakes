@@ -7,8 +7,11 @@ use App\Models\ProctoringLog;
 use App\Models\ProctoringMedia;
 use App\Services\ExamService;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ProctoringMediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Http\File;
 use Carbon\Carbon;
 
 class ExamProctoringController extends Controller
@@ -70,14 +73,14 @@ class ExamProctoringController extends Controller
                     imagestring($image, 2, 10, $height - 25, $text, $white);
                     $tempPath = tempnam(sys_get_temp_dir(), 'proct_');
                     imagejpeg($image, $tempPath, 85);
-                    $mediaPath = \Illuminate\Support\Facades\Storage::disk('public')->putFile($folder, new \Illuminate\Http\File($tempPath));
+                    $mediaPath = ProctoringMediaStorage::disk()->putFile($folder, new File($tempPath));
                     imagedestroy($image);
                     unlink($tempPath);
                 } else {
-                    $mediaPath = $file->store($folder, 'public');
+                    $mediaPath = $file->store($folder, ProctoringMediaStorage::diskName());
                 }
             } else {
-                $mediaPath = $file->store($folder, 'public');
+                $mediaPath = $file->store($folder, ProctoringMediaStorage::diskName());
             }
         }
 
@@ -143,13 +146,22 @@ class ExamProctoringController extends Controller
             'video' => 'required|file|mimes:webm,mp4|max:256000',
             'reason' => 'required|string|max:100',
         ]);
+
         $attempt = $request->user()->currentExamAttempt;
 
         if (!$attempt) {
             return response()->json(['message' => 'Sesi tidak aktif atau sudah dihapus.'], 404);
         }
 
-        $path = $request->file('video')->store('proctoring/recordings', 'public');
+        $rateLimit = $this->ensureRecordingUploadAllowed($attempt->id);
+        if ($rateLimit !== null) {
+            return response()->json([
+                'message' => 'Upload video bukti masih cooldown. Silakan tunggu sebelum mengunggah lagi.',
+                'retry_after_seconds' => $rateLimit,
+            ], 429);
+        }
+
+        $path = $request->file('video')->store('proctoring/recordings', ProctoringMediaStorage::diskName());
         $log = ProctoringLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => 'full_recording_evidence',
@@ -165,6 +177,19 @@ class ExamProctoringController extends Controller
 
         ProctoringMedia::create(['proctoring_log_id' => $log->id, 'media_url' => $path, 'media_type' => 'video']);
         return response()->json(['message' => 'Rekaman diunggah.']);
+    }
+
+    private function ensureRecordingUploadAllowed(int $attemptId): ?int
+    {
+        $limiterKey = 'proctoring-recording-upload:' . $attemptId;
+
+        if (RateLimiter::tooManyAttempts($limiterKey, 1)) {
+            return RateLimiter::availableIn($limiterKey);
+        }
+
+        RateLimiter::hit($limiterKey, 90);
+
+        return null;
     }
 
     private function checkUploadRateLimit($attemptId)

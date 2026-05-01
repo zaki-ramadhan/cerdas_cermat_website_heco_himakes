@@ -6,6 +6,7 @@ use App\Mail\ExamResultMail;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ProctoringMediaStorage;
 use App\Support\ResultDeliveryStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
@@ -65,11 +66,12 @@ class SendIndividualParticipantResultJob implements ShouldQueue
                     ->take(5)
                     ->get()
                     ->map(fn ($log) => [
-                        'local_path' => public_path('storage/' . $log->media_path),
+                        'inline_base64' => $log->media_type === 'video' ? null : $this->encodeViolationMedia($log->media_path),
                         'type' => $log->event_type,
                         'media_type' => $log->media_type,
                         'time' => ($log->timestamp ?? $log->created_at)->format('H:i:s'),
-                    ]);
+                    ])
+                    ->filter(fn ($item) => $item['media_type'] === 'video' || !empty($item['inline_base64']));
             }
 
             $this->item['violation_media_count'] = $media->count();
@@ -124,6 +126,13 @@ class SendIndividualParticipantResultJob implements ShouldQueue
         if ($current >= $this->total) {
             Cache::forget($this->progressKey);
         }
+    }
+
+    private function encodeViolationMedia(?string $path): ?string
+    {
+        $contents = ProctoringMediaStorage::read($path);
+
+        return $contents ? base64_encode($contents) : null;
     }
 
     public function failed(Throwable $e): void

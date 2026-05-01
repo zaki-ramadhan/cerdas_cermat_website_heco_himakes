@@ -4,15 +4,9 @@ import { User, Trophy, Clock, Target, Monitor, ShieldAlert, CheckCircle2, Chevro
 import { cn, maskEmail } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui";
+import { resolveLogMediaUrl } from "@/utils/proctoringMedia";
 
 const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
-const STORAGE_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/api$/, "");
-
-const getLogMediaUrl = (log) => {
-    if (log?.media_path) return `${STORAGE_BASE_URL}/storage/${log.media_path}`;
-    if (log?.media?.[0]?.media_url) return `${STORAGE_BASE_URL}/storage/${log.media[0].media_url}`;
-    return null;
-};
 
 const isVideoEvidenceLog = (log) => log?.event_type === RECORDING_EVIDENCE_EVENT || log?.media_type === "video";
 
@@ -28,7 +22,7 @@ const getEvidenceMetaParts = (log) => {
 };
 
 const buildEvidenceItem = (log, kind = "primary", fallbackKey = "item") => {
-    const mediaUrl = getLogMediaUrl(log);
+    const mediaUrl = resolveLogMediaUrl(log);
     if (!mediaUrl) return null;
 
     const isVideo = isVideoEvidenceLog(log);

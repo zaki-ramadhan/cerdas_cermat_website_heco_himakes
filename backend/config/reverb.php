@@ -1,5 +1,16 @@
 <?php
 
+$defaultReverbOrigins = array_values(array_filter(array_unique([
+    env('FRONTEND_URL'),
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+])));
+
+$configuredReverbOrigins = array_values(array_filter(array_map(
+    static fn ($origin) => trim((string) $origin),
+    explode(',', (string) env('REVERB_ALLOWED_ORIGINS', implode(',', $defaultReverbOrigins)))
+)));
+
 return [
 
     /*
@@ -82,7 +93,7 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                'allowed_origins' => ['*'],
+                'allowed_origins' => $configuredReverbOrigins,
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),
