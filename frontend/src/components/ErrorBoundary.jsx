@@ -2,6 +2,8 @@ import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Button } from '@/components/ui';
 
+const isDev = import.meta.env.DEV;
+
 class ErrorBoundary extends React.Component {
     constructor(props) {
         super(props);
@@ -51,7 +53,7 @@ class ErrorBoundary extends React.Component {
                             </Button>
                         </div>
 
-                        {process.env.NODE_ENV === 'development' && (
+                        {isDev && (
                             <div className="mt-8 p-4 bg-slate-900 rounded-lg text-left overflow-auto max-h-40">
                                 <p className="text-pink-400 text-[10px] font-mono whitespace-pre-wrap">
                                     {this.state.error?.toString()}

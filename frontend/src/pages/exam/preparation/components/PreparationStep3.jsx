@@ -116,7 +116,7 @@ const PreparationStep3 = ({
                                         {EXAM_PREPARATION_RULES.length + 1}
                                     </span>
                                     <span className="text-slate-700">
-                                        <strong>Penentuan Peringkat:</strong> Jika terdapat skor yang sama, peserta dengan <strong>durasi pengerjaan tercepat</strong> akan menempati peringkat yang lebih tinggi.
+                                        <strong>Penentuan Peringkat:</strong> Jika terdapat skor yang sama, peserta yang <strong>menyelesaikan ujian lebih awal</strong> akan menempati peringkat yang lebih tinggi.
                                     </span>
                                 </li>
                                 <li className="flex gap-3">

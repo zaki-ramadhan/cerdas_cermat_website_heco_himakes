@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ProctoringEventCatalog;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +19,7 @@ class CheckExamAccess
 
         $attempt = $user->latestExamAttempt;
 
-        if ($attempt && $attempt->status === 'finished' && !$request->isMethod('get')) {
+        if ($attempt && in_array($attempt->status, ProctoringEventCatalog::completedAttemptStatuses(), true) && !$request->isMethod('get')) {
             return response()->json([
                 'message' => 'Anda sudah menyelesaikan ujian ini.',
                 'code' => 'EXAM_ALREADY_FINISHED'

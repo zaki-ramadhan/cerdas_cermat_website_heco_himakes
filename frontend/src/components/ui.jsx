@@ -1,10 +1,10 @@
-export * from './ui/Button';
-export * from './ui/Card';
-export * from './ui/Input';
-export * from './ui/Label';
-export * from './ui/Badge';
-export * from './ui/InfoBox';
-export * from './ui/SegmentedControl';
-export * from './ui/HeaderDropdown';
+export { Button } from './ui/Button';
+export { Card, CardHeader, CardContent, CardFooter } from './ui/Card';
+export { Input } from './ui/Input';
+export { Label } from './ui/Label';
+export { Badge } from './ui/Badge';
+export { InfoBox } from './ui/InfoBox';
+export { SegmentedControl } from './ui/SegmentedControl';
+export { HeaderDropdown } from './ui/HeaderDropdown';
 export { default as BaseModal } from './ui/BaseModal';
 export { Tooltip } from './Tooltip';

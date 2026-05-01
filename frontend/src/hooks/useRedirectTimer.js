@@ -6,19 +6,23 @@ export const useRedirectTimer = (initialSeconds, targetPath, condition = true) =
     const navigate = useNavigate();
 
     useEffect(() => {
+        setSeconds(initialSeconds);
+    }, [initialSeconds]);
+
+    useEffect(() => {
+        if (!condition) return undefined;
+
         let timer;
-        if (condition && seconds > 0) {
-            timer = setInterval(() => {
-                setSeconds(prev => {
-                    if (prev <= 1) {
-                        clearInterval(timer);
-                        setTimeout(() => navigate(targetPath), 0);
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-        }
+        timer = setInterval(() => {
+            setSeconds(prev => {
+                if (prev <= 1) {
+                    clearInterval(timer);
+                    setTimeout(() => navigate(targetPath), 0);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
         return () => {
             if (timer) clearInterval(timer);
         };

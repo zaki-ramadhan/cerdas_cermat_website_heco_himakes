@@ -50,7 +50,9 @@ const AdminLayout = () => {
                         duration: data.maintenance_duration || "15-30 Menit"
                     }
                 }));
-            } catch (err) {}
+            } catch (err) {
+                console.error("Gagal memuat status sistem admin.", err);
+            }
         };
         fetchSystemStatus();
     }, []);

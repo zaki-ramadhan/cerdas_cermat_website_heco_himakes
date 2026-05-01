@@ -141,8 +141,15 @@ class ExamFlowController extends Controller
         if (!$isBypass) {
             $request->validate([
                 'code' => 'required|string',
-                'device_type' => 'required|string',
+                'device_type' => 'required|string|in:desktop,mobile',
             ]);
+        }
+
+        if (!$isAdmin && $this->isUnsupportedDevice($request->input('device_type'))) {
+            return response()->json([
+                'message' => 'Ujian hanya dapat diikuti melalui laptop atau komputer desktop.',
+                'code' => 'UNSUPPORTED_DEVICE',
+            ], 422);
         }
 
         return DB::transaction(function () use ($request, $user, $isAdmin, $isBypass) {
@@ -328,5 +335,10 @@ class ExamFlowController extends Controller
         } catch (\Exception $e) {
             return $this->error('Gagal menyelesaikan ujian.', 500, $e);
         }
+    }
+
+    private function isUnsupportedDevice(?string $deviceType): bool
+    {
+        return strtolower((string) $deviceType) !== 'desktop';
     }
 }

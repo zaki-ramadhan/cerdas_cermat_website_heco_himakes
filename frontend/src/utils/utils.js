@@ -105,7 +105,11 @@ export const renderMath = (element) => {
                         katex.render(tex, span, { throwOnError: false, displayMode: false });
                     }
                 });
-            } catch (e) {}
+            } catch (e) {
+                if (import.meta.env.DEV) {
+                    console.debug("KaTeX rendering error:", e);
+                }
+            }
         }
     }
 };

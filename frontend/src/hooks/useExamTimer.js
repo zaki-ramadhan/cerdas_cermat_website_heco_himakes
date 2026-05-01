@@ -6,49 +6,46 @@ export const useExamTimer = (initialTime, isActive, onTimeUp) => {
     const notifiedThresholds = useRef(new Set());
 
     useEffect(() => {
-        setTimeLeft(initialTime);
-    }, [initialTime]);
+        if (!isActive) return undefined;
 
-    useEffect(() => {
-        if (timeLeft > 0 && isActive) {
-            const interval = setInterval(() => {
-                setTimeLeft(prev => {
-                    const nextTime = prev - 1;
-                    
-                    const midTime = Math.floor(initialTime / 2);
-                    const warningTime = Math.floor(initialTime * 0.15);
+        const interval = setInterval(() => {
+            setTimeLeft((prev) => {
+                if (prev <= 0) {
+                    clearInterval(interval);
+                    return 0;
+                }
 
-                    const thresholds = [
-                        { time: midTime, label: '50% (Setengah Waktu)' }, 
-                        { time: warningTime, label: '15% (Waktu Hampir Habis)' }, 
-                        { time: 300, label: '5 Menit' }, 
-                        { time: 60, label: '1 Menit' }
-                    ];
+                const nextTime = prev - 1;
+                const midTime = Math.floor(initialTime / 2);
+                const warningTime = Math.floor(initialTime * 0.15);
 
-                    thresholds.forEach(t => {
-                        if (nextTime === t.time && !notifiedThresholds.current.has(t.time) && t.time > 0) {
-                            toast.warn(
-                                `Peringatan Waktu!\nSisa waktu ujian Anda tinggal ${t.label}.`, 
-                                {
-                                    toastId: `time-alert-${t.time}`,
-                                    position: "top-center",
-                                    autoClose: 5000,
-                                    style: { whiteSpace: 'pre-line' }
-                                }
-                            );
-                            notifiedThresholds.current.add(t.time);
-                        }
-                    });
+                const thresholds = [
+                    { time: midTime, label: '50% (Setengah Waktu)' },
+                    { time: warningTime, label: '15% (Waktu Hampir Habis)' },
+                    { time: 300, label: '5 Menit' },
+                    { time: 60, label: '1 Menit' }
+                ];
 
-                    if (nextTime <= 0) {
-                        clearInterval(interval);
-                        return 0;
+                thresholds.forEach((threshold) => {
+                    if (nextTime === threshold.time && !notifiedThresholds.current.has(threshold.time) && threshold.time > 0) {
+                        toast.warn(
+                            `Peringatan Waktu!\nSisa waktu ujian Anda tinggal ${threshold.label}.`,
+                            {
+                                toastId: `time-alert-${threshold.time}`,
+                                position: "top-center",
+                                autoClose: 5000,
+                                style: { whiteSpace: 'pre-line' }
+                            }
+                        );
+                        notifiedThresholds.current.add(threshold.time);
                     }
-                    return nextTime;
                 });
-            }, 1000);
-            return () => clearInterval(interval);
-        }
+
+                return nextTime <= 0 ? 0 : nextTime;
+            });
+        }, 1000);
+
+        return () => clearInterval(interval);
     }, [isActive, initialTime]);
 
     useEffect(() => {

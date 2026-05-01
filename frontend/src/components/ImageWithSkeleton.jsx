@@ -1,19 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
 import { cn } from '@/utils/utils';
 
-const ImageWithSkeleton = ({ src, alt, className }) => {
+const ImageWithSkeletonContent = ({ src, alt }) => {
     const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState(false);
 
-    useEffect(() => {
-        setLoaded(false);
-        setError(false);
-    }, [src]);
-
     return (
-        <div className={cn("relative overflow-hidden bg-slate-100 rounded-lg flex items-center justify-center", className)}>
+        <>
             {!loaded && !error && <div className="absolute inset-0 animate-pulse bg-slate-200 z-10" />}
             {error ? (
                 <div className="flex flex-col items-center justify-center p-4 text-slate-400 text-center">
@@ -23,6 +18,7 @@ const ImageWithSkeleton = ({ src, alt, className }) => {
                 </div>
             ) : (
                 <img
+                    key={src}
                     src={src}
                     alt={alt || "Gambar Ujian"}
                     onLoad={() => setLoaded(true)}
@@ -33,6 +29,14 @@ const ImageWithSkeleton = ({ src, alt, className }) => {
                     )}
                 />
             )}
+        </>
+    );
+};
+
+const ImageWithSkeleton = ({ src, alt, className }) => {
+    return (
+        <div className={cn("relative overflow-hidden bg-slate-100 rounded-lg flex items-center justify-center", className)}>
+            <ImageWithSkeletonContent key={src} src={src} alt={alt} />
         </div>
     );
 };

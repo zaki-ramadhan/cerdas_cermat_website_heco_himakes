@@ -122,6 +122,9 @@ export const useLowLightMonitor = ({
                     0
                 );
             } catch (e) {
+                if (import.meta.env.DEV) {
+                    console.debug("Low-light monitor error:", e);
+                }
             }
         }, intervalMs);
 

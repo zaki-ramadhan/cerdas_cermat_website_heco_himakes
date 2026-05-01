@@ -1,16 +1,30 @@
-import { useState, useEffect } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 
 export const useParticipantsSelection = (debouncedSearch, filterStatus, sortConfig) => {
-    const [selectedIds, setSelectedIds] = useState([]);
+    const [selectionByScope, setSelectionByScope] = useState({});
     const [isBulkMode, setIsBulkMode] = useState(false);
 
-    useEffect(() => {
-        if (selectedIds.length > 0) {
-            setSelectedIds([]);
-        }
-    }, [filterStatus, debouncedSearch, sortConfig]);
+    const selectionScope = useMemo(() => JSON.stringify({
+        search: debouncedSearch || "",
+        status: filterStatus || "all",
+        sort: sortConfig || null,
+    }), [debouncedSearch, filterStatus, sortConfig]);
+
+    const selectedIds = selectionByScope[selectionScope] || [];
+
+    const setSelectedIds = useCallback((value) => {
+        setSelectionByScope((prev) => {
+            const current = prev[selectionScope] || [];
+            const next = typeof value === "function" ? value(current) : value;
+
+            return {
+                ...prev,
+                [selectionScope]: next,
+            };
+        });
+    }, [selectionScope]);
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {
         if (shouldSelect) {

@@ -7,6 +7,7 @@ use App\Models\Question;
 use App\Models\ExamAnswer;
 use App\Models\ProctoringLog;
 use App\Services\ExamService;
+use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 
 class ExamQuestionController extends Controller
@@ -48,7 +49,7 @@ class ExamQuestionController extends Controller
             ->values();
 
         $violationCount = ProctoringLog::where('exam_attempt_id', $attempt->id)
-            ->where('event_type', '!=', 'periodic_snapshot')
+            ->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount())
             ->count();
 
         return response()->json([
