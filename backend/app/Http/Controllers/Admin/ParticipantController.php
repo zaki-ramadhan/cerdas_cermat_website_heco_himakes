@@ -75,12 +75,7 @@ class ParticipantController extends Controller
             }
         }
 
-        $query->applySort($sortKey, $sortDir, [
-            'name_asc' => fn($q) => $q->orderBy('name', 'asc'),
-            'name_desc' => fn($q) => $q->orderBy('name', 'desc'),
-            'newest' => fn($q) => $q->orderBy('created_at', 'desc'),
-            'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
-        ]);
+        $this->applyParticipantSorting($query, $sortKey, $sortDir);
 
         return response()->json(
             $query->with([
@@ -103,6 +98,8 @@ class ParticipantController extends Controller
         try {
             $search = $request->query('search');
             $status = $request->query('status', 'all');
+            $sortKey = $request->query('sort_key', 'created_at');
+            $sortDir = $request->query('sort_dir', 'desc');
             $trash  = false;
             $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
 
@@ -127,6 +124,8 @@ class ParticipantController extends Controller
                 }
             }
 
+            $this->applyParticipantSorting($query, $sortKey, $sortDir);
+
             $participants = $query->with([
                 'latestExamAttempt' => function ($q) use ($excludedCountEvents) {
                     $q->with('accessCode:id,code')
@@ -134,7 +133,7 @@ class ParticipantController extends Controller
                             'proctoringLogs as violations_count' => fn($p) => $p->whereNotIn('event_type', $excludedCountEvents),
                         ]);
                 }
-            ])->orderBy('name', 'asc')->get();
+            ])->get();
 
             if ($participants->isEmpty()) {
                 return response()->json(['message' => 'Tidak ada data peserta yang cocok untuk diekspor.'], 404);
@@ -216,6 +215,16 @@ class ParticipantController extends Controller
             null => 'Belum Mengikuti',
             default => $status,
         };
+    }
+
+    private function applyParticipantSorting($query, string $sortKey, string $sortDir): void
+    {
+        $query->applySort($sortKey, $sortDir, [
+            'name_asc' => fn($q) => $q->orderBy('name', 'asc'),
+            'name_desc' => fn($q) => $q->orderBy('name', 'desc'),
+            'newest' => fn($q) => $q->orderBy('created_at', 'desc'),
+            'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
+        ]);
     }
 
     private function deliveryStatusLabel(?string $status, ?string $attemptStatus = null): string

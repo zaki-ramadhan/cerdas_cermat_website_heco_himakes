@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { Button } from "@/components/ui";
 
-import AdminForm from "@/pages/admin/admins/components/AdminForm";
+import AdminForm from "@/components/admin/forms/AdminForm";
 import CategoryForm from "@/pages/admin/categories/components/CategoryForm";
 import QuestionForm from "@/pages/admin/questions/components/QuestionForm";
 import AccessCodeForm from "@/pages/admin/access-codes/components/AccessCodeForm";

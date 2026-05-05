@@ -32,7 +32,13 @@ const Participants = () => {
             <ParticipantsHeader 
                 loading={loading} 
                 onRefresh={() => fetchData(true)} 
-                onExport={() => handleExportParticipants({ search: debouncedSearch || "", status: filterStatus || "all", isTrashMode })}
+                onExport={() => handleExportParticipants({
+                    search: debouncedSearch || "",
+                    status: filterStatus || "all",
+                    sortKey: sortConfig.key,
+                    sortDir: sortConfig.direction,
+                    isTrashMode,
+                })}
                 hasData={!isTrashMode && totalServerItems > 0}
             />
             <ParticipantsToolbar

@@ -28,6 +28,11 @@ export const AdminForm = ({ formData, setFormData, editMode, errors = {} }) => (
             required={!editMode}
             minLength={8}
         />
+        {!editMode && (
+            <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-700">
+                Akun yang dibuat dari form ini akan otomatis berperan sebagai <strong>Admin</strong> dan langsung aktif untuk login internal.
+            </p>
+        )}
     </div>
 );
 

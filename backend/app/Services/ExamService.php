@@ -8,6 +8,7 @@ use App\Models\ProctoringLog;
 use App\Support\ParticipantNoticeBuilder;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ResultDeliveryStatus;
+use App\Support\ViolationPenaltySettings;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
@@ -102,19 +103,21 @@ class ExamService
 
         $totalQuestions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
         $rawScore = $totalQuestions > 0 ? ($correctCount / $totalQuestions) * 100 : 0;
-        $penaltyPoints = 0;
-
-        if ($attempt->status === 'cheated') {
-            $penaltyPoints = $rawScore;
-        }
-
-        $finalScore = max(0, $rawScore - $penaltyPoints);
+        $penaltySettings = ViolationPenaltySettings::resolve($attempt->violation_penalties_snapshot);
+        $penaltyPoints = ViolationPenaltySettings::totalForEvents(
+            $attempt->proctoringLogs()->pluck('event_type'),
+            $penaltySettings
+        );
+        $finalScore = $attempt->status === 'cheated'
+            ? 0
+            : max(0, $rawScore - $penaltyPoints);
         $finalScore = round($finalScore, 2);
 
         $attempt->update([
             'score' => $finalScore,
             'raw_score' => round($rawScore, 2),
-            'penalty_points' => $penaltyPoints
+            'penalty_points' => round($penaltyPoints, 2),
+            'violation_penalties_snapshot' => $penaltySettings,
         ]);
 
         return $finalScore;

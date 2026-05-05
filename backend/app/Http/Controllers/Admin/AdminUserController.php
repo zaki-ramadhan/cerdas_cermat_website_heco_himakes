@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use App\Http\Controllers\Admin\DashboardController;
 use Illuminate\Support\Facades\Hash;
 
 class AdminUserController extends Controller
 {
     use HandlesTrash;
+
+    private const MANAGEABLE_ROLES = ['admin', 'super_admin'];
 
     protected $model = User::class;
 
@@ -46,19 +49,10 @@ class AdminUserController extends Controller
     public function store(Request $request)
     {
         try {
-            $rules = [
-                'name' => 'required|string|max:255',
-                'email' => 'required|email|unique:users,email',
-                'password' => 'required|string|min:8',
-                'role' => 'required|in:admin,super_admin'
-            ];
-
-            if ($request->role === 'super_admin' && auth()->user()->role !== 'super_admin') {
-                return $this->error('Akses Ditolak: Hanya Super Admin yang dapat membuat Super Admin baru.', 403);
-            }
-
-            $validated = $request->validate($rules);
-            $validated['password'] = Hash::make($validated['password']);
+            $requestedRole = $this->resolveRequestedRole($request);
+            $this->authorizeRoleAssignment($requestedRole);
+            $validated = $request->validate($this->adminValidationRules());
+            $validated = $this->buildPersistedPayload($validated, $requestedRole);
 
             $admin = User::create($validated);
             $this->refreshDashboard();
@@ -74,25 +68,10 @@ class AdminUserController extends Controller
     {
         try {
             $admin = User::findOrFail($id);
-
-            $rules = [
-                'name' => 'required|string|max:255',
-                'email' => 'required|email|unique:users,email,' . $id,
-                'password' => 'nullable|string|min:8',
-                'role' => 'required|in:admin,super_admin'
-            ];
-
-            if (($request->role === 'super_admin' || $admin->role === 'super_admin') && auth()->user()->role !== 'super_admin') {
-                return $this->error('Akses Ditolak: Hanya Super Admin yang dapat mengubah akun Super Admin.', 403);
-            }
-
-            $validated = $request->validate($rules);
-
-            if (!empty($validated['password'])) {
-                $validated['password'] = Hash::make($validated['password']);
-            } else {
-                unset($validated['password']);
-            }
+            $requestedRole = $this->resolveRequestedRole($request, $admin->role);
+            $this->authorizeRoleAssignment($requestedRole, $admin);
+            $validated = $request->validate($this->adminValidationRules($id, true));
+            $validated = $this->buildPersistedPayload($validated, $requestedRole, $admin);
 
             $admin->update($validated);
             $this->refreshDashboard();
@@ -136,5 +115,55 @@ class AdminUserController extends Controller
     public function cleanup(Request $request)
     {
         return $this->performCleanup($request);
+    }
+
+    private function resolveRequestedRole(Request $request, string $fallback = 'admin'): string
+    {
+        $requestedRole = $request->input('role', $fallback);
+
+        if (!in_array($requestedRole, self::MANAGEABLE_ROLES, true)) {
+            throw new HttpResponseException($this->error('Role administrator tidak valid.', 422));
+        }
+
+        return $requestedRole;
+    }
+
+    private function authorizeRoleAssignment(string $requestedRole, ?User $targetAdmin = null): void
+    {
+        $currentUser = auth()->user();
+        $isManagingSuperAdmin = $requestedRole === 'super_admin' || $targetAdmin?->role === 'super_admin';
+
+        if ($isManagingSuperAdmin && $currentUser?->role !== 'super_admin') {
+            throw new HttpResponseException($this->error(
+                $targetAdmin
+                    ? 'Akses Ditolak: Hanya Super Admin yang dapat mengubah akun Super Admin.'
+                    : 'Akses Ditolak: Hanya Super Admin yang dapat membuat Super Admin baru.',
+                403
+            ));
+        }
+    }
+
+    private function adminValidationRules(?int $adminId = null, bool $isUpdate = false): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email' . ($adminId ? ',' . $adminId : ''),
+            'password' => ($isUpdate ? 'nullable' : 'required') . '|string|min:8',
+            'role' => 'nullable|in:' . implode(',', self::MANAGEABLE_ROLES),
+        ];
+    }
+
+    private function buildPersistedPayload(array $validated, string $requestedRole, ?User $existingAdmin = null): array
+    {
+        $validated['role'] = $requestedRole;
+        $validated['email_verified_at'] = $existingAdmin?->email_verified_at ?? now();
+
+        if (!empty($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
+        }
+
+        return $validated;
     }
 }

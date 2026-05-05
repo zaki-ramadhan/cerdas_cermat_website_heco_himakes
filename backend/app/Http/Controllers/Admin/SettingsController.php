@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Jobs\SendMaintenanceModeNotification;
 use App\Jobs\SendParticipantNoticeBatchJob;
 use App\Http\Controllers\Controller;
+use App\Models\ExamAttempt;
 use App\Models\Setting;
 use App\Support\ParticipantNoticeBuilder;
+use App\Support\ViolationPenaltySettings;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -20,6 +22,8 @@ class SettingsController extends Controller
             foreach ($settings as $setting) {
                 $data[$setting->key] = Setting::getValue($setting->key);
             }
+            $data['violation_penalties'] = ViolationPenaltySettings::stored();
+            $data['violation_penalty_definitions'] = ViolationPenaltySettings::formDefinitions();
             return $this->success($data);
         } catch (\Exception $e) {
             return $this->error('Gagal memuat pengaturan', 500, $e);
@@ -29,7 +33,7 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         try {
-            $allowedKeys = ['is_maintenance_mode', 'is_exam_active', 'maintenance_duration', 'maintenance_countdown', 'exam_time_windows'];
+            $allowedKeys = ['is_maintenance_mode', 'is_exam_active', 'maintenance_duration', 'maintenance_countdown', 'exam_time_windows', 'violation_penalties'];
             $input = $request->only($allowedKeys);
             $prevMaint = (bool) Setting::getValue('is_maintenance_mode', false);
             $prevStartedAt = Setting::getValue('maintenance_started_at', null);
@@ -42,7 +46,20 @@ class SettingsController extends Controller
                 $input['is_exam_active'] = false;
             }
 
+            if (array_key_exists('violation_penalties', $input)) {
+                if (ExamAttempt::where('status', 'in_progress')->exists()) {
+                    return $this->error('Penalti pelanggaran tidak dapat diubah saat masih ada sesi ujian aktif.', 422);
+                }
+
+                $input['violation_penalties'] = ViolationPenaltySettings::normalize($input['violation_penalties']);
+            }
+
             foreach ($input as $key => $value) {
+                if ($key === 'violation_penalties') {
+                    ViolationPenaltySettings::set($value);
+                    continue;
+                }
+
                 Setting::autoSetValue($key, $value);
             }
 
@@ -101,6 +118,8 @@ class SettingsController extends Controller
                 'maintenance_duration' => $data['maintenance_duration'],
                 'maintenance_countdown' => $countdown,
                 'exam_time_windows' => is_array($windows) ? $windows : [],
+                'violation_penalties' => ViolationPenaltySettings::stored(),
+                'violation_penalty_definitions' => ViolationPenaltySettings::formDefinitions(),
                 'maintenance_started_at' => $startedAt,
             ], 'Pengaturan berhasil disimpan');
         } catch (\Exception $e) {

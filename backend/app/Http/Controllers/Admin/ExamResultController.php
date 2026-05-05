@@ -7,6 +7,7 @@ use App\Models\ExamAttempt;
 use App\Jobs\SendExamResultsJob;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ResultDeliveryStatus;
+use App\Support\ViolationPenaltySettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
@@ -73,19 +74,7 @@ class ExamResultController extends Controller
                 $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', $excludedCountEvents));
             }
 
-            $query->applySort($sortKey, $sortDir, [
-                'newest' => fn($q) => $q->orderBy('submitted_at', 'desc')->orderBy('id', 'desc'),
-                'oldest' => fn($q) => $q->orderBy('submitted_at', 'asc')->orderBy('id', 'asc'),
-                'name' => fn($q, $dir) => $q->orderBy(
-                    \App\Models\User::select('name')
-                        ->whereColumn('users.id', 'exam_attempts.user_id')
-                        ->limit(1),
-                    $dir
-                ),
-                'duration' => fn($q, $dir) => $q->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $dir),
-                'score' => fn($q, $dir) => $q->orderBy('score', $dir)->orderBy('submitted_at', 'asc'),
-                'violations' => fn($q, $dir) => $q->orderBy('total_violations', $dir),
-            ]);
+            $this->applyResultSorting($query, $sortKey, $sortDir);
 
             $results = $query->paginate($perPage);
 
@@ -103,6 +92,10 @@ class ExamResultController extends Controller
                 }
                 $item->rank = $item->calculated_rank;
                 $item->total_questions = is_array($item->question_order) ? count($item->question_order) : 60;
+                $item->penalty_breakdown = ViolationPenaltySettings::breakdownForEvents(
+                    $item->proctoringLogs->pluck('event_type'),
+                    $item->violation_penalties_snapshot
+                );
                 return $item;
             });
 
@@ -121,6 +114,8 @@ class ExamResultController extends Controller
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
             $violationStatus = $request->query('violation_status', 'all');
+            $sortKey = $request->query('sort_key', 'score');
+            $sortDir = $request->query('sort_dir', 'desc');
 
             $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
             $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
@@ -146,7 +141,7 @@ class ExamResultController extends Controller
                 ", [$simulation])
                 ->withCount(['answers as correct_count' => fn($q) => $q->where('is_correct', true)])
                 ->withCount(['answers as answered_count' => fn($q) => $q->whereNotNull('option_id')])
-                ->withCount(['proctoringLogs as violations_count' => fn($q) => $q->whereNotIn('event_type', $excludedCountEvents)]);
+                ->withCount(['proctoringLogs as total_violations' => fn($q) => $q->whereNotIn('event_type', $excludedCountEvents)]);
 
             if ($search) {
                 $query->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
@@ -158,7 +153,9 @@ class ExamResultController extends Controller
                 $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn('event_type', $excludedCountEvents));
             }
 
-            $attempts = $query->orderBy('score', 'desc')->orderBy('submitted_at', 'asc')->get();
+            $this->applyResultSorting($query, $sortKey, $sortDir);
+
+            $attempts = $query->get();
 
             if ($attempts->isEmpty()) {
                 return response()->json(['message' => 'Tidak ada data hasil ujian yang dapat diekspor.'], 404);
@@ -210,7 +207,7 @@ class ExamResultController extends Controller
                 $sheet->setCellValue('F'.$row, "{$at->correct_count} / {$totalQuestions}");
                 $sheet->setCellValue('G'.$row, $at->answered_count);
                 $sheet->setCellValue('H'.$row, $this->formatAttemptDuration($startedAt, $submittedAt));
-                $sheet->setCellValue('I'.$row, $at->violations_count);
+                $sheet->setCellValue('I'.$row, $at->total_violations);
                 $sheet->getStyle('I'.$row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->setCellValue('J'.$row, $this->attemptStatusLabel($at->status));
                 $sheet->setCellValue('K'.$row, $deliveryStatus);
@@ -253,6 +250,23 @@ class ExamResultController extends Controller
         }
 
         return "{$s}d";
+    }
+
+    private function applyResultSorting($query, string $sortKey, string $sortDir): void
+    {
+        $query->applySort($sortKey, $sortDir, [
+            'newest' => fn($q) => $q->orderBy('submitted_at', 'desc')->orderBy('id', 'desc'),
+            'oldest' => fn($q) => $q->orderBy('submitted_at', 'asc')->orderBy('id', 'asc'),
+            'name' => fn($q, $dir) => $q->orderBy(
+                \App\Models\User::select('name')
+                    ->whereColumn('users.id', 'exam_attempts.user_id')
+                    ->limit(1),
+                $dir
+            ),
+            'duration' => fn($q, $dir) => $q->orderByRaw('TIMESTAMPDIFF(SECOND, started_at, submitted_at) ' . $dir),
+            'score' => fn($q, $dir) => $q->orderBy('score', $dir)->orderBy('submitted_at', 'asc'),
+            'violations' => fn($q, $dir) => $q->orderBy('total_violations', $dir),
+        ]);
     }
 
     private function attemptStatusLabel(?string $status): string

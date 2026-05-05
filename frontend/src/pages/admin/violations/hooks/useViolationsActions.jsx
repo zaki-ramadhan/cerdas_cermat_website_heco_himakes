@@ -53,7 +53,15 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
         );
     };
 
-    const handleExportViolations = async ({ search = '', accessCodeId = 'all', status = 'all', simulation = false } = {}) => {
+    const handleExportViolations = async ({
+        search = '',
+        accessCodeId = 'all',
+        status = 'all',
+        sortKey = 'updated_at',
+        sortDir = 'desc',
+        viewMode = 'summary',
+        simulation = false,
+    } = {}) => {
         const toastId = toast.loading("Menyiapkan data pelanggaran...");
         try {
             const response = await api.get('/admin/proctoring/export', {
@@ -62,6 +70,9 @@ export const useViolationsActions = (fetchData, askConfirmation, setData) => {
                     search,
                     access_code_id: accessCodeId,
                     status,
+                    sort_key: sortKey,
+                    sort_dir: sortDir,
+                    view_mode: viewMode,
                     simulation: simulation ? 'true' : 'false',
                 }
             });

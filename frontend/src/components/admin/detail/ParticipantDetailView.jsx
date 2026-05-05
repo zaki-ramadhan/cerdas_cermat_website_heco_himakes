@@ -4,6 +4,7 @@ import { User, Trophy, Clock, Target, Monitor, ShieldAlert, CheckCircle2, Chevro
 import { cn, maskEmail } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui";
+import PenaltyBreakdownPanel from "@/components/admin/PenaltyBreakdownPanel";
 import { resolveLogMediaUrl } from "@/utils/proctoringMedia";
 
 const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
@@ -319,6 +320,10 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const unansweredCount = typeof answeredCount === 'number' ? Math.max(0, totalQuestions - answeredCount) : null;
 
     const logs = item.proctoring_logs || attempt?.proctoring_logs || [];
+    const penaltyBreakdown = item.penalty_breakdown || attempt?.penalty_breakdown || [];
+    const penaltyPoints = attempt?.penalty_points ?? item.penalty_points ?? 0;
+    const rawScore = attempt?.raw_score ?? item.raw_score ?? attempt?.score ?? item.score ?? 0;
+    const finalScore = attempt?.score ?? item.score ?? 0;
     const incidentGroups = createIncidentGroups(logs);
     const totalEventsCount = incidentGroups.length;
     const warningsCount = logs.filter(l => l.event_type === 'low_light').length;
@@ -401,6 +406,15 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                             <p className="text-sm font-semibold text-zinc-800 capitalize truncate">{attempt?.device_type || item.device_type || 'Personal Computer'}</p>
                         </div>
                     </div>
+
+                    {(penaltyPoints > 0 || penaltyBreakdown.length > 0) ? (
+                        <PenaltyBreakdownPanel
+                            breakdown={penaltyBreakdown}
+                            totalPenalty={penaltyPoints}
+                            rawScore={rawScore}
+                            finalScore={finalScore}
+                        />
+                    ) : null}
                 </div>
 
                 <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-5 space-y-3">
@@ -514,6 +528,15 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         <p className="text-sm font-semibold text-zinc-800 capitalize truncate">{attempt?.device_type || item.device_type || 'Personal Computer'}</p>
                     </div>
                 </div>
+
+                {(penaltyPoints > 0 || penaltyBreakdown.length > 0) ? (
+                    <PenaltyBreakdownPanel
+                        breakdown={penaltyBreakdown}
+                        totalPenalty={penaltyPoints}
+                        rawScore={rawScore}
+                        finalScore={finalScore}
+                    />
+                ) : null}
             </div>
 
             <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-5">

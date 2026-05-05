@@ -42,7 +42,10 @@ const Violations = () => {
                     onExport={() => handleExportViolations({
                         search: debouncedSearch,
                         accessCodeId: filterAccessCode,
-                        status: filterStatus
+                        status: filterStatus,
+                        sortKey: sortConfig.key,
+                        sortDir: sortConfig.direction,
+                        viewMode,
                     })}
                     hasData={totalServerItems > 0}
                 />

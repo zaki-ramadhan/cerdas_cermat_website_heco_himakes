@@ -131,12 +131,12 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         // System Settings & Bulk Actions
         Route::get('/settings', [SettingsController::class, 'index']);
-        Route::post('/settings', [SettingsController::class, 'update']);
         Route::get('/all-ids', [BulkActionController::class, 'getAllIds']);
         Route::post('/bulk-action', [BulkActionController::class, 'bulkAction']);
 
         // Super Admin Only
         Route::middleware('role:super_admin')->group(function () {
+            Route::post('/settings', [SettingsController::class, 'update']);
             Route::get('/admins', [AdminUserController::class, 'index']);
             Route::post('/admins', [AdminUserController::class, 'store']);
             Route::put('/admins/{id}', [AdminUserController::class, 'update']);

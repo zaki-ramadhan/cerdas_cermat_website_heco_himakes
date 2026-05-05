@@ -54,6 +54,8 @@ const Results = () => {
                         search: debouncedSearch || "",
                         accessCodeId: filterAccessCode || "all",
                         violationStatus: filterViolation || "all",
+                        sortKey: sortConfig.key,
+                        sortDir: sortConfig.direction,
                         simulation: false,
                     })}
                     onSendResults={handleSend}

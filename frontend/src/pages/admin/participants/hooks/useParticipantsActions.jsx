@@ -95,7 +95,13 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
         );
     };
 
-    const handleExportParticipants = async ({ search = '', status = 'all', isTrashMode = false } = {}) => {
+    const handleExportParticipants = async ({
+        search = '',
+        status = 'all',
+        sortKey = 'newest',
+        sortDir = 'desc',
+        isTrashMode = false,
+    } = {}) => {
         if (isTrashMode) {
             toast.warning("Ekspor tidak tersedia untuk data arsip/terhapus.");
             return;
@@ -106,7 +112,9 @@ export const useParticipantsActions = (fetchData, askConfirmation) => {
                 responseType: 'blob',
                 params: {
                     search,
-                    status
+                    status,
+                    sort_key: sortKey,
+                    sort_dir: sortDir,
                 }
             });
 

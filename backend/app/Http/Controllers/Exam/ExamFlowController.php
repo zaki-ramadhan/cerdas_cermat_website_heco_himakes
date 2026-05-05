@@ -7,10 +7,12 @@ use App\Models\AccessCode;
 use App\Models\ExamAttempt;
 use App\Services\ExamService;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ViolationPenaltySettings;
 use App\Models\Question;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use App\Models\User;
 
 class ExamFlowController extends Controller
 {
@@ -27,6 +29,11 @@ class ExamFlowController extends Controller
             $user = $request->user();
             $isAdmin = in_array($user->role, ['admin', 'super_admin']);
             $isBypass = $isAdmin && $request->input('is_bypass') === true;
+
+            $latestAttempt = $this->resolveLatestAttempt($user, $isAdmin);
+            if ($resumeResponse = $this->resumeValidationResponse($latestAttempt)) {
+                return $resumeResponse;
+            }
 
             if (!$isAdmin) {
                 $accessStatus = $this->examService->getExamAccessStatus();
@@ -53,34 +60,25 @@ class ExamFlowController extends Controller
                 }
             }
 
-            $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
-
             if ($latestAttempt) {
-                if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
-                    $this->examService->forceSubmit($latestAttempt);
-                    $latestAttempt->refresh();
+                if ($latestAttempt->status === 'cheated' && !$isAdmin) {
+                    $dqAt = $latestAttempt->submitted_at ?? $latestAttempt->updated_at ?? now();
+                    $dqAtWib = $dqAt->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') . ' WIB';
+
+                    return response()->json([
+                        'message' => 'Anda tidak dapat masuk karena telah didiskualifikasi karena kecurangan.',
+                        'status' => 'disqualified',
+                        'last_disqualified_at' => $dqAt->toISOString(),
+                        'last_disqualified_at_wib' => $dqAtWib,
+                    ], 403);
                 }
 
                 if (in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])) {
                     if (!$isAdmin) {
-                        if ($latestAttempt->status === 'cheated') {
-                            $dqAt = $latestAttempt->submitted_at ?? $latestAttempt->updated_at ?? now();
-                            $dqAtWib = $dqAt->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') . ' WIB';
-
-                            return response()->json([
-                                'message' => 'Anda tidak dapat masuk karena telah didiskualifikasi karena kecurangan.',
-                                'status' => 'disqualified',
-                                'last_disqualified_at' => $dqAt->toISOString(),
-                                'last_disqualified_at_wib' => $dqAtWib,
-                            ], 403);
-                        }
-
                         return $this->error('Anda tidak dapat masuk karena telah menyelesaikan ujian sebelumnya.', 403);
                     }
                     $latestAttempt = null;
-                }
-
-                if ($latestAttempt && $latestAttempt->access_code_id !== $accessCode->id) {
+                } elseif ($latestAttempt->access_code_id !== $accessCode->id) {
                     return $this->error('Sesi aktif ditemukan pada kode akses lain.', 403);
                 }
             }
@@ -124,8 +122,9 @@ class ExamFlowController extends Controller
     {
         $user = $request->user();
         $isAdmin = in_array($user->role, ['admin', 'super_admin']);
+        $latestAttempt = $this->resolveLatestAttempt($user, $isAdmin);
 
-        if (!$isAdmin) {
+        if (!$isAdmin && !$this->canResumeAttempt($latestAttempt)) {
             $accessStatus = $this->examService->getExamAccessStatus();
             if (!$accessStatus['active']) {
             return response()->json([
@@ -153,6 +152,19 @@ class ExamFlowController extends Controller
         }
 
         return DB::transaction(function () use ($request, $user, $isAdmin, $isBypass) {
+            $latestAttempt = $this->resolveLatestAttempt($user, $isAdmin);
+
+            if ($this->canResumeAttempt($latestAttempt)) {
+                $sessionToken = (string) \Illuminate\Support\Str::uuid();
+                $latestAttempt->update(['session_token' => $sessionToken]);
+
+                return response()->json([
+                    'message' => 'Sesi dilanjutkan.',
+                    'attempt' => $latestAttempt,
+                    'session_token' => $sessionToken
+                ]);
+            }
+
             if ($isBypass) {
                 $accessCode = AccessCode::where('is_active', true)->lockForUpdate()->first();
             } else {
@@ -165,8 +177,6 @@ class ExamFlowController extends Controller
 
             if (!$accessCode) return response()->json(['message' => 'Kode tidak ditemukan atau sudah tidak aktif.'], 404);
 
-            $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
-
             if ($latestAttempt && in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])) {
                 if ($isAdmin) {
                     $latestAttempt->delete();
@@ -178,20 +188,6 @@ class ExamFlowController extends Controller
             }
 
             $sessionToken = (string) \Illuminate\Support\Str::uuid();
-
-            if ($latestAttempt && $latestAttempt->status === 'in_progress') {
-                if (now()->gt($latestAttempt->ends_at)) {
-                    $this->examService->forceSubmit($latestAttempt);
-                    return response()->json(['message' => 'Waktu sesi telah habis.'], 403);
-                }
-
-                $latestAttempt->update(['session_token' => $sessionToken]);
-                return response()->json([
-                    'message' => 'Sesi dilanjutkan.',
-                    'attempt' => $latestAttempt,
-                    'session_token' => $sessionToken
-                ]);
-            }
 
             if (!$isAdmin && $accessCode->start_at && $accessCode->start_at->isFuture()) {
                 return response()->json(['message' => 'Ujian belum dimulai untuk sesi ini.'], 422);
@@ -218,6 +214,7 @@ class ExamFlowController extends Controller
                 'is_simulation' => (bool) $request->input('is_simulation', false),
                 'device_type' => $request->device_type ?? 'desktop',
                 'last_heartbeat_at' => now(),
+                'violation_penalties_snapshot' => ViolationPenaltySettings::stored(),
             ]);
 
             if (!$isAdmin) {
@@ -340,5 +337,53 @@ class ExamFlowController extends Controller
     private function isUnsupportedDevice(?string $deviceType): bool
     {
         return strtolower((string) $deviceType) !== 'desktop';
+    }
+
+    private function resolveLatestAttempt(User $user, bool $isAdmin): ?ExamAttempt
+    {
+        $latestAttempt = ExamAttempt::where('user_id', $user->id)->latest()->first();
+
+        if (!$latestAttempt) {
+            return null;
+        }
+
+        if ($latestAttempt->status === 'in_progress' && now()->gt($latestAttempt->ends_at)) {
+            $this->examService->forceSubmit($latestAttempt);
+            $latestAttempt->refresh();
+        }
+
+        if ($isAdmin && in_array($latestAttempt->status, ['submitted', 'forced_submitted', 'cheated'])) {
+            return null;
+        }
+
+        return $latestAttempt;
+    }
+
+    private function canResumeAttempt(?ExamAttempt $attempt): bool
+    {
+        return $attempt && $attempt->status === 'in_progress' && now()->lte($attempt->ends_at);
+    }
+
+    private function resumeValidationResponse(?ExamAttempt $attempt)
+    {
+        if (!$this->canResumeAttempt($attempt)) {
+            return null;
+        }
+
+        $duration = $attempt->accessCode?->duration;
+        if (!$duration && $attempt->started_at && $attempt->ends_at) {
+            $duration = max(1, (int) round($attempt->started_at->diffInMinutes($attempt->ends_at)));
+        }
+
+        $realCount = Question::whereHas('category')->count();
+
+        return $this->success([
+            'code' => $attempt->accessCode?->code,
+            'code_id' => $attempt->access_code_id,
+            'is_resume' => true,
+            'attempt' => $attempt,
+            'duration' => $duration ?? 60,
+            'questions_count' => min($realCount, 60)
+        ], 'Melanjutkan sesi...');
     }
 }

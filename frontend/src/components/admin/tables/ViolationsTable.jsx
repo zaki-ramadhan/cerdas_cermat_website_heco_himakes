@@ -3,10 +3,10 @@ import TableTh from "@/components/admin/TableTh";
 import TableSkeleton from "@/components/admin/TableSkeleton";
 import ParticipantBaseRow from "./shared/ParticipantBaseRow";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatDateTime, cn } from "@/utils/utils";
-import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
+import { formatDateTime } from "@/utils/utils";
 import TableActions from "@/components/admin/TableActions";
 import { buildEvidencePreviewState, getEvidenceSummary } from "@/components/admin/table/utils/mediaPreview";
+import PenaltyBreakdownCell from "@/pages/admin/violations/components/PenaltyBreakdownCell";
 
 const ViolationsTable = ({
     data = [],
@@ -26,11 +26,7 @@ const ViolationsTable = ({
     const columnCount = isBulkMode ? 8 : 7;
 
     const summaryColumns = [
-        (item) => (
-            <span className={cn("font-semibold text-sm", (item.violations_count || 0) >= 5 ? "text-red-600 font-bold" : "text-zinc-900")}>
-                {item.violations_count || 0}
-            </span>
-        ),
+        (item) => <PenaltyBreakdownCell item={item} />,
         (item) => <StatusBadge type="exam" status={item.status} />,
         (item) => <span className="text-xs font-medium text-zinc-500">{formatDateTime(item.last_violation || item.updated_at)}</span>
     ];

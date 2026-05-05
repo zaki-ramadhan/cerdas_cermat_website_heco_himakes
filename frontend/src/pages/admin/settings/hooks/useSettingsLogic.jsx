@@ -39,7 +39,7 @@ export const useSettingsLogic = (askConfirmation) => {
             await saveSettings(newSettings);
             if (successMsg) toast.success(successMsg);
         } catch (err) {
-            toast.error("Gagal menyimpan perubahan.");
+            toast.error(err?.response?.data?.message || "Gagal menyimpan perubahan.");
             refetch();
         } finally {
             setIsUpdating(false);

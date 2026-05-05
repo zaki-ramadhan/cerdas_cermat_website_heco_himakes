@@ -32,7 +32,8 @@ class ExamAttempt extends Model
         'result_sent_at',
         'score',
         'raw_score',
-        'penalty_points'
+        'penalty_points',
+        'violation_penalties_snapshot'
     ];
 
     protected $casts = [
@@ -43,7 +44,8 @@ class ExamAttempt extends Model
         'last_heartbeat_at' => 'datetime',
         'violation_started_at' => 'datetime',
         'question_order' => 'array',
-        'is_simulation' => 'boolean'
+        'is_simulation' => 'boolean',
+        'violation_penalties_snapshot' => 'array',
     ];
 
     public function user()

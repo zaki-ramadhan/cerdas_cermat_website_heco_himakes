@@ -6,6 +6,7 @@ import { useSettingsLogic } from "./settings/hooks/useSettingsLogic";
 import SettingsCard from "./settings/components/SettingsCard";
 import MaintenanceSettings from "./settings/components/MaintenanceSettings";
 import ExamScheduleSettings from "./settings/components/ExamScheduleSettings";
+import ViolationPenaltySettings from "./settings/components/ViolationPenaltySettings";
 import SettingsSkeleton from "./settings/components/SettingsSkeleton";
 import SettingsError from "./settings/components/SettingsError";
 
@@ -85,6 +86,12 @@ const Settings = () => {
 					/>
 
 					<ExamScheduleSettings
+						settings={settings}
+						onSave={handleUpdateText}
+						loading={loading}
+					/>
+
+					<ViolationPenaltySettings
 						settings={settings}
 						onSave={handleUpdateText}
 						loading={loading}

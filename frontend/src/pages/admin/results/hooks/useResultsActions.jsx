@@ -77,7 +77,14 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
         );
     };
 
-    const handleExport = async ({ search = '', accessCodeId = 'all', violationStatus = 'all', simulation = false } = {}) => {
+    const handleExport = async ({
+        search = '',
+        accessCodeId = 'all',
+        violationStatus = 'all',
+        sortKey = 'newest',
+        sortDir = 'desc',
+        simulation = false,
+    } = {}) => {
         const toastId = toast.loading("Menyiapkan laporan hasil ujian...");
         try {
             const response = await api.get('/admin/exam-results/export', {
@@ -86,6 +93,8 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
                     search,
                     access_code_id: accessCodeId,
                     violation_status: violationStatus,
+                    sort_key: sortKey,
+                    sort_dir: sortDir,
                     simulation: simulation ? 'true' : 'false',
                 }
             });
