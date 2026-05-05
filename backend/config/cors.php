@@ -1,5 +1,16 @@
 <?php
 
+$defaultCorsOrigins = array_values(array_filter(array_unique([
+    env('FRONTEND_URL'),
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+])));
+
+$configuredCorsOrigins = array_values(array_filter(array_map(
+    static fn ($origin) => trim((string) $origin),
+    explode(',', (string) env('CORS_ALLOWED_ORIGINS', implode(',', $defaultCorsOrigins)))
+)));
+
 return [
 
     /*
@@ -15,34 +26,20 @@ return [
     |
     */
 
-        'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie'],
 
-    
+    'allowed_methods' => ['*'],
 
-        'allowed_methods' => ['*'],
+    'allowed_origins' => $configuredCorsOrigins,
 
-    
+    'allowed_origins_patterns' => [],
 
-        'allowed_origins' => ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    'allowed_headers' => ['*'],
 
-    
+    'exposed_headers' => ['Content-Disposition'],
 
-        'allowed_origins_patterns' => [],
+    'max_age' => 0,
 
-    
+    'supports_credentials' => true,
 
-        'allowed_headers' => ['*'],
-
-    
-
-        'exposed_headers' => ['Content-Disposition'],
-
-    
-
-        'max_age' => 0,
-
-    
-
-        'supports_credentials' => true,
-
-    ];
+];
