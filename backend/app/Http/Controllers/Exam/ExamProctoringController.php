@@ -11,8 +11,6 @@ use App\Support\ProctoringMediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Http\File;
-use Carbon\Carbon;
 
 class ExamProctoringController extends Controller
 {
@@ -54,34 +52,7 @@ class ExamProctoringController extends Controller
         if ($request->hasFile('media')) {
             $file = $request->file('media');
             $folder = $request->media_type === 'video' ? 'proctoring/videos' : 'proctoring/snapshots';
-
-            if ($request->media_type !== 'video' && extension_loaded('gd')) {
-                $image = imagecreatefromstring(file_get_contents($file));
-                if ($image) {
-                    $width = imagesx($image);
-                    $height = imagesy($image);
-                    $bg = imagecolorallocatealpha($image, 0, 0, 0, 60);
-                    imagefilledrectangle($image, 0, $height - 40, $width, $height, $bg);
-                    $white = imagecolorallocate($image, 255, 255, 255);
-
-                    $translations = ProctoringEventCatalog::uppercaseLabels();
-                    $violationName = $translations[$request->event_type] ?? strtoupper(str_replace('_', ' ', $request->event_type));
-
-                    $deviceTime = Carbon::now('Asia/Jakarta')->format('H:i:s');
-                    $serverTime = now()->format('Y-m-d H:i:s');
-                    $text = "{$violationName} | {$request->user()->name} | IP: {$request->ip()} | DEV_TIME: {$deviceTime} | SERVER_TIME: {$serverTime}";
-                    imagestring($image, 2, 10, $height - 25, $text, $white);
-                    $tempPath = tempnam(sys_get_temp_dir(), 'proct_');
-                    imagejpeg($image, $tempPath, 85);
-                    $mediaPath = ProctoringMediaStorage::disk()->putFile($folder, new File($tempPath));
-                    imagedestroy($image);
-                    unlink($tempPath);
-                } else {
-                    $mediaPath = $file->store($folder, ProctoringMediaStorage::diskName());
-                }
-            } else {
-                $mediaPath = $file->store($folder, ProctoringMediaStorage::diskName());
-            }
+            $mediaPath = $file->store($folder, ProctoringMediaStorage::diskName());
         }
 
         $log = ProctoringLog::create([

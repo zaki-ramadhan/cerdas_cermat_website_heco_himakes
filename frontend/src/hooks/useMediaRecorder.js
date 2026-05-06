@@ -433,8 +433,8 @@ export const useMediaRecorder = (user) => {
         }
 
         if (violationMsg) {
-            const bannerH = 60;
-            const bannerW = 600;
+            const bannerH = 64;
+            const bannerW = 660;
             const bannerX = (canvas.width - bannerW) / 2;
             const bannerY = 40;
 
@@ -461,19 +461,19 @@ export const useMediaRecorder = (user) => {
             ctx.fill();
 
             ctx.fillStyle = "white";
-            ctx.font = "bold 14px monospace";
+            ctx.font = "700 14px Arial";
             ctx.textAlign = "center";
             ctx.fillText("SYSTEM WARNING", bannerX + 75, bannerY + (bannerH/2) + 5);
 
-            ctx.font = "bold 16px sans-serif";
+            ctx.font = "700 16px Arial";
             ctx.textAlign = "left";
-            ctx.fillText(violationMsg.toUpperCase(), bannerX + 165, bannerY + (bannerH/2) + 6);
+            ctx.fillText(violationMsg, bannerX + 165, bannerY + (bannerH/2) + 6);
         }
 
         ctx.shadowBlur = 0;
         ctx.textAlign = "left";
         ctx.fillStyle = "rgba(0,0,0,0.85)";
-        ctx.fillRect(0, 660, 1280, 60);
+        ctx.fillRect(0, 648, 1280, 72);
 
         ctx.fillStyle = "white";
         ctx.textBaseline = "top";
@@ -485,17 +485,17 @@ export const useMediaRecorder = (user) => {
         });
 
         const header = `BUKTI PELANGGARAN | ${user?.name || 'Peserta'} | ${timestamp} WIB`;
-        ctx.font = "bold 14px monospace";
-        ctx.fillText(header, 30, 666);
+        ctx.font = "600 13px Arial";
+        ctx.fillText(header, 30, 660);
 
         const track = screenStream?.getVideoTracks?.()?.[0] || null;
         const settings = track?.getSettings?.() || {};
         const surface = settings.displaySurface ? String(settings.displaySurface).toUpperCase() : "UNKNOWN";
         const srcRes = settings.width && settings.height ? `${settings.width}x${settings.height}` : "UNKNOWN";
-        const footer = `SURF:${surface} | SRC:${srcRes}`;
-        ctx.font = "12px monospace";
+        const footer = `Surface: ${surface} | Source: ${srcRes}`;
+        ctx.font = "500 12px Arial";
         ctx.fillStyle = "rgba(255,255,255,0.9)";
-        ctx.fillText(footer, 30, 688);
+        ctx.fillText(footer, 30, 682);
 
         return new File([await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))], "evidence.jpg", { type: "image/jpeg" });
     }, [user]);

@@ -58,6 +58,18 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         }
     }, []);
 
+    const describeViolationForEvidence = useCallback((eventType, fallbackMessage) => {
+        const labels = {
+            tab_switch: 'Peserta berpindah tab browser',
+            window_blur: 'Fokus jendela ujian hilang',
+            fullscreen_exit: 'Peserta keluar dari mode fullscreen',
+            low_light: 'Pencahayaan peserta terlalu redup',
+            absent_timeout: 'Peserta terlalu lama meninggalkan halaman ujian',
+        };
+
+        return labels[eventType] || fallbackMessage || 'Pelanggaran terdeteksi';
+    }, []);
+
     const logEventWithMedia = useCallback(async (type, severity, details, file = null, mediaType = null, duration = 0) => {
         const now = Date.now();
         if (lastLoggedRef.current.type === type && now - lastLoggedRef.current.at < 1200) return;
@@ -124,10 +136,12 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
 
             triggerViolationUI(msg, true);
 
+            const evidenceMessage = describeViolationForEvidence(eventType, msg);
+
             let evidenceFile = null;
             if (captureSnapshot) {
                 try {
-                    evidenceFile = await captureSnapshot(msg);
+                    evidenceFile = await captureSnapshot(evidenceMessage);
                 } catch (e) {
                     console.error("Gagal mengambil bukti visual:", e);
                 }
@@ -238,7 +252,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
         };
-    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext]);
+    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext, describeViolationForEvidence]);
 
     useEffect(() => {
 
