@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Models\ActivityLog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -23,13 +24,20 @@ trait LogsActivity
             $model->writeModelActivity('DELETED');
         });
 
-        static::restored(function (Model $model) {
-            $model->writeModelActivity('RESTORED');
-        });
+        if (static::usesSoftDeletesForActivityLogs()) {
+            static::restored(function (Model $model) {
+                $model->writeModelActivity('RESTORED');
+            });
 
-        static::forceDeleted(function (Model $model) {
-            $model->writeModelActivity('FORCE_DELETED');
-        });
+            static::forceDeleted(function (Model $model) {
+                $model->writeModelActivity('FORCE_DELETED');
+            });
+        }
+    }
+
+    protected static function usesSoftDeletesForActivityLogs(): bool
+    {
+        return in_array(SoftDeletes::class, class_uses_recursive(static::class), true);
     }
 
     protected function shouldLogAdminActivity(): bool
