@@ -31,7 +31,7 @@ const ExamMain = () => {
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
 
-    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, downloadRecording } = useMediaRecorder(user);
+    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, uploadEvidence, downloadRecording } = useMediaRecorder(user);
 
     const examRef = React.useRef(null);
     const syncTimeRef = React.useRef(null);
@@ -60,7 +60,7 @@ const ExamMain = () => {
     const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);
 
     const exam = useExamLogic({
-        user, navigate, stopRecording,
+        user, navigate, stopRecording, uploadEvidence,
         downloadRecording, syncTime: handleSyncTime,
         syncAbsentSeconds: handleSyncAbsentSeconds,
         isViolationModalOpen, absentSeconds: 0

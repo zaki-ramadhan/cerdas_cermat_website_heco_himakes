@@ -7,10 +7,10 @@ import { useExamAnswers } from './exam/useExamAnswers';
 import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
 export const useExamLogic = ({
-    user, navigate, stopRecording, downloadRecording,
+    user, navigate, stopRecording, uploadEvidence, downloadRecording,
     syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds
 }) => {
-    const session = useExamSession({ user, navigate, stopRecording, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds });
+    const session = useExamSession({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds });
     const quest = useExamQuestions();
     const ans = useExamAnswers({ syncTime });
 

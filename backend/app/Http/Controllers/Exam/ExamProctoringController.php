@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Exam;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Models\ProctoringMedia;
 use App\Services\ExamService;
@@ -118,13 +119,20 @@ class ExamProctoringController extends Controller
             'reason' => 'required|string|max:100',
         ]);
 
-        $attempt = $request->user()->currentExamAttempt;
+        $reason = (string) $request->input('reason');
+        $attempt = $request->user()->currentExamAttempt
+            ?? ExamAttempt::where('user_id', $request->user()->id)
+                ->whereIn('status', ['in_progress', 'submitted', 'forced_submitted', 'cheated'])
+                ->latest()
+                ->first();
 
         if (!$attempt) {
             return response()->json(['message' => 'Sesi tidak aktif atau sudah dihapus.'], 404);
         }
 
-        $rateLimit = $this->ensureRecordingUploadAllowed($attempt->id);
+        $rateLimit = $this->shouldRateLimitRecordingReason($reason)
+            ? $this->ensureRecordingUploadAllowed($attempt->id)
+            : null;
         if ($rateLimit !== null) {
             return response()->json([
                 'message' => 'Upload video bukti masih cooldown. Silakan tunggu sebelum mengunggah lagi.',
@@ -133,13 +141,14 @@ class ExamProctoringController extends Controller
         }
 
         $path = $request->file('video')->store('proctoring/recordings', ProctoringMediaStorage::diskName());
+        $isTerminalRecording = $this->isTerminalRecordingReason($reason);
         $log = ProctoringLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => 'full_recording_evidence',
-            'severity' => 'high',
+            'severity' => $isTerminalRecording ? 'info' : 'high',
             'details' => [
-                'message' => 'Video bukti pelanggaran.',
-                'reason' => $request->input('reason'),
+                'message' => $this->resolveRecordingMessage($reason),
+                'reason' => $reason,
             ],
             'media_path' => $path,
             'media_type' => 'video',
@@ -161,6 +170,36 @@ class ExamProctoringController extends Controller
         RateLimiter::hit($limiterKey, 90);
 
         return null;
+    }
+
+    private function shouldRateLimitRecordingReason(string $reason): bool
+    {
+        return !$this->isTerminalRecordingReason($reason);
+    }
+
+    private function isTerminalRecordingReason(string $reason): bool
+    {
+        return in_array($reason, [
+            'exam_completed',
+            'exam_forced_submitted',
+            'exam_expired',
+            'exam_disqualified',
+            'absent_timeout',
+            'forced_submit',
+        ], true);
+    }
+
+    private function resolveRecordingMessage(string $reason): string
+    {
+        return match ($reason) {
+            'exam_completed' => 'Rekaman akhir sesi ujian tersimpan.',
+            'exam_forced_submitted', 'forced_submit', 'exam_expired' => 'Rekaman akhir sesi ujian yang diselesaikan otomatis.',
+            'exam_disqualified', 'absent_timeout' => 'Rekaman akhir sesi saat peserta didiskualifikasi.',
+            'tab_switch' => 'Video bukti peserta berpindah tab browser.',
+            'window_blur' => 'Video bukti fokus jendela ujian hilang.',
+            'fullscreen_exit' => 'Video bukti peserta keluar dari mode fullscreen.',
+            default => 'Video bukti pelanggaran.',
+        };
     }
 
     private function checkUploadRateLimit($attemptId)

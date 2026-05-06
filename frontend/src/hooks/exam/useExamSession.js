@@ -4,7 +4,13 @@ import api from '@/api/axios';
 import { clearExamSimulationProctoring } from '@/utils/examSimulationMode';
 import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
-export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
+const resolveFinalRecordingReason = (status, explicitReason = null) => {
+    if (status === 'cheated') return explicitReason || 'exam_disqualified';
+    if (status === 'forced_submitted') return explicitReason || 'exam_forced_submitted';
+    return explicitReason || 'exam_completed';
+};
+
+export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
     const [initialTime, setInitialTime] = useState(3600);
     const [loading, setLoading] = useState(true);
     const [isSimulation, setIsSimulation] = useState(false);
@@ -108,6 +114,22 @@ export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAb
             return;
         }
 
+        let blob = evidenceBlob;
+        if (!blob) {
+            try {
+                blob = await stopRecording();
+            } catch (e) {
+                blob = null;
+            }
+        }
+
+        let finalRecordingUploaded = false;
+        if (blob && blob.size > 0 && !metadata?.final_recording_uploaded) {
+            try {
+                finalRecordingUploaded = await uploadEvidence?.(blob, resolveFinalRecordingReason(status, reason));
+            } catch (e) { /* ignore upload failures */ }
+        }
+
         try {
             const token = localStorage.getItem('exam_session_token');
             const res = await api.post('/exam/finish', { status, reason, metadata }, {
@@ -132,8 +154,6 @@ export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAb
             localStorage.removeItem('exam_attempt');
             clearExamSimulationProctoring();
 
-            const blob = evidenceBlob || await stopRecording();
-
             toast.dismiss(tid);
 
             if (showDownload && blob && blob.size > 0) {
@@ -147,7 +167,18 @@ export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAb
 
             const isNetworkIssue = !e.response || e.code === 'ERR_NETWORK' || !navigator.onLine;
             if (isNetworkIssue) {
-                queueFinishSubmission({ status, message, toastMsg, showDownload, evidenceBlob, reason, metadata });
+                queueFinishSubmission({
+                    status,
+                    message,
+                    toastMsg,
+                    showDownload,
+                    evidenceBlob: blob,
+                    reason,
+                    metadata: {
+                        ...(metadata || {}),
+                        final_recording_uploaded: !!finalRecordingUploaded || !!metadata?.final_recording_uploaded,
+                    }
+                });
                 return;
             }
 
@@ -171,7 +202,7 @@ export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAb
                 endingRef.current = false;
             }
         }
-    }, [submitting, isExamComplete, stopHeartbeat, queueFinishSubmission, persistExamResult, navigate, stopRecording]);
+    }, [submitting, isExamComplete, stopHeartbeat, queueFinishSubmission, persistExamResult, navigate, stopRecording, uploadEvidence]);
 
     const handleDisqualified = useCallback(async () => {
         if (disqualifyingRef.current || endingRef.current || isDisqualified || isExamComplete) return;
@@ -248,6 +279,12 @@ export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAb
             blob = await stopRecording();
         } catch (e) { /* ignore */ }
 
+        if (blob && blob.size > 0) {
+            try {
+                await uploadEvidence?.(blob, 'exam_expired');
+            } catch (e) { /* ignore upload failures */ }
+        }
+
         toast.info('Waktu ujian habis. Sesi Anda telah diselesaikan otomatis.', {
             position: "top-center",
             toastId: 'exam-session-expired',
@@ -260,7 +297,7 @@ export const useExamSession = ({ user, navigate, stopRecording, syncTime, syncAb
         } else {
             navigate(getParticipantCompletedExamRoute(resolvedFinalStatus));
         }
-    }, [isExamComplete, isDisqualified, stopHeartbeat, persistExamResult, stopRecording, navigate]);
+    }, [isExamComplete, isDisqualified, stopHeartbeat, persistExamResult, stopRecording, navigate, uploadEvidence]);
 
     const flushQueuedFinish = useCallback(async () => {
         if (!navigator.onLine || flushingQueuedFinishRef.current) return;

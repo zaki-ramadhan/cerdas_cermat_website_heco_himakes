@@ -4,6 +4,27 @@ import { useAdminAccessCodeOptions } from "@/hooks/useAdminReferenceData";
 import { resolveLogMediaUrl } from "@/utils/proctoringMedia";
 
 const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
+const SESSION_RECORDING_EVENT = "session_recording_evidence";
+
+const isSessionRecordingReason = (reason = null) => [
+    "exam_completed",
+    "exam_forced_submitted",
+    "exam_expired",
+    "exam_disqualified",
+    "absent_timeout",
+    "forced_submit",
+].includes(reason);
+
+const resolveRecordingLabel = (log, kind = "primary") => {
+    const reason = log?.details?.reason || null;
+    const isSessionRecording = isSessionRecordingReason(reason);
+
+    if (kind === "linked") {
+        return "Video Bukti Terkait";
+    }
+
+    return isSessionRecording ? "Rekaman Video Sesi" : "Video Bukti";
+};
 
 const buildMediaItem = (log, kind = "primary", fallbackKey = "item") => {
     const url = resolveLogMediaUrl(log);
@@ -15,10 +36,25 @@ const buildMediaItem = (log, kind = "primary", fallbackKey = "item") => {
         id: `${kind}-${log?.id || fallbackKey}`,
         url,
         type: log?.media_type || (isVideo ? "video" : "image"),
-        label: kind === "linked"
-            ? (isVideo ? "Video Bukti Terkait" : "Foto Bukti Terkait")
-            : (isVideo ? "Video Bukti" : "Foto Bukti"),
+        label: isVideo
+            ? resolveRecordingLabel(log, kind)
+            : (kind === "linked" ? "Foto Bukti Terkait" : "Foto Bukti"),
         created_at: log?.created_at || null,
+    };
+};
+
+const buildStandaloneRecordingRow = (log, index) => {
+    const ownMedia = buildMediaItem(log, "primary", index);
+
+    return {
+        ...log,
+        event_type: isSessionRecordingReason(log?.details?.reason) ? SESSION_RECORDING_EVENT : log?.event_type,
+        original_event_type: log?.event_type,
+        name: log.attempt?.user?.name ?? "Unknown",
+        email: log.attempt?.user?.email ?? "-",
+        evidence_media: ownMedia ? [ownMedia] : [],
+        media_url: ownMedia?.url || null,
+        media_type: ownMedia?.type || null,
     };
 };
 
@@ -65,7 +101,15 @@ const groupViolationLogs = (rawLogs = []) => {
             );
 
         const linkedMedia = buildMediaItem(log, "linked", index);
-        if (!target || !linkedMedia) return;
+        if (!linkedMedia) return;
+
+        if (!target) {
+            groupedRows.push({
+                row: buildStandaloneRecordingRow(log, index),
+                index,
+            });
+            return;
+        }
 
         target.row.evidence_media.push(linkedMedia);
         if (!target.row.media_url) {
@@ -74,7 +118,9 @@ const groupViolationLogs = (rawLogs = []) => {
         }
     });
 
-    return groupedRows.map(({ row }) => row);
+    return groupedRows
+        .sort((a, b) => a.index - b.index)
+        .map(({ row }) => row);
 };
 
 export const useViolationsData = () => {

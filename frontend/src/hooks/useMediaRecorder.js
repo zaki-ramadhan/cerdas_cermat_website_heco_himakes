@@ -286,9 +286,8 @@ export const useMediaRecorder = (user) => {
         const webcamStream = webcamStreamRef.current || null;
         const hasScreenVideo = !!screenStream?.getVideoTracks?.()?.length;
         const hasWebcamVideo = !!webcamStream?.getVideoTracks?.()?.length;
-        const hasWebcamAudio = !!webcamStream?.getAudioTracks?.()?.length;
 
-        if ((!hasScreenVideo && !hasWebcamVideo) || !hasWebcamAudio) {
+        if (!hasScreenVideo && !hasWebcamVideo) {
             return;
         }
 

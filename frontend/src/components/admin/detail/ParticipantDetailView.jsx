@@ -8,8 +8,17 @@ import PenaltyBreakdownPanel from "@/components/admin/PenaltyBreakdownPanel";
 import { resolveLogMediaUrl } from "@/utils/proctoringMedia";
 
 const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
+const SESSION_RECORDING_EVENT = "session_recording_evidence";
 
 const isVideoEvidenceLog = (log) => log?.event_type === RECORDING_EVIDENCE_EVENT || log?.media_type === "video";
+const isSessionRecordingReason = (reason = null) => [
+    "exam_completed",
+    "exam_forced_submitted",
+    "exam_expired",
+    "exam_disqualified",
+    "absent_timeout",
+    "forced_submit",
+].includes(reason);
 
 const getEvidenceMetaParts = (log) => {
     const evidenceCtx = log?.details?.context || null;
@@ -27,6 +36,7 @@ const buildEvidenceItem = (log, kind = "primary", fallbackKey = "item") => {
     if (!mediaUrl) return null;
 
     const isVideo = isVideoEvidenceLog(log);
+    const isSessionRecording = isSessionRecordingReason(log?.details?.reason);
 
     return {
         id: `${kind}-${log?.id || fallbackKey}`,
@@ -36,7 +46,7 @@ const buildEvidenceItem = (log, kind = "primary", fallbackKey = "item") => {
         createdAt: log?.created_at,
         label: kind === "linked"
             ? (isVideo ? "Rekaman Bukti Terkait" : "Foto Bukti Terkait")
-            : (isVideo ? "Video Bukti" : "Foto Bukti"),
+            : (isVideo ? (isSessionRecording ? "Rekaman Video Sesi" : "Video Bukti") : "Foto Bukti"),
         metaParts: getEvidenceMetaParts(log),
     };
 };
@@ -74,7 +84,19 @@ const createIncidentGroups = (logs = []) => {
 
         if (targetGroup) {
             targetGroup.evidenceItems.push(linkedEvidence);
+            return;
         }
+
+        groups.push({
+            id: `incident-${log?.id || index}`,
+            log: {
+                ...log,
+                event_type: isSessionRecordingReason(log?.details?.reason) ? SESSION_RECORDING_EVENT : log?.event_type,
+                original_event_type: log?.event_type,
+            },
+            index,
+            evidenceItems: [linkedEvidence],
+        });
     });
 
     return groups.sort((a, b) => a.index - b.index);
@@ -177,7 +199,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
     const [showSeverityHelp, setShowSeverityHelp] = useState(false);
     const navigate = useNavigate();
     const isSuperAdmin = user?.role === 'super_admin';
-    const excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'low_light'];
+    const excludedCountEvents = ['periodic_snapshot', 'tab_switch_return', 'window_blur_end', 'window_blur_return', 'window_blur_start', 'full_recording_evidence', 'session_recording_evidence', 'low_light'];
 
     const calculateDuration = (start, end) => {
         if (!start || !end) return null;
@@ -202,6 +224,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
             'camera_error': 'Kamera Terputus',
             'disqualified': 'Diskualifikasi Sistem',
             'full_recording_evidence': 'Video Bukti Pelanggaran',
+            'session_recording_evidence': 'Rekaman Video Sesi',
             'absent_timeout': 'Terlalu Lama Meninggalkan Halaman',
             'low_light': 'Peringatan: Pencahayaan Kurang'
         };
