@@ -80,7 +80,11 @@ export const AuthProvider = ({ children }) => {
             lastActivityRef.current = Date.now();
             return userData;
         } catch (error) {
-            if (error.response?.status !== 401) {
+            if (error.response?.status === 429) {
+                console.warn('Rate limited on /me, keeping current session');
+                return;
+            }
+            if (error.response?.status === 401) {
                 localStorage.removeItem('token');
                 setUser(null);
             }
@@ -156,7 +160,7 @@ export const AuthProvider = ({ children }) => {
             window.removeEventListener('session-expired', handleSessionExpired);
             clearInterval(idleInterval);
         };
-    }, [user]);
+    }, [user?.role]);
 
     return (
         <AuthContext.Provider value={{ user, login, register, logout, forceLogout, loading, checkAuth, isSessionExpired }}>
