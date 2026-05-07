@@ -17,6 +17,7 @@ Thumbs.db
 # Custom Ignores
 AI*
 erd
+/*.docx
 
 # Ignore MD files
 *.md
