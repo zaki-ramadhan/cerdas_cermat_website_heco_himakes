@@ -6,7 +6,7 @@ import { cn } from "@/utils/utils";
 import { toast } from "react-toastify";
 import { participantMicroLabelClass } from "@/utils/participantTypography";
 
-const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLowLight = false }) => {
+const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLowLight = false, isMobileLimitedProctoring = false, onMediaTrackInterrupted = null }) => {
     const [webcamStream, setWebcamStream] = useState(null);
     const [isPipBusy, setIsPipBusy] = useState(false);
     const [isPipActive, setIsPipActive] = useState(false);
@@ -85,6 +85,14 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                     mirrored={true}
                     onUserMedia={(stream) => {
                         setWebcamStream(stream);
+                        if (typeof onMediaTrackInterrupted === 'function') {
+                            stream.getVideoTracks?.().forEach((track) => {
+                                track.onended = () => onMediaTrackInterrupted('camera');
+                            });
+                            stream.getAudioTracks?.().forEach((track) => {
+                                track.onended = () => onMediaTrackInterrupted('microphone');
+                            });
+                        }
                         onUserMedia?.(stream);
                     }}
                     className="w-full h-full object-cover opacity-90"
@@ -127,6 +135,12 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                 {isLowLight && (
                     <div className={`absolute bottom-2 left-2 flex items-center gap-1 bg-amber-500/95 text-white px-2 py-1 rounded-md shadow ${participantMicroLabelClass}`}>
                         Pencahayaan kurang
+                    </div>
+                )}
+
+                {isMobileLimitedProctoring && (
+                    <div className={`absolute bottom-2 right-2 flex items-center gap-1 bg-blue-600/95 text-white px-2 py-1 rounded-md shadow ${participantMicroLabelClass}`}>
+                        MOBILE LIMITED
                     </div>
                 )}
             </div>

@@ -47,6 +47,7 @@ const ExamPreparation = () => {
     const isAdminSimulation = user?.role === 'admin' || user?.role === 'super_admin';
     const simulationProctoringEnabled = isAdminSimulation && getAdminProctoringPreference();
     const isMobileDevice = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const requiresScreenShare = !isMobileDevice;
 
     const hasStoredInProgressAttempt = (() => {
         try {
@@ -215,10 +216,7 @@ const ExamPreparation = () => {
     const requestScreenShare = useCallback(async () => {
         setError('');
         if (isMobileDevice) {
-            const msg = "Perangkat mobile tidak didukung untuk ujian ini. Gunakan desktop atau laptop agar screen sharing dan pengawasan berjalan penuh.";
             setScreenReady(false);
-            setError(msg);
-            toast.error(msg, { autoClose: 6000 });
             return;
         }
 
@@ -262,22 +260,21 @@ const ExamPreparation = () => {
     }, [isMobileDevice]);
 
     const handleStartExam = async () => {
-        if (isMobileDevice) {
-            const msg = "Ujian hanya dapat dimulai dari desktop atau laptop karena browser mobile tidak mendukung screen sharing yang diwajibkan sistem.";
-            setError(msg);
-            toast.error(msg, { autoClose: 6000 });
-            return;
-        }
+        const hasRequiredAccess = cameraReady && micReady && isOnline && browserSupported && agreed && (requiresScreenShare ? screenReady : true);
 
-        if (!cameraReady || !micReady || !screenReady || !isOnline || !browserSupported || !agreed) {
-            setError("Mohon setujui tata tertib dan pastikan semua perangkat (kamera, mikrofon, layar) siap.");
+        if (!hasRequiredAccess) {
+            setError(requiresScreenShare
+                ? "Mohon setujui tata tertib dan pastikan semua perangkat (kamera, mikrofon, layar) siap."
+                : "Mohon setujui tata tertib dan pastikan kamera, mikrofon, serta koneksi internet siap.");
             return;
         }
 
         const toastId = toast.loading("Menyiapkan sesi ujian...");
 
         try {
-            if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+            if (requiresScreenShare && document.documentElement.requestFullscreen) {
+                await document.documentElement.requestFullscreen();
+            }
             setLoading(true);
             const deviceType = isMobileDevice ? 'mobile' : 'desktop';
             const isSimulation = isAdminSimulation;
@@ -356,6 +353,7 @@ const ExamPreparation = () => {
                             requestScreenShare={requestScreenShare}
                             onNext={resumeMode ? handleStartExam : () => setStep(3)}
                             isMobileDevice={isMobileDevice}
+                            requiresScreenShare={requiresScreenShare}
                             nextLabel={resumeMode ? 'Lanjutkan Ujian' : 'Lanjut'}
                         />
                     </motion.div>

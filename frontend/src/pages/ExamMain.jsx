@@ -30,6 +30,14 @@ const ExamMain = () => {
     const [violationMessage, setViolationMessage] = useState("");
     const [violationCountDisplay, setViolationCountDisplay] = useState(0);
     const [isViolationModalOpen, setIsViolationModalOpen] = useState(false);
+    const [storedDeviceType, setStoredDeviceType] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('exam_attempt') || '{}')?.device_type || 'desktop';
+        } catch (e) {
+            return 'desktop';
+        }
+    });
+    const isMobileLimitedProctoring = storedDeviceType === 'mobile';
 
     const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, uploadEvidence, downloadRecording } = useMediaRecorder(user);
 
@@ -51,14 +59,14 @@ const ExamMain = () => {
                     }, 3000);
                 }
             };
-        } else if (!import.meta.env.DEV) {
+        } else if (!isMobileLimitedProctoring && !import.meta.env.DEV) {
             try {
                 sessionStorage.setItem('exam_resume_required', '1');
             } catch (e) { /* ignore storage errors */ }
             toast.error("Layar tidak dibagikan. Ujian tidak dapat dilanjutkan.");
             setTimeout(() => navigate('/exam/prep'), 3000);
         }
-    }, [setScreenStream, navigate]);
+    }, [setScreenStream, navigate, isMobileLimitedProctoring]);
 
     const handleSyncTime = React.useCallback((t) => syncTimeRef.current?.(t), []);
     const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);
@@ -70,6 +78,13 @@ const ExamMain = () => {
         isViolationModalOpen,
         getAbsentSeconds: () => absentSecondsRef.current
     });
+    React.useEffect(() => {
+        try {
+            const latestDeviceType = JSON.parse(localStorage.getItem('exam_attempt') || '{}')?.device_type || 'desktop';
+            setStoredDeviceType(latestDeviceType);
+        } catch (e) { /* ignore storage errors */ }
+    }, [exam.loading]);
+
     React.useEffect(() => {
         examRef.current = exam;
     }, [exam]);
@@ -95,7 +110,8 @@ const ExamMain = () => {
         async (eventType) => {
             if (!isProctoringActive || !simulationMode.shouldCaptureEvidence) return;
             await recordAndUploadClip({ reason: eventType });
-        }
+        },
+        { requiresFullscreen: !isMobileLimitedProctoring, isMobileLimitedProctoring }
     );
 
     React.useEffect(() => {
@@ -122,7 +138,7 @@ const ExamMain = () => {
         offlineGraceSeconds,
         offlineGraceRemaining,
         hasOfflineGraceExpired
-    } = useExamEvents({ exam });
+    } = useExamEvents({ exam, isMobileLimitedProctoring, logEventWithMedia });
 
     const isOfflineLockOpen =
         !exam.isDisqualified &&
@@ -229,7 +245,9 @@ const ExamMain = () => {
                 onViolationAcknowledge={exam.isDisqualified ? () => navigate('/') : () => {
                     setIsViolationModalOpen(false);
                     if (exam.resetAbsentTimer) exam.resetAbsentTimer();
-                    setTimeout(() => requestFullscreen(), 100);
+                    if (!isMobileLimitedProctoring) {
+                        setTimeout(() => requestFullscreen(), 100);
+                    }
                 }}
                 isConfirmOpen={isConfirmOpen}
                 setIsConfirmOpen={setIsConfirmOpen}
@@ -246,6 +264,7 @@ const ExamMain = () => {
                 isOffline={isOffline}
                 isFullScreen={isFullScreen}
                 requestFullscreen={requestFullscreen}
+                requiresFullscreen={!isMobileLimitedProctoring}
                 timeLeft={timeLeft}
                 formatTime={formatTime}
                 loading={exam.loading}
@@ -272,9 +291,18 @@ const ExamMain = () => {
                     <ExamProctoringCard
                         webcamRef={webcamRef}
                         onUserMedia={isProctoringActive ? registerWebcamStream : undefined}
+                        onMediaTrackInterrupted={isMobileLimitedProctoring ? (kind) => {
+                            const eventType = kind === 'microphone' ? 'mobile_microphone_interrupted' : 'mobile_camera_interrupted';
+                            logEventWithMedia(eventType, 'warning', {
+                                message: kind === 'microphone'
+                                    ? 'Mikrofon perangkat mobile terputus atau dinonaktifkan.'
+                                    : 'Kamera perangkat mobile terputus atau dinonaktifkan.',
+                            });
+                        } : undefined}
                         user={user}
                         simulationMode={simulationMode}
                         isLowLight={isLowLight}
+                        isMobileLimitedProctoring={isMobileLimitedProctoring}
                     />
                     <ExamNavigation
                         questions={exam.questions}

@@ -14,6 +14,7 @@ const FACE_OVERLAY_WIDTH = 320;
 const FACE_OVERLAY_HEIGHT = 240;
 const FACE_OVERLAY_MARGIN = 20;
 const COMPOSITE_FRAME_RATE = 12;
+const MOBILE_RECORDING_BANNER_HEIGHT = 56;
 
 export const useMediaRecorder = (user) => {
     const recordRTCRef = useRef(null);
@@ -112,18 +113,31 @@ export const useMediaRecorder = (user) => {
         return video;
     }, []);
 
-    const startCompositeRenderer = useCallback((canvas, ctx, screenVideo, webcamVideo) => {
+    const startCompositeRenderer = useCallback((canvas, ctx, screenVideo, webcamVideo, layout = 'desktop_overlay') => {
         const drawFrame = () => {
             ctx.clearRect(0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
 
-            if (screenVideo && screenVideo.readyState >= 2) {
+            if (layout === 'mobile_camera') {
+                if (webcamVideo && webcamVideo.readyState >= 2) {
+                    ctx.drawImage(webcamVideo, 0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
+                } else {
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
+                }
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.fillRect(0, RECORDING_CANVAS_HEIGHT - MOBILE_RECORDING_BANNER_HEIGHT, RECORDING_CANVAS_WIDTH, MOBILE_RECORDING_BANNER_HEIGHT);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 22px Arial';
+                ctx.fillText('MODE MOBILE - REKAMAN KAMERA PENGAWASAN', 28, RECORDING_CANVAS_HEIGHT - 22);
+            } else if (screenVideo && screenVideo.readyState >= 2) {
                 ctx.drawImage(screenVideo, 0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
             } else {
                 ctx.fillStyle = '#000000';
                 ctx.fillRect(0, 0, RECORDING_CANVAS_WIDTH, RECORDING_CANVAS_HEIGHT);
             }
 
-            if (webcamVideo && webcamVideo.readyState >= 2) {
+            if (layout !== 'mobile_camera' && webcamVideo && webcamVideo.readyState >= 2) {
                 const faceX = RECORDING_CANVAS_WIDTH - FACE_OVERLAY_WIDTH - FACE_OVERLAY_MARGIN;
                 const faceY = RECORDING_CANVAS_HEIGHT - FACE_OVERLAY_HEIGHT - FACE_OVERLAY_MARGIN;
 
@@ -142,17 +156,25 @@ export const useMediaRecorder = (user) => {
     const buildRecordStream = useCallback(() => {
         const screenStream = screenStreamRef.current || globalThis.examScreenStream || null;
         const webcamStream = webcamStreamRef.current || null;
+        const isMobileLimitedMode = (() => {
+            try {
+                return JSON.parse(localStorage.getItem('exam_attempt') || '{}')?.device_type === 'mobile';
+            } catch (e) {
+                return false;
+            }
+        })();
 
         const hasScreenVideo = !!(screenStream && screenStream.getVideoTracks && screenStream.getVideoTracks().length > 0);
         const hasWebcamVideo = !!(webcamStream && webcamStream.getVideoTracks && webcamStream.getVideoTracks().length > 0);
         const hasWebcamAudio = !!(webcamStream && webcamStream.getAudioTracks && webcamStream.getAudioTracks().length > 0);
 
-        if (hasScreenVideo && hasWebcamVideo) {
+        if ((hasScreenVideo && hasWebcamVideo) || (isMobileLimitedMode && hasWebcamVideo)) {
             const screenTrack = screenStream.getVideoTracks()[0];
             const webcamTrack = webcamStream.getVideoTracks()[0];
             const webcamAudioTrack = hasWebcamAudio ? webcamStream.getAudioTracks()[0] : null;
             const compositeSignature = [
-                `screen:${screenTrack.id}`,
+                `layout:${isMobileLimitedMode && !hasScreenVideo ? 'mobile_camera' : 'desktop_overlay'}`,
+                `screen:${screenTrack?.id || 'none'}`,
                 `webcam:${webcamTrack.id}`,
                 `audio:${webcamAudioTrack?.id || 'none'}`
             ].join('|');
@@ -171,11 +193,17 @@ export const useMediaRecorder = (user) => {
             const ctx = canvas.getContext('2d');
             if (!ctx) return null;
 
-            const screenVideo = createHiddenVideo(screenStream);
+            const screenVideo = hasScreenVideo ? createHiddenVideo(screenStream) : null;
             const webcamVideo = createHiddenVideo(webcamStream);
             compositeVideosRef.current = { screen: screenVideo, webcam: webcamVideo };
 
-            startCompositeRenderer(canvas, ctx, screenVideo, webcamVideo);
+            startCompositeRenderer(
+                canvas,
+                ctx,
+                screenVideo,
+                webcamVideo,
+                isMobileLimitedMode && !hasScreenVideo ? 'mobile_camera' : 'desktop_overlay'
+            );
 
             const canvasStream = canvas.captureStream(COMPOSITE_FRAME_RATE);
             const compositeStream = new MediaStream();
@@ -402,6 +430,7 @@ export const useMediaRecorder = (user) => {
         canvas.width = 1280;
         canvas.height = 720;
         const ctx = canvas.getContext('2d');
+        const faceBase64 = webcamRef.current?.getScreenshot?.() || null;
 
         if (screenStream) {
             const video = document.createElement('video');
@@ -416,6 +445,17 @@ export const useMediaRecorder = (user) => {
             }
             video.pause();
             video.srcObject = null;
+        } else if (faceBase64) {
+            const faceImg = new Image();
+            faceImg.src = faceBase64;
+            await new Promise(r => faceImg.onload = r);
+            ctx.drawImage(faceImg, 0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+            ctx.fillRect(24, canvas.height - 76, 360, 40);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 20px Arial";
+            ctx.fillText("MODE MOBILE - BUKTI KAMERA", 40, canvas.height - 48);
         } else {
             ctx.fillStyle = "#000000";
             ctx.fillRect(0, 0, 1280, 720);
@@ -424,8 +464,7 @@ export const useMediaRecorder = (user) => {
             ctx.fillText("SCREEN SHARE TIDAK AKTIF", 450, 360);
         }
 
-        if (webcamRef.current) {
-            const faceBase64 = webcamRef.current.getScreenshot();
+        if (webcamRef.current && screenStream) {
             if (faceBase64) {
                 const faceImg = new Image();
                 faceImg.src = faceBase64;

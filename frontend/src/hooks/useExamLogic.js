@@ -65,6 +65,15 @@ export const useExamLogic = ({
             if (response.data.absent_seconds > 0) syncAbsentSeconds(response.data.absent_seconds);
             if (response.data.remaining_seconds !== undefined) syncTime(response.data.remaining_seconds);
             if (response.data.session_token) localStorage.setItem('exam_session_token', response.data.session_token);
+            if (response.data.device_type) {
+                try {
+                    const currentAttempt = JSON.parse(localStorage.getItem('exam_attempt') || '{}');
+                    localStorage.setItem('exam_attempt', JSON.stringify({
+                        ...currentAttempt,
+                        device_type: response.data.device_type,
+                    }));
+                } catch (e) { /* ignore storage errors */ }
+            }
 
             startHeartbeat();
         } catch (error) {

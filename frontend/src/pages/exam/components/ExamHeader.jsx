@@ -40,7 +40,7 @@ const SyncStatus = ({ status }) => {
     );
 };
 
-const ExamHeader = ({ syncStatus, isOffline, isFullScreen, requestFullscreen, timeLeft, formatTime, loading }) => {
+const ExamHeader = ({ syncStatus, isOffline, isFullScreen, requestFullscreen, timeLeft, formatTime, loading, requiresFullscreen = true }) => {
     return (
         <header className="h-16 bg-white border-b border-zinc-100 flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm">
             <div className="flex items-center gap-2">
@@ -56,7 +56,7 @@ const ExamHeader = ({ syncStatus, isOffline, isFullScreen, requestFullscreen, ti
                         <span className="text-xs font-bold uppercase">Koneksi Terputus!</span>
                     </div>
                 )}
-                {!isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-100 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
+                {requiresFullscreen && !isFullScreen && <Button variant="outline" size="sm" onClick={requestFullscreen} className="bg-red-50 text-red-600 border-red-100 animate-pulse"><Maximize size={14} className="mr-2" /> Fullscreen</Button>}
                 {!loading && (
                     <div className={cn(
                         "px-3 py-1.5 rounded-lg font-bold text-base shadow-sm border flex items-center gap-2 transition-all",

@@ -173,7 +173,9 @@ trait LogsActivity
         }
 
         if ($this->wasChanged('device_type')) {
-            return "Memperbarui jenis perangkat pada ujian peserta ({$label}).";
+            $deviceType = strtolower((string) $this->getAttribute('device_type'));
+            $modeLabel = $deviceType === 'mobile' ? 'mobile dengan pengawasan terbatas' : 'desktop/laptop dengan pengawasan penuh';
+            return "Memperbarui mode perangkat ujian peserta ({$label}) menjadi {$modeLabel}.";
         }
 
         return "Memperbarui data ujian peserta ({$label}).";

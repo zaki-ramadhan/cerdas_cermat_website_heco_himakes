@@ -41,6 +41,37 @@ const formatTimestampTimeOnly = (value) => {
     return date ? `${date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB` : "-";
 };
 
+const formatAttemptDeviceType = (value) => {
+    const normalized = String(value || '').toLowerCase();
+    if (normalized === 'mobile') return 'Mobile (Pengawasan Terbatas)';
+    if (normalized === 'desktop') return 'Desktop / Laptop';
+    return value || 'Personal Computer';
+};
+
+const buildMobileRiskSummary = (logs = []) => {
+    const trackedEvents = [
+        'mobile_app_background',
+        'mobile_orientation_change',
+        'mobile_reconnect',
+        'mobile_camera_interrupted',
+        'mobile_microphone_interrupted',
+        'tab_switch',
+        'window_blur',
+    ];
+
+    const score = logs.reduce((total, log) => {
+        const type = log?.event_type;
+        if (!trackedEvents.includes(type)) return total;
+        if (type === 'mobile_reconnect' || type === 'mobile_orientation_change') return total + 1;
+        if (type === 'mobile_camera_interrupted' || type === 'mobile_microphone_interrupted') return total + 3;
+        return total + 2;
+    }, 0);
+
+    if (score >= 7) return { label: 'Risiko Tinggi', tone: 'text-red-600' };
+    if (score >= 3) return { label: 'Risiko Sedang', tone: 'text-amber-600' };
+    return { label: 'Risiko Rendah', tone: 'text-emerald-600' };
+};
+
 const resolveRelatedIncidentGroup = (groups, evidenceLog, fallbackIndex) => {
     const relatedEventType = evidenceLog?.details?.reason || null;
     if (!relatedEventType) return null;
@@ -420,6 +451,8 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
         logs.filter(l => !excludedCountEvents.includes(l.event_type)).length
     );
     const hasProctoringData = totalEventsCount > 0 || computedViolationsCount > 0;
+    const isMobileAttempt = (attempt?.device_type || item.device_type || '').toLowerCase() === 'mobile';
+    const mobileRiskSummary = buildMobileRiskSummary(logs);
     const monitoringLabels = isInProgressAttempt
         ? {
             totalEvents: 'Kejadian Live',
@@ -484,7 +517,8 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         </div>
                         <div className="space-y-2 text-right sm:text-left">
                             <div className="flex items-center justify-end sm:justify-start gap-2 text-zinc-400"><Monitor size={14} /><span className="text-xs font-medium uppercase tracking-wider">Perangkat</span></div>
-                            <p className="text-sm font-semibold text-zinc-800 capitalize truncate">{attempt?.device_type || item.device_type || 'Personal Computer'}</p>
+                            <p className="text-sm font-semibold text-zinc-800 truncate">{formatAttemptDeviceType(attempt?.device_type || item.device_type || 'Personal Computer')}</p>
+                            {isMobileAttempt ? <p className={`text-[11px] font-semibold ${mobileRiskSummary.tone}`}>{mobileRiskSummary.label}</p> : null}
                         </div>
                     </div>
 
@@ -606,7 +640,8 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                     </div>
                     <div className="space-y-2 text-right sm:text-left">
                         <div className="flex items-center justify-end sm:justify-start gap-2 text-zinc-400"><Monitor size={14} /><span className="text-xs font-medium uppercase tracking-wider">Perangkat</span></div>
-                        <p className="text-sm font-semibold text-zinc-800 capitalize truncate">{attempt?.device_type || item.device_type || 'Personal Computer'}</p>
+                        <p className="text-sm font-semibold text-zinc-800 truncate">{formatAttemptDeviceType(attempt?.device_type || item.device_type || 'Personal Computer')}</p>
+                        {isMobileAttempt ? <p className={`text-[11px] font-semibold ${mobileRiskSummary.tone}`}>{mobileRiskSummary.label}</p> : null}
                     </div>
                 </div>
 

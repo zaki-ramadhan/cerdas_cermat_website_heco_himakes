@@ -14,9 +14,9 @@ const PreparationStep2 = ({
     retryKey, webcamRef, handleUserMedia, handleUserMediaError,
     cameraReady, micReady, screenReady, browserSupported, isOnline,
     isLowLight,
-    requestMediaAccess, requestScreenShare, onNext, isMobileDevice, nextLabel = "Lanjut"
+    requestMediaAccess, requestScreenShare, onNext, isMobileDevice, requiresScreenShare = true, nextLabel = "Lanjut"
 }) => {
-    const isPreparationReady = cameraReady && micReady && screenReady && isOnline && browserSupported && !isMobileDevice;
+    const isPreparationReady = cameraReady && micReady && isOnline && browserSupported && (requiresScreenShare ? screenReady : true);
 
     return (
         <div className="w-full max-w-3xl">
@@ -63,8 +63,12 @@ const PreparationStep2 = ({
                                 <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
                             </div>
                             <div className="space-y-1">
-                                <h3 className={`${participantMicroLabelClass} text-amber-800`}>SYARAT WAJIB: BERBAGI LAYAR</h3>
-                                <p className={`text-amber-600 ${preparationNoticeBodyClass}`}>Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.</p>
+                                <h3 className={`${participantMicroLabelClass} text-amber-800`}>{requiresScreenShare ? 'SYARAT WAJIB: BERBAGI LAYAR' : 'MODE MOBILE: PENGAWASAN TERBATAS'}</h3>
+                                <p className={`text-amber-600 ${preparationNoticeBodyClass}`}>
+                                    {requiresScreenShare
+                                        ? 'Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.'
+                                        : 'Browser mobile tidak mendukung berbagi layar penuh secara konsisten. Sistem akan mengandalkan kamera, mikrofon, snapshot, dan rekaman singkat sebagai bukti pengawasan.'}
+                                </p>
                             </div>
                         </div>
                         {cameraReady && isLowLight && (
@@ -79,13 +83,13 @@ const PreparationStep2 = ({
                             </div>
                         )}
                         {isMobileDevice && (
-                            <div className="bg-red-50/80 p-3 rounded-lg border border-red-100 flex items-start gap-3">
-                                <div className="p-1.5 bg-red-100 rounded-md">
-                                    <AlertCircle className="w-3.5 h-3.5 text-red-700" />
+                            <div className="bg-blue-50/80 p-3 rounded-lg border border-blue-100 flex items-start gap-3">
+                                <div className="p-1.5 bg-blue-100 rounded-md">
+                                    <AlertCircle className="w-3.5 h-3.5 text-blue-700" />
                                 </div>
                                 <div className="space-y-1">
-                                    <h3 className={`${participantMicroLabelClass} text-red-800`}>PERANGKAT TIDAK DIDUKUNG</h3>
-                                    <p className={`text-red-700 ${preparationNoticeBodyClass}`}>Ujian hanya bisa dimulai dari desktop atau laptop karena browser mobile tidak mendukung berbagi seluruh layar secara konsisten.</p>
+                                    <h3 className={`${participantMicroLabelClass} text-blue-800`}>PENGAWASAN MOBILE AKTIF</h3>
+                                    <p className={`text-blue-700 ${preparationNoticeBodyClass}`}>Tetap berada di halaman ujian. Jika aplikasi berpindah, layar terkunci, kamera/mikrofon mati, atau koneksi terganggu, sistem tetap dapat mencatat pelanggaran dan bukti terbatas.</p>
                                 </div>
                             </div>
                         )}
@@ -105,10 +109,14 @@ const PreparationStep2 = ({
                             <div className="space-y-2">
                                 <CheckItem label="Browser Support" status={browserSupported} />
                                 <CheckItem label="Koneksi Internet" status={isOnline} />
-                                <CheckItem label="Perangkat Desktop / Laptop" status={!isMobileDevice} />
+                                <CheckItem label={isMobileDevice ? "Mode Mobile Terbatas" : "Perangkat Desktop / Laptop"} status={isMobileDevice ? true : !isMobileDevice} />
                                 <CheckItem label="Akses Kamera" status={cameraReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Mikrofon" status={micReady} onRetry={requestMediaAccess} />
-                                <CheckItem label="Akses Layar" status={screenReady} onRetry={requestScreenShare} />
+                                {requiresScreenShare ? (
+                                    <CheckItem label="Akses Layar" status={screenReady} onRetry={requestScreenShare} />
+                                ) : (
+                                    <CheckItem label="Snapshot & Rekaman Webcam" status={cameraReady && micReady} />
+                                )}
                                 <CheckItem
                                     label="Pencahayaan"
                                     status={cameraReady ? !isLowLight : false}

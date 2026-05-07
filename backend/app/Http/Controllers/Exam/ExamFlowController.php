@@ -152,19 +152,16 @@ class ExamFlowController extends Controller
             ]);
         }
 
-        if (!$isAdmin && $this->isUnsupportedDevice($request->input('device_type'))) {
-            return response()->json([
-                'message' => 'Ujian hanya dapat diikuti melalui laptop atau komputer desktop.',
-                'code' => 'UNSUPPORTED_DEVICE',
-            ], 422);
-        }
-
         return DB::transaction(function () use ($request, $user, $isAdmin, $isBypass) {
             $latestAttempt = $this->resolveLatestAttempt($user, $isAdmin);
+            $deviceType = strtolower((string) ($request->input('device_type') ?? 'desktop'));
 
             if ($this->canResumeAttempt($latestAttempt)) {
                 $sessionToken = (string) \Illuminate\Support\Str::uuid();
-                $latestAttempt->update(['session_token' => $sessionToken]);
+                $latestAttempt->update([
+                    'session_token' => $sessionToken,
+                    'device_type' => $deviceType,
+                ]);
 
                 return response()->json([
                     'message' => 'Sesi dilanjutkan.',
@@ -220,7 +217,7 @@ class ExamFlowController extends Controller
                 'ends_at' => now()->addMinutes($accessCode->duration ?? 60),
                 'status' => 'in_progress',
                 'is_simulation' => (bool) $request->input('is_simulation', false),
-                'device_type' => $request->device_type ?? 'desktop',
+                'device_type' => $deviceType,
                 'last_heartbeat_at' => now(),
                 'violation_penalties_snapshot' => ViolationPenaltySettings::stored(),
             ]);
@@ -340,11 +337,6 @@ class ExamFlowController extends Controller
         } catch (\Exception $e) {
             return $this->error('Gagal menyelesaikan ujian.', 500, $e);
         }
-    }
-
-    private function isUnsupportedDevice(?string $deviceType): bool
-    {
-        return strtolower((string) $deviceType) !== 'desktop';
     }
 
     private function resolveLatestAttempt(User $user, bool $isAdmin): ?ExamAttempt

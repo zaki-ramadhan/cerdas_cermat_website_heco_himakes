@@ -12,6 +12,11 @@ class ProctoringEventCatalog
             'window_blur_end',
             'window_blur_return',
             'window_blur_start',
+            'mobile_app_background',
+            'mobile_orientation_change',
+            'mobile_reconnect',
+            'mobile_camera_interrupted',
+            'mobile_microphone_interrupted',
         ];
     }
 
@@ -57,6 +62,11 @@ class ProctoringEventCatalog
             'fullscreen_exit' => 'Keluar Mode Fullscreen',
             'absent_timeout' => 'Meninggalkan Ujian Terlalu Lama',
             'low_light' => 'Pencahayaan Kurang',
+            'mobile_app_background' => 'Aplikasi Mobile Berpindah ke Background',
+            'mobile_orientation_change' => 'Orientasi Perangkat Mobile Berubah',
+            'mobile_reconnect' => 'Koneksi Mobile Kembali Tersambung',
+            'mobile_camera_interrupted' => 'Kamera Mobile Terputus',
+            'mobile_microphone_interrupted' => 'Mikrofon Mobile Terputus',
         ];
     }
 
@@ -69,6 +79,11 @@ class ProctoringEventCatalog
             'periodic_snapshot' => 'SNAPSHOT BERKALA',
             'absent_timeout' => 'TERLALU LAMA PERGI',
             'tab_switch_return' => 'KEMBALI KE UJIAN',
+            'mobile_app_background' => 'APP BACKGROUND',
+            'mobile_orientation_change' => 'ORIENTASI MOBILE',
+            'mobile_reconnect' => 'MOBILE RECONNECT',
+            'mobile_camera_interrupted' => 'KAMERA MOBILE PUTUS',
+            'mobile_microphone_interrupted' => 'MIKROFON MOBILE PUTUS',
         ];
     }
 }

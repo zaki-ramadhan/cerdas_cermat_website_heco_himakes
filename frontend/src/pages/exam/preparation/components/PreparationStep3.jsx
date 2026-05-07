@@ -73,6 +73,49 @@ const PreparationStep3 = ({
         : simulationProctoringEnabled
             ? 'Anda sedang menjalankan simulasi QA. Deteksi pelanggaran, lock modal, dan bukti simulasi akan diuji seperti sesi peserta.'
             : 'Anda sedang menjalankan simulasi aman. Pengawasan formal tidak dijalankan dan kamera hanya dipakai sebagai preview.';
+    const isMobileLimited = !!isMobileDevice;
+    const preparationRules = EXAM_PREPARATION_RULES.map((rule) => {
+        if (!isMobileLimited) return rule;
+
+        if (rule.id === 'fullscreen') {
+            return {
+                ...rule,
+                description: 'Browser mobile tidak selalu menyediakan fullscreen yang stabil. Namun Anda tetap wajib menjaga aplikasi ujian tetap aktif dan tidak berpindah ke aplikasi lain.',
+            };
+        }
+
+        if (rule.id === 'screen-share') {
+            return {
+                ...rule,
+                title: 'Pengawasan Mobile Terbatas',
+                description: 'Mode mobile tidak memakai screen sharing penuh. Sistem akan mengandalkan kamera, mikrofon, snapshot, dan rekaman singkat perangkat sebagai bukti audit.',
+            };
+        }
+
+        if (rule.id === 'screen-share-continuity') {
+            return {
+                ...rule,
+                title: 'Kamera dan Mikrofon Tidak Boleh Terputus',
+                description: 'Kamera dan mikrofon harus tetap aktif. Jika izin dicabut, browser ditutup, atau aplikasi berpindah, sistem dapat menandai sesi sebagai pelanggaran.',
+            };
+        }
+
+        return rule;
+    });
+
+    const preparationHighlights = PREPARATION_HIGHLIGHTS.map((item) => {
+        if (!isMobileLimited) return item;
+
+        if (item.id === 'screen-share') {
+            return {
+                ...item,
+                title: 'Mode Mobile Terbatas',
+                description: 'Pengawasan dilakukan lewat kamera, mikrofon, snapshot, dan rekaman singkat. Bukti layar tidak sekuat mode desktop.',
+            };
+        }
+
+        return item;
+    });
 
     return (
         <div className="w-full max-w-5xl z-10">
@@ -100,8 +143,13 @@ const PreparationStep3 = ({
                                     {simulationNotice}
                                 </div>
                             )}
+                            {isMobileLimited && (
+                                <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium leading-relaxed text-blue-800">
+                                    Anda memulai ujian dari perangkat mobile. Pengawasan tetap aktif, tetapi berada pada mode terbatas dan tidak setara dengan screen sharing penuh di desktop.
+                                </div>
+                            )}
                             <ul className="space-y-2.5">
-                                {EXAM_PREPARATION_RULES.map((rule, index) => (
+                                {preparationRules.map((rule, index) => (
                                     <li key={rule.id} className="flex gap-3">
                                         <span className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${participantNumberBadgeClass} ${rule.tone === 'danger' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
                                             {index + 1}
@@ -147,14 +195,14 @@ const PreparationStep3 = ({
                             <Button
                                 className="w-full h-12 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-lg shadow-sm transition-all disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed enabled:active:scale-[0.98]"
                                 onClick={onStart}
-                                disabled={loading || !agreed || readTimer > 0 || isMobileDevice}
+                                disabled={loading || !agreed || readTimer > 0}
                             >
                                 {loading ? (
                                     <>
                                         <Loader2 className="animate-spin mr-2 w-4 h-4" />
                                         <span>Menyiapkan...</span>
                                     </>
-                                ) : isMobileDevice ? 'Gunakan Desktop / Laptop untuk Ujian' : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : 'Mulai Ujian Sekarang'}
+                                ) : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : isMobileLimited ? 'Mulai Ujian Mode Mobile' : 'Mulai Ujian Sekarang'}
                             </Button>
                         </div>
                     </CardContent>
@@ -170,7 +218,7 @@ const PreparationStep3 = ({
                             </p>
                         </div>
                         <CardContent className="p-4 space-y-3">
-                            {PREPARATION_HIGHLIGHTS.map((item) => (
+                            {preparationHighlights.map((item) => (
                                 <PreparationHighlightCard key={item.id} item={item} />
                             ))}
                         </CardContent>

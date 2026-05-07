@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 
 export const EXAM_OFFLINE_GRACE_SECONDS = 45;
 
-export const useExamEvents = ({ exam }) => {
+export const useExamEvents = ({ exam, isMobileLimitedProctoring = false, logEventWithMedia = null }) => {
     const {
         isSavingAnswer,
         submitting,
@@ -45,6 +45,13 @@ export const useExamEvents = ({ exam }) => {
         if (!isOffline) {
             const lastOfflineDuration = lastOfflineDurationRef.current;
             if (lastOfflineDuration > 0 && !isExamComplete && !isDisqualified) {
+                if (isMobileLimitedProctoring && typeof logEventWithMedia === 'function') {
+                    logEventWithMedia('mobile_reconnect', 'info', {
+                        message: 'Koneksi perangkat mobile kembali tersambung.',
+                        offline_seconds: lastOfflineDuration,
+                    });
+                }
+
                 if (graceHandledRef.current || queuedFinishState?.status === 'forced_submitted') {
                     toast.info('Koneksi kembali. Ujian sedang diselesaikan otomatis oleh sistem.', {
                         toastId: 'exam-offline-restored-autosubmit',
@@ -90,7 +97,7 @@ export const useExamEvents = ({ exam }) => {
                 timerRef.current = null;
             }
         };
-    }, [isOffline, isExamComplete, isDisqualified, queuedFinishState]);
+    }, [isOffline, isExamComplete, isDisqualified, queuedFinishState, isMobileLimitedProctoring, logEventWithMedia]);
 
     useEffect(() => {
         if (

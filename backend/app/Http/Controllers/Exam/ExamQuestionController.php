@@ -58,6 +58,7 @@ class ExamQuestionController extends Controller
             'flagged_question_ids' => $flaggedQuestionIds,
             'violation_count' => $violationCount,
             'is_simulation' => (bool) $attempt->is_simulation,
+            'device_type' => $attempt->device_type ?? 'desktop',
             'absent_seconds' => $attempt->violation_started_at ? now()->diffInSeconds($attempt->violation_started_at) : 0,
             'ends_at' => $attempt->ends_at,
             'remaining_seconds' => $this->examService->getRemainingSeconds($attempt)

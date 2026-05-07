@@ -3,8 +3,17 @@ import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
 
-export const useProctoring = (isExamActive, onDisqualified, onViolation, initialViolationCount = 0, captureSnapshot = null, requestVideoEvidence = null) => {
-    const [isFullScreen, setIsFullScreen] = useState(true);
+export const useProctoring = (
+    isExamActive,
+    onDisqualified,
+    onViolation,
+    initialViolationCount = 0,
+    captureSnapshot = null,
+    requestVideoEvidence = null,
+    options = {}
+) => {
+    const { requiresFullscreen = true, isMobileLimitedProctoring = false } = options;
+    const [isFullScreen, setIsFullScreen] = useState(!requiresFullscreen);
     const [violationCount, setViolationCount] = useState(initialViolationCount);
     const [isWindowFocused, setIsWindowFocused] = useState(true);
     const [absentSeconds, setAbsentSeconds] = useState(0);
@@ -110,10 +119,19 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
     }, [isExamActive, onDisqualified, onViolation]);
 
     const requestFullscreen = useCallback(() => {
+        if (!requiresFullscreen) {
+            setIsFullScreen(true);
+            return Promise.resolve();
+        }
+
         document.documentElement.requestFullscreen()
             .then(() => setIsFullScreen(true))
             .catch(e => console.error(e));
-    }, []);
+    }, [requiresFullscreen]);
+
+    useEffect(() => {
+        setIsFullScreen(!requiresFullscreen || !!document.fullscreenElement);
+    }, [requiresFullscreen]);
 
     useEffect(() => {
         if (!isExamActive) return;
@@ -148,6 +166,13 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             }
 
             logEventWithMedia(eventType, severity, { message: msg, context: getEvidenceContext() }, evidenceFile, 'image');
+            if (isMobileLimitedProctoring && ['tab_switch', 'window_blur'].includes(eventType)) {
+                logEventWithMedia('mobile_app_background', 'info', {
+                    message: 'Aplikasi ujian mobile berpindah ke background.',
+                    source_event: eventType,
+                    context: getEvidenceContext(),
+                });
+            }
             setIsWindowFocused(false);
 
             if (typeof requestVideoEvidence === 'function' && ['tab_switch', 'window_blur', 'fullscreen_exit'].includes(eventType)) {
@@ -203,6 +228,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         };
 
         const handleFullscreen = () => {
+            if (!requiresFullscreen) return;
             if (!isExamActive) return;
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
@@ -214,11 +240,24 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
         };
 
         const preventCopyPaste = (e) => e.preventDefault();
+        const handleOrientationChange = () => {
+            if (!isMobileLimitedProctoring) return;
+
+            const orientation = globalThis.screen?.orientation?.type || (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+            logEventWithMedia('mobile_orientation_change', 'info', {
+                message: 'Orientasi perangkat mobile berubah.',
+                orientation,
+                context: getEvidenceContext(),
+            });
+        };
 
         document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('blur', handleBlur);
         window.addEventListener('focus', handleFocus);
-        document.addEventListener('fullscreenchange', handleFullscreen);
+        window.addEventListener('orientationchange', handleOrientationChange);
+        if (requiresFullscreen) {
+            document.addEventListener('fullscreenchange', handleFullscreen);
+        }
         document.addEventListener('contextmenu', preventCopyPaste);
         document.addEventListener('copy', preventCopyPaste);
         document.addEventListener('cut', preventCopyPaste);
@@ -241,7 +280,10 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('blur', handleBlur);
             window.removeEventListener('focus', handleFocus);
-            document.removeEventListener('fullscreenchange', handleFullscreen);
+            window.removeEventListener('orientationchange', handleOrientationChange);
+            if (requiresFullscreen) {
+                document.removeEventListener('fullscreenchange', handleFullscreen);
+            }
             if (blurTimerRef.current) {
                 clearTimeout(blurTimerRef.current);
                 blurTimerRef.current = null;
@@ -252,7 +294,7 @@ export const useProctoring = (isExamActive, onDisqualified, onViolation, initial
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
         };
-    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext, describeViolationForEvidence]);
+    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext, describeViolationForEvidence, requiresFullscreen, isMobileLimitedProctoring]);
 
     useEffect(() => {
 
