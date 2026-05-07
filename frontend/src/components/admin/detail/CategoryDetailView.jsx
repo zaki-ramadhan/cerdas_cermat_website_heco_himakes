@@ -55,7 +55,7 @@ const CategoryDetailView = ({ item }) => {
                                     {idx + 1}
                                 </span>
                                 <div className="flex-1 min-w-0 pr-6">
-                                    <MathContent content={q.question_text} className="text-xs md:text-sm font-medium text-zinc-700 leading-relaxed p-0! wrap-break-word" />
+                                    <MathContent content={q.question_text} className="text-xs md:text-sm font-medium text-zinc-700 leading-relaxed p-0! wrap-break-word overflow-x-auto custom-scrollbar [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden" />
                                 </div>
                                 <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-all text-blue-500 translate-x-2 group-hover:translate-x-0">
                                     <ExternalLink size={14} />

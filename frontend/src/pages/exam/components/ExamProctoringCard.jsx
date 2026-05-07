@@ -10,7 +10,7 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
     const [webcamStream, setWebcamStream] = useState(null);
     const [isPipBusy, setIsPipBusy] = useState(false);
     const [isPipActive, setIsPipActive] = useState(false);
-    const shouldAutoPiP = isMobileLimitedProctoring;
+    const shouldAutoPiP = false;
 
     const getPipVideoElement = useCallback(() => {
         const webcamVideo = webcamRef?.current?.video;
@@ -76,16 +76,6 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
             }
         };
     }, [getPipVideoElement]);
-
-    useEffect(() => {
-        if (!shouldAutoPiP || isPipActive || isPipBusy || !webcamStream) return;
-
-        const timer = setTimeout(() => {
-            handleTogglePiP().catch?.(() => {});
-        }, 800);
-
-        return () => clearTimeout(timer);
-    }, [shouldAutoPiP, isPipActive, isPipBusy, webcamStream, handleTogglePiP]);
 
     const isMobileFloating = isMobileLimitedProctoring;
 

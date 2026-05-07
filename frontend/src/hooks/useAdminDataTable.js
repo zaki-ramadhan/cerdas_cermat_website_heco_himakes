@@ -4,6 +4,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/api/axios";
 import echo from "@/api/echo";
 
+const ENDPOINT_TABLE_ALIASES = {
+    participants: ['users'],
+    admins: ['users'],
+    questions: ['questions'],
+    categories: ['categories'],
+    'access-codes': ['access_codes'],
+    'exam-results': ['exam_attempts', 'exam_answers', 'proctoring_logs'],
+    violations: ['proctoring_logs', 'exam_attempts'],
+    'audit-logs': ['activity_logs'],
+    settings: ['settings'],
+};
+
 export const useAdminDataTable = ({
     endpoint,
     subject,
@@ -122,7 +134,8 @@ export const useAdminDataTable = ({
         adminNotifChannel.listen('.database.changed', (event) => {
             const currentEndpoint = endpoint.split('/').pop() || '';
             const normalized = currentEndpoint.replace(/-/g, '_');
-            if (event.table === normalized) {
+            const acceptedTables = ENDPOINT_TABLE_ALIASES[currentEndpoint] || [normalized];
+            if (acceptedTables.includes(event.table)) {
                 fetchData("refresh");
             }
         });
