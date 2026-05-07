@@ -49,11 +49,10 @@ class WordQuestionBankSeeder extends Seeder
     public function run(): void
     {
         $validDatasets = $this->loadSeedDatasets();
+        $this->truncateQuestionBank();
 
         Model::withoutEvents(function () use ($validDatasets) {
             DB::transaction(function () use ($validDatasets) {
-                $this->truncateQuestionBank();
-
                 foreach ($validDatasets as $dataset) {
                     $category = Category::create([
                         'name' => $dataset['category'],
