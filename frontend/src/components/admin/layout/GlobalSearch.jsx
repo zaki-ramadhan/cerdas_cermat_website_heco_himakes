@@ -74,13 +74,11 @@ const GlobalSearch = () => {
 
     const handleResultClick = (path, state = {}) => {
         navigate(path, {
-            state: {
-                ...state.state,
-                initialSearch: searchQuery
-            }
+            state
         });
         setShowSearchResults(false);
         setSearchQuery("");
+        setSearchResults(null);
     };
 
     return (
@@ -141,7 +139,14 @@ const GlobalSearch = () => {
                                             <div className="px-2 pb-2 border-b border-zinc-100">
                                                 <p className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Peserta</p>
                                                 {searchResults.participants.map(p => (
-                                                    <button key={p.id} onClick={() => handleResultClick("/admin/participants", { state: { selectedItem: p } })} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group">
+                                                    <button
+                                                        key={p.id}
+                                                        onClick={() => handleResultClick("/admin/participants", {
+                                                            selectedItem: p,
+                                                            selectedItemId: p.id,
+                                                        })}
+                                                        className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group"
+                                                    >
                                                         <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-[10px] shrink-0">{p.name?.charAt(0)}</div>
                                                         <div className="min-w-0"><p className="text-xs font-bold text-zinc-900 truncate">{p.name}</p><p className="text-[10px] text-zinc-500 truncate">{p.email}</p></div>
                                                     </button>
@@ -152,7 +157,14 @@ const GlobalSearch = () => {
                                             <div className="px-2 pt-2">
                                                 <p className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Soal</p>
                                                 {searchResults.questions.map(q => (
-                                                    <button key={q.id} onClick={() => handleResultClick("/admin/questions")} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group">
+                                                    <button
+                                                        key={q.id}
+                                                        onClick={() => handleResultClick("/admin/questions", {
+                                                            initialSearch: searchQuery,
+                                                            selectedQuestionId: q.id,
+                                                        })}
+                                                        className="w-full flex items-center gap-3 px-3 py-2 hover:bg-zinc-50 rounded-lg text-left transition-colors cursor-pointer group"
+                                                    >
                                                         <div className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-500 font-bold text-[10px] shrink-0">Q</div>
                                                         <div className="min-w-0"><p className="text-xs font-bold text-zinc-900 line-clamp-1" dangerouslySetInnerHTML={{ __html: q.question_text }} /><p className="text-[10px] text-zinc-500 uppercase font-bold">{q.category?.name || "UMUM"}</p></div>
                                                     </button>

@@ -11,7 +11,7 @@ export const useAdminQueueStatusQuery = ({
         queryKey: ['admin_queue_status'],
         queryFn: async () => {
             const res = await api.get("/admin/queue-status");
-            const activeJobs = res.data.active_jobs || 0;
+            const activeJobs = Number(res.data.active_jobs ?? res.data.pending ?? 0);
 
             return {
                 activeJobs,

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useOutletContext } from "react-router";
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate, useOutletContext } from "react-router";
 import AdminTable from "@/components/admin/AdminTable";
 import Pagination from "@/components/admin/Pagination";
 import DetailModal from "@/components/admin/DetailModal";
@@ -13,6 +13,8 @@ import { useAdminTrash } from "@/hooks/useAdminTrash";
 
 const Participants = () => {
     const { user, askConfirmation, handleCopy } = useOutletContext();
+    const location = useLocation();
+    const navigate = useNavigate();
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     
@@ -26,6 +28,15 @@ const Participants = () => {
 
     const { handleDelete, handleExportParticipants, handleRestore } = useParticipantsActions(fetchData, askConfirmation);
     const trash = useAdminTrash("/admin/participants", fetchData);
+
+    useEffect(() => {
+        const selectedFromSearch = location.state?.selectedItem;
+        if (!selectedFromSearch) return;
+
+        setSelectedItem(selectedFromSearch);
+        setIsDetailOpen(true);
+        navigate(location.pathname, { replace: true, state: null });
+    }, [location.pathname, location.state, navigate]);
 
     return (
         <div className="flex flex-col gap-2 p-4 md:p-6 min-h-[calc(100vh-80px)] select-none">

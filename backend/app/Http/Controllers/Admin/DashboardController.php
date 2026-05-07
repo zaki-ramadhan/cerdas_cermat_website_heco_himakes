@@ -71,6 +71,7 @@ class DashboardController extends Controller
         $pending = DB::table('jobs')->count();
 
         return response()->json([
+            'active_jobs' => $pending,
             'pending' => $pending,
             'failed' => $failed,
             'status' => $failed > 0 ? 'warning' : ($pending > 0 ? 'processing' : 'idle')

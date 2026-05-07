@@ -17,17 +17,20 @@ class ExamResultMail extends Mailable
     public $item;
     public $certContent;
     public $personalResultContent;
+    public $rankingSpreadsheetContent;
 
-    public function __construct($data, $certContent, $personalResultContent)
+    public function __construct($data, $certContent, $personalResultContent, $rankingSpreadsheetContent = null)
     {
         $this->data = array_merge($data, [
             'certificate_attached' => (bool) $certContent,
             'personal_result_attached' => (bool) $personalResultContent,
+            'ranking_spreadsheet_attached' => (bool) $rankingSpreadsheetContent,
             'violation_media_count' => $data['violation_media_count'] ?? 0,
         ]);
         $this->item = $this->data;
         $this->certContent = $certContent;
         $this->personalResultContent = $personalResultContent;
+        $this->rankingSpreadsheetContent = $rankingSpreadsheetContent;
     }
 
     public function envelope(): Envelope
@@ -63,6 +66,11 @@ class ExamResultMail extends Mailable
         if ($this->personalResultContent) {
             $attachments[] = Attachment::fromData(fn () => $this->personalResultContent, "Laporan_Hasil_Ujian_{$safeName}.pdf")
                 ->withMime('application/pdf');
+        }
+
+        if ($this->rankingSpreadsheetContent) {
+            $attachments[] = Attachment::fromData(fn () => $this->rankingSpreadsheetContent, "Ringkasan_Peringkat_{$safeName}.xlsx")
+                ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         }
 
         return $attachments;

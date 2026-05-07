@@ -40,6 +40,15 @@ class GenerateSharedReportsJob implements ShouldQueue
 
             $batchId = 'batch_' . time();
             $this->updateProgress(30, 'Menyiapkan dokumen hasil pribadi peserta...');
+            $rankedLeaderboard = $processedData
+                ->whereNotNull('rank')
+                ->sortBy('rank')
+                ->values();
+            $topTenSnapshot = $rankedLeaderboard
+                ->take(10)
+                ->map(fn ($item) => $this->formatRankingRow($item))
+                ->values()
+                ->all();
 
             $deliverableItems = $processedData
                 ->filter(fn($item) => in_array(
@@ -47,6 +56,11 @@ class GenerateSharedReportsJob implements ShouldQueue
                     ResultDeliveryStatus::retryable(),
                     true
                 ))
+                ->map(function ($item) use ($topTenSnapshot) {
+                    $item['top_ten_snapshot'] = $topTenSnapshot;
+                    $item['participant_ranking_snapshot'] = $this->formatRankingRow($item);
+                    return $item;
+                })
                 ->values();
 
             if ($deliverableItems->isEmpty()) {
@@ -89,5 +103,25 @@ class GenerateSharedReportsJob implements ShouldQueue
             'message' => $message,
             'type' => 'result'
         ]));
+    }
+
+    private function formatRankingRow($item): array
+    {
+        return [
+            'rank' => $item['rank'] ?: '-',
+            'name' => $item['name'],
+            'score' => $item['score'],
+            'correct' => $item['correct'],
+            'total' => $item['total'],
+            'wrong' => $item['wrong'],
+            'duration' => $item['duration'],
+            'violations' => $item['violations'],
+            'status' => match ($item['status']) {
+                'submitted' => 'Selesai',
+                'forced_submitted' => 'Selesai Otomatis',
+                'cheated' => 'Diskualifikasi',
+                default => $item['status'] ?? '-',
+            },
+        ];
     }
 }

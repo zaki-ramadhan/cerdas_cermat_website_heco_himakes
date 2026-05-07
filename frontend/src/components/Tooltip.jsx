@@ -67,6 +67,14 @@ export const Tooltip = ({ content, children, className, triggerClassName, side =
     const handleToggle = (e) => {
         if (!isTouchDevice || disabled) return;
 
+        const interactiveTarget = e.target instanceof Element
+            ? e.target.closest('button, a, input, textarea, select, [role="button"]')
+            : null;
+
+        if (interactiveTarget) {
+            return;
+        }
+
         e.preventDefault();
         e.stopPropagation();
 

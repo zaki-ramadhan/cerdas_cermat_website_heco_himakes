@@ -72,7 +72,7 @@ const TaskAlertCenter = ({ showInfoAlert, setShowInfoAlert, infoMessage }) => {
                             <div className="h-9 w-9 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100 shrink-0"><Loader2 size={18} className="animate-spin" /></div>
                             <div className="flex-1 text-left">
                                 <p className="text-[13px] font-bold text-zinc-900 tracking-tight">Mengirim Laporan...</p>
-                                <p className="text-[11px] text-zinc-500 font-medium mt-0.5 leading-relaxed">{activeJobsCount} email di antrean.</p>
+                                <p className="text-[11px] text-zinc-500 font-medium mt-0.5 leading-relaxed">{activeJobsCount} job masih menunggu di antrean.</p>
                             </div>
                         </div>
                     </motion.div>

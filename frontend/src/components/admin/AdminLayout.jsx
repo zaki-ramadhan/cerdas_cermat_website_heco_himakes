@@ -79,6 +79,11 @@ const AdminLayout = () => {
     const hasActiveTask = !!emailProgress;
 
     const handleCopy = (text, label) => copyToClipboard(text, label);
+    const emailProgressPercent = emailProgress?.total ? Math.min(100, Math.round((emailProgress.current / emailProgress.total) * 100)) : 0;
+    const emailProgressRemaining = emailProgress?.total
+        ? Math.max(0, emailProgress.total - emailProgress.current)
+        : 0;
+    const emailProgressLabel = emailProgress?.type === 'access_code' ? 'kode akses' : 'email hasil';
 
     const progressToastId = useRef(null);
 
@@ -182,12 +187,16 @@ const AdminLayout = () => {
                         <div className="max-w-7xl mx-auto w-full px-4 md:px-8 py-2 flex flex-col gap-1 animate-in slide-in-from-top duration-300">
                             <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-zinc-500">
                                 <span>{emailProgress.message}</span>
-                                <span>{Math.round((emailProgress.current / emailProgress.total) * 100)}%</span>
+                                <span>{emailProgressPercent}%</span>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-zinc-500 font-medium">
+                                <span>{emailProgress.current}/{emailProgress.total} {emailProgressLabel} diproses</span>
+                                <span>{emailProgressRemaining} tersisa di batch ini</span>
                             </div>
                             <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
                                 <div
                                     className="h-full bg-blue-600 transition-all duration-500 ease-out"
-                                    style={{ width: `${(emailProgress.current / emailProgress.total) * 100}%` }}
+                                    style={{ width: `${emailProgressPercent}%` }}
                                 />
                             </div>
                         </div>
