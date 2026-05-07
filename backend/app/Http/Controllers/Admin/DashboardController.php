@@ -8,6 +8,7 @@ use App\Models\Question;
 use App\Models\ExamAttempt;
 use App\Models\ActivityLog;
 use App\Models\AccessCode;
+use App\Models\ProctoringLog;
 use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -78,19 +79,80 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function getNotifications()
+    public function getNotifications(Request $request)
     {
+        $user = $request->user();
+        $readAt = $user?->notifications_read_at;
+
+        $violationItems = ProctoringLog::query()
+            ->with(['attempt.user:id,name'])
+            ->whereHas('attempt', fn ($query) => $query->where('is_simulation', false))
+            ->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount())
+            ->latest('id')
+            ->take(6)
+            ->get()
+            ->map(function (ProctoringLog $log) use ($readAt) {
+                $participantName = $log->attempt?->user?->name ?? 'Peserta';
+                $createdAt = $log->created_at ?? now();
+
+                return [
+                    'id' => "violation-{$log->id}",
+                    'type' => 'violation',
+                    'title' => 'Pelanggaran Terdeteksi',
+                    'message' => "{$participantName} terdeteksi melakukan {$this->formatViolationLabel($log->event_type)}.",
+                    'url' => '/admin/violations',
+                    'time' => $createdAt->toISOString(),
+                    'sort_at' => $createdAt,
+                    'is_read' => $readAt ? $createdAt->lessThanOrEqualTo($readAt) : false,
+                ];
+            });
+
+        $activityItems = ActivityLog::query()
+            ->adminActors()
+            ->with('user:id,name,role')
+            ->latest('id')
+            ->take(8)
+            ->get()
+            ->map(function (ActivityLog $log) use ($readAt) {
+                $createdAt = $log->created_at ?? now();
+
+                return [
+                    'id' => "activity-{$log->id}",
+                    'type' => 'activity',
+                    'title' => $this->formatActivityTitle($log),
+                    'message' => $this->formatActivityMessage($log),
+                    'url' => '/admin/audit-logs',
+                    'time' => $createdAt->toISOString(),
+                    'sort_at' => $createdAt,
+                    'is_read' => $readAt ? $createdAt->lessThanOrEqualTo($readAt) : false,
+                ];
+            });
+
+        $items = $violationItems
+            ->concat($activityItems)
+            ->sortByDesc('sort_at')
+            ->take(12)
+            ->map(function (array $item) {
+                unset($item['sort_at']);
+                return $item;
+            })
+            ->values();
+
         return response()->json([
-            'unread_count' => 0,
-            'items' => [],
-            'notifications' => []
+            'unread_count' => $items->where('is_read', false)->count(),
+            'items' => $items,
+            'notifications' => $items,
         ]);
     }
 
-    public function markNotificationsRead()
+    public function markNotificationsRead(Request $request)
     {
+        $request->user()?->forceFill([
+            'notifications_read_at' => now(),
+        ])->save();
+
         return response()->json([
-            'message' => 'Tidak ada notifikasi tersimpan untuk ditandai sudah dibaca.',
+            'message' => 'Notifikasi ditandai sudah dibaca.',
             'unread_count' => 0,
         ]);
     }
@@ -112,5 +174,78 @@ class DashboardController extends Controller
     private function clearCache($isSuperAdmin)
     {
         Cache::forget($isSuperAdmin ? 'admin_dashboard_stats_sa' : 'admin_dashboard_stats');
+    }
+
+    private function formatViolationLabel(?string $eventType): string
+    {
+        if (!$eventType) {
+            return 'aktivitas mencurigakan';
+        }
+
+        return ProctoringEventCatalog::friendlyLabels()[$eventType]
+            ?? str($eventType)->replace('_', ' ')->lower()->value();
+    }
+
+    private function formatActivityTitle(ActivityLog $log): string
+    {
+        $action = strtoupper((string) $log->action);
+
+        return match ($action) {
+            'LOGIN' => 'Admin Masuk',
+            'LOGOUT' => 'Admin Keluar',
+            'SEND' => 'Pengiriman Dipicu',
+            'EXPORT' => 'Data Diekspor',
+            default => 'Aktivitas Admin',
+        };
+    }
+
+    private function formatActivityMessage(ActivityLog $log): string
+    {
+        $actor = $log->user?->name ?: 'Admin';
+        $target = $log->target ?: 'data';
+        $details = $this->decodeActivityDetails($log->details);
+        $summary = trim((string) ($details['summary'] ?? ''));
+
+        if ($summary !== '') {
+            return $summary;
+        }
+
+        $label = $details['label']
+            ?? $details['name']
+            ?? $details['code']
+            ?? $details['email']
+            ?? ($details['id'] ?? null ? "#{$details['id']}" : null);
+
+        return match (strtoupper((string) $log->action)) {
+            'LOGIN' => "{$actor} masuk ke sistem.",
+            'LOGOUT' => "{$actor} keluar dari sistem.",
+            'SEND' => "{$actor} mengirim {$target}."
+                . ($label ? " Target: {$label}." : ''),
+            'EXPORT' => "{$actor} mengekspor {$target}.",
+            'MENAMBAH' => "{$actor} menambah {$target} baru."
+                . ($label ? " Target: {$label}." : ''),
+            'MENGUBAH' => "{$actor} memperbarui {$target}."
+                . ($label ? " Target: {$label}." : ''),
+            'MENGHAPUS' => "{$actor} menghapus {$target}."
+                . ($label ? " Target: {$label}." : ''),
+            'MEMULIHKAN' => "{$actor} memulihkan {$target}."
+                . ($label ? " Target: {$label}." : ''),
+            default => "{$actor} melakukan aktivitas pada {$target}."
+                . ($label ? " Target: {$label}." : ''),
+        };
+    }
+
+    private function decodeActivityDetails($details): array
+    {
+        if (is_array($details)) {
+            return $details;
+        }
+
+        if (!is_string($details) || trim($details) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($details, true);
+        return is_array($decoded) ? $decoded : [];
     }
 }

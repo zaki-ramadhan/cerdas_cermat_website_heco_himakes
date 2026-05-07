@@ -32,6 +32,7 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     protected $certContent;
     protected $personalResultContent;
     protected $rankingSpreadsheetContent;
+    protected $rankingCsvContent;
     protected $progressKey;
     protected $total;
 
@@ -97,6 +98,10 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             if (!$this->rankingSpreadsheetContent) {
                 $this->rankingSpreadsheetContent = $this->buildRankingSpreadsheet();
             }
+
+            if (!$this->rankingCsvContent) {
+                $this->rankingCsvContent = $this->buildRankingCsv();
+            }
         } catch (\Exception $e) {
             Log::error("Document Gen Failed for {$this->item['email']}: " . $e->getMessage());
         }
@@ -105,7 +110,8 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             $this->item,
             $this->certContent,
             $this->personalResultContent,
-            $this->rankingSpreadsheetContent
+            $this->rankingSpreadsheetContent,
+            $this->rankingCsvContent
         ));
 
         if ($attempt) {
@@ -245,6 +251,75 @@ class SendIndividualParticipantResultJob implements ShouldQueue
         ob_start();
         $writer->save('php://output');
         return ob_get_clean() ?: null;
+    }
+
+    private function buildRankingCsv(): ?string
+    {
+        $topTen = collect($this->item['top_ten_snapshot'] ?? [])->values();
+        $participantRow = $this->item['participant_ranking_snapshot'] ?? null;
+
+        if ($topTen->isEmpty() && !$participantRow) {
+            return null;
+        }
+
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            return null;
+        }
+
+        fputcsv($handle, ['Ringkasan Peringkat Peserta']);
+        fputcsv($handle, []);
+        fputcsv($handle, ['Peserta', $this->item['name']]);
+        fputcsv($handle, ['Peringkat', $participantRow['rank'] ?? '-']);
+        fputcsv($handle, ['Skor', $participantRow['score'] ?? $this->item['score']]);
+        fputcsv($handle, []);
+        fputcsv($handle, ['Top 10 Nilai']);
+        fputcsv($handle, ['Peringkat', 'Nama', 'Skor', 'Benar', 'Total Soal', 'Salah', 'Durasi (menit)', 'Pelanggaran', 'Status']);
+
+        foreach ($topTen as $entry) {
+            fputcsv($handle, [
+                $entry['rank'],
+                $entry['name'],
+                $entry['score'],
+                $entry['correct'],
+                $entry['total'],
+                $entry['wrong'],
+                $entry['duration'],
+                $entry['violations'],
+                $entry['status'],
+            ]);
+        }
+
+        if (($participantRow['rank'] ?? null) && (int) $participantRow['rank'] > 10) {
+            fputcsv($handle, []);
+            fputcsv($handle, ['Posisi Anda di Luar Top 10']);
+            fputcsv($handle, ['Peringkat', 'Nama', 'Skor', 'Benar', 'Total Soal', 'Salah', 'Durasi (menit)', 'Pelanggaran', 'Status']);
+            fputcsv($handle, [
+                $participantRow['rank'],
+                $participantRow['name'],
+                $participantRow['score'],
+                $participantRow['correct'],
+                $participantRow['total'],
+                $participantRow['wrong'],
+                $participantRow['duration'],
+                $participantRow['violations'],
+                $participantRow['status'],
+            ]);
+        } elseif (($participantRow['rank'] ?? null) === '-' || ($this->item['status'] ?? null) === 'cheated') {
+            fputcsv($handle, []);
+            fputcsv($handle, ['Catatan Peserta']);
+            fputcsv($handle, [
+                $this->item['status'] === 'cheated'
+                    ? 'Peserta berstatus diskualifikasi sehingga tidak masuk peringkat Top 10.'
+                    : 'Peserta belum masuk ke jajaran Top 10 pada hasil akhir saat ini.'
+            ]);
+        }
+
+        rewind($handle);
+        $content = stream_get_contents($handle) ?: null;
+        fclose($handle);
+
+        return $content;
     }
 
     public function failed(Throwable $e): void
