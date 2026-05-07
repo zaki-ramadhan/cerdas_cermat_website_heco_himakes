@@ -125,6 +125,8 @@ function App() {
         autoClose={3000}
         hideProgressBar={false}
         newestOnTop
+        stacked
+        limit={4}
         closeOnClick
         rtl={false}
         pauseOnFocusLoss

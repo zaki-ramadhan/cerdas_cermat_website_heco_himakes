@@ -1,5 +1,5 @@
 import React from "react";
-import { Loader2, Inbox, Flag } from "lucide-react";
+import { Loader2, Inbox, Flag, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Card, Button } from "@/components/ui";
 import { cn } from "@/utils/utils";
 import { QuestionRenderer, OptionRenderer } from "./Renderers";
@@ -66,17 +66,35 @@ const ExamQuestionCard = ({
             </div>
             <div className="p-6 border-t border-zinc-100 bg-zinc-50/30 rounded-b-xl grid grid-cols-3 items-center">
                 <div className="flex justify-start">
-                    <Button variant="secondary" className="min-w-[120px] border-zinc-200 cursor-pointer active:scale-95" onClick={onPrev} disabled={currentIdx === 0}>Sebelumnya</Button>
+                    <Button variant="secondary" className="hidden sm:inline-flex min-w-[120px] border-zinc-200 cursor-pointer active:scale-95" onClick={onPrev} disabled={currentIdx === 0}>Sebelumnya</Button>
+                    <Button
+                        variant="secondary"
+                        className="sm:hidden w-11 h-11 p-0 border-zinc-200 rounded-2xl cursor-pointer active:scale-95"
+                        onClick={onPrev}
+                        disabled={currentIdx === 0}
+                        title="Soal sebelumnya"
+                    >
+                        <ChevronsLeft className="w-5 h-5" />
+                    </Button>
                 </div>
                 <div className="flex justify-center">
-                    <Button variant="secondary" onClick={onToggleFlag} className={cn("font-bold gap-2 min-w-[140px] shadow-sm cursor-pointer active:scale-95", flagged[currentQuestion?.id] ? "bg-amber-400 enabled:hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
+                    <Button variant="secondary" onClick={onToggleFlag} className={cn("font-bold gap-2 min-w-[44px] sm:min-w-[140px] px-3 sm:px-4 shadow-sm cursor-pointer active:scale-95", flagged[currentQuestion?.id] ? "bg-amber-400 enabled:hover:bg-amber-500 text-white border-amber-400" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50")}>
                         <Flag className={cn("w-4 h-4", flagged[currentQuestion?.id] ? "fill-current" : "")} />{flagged[currentQuestion?.id] ? "Hapus Ragu" : "Ragu-Ragu"}
                     </Button>
                 </div>
                 <div className="flex justify-end">
                     {currentIdx === totalQuestions - 1 ?
                         <Button variant="blue" className="px-8 min-w-[120px] shadow-lg shadow-blue-600/20 cursor-pointer active:scale-95" onClick={onFinish}>Selesai Ujian</Button> :
-                        <Button className="bg-zinc-800 hover:bg-zinc-900 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={onNext}>Selanjutnya</Button>
+                        <>
+                            <Button className="hidden sm:inline-flex bg-zinc-800 hover:bg-zinc-900 text-white min-w-[120px] shadow-md cursor-pointer active:scale-95" onClick={onNext}>Selanjutnya</Button>
+                            <Button
+                                className="sm:hidden w-11 h-11 p-0 rounded-2xl bg-zinc-800 hover:bg-zinc-900 text-white shadow-md cursor-pointer active:scale-95"
+                                onClick={onNext}
+                                title="Soal selanjutnya"
+                            >
+                                <ChevronsRight className="w-5 h-5" />
+                            </Button>
+                        </>
                     }
                 </div>
             </div>

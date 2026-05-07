@@ -106,6 +106,7 @@ const AdminLayout = () => {
                             closeOnClick: false,
                             draggable: false,
                             position: "bottom-right",
+                            toastId: 'admin-email-progress',
                         });
                     } else {
                         toast.update(progressToastId.current, {

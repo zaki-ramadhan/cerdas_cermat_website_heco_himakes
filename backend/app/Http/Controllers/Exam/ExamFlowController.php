@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccessCode;
 use App\Models\ExamAttempt;
 use App\Services\ExamService;
+use App\Support\ExamQuestionOrderBuilder;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ViolationPenaltySettings;
 use App\Models\Question;
@@ -202,11 +203,7 @@ class ExamFlowController extends Controller
                 return response()->json(['message' => 'Kuota penggunaan kode telah penuh.'], 422);
             }
 
-            $questionOrder = \App\Models\Question::whereHas('category')
-                ->pluck('id')
-                ->shuffle()
-                ->take(60)
-                ->toArray();
+            $questionOrder = ExamQuestionOrderBuilder::build(60);
 
             $attempt = ExamAttempt::create([
                 'user_id' => $user->id,

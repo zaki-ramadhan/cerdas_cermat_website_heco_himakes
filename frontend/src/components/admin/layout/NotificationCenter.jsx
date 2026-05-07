@@ -60,7 +60,7 @@ const NotificationCenter = () => {
                             <p className="font-bold text-xs uppercase tracking-wider mb-1 text-red-600 flex items-center gap-1.5"><ShieldAlert size={12} /> Pelanggaran Baru!</p>
                             <div className="text-sm font-medium text-zinc-800 leading-snug" dangerouslySetInnerHTML={{ __html: latest.message }} />
                         </div>,
-                        { position: "bottom-right", autoClose: 8000, icon: false }
+                        { position: "top-right", autoClose: 8000, icon: false, toastId: `violation-${latest.id}` }
                     );
                 }
                 lastNotifiedIdRef.current = latest.id;

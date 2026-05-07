@@ -269,7 +269,7 @@ const ExamMain = () => {
                 loading={exam.loading}
             />
 
-            <div className="flex-1 max-w-[1600px] mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 relative">
+            <div className="flex-1 max-w-[1600px] mx-auto w-full p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 relative">
                 <div className="lg:col-span-9 flex flex-col h-full">
                     <ExamQuestionCard
                         currentQuestion={exam.currentQuestion}
@@ -286,7 +286,7 @@ const ExamMain = () => {
                         onFinish={handleManualSubmit}
                     />
                 </div>
-                <div className="lg:col-span-3 flex flex-col gap-6 h-fit sticky top-24">
+                <div className="lg:col-span-3 flex flex-col gap-4 sm:gap-6 h-fit sticky top-24">
                     <ExamProctoringCard
                         webcamRef={webcamRef}
                         onUserMedia={isProctoringActive ? registerWebcamStream : undefined}

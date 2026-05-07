@@ -7,6 +7,7 @@ use App\Models\Question;
 use App\Models\ExamAnswer;
 use App\Models\ProctoringLog;
 use App\Services\ExamService;
+use App\Support\ExamQuestionOrderBuilder;
 use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 
@@ -35,7 +36,7 @@ class ExamQuestionController extends Controller
 
         $questionIds = $attempt->question_order ?? [];
         if (empty($questionIds)) {
-            $questionIds = Question::pluck('id')->shuffle()->take(60)->toArray();
+            $questionIds = ExamQuestionOrderBuilder::build(60);
             $attempt->update(['question_order' => $questionIds]);
         }
 

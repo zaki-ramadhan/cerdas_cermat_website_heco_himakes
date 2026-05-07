@@ -28,7 +28,26 @@ const ExamNavigation = ({ questions, currentIdx, setCurrentIdx, answers, flagged
                 <span className="font-bold text-zinc-700">Navigasi Soal</span>
                 <span className={`${participantMicroLabelClass} bg-zinc-100 text-zinc-600 px-2.5 py-1 rounded-md`}>{questions.length} Soal</span>
             </div>
-            <div className="p-4 grid grid-cols-5 gap-3 overflow-y-auto max-h-[400px]">
+            <div className="sm:hidden px-3 py-3 overflow-x-auto">
+                <div className="flex items-center gap-2 min-w-max">
+                    {questions.map((q, idx) => (
+                        <button
+                            key={q.id}
+                            onClick={() => setCurrentIdx(idx)}
+                            className={cn(
+                                "h-10 min-w-[42px] px-3 rounded-full text-sm font-bold transition-all border cursor-pointer active:scale-95",
+                                currentIdx === idx ? "bg-zinc-900 text-white border-zinc-900 shadow-sm" :
+                                flagged[q.id] ? "bg-amber-400 text-white border-amber-400" :
+                                answers[q.id] ? "bg-blue-100 text-blue-700 border-blue-100" :
+                                "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50"
+                            )}
+                        >
+                            {idx + 1}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <div className="hidden sm:grid p-4 grid-cols-5 gap-3 overflow-y-auto max-h-[400px]">
                 {questions.map((q, idx) => (
                     <button
                         key={q.id}

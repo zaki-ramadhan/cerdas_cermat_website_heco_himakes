@@ -52,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         VerifyEmail::toMailUsing(function ($notifiable, $url) {
-            $frontendUrl = env('FRONTEND_URL', 'http://localhost:5173');
+            $frontendUrl = rtrim((string) config('app.frontend_url', config('app.url', 'http://localhost:5173')), '/');
             $verificationUrl = $frontendUrl . '/verify-email?url=' . urlencode($url);
 
             return (new MailMessage)
