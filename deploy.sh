@@ -55,6 +55,7 @@ git pull --ff-only origin "$BRANCH"
 
 log "Backend: composer install"
 cd "$BACKEND_DIR"
+export COMPOSER_ALLOW_SUPERUSER=1
 composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 
 log "Backend: clear cache"
