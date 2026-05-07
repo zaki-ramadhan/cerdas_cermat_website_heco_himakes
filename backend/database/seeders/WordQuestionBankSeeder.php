@@ -47,6 +47,71 @@ class WordQuestionBankSeeder extends Seeder
 
     public function run(): void
     {
+        $validDatasets = $this->loadSeedDatasets();
+
+        DB::transaction(function () use ($validDatasets) {
+            $this->truncateQuestionBank();
+
+            foreach ($validDatasets as $dataset) {
+                $category = Category::create([
+                    'name' => $dataset['category'],
+                    'description' => $dataset['description'],
+                ]);
+
+                foreach ($dataset['questions'] as $index => $questionPayload) {
+                    $question = Question::create([
+                        'category_id' => $category->id,
+                        'question_text' => $questionPayload['question_text'],
+                        'points' => 1,
+                    ]);
+
+                    $correctIndex = $questionPayload['correct_index'] ?? $dataset['answers'][$index] ?? null;
+                    if (!is_int($correctIndex)) {
+                        throw new RuntimeException("Kunci jawaban soal nomor " . ($index + 1) . " pada kategori {$dataset['category']} tidak valid.");
+                    }
+
+                    $options = [];
+
+                    foreach ($questionPayload['options'] as $optionIndex => $optionText) {
+                        $options[] = [
+                            'question_id' => $question->id,
+                            'option_text' => $optionText,
+                            'is_correct' => $optionIndex === $correctIndex,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
+
+                    Option::insert($options);
+                }
+            }
+        });
+
+        $this->command?->info('Seeder Word berhasil dijalankan.');
+        foreach ($validDatasets as $dataset) {
+            $this->command?->info("- {$dataset['category']}: " . count($dataset['questions']) . ' soal');
+        }
+    }
+
+    private function loadSeedDatasets(): array
+    {
+        $dataFile = database_path('seeders/data/question_bank.php');
+        if (is_file($dataFile)) {
+            $datasets = require $dataFile;
+            if (!is_array($datasets) || empty($datasets)) {
+                throw new RuntimeException('File data seed soal statis kosong atau tidak valid.');
+            }
+
+            return array_map(function (array $dataset): array {
+                return [
+                    'category' => $dataset['name'],
+                    'description' => $dataset['description'] ?? null,
+                    'questions' => $dataset['questions'] ?? [],
+                    'answers' => $dataset['answers'] ?? [],
+                ];
+            }, $datasets);
+        }
+
         $mode = strtolower((string) env('WORD_QUESTION_SEED_MODE', 'strict'));
         $allowPartial = $mode === 'partial';
 
@@ -83,48 +148,11 @@ class WordQuestionBankSeeder extends Seeder
             );
         }
 
-        DB::transaction(function () use ($validDatasets) {
-            $this->truncateQuestionBank();
-
-            foreach ($validDatasets as $dataset) {
-                $category = Category::create([
-                    'name' => $dataset['category'],
-                    'description' => $dataset['description'],
-                ]);
-
-                foreach ($dataset['questions'] as $index => $questionPayload) {
-                    $question = Question::create([
-                        'category_id' => $category->id,
-                        'question_text' => $questionPayload['question_text'],
-                        'points' => 1,
-                    ]);
-
-                    $correctIndex = $dataset['answers'][$index];
-                    $options = [];
-
-                    foreach ($questionPayload['options'] as $optionIndex => $optionText) {
-                        $options[] = [
-                            'question_id' => $question->id,
-                            'option_text' => $optionText,
-                            'is_correct' => $optionIndex === $correctIndex,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ];
-                    }
-
-                    Option::insert($options);
-                }
-            }
-        });
-
-        $this->command?->info('Seeder Word berhasil dijalankan.');
-        foreach ($validDatasets as $dataset) {
-            $this->command?->info("- {$dataset['category']}: " . count($dataset['questions']) . ' soal');
-        }
-
         if (!empty($invalidDatasets) && $allowPartial) {
             $this->command?->warn('Mode partial aktif: dataset invalid dilewati.');
         }
+
+        return $validDatasets;
     }
 
     private function parseDataset(array $dataset): array
@@ -192,7 +220,26 @@ class WordQuestionBankSeeder extends Seeder
 
     private function resolveRootDocumentPath(string $filename): string
     {
-        return dirname(base_path()) . DIRECTORY_SEPARATOR . $filename;
+        $candidates = [];
+
+        $configuredPath = trim((string) env('WORD_QUESTION_DOCS_PATH', ''));
+        if ($configuredPath !== '') {
+            $candidates[] = rtrim($configuredPath, DIRECTORY_SEPARATOR . '/\\') . DIRECTORY_SEPARATOR . $filename;
+        }
+
+        $candidates[] = dirname(base_path()) . DIRECTORY_SEPARATOR . $filename;
+        $candidates[] = base_path($filename);
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        throw new RuntimeException(
+            "File dokumen tidak ditemukan: {$filename}. " .
+            'Letakkan file di root project, folder backend, atau set WORD_QUESTION_DOCS_PATH di .env production.'
+        );
     }
 
     private function readDocxParagraphs(string $path): array
@@ -621,30 +668,63 @@ class WordQuestionBankSeeder extends Seeder
         }
 
         if ($useAnswerHintText && is_string($answerHint)) {
-            $normalizedHint = $this->normalizeForMatching($answerHint);
-            $matched = false;
+            $matchedIndex = $this->matchAnswerHintToOptionIndex($answerHint, $options);
 
-            foreach ($options as $index => $option) {
-                $normalizedOption = $this->normalizeForMatching($option);
+            if ($matchedIndex !== null) {
+                $normalizedHint = $this->normalizeForMatching($answerHint);
+                $normalizedOption = $this->normalizeForMatching($options[$matchedIndex]);
+
                 if ($normalizedHint === $normalizedOption) {
                     $score += 40;
-                    $matched = true;
-                    break;
-                }
-
-                if ($normalizedHint !== '' && str_contains($normalizedOption, $normalizedHint)) {
+                } else {
                     $score += 25;
-                    $matched = true;
-                    break;
                 }
-            }
-
-            if (!$matched) {
+            } else {
                 $score -= 80;
             }
         }
 
         return $score;
+    }
+
+    private function matchAnswerHintToOptionIndex(string $answerHint, array $options): ?int
+    {
+        $normalizedHint = $this->normalizeForMatching($answerHint);
+        if ($normalizedHint === '') {
+            return null;
+        }
+
+        foreach ($options as $index => $option) {
+            $normalizedOption = $this->normalizeForMatching($option);
+            if ($normalizedHint === $normalizedOption) {
+                return $index;
+            }
+        }
+
+        foreach ($options as $index => $option) {
+            $normalizedOption = $this->normalizeForMatching($option);
+            if (str_contains($normalizedOption, $normalizedHint) || str_contains($normalizedHint, $normalizedOption)) {
+                return $index;
+            }
+        }
+
+        $bestIndex = null;
+        $bestDistance = null;
+        foreach ($options as $index => $option) {
+            $normalizedOption = $this->normalizeForMatching($option);
+            $distance = levenshtein($normalizedHint, $normalizedOption);
+            if ($bestDistance === null || $distance < $bestDistance) {
+                $bestDistance = $distance;
+                $bestIndex = $index;
+            }
+        }
+
+        if ($bestIndex === null || $bestDistance === null) {
+            return null;
+        }
+
+        $maxDistance = max(2, (int) floor(max(strlen($normalizedHint), strlen($this->normalizeForMatching($options[$bestIndex]))) * 0.2));
+        return $bestDistance <= $maxDistance ? $bestIndex : null;
     }
 
     private function normalizeForMatching(string $text): string
