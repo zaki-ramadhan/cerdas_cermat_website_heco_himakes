@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import Webcam from 'react-webcam';
 import { Card } from "@/components/ui";
 import { PictureInPicture2 } from "lucide-react";
@@ -8,115 +8,26 @@ import { participantMicroLabelClass } from "@/utils/participantTypography";
 
 const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLowLight = false }) => {
     const [webcamStream, setWebcamStream] = useState(null);
-    const pipVideoRef = useRef(null);
-    const pipSourceVideoRef = useRef(null);
-    const pipCanvasRef = useRef(null);
-    const pipDrawFrameRef = useRef(null);
-    const pipMirrorStreamRef = useRef(null);
+    const [isPipBusy, setIsPipBusy] = useState(false);
+    const [isPipActive, setIsPipActive] = useState(false);
 
-    useEffect(() => {
-        const v = pipVideoRef.current;
-        if (!v) return;
+    const getPipVideoElement = useCallback(() => {
+        const webcamVideo = webcamRef?.current?.video;
+        return webcamVideo instanceof HTMLVideoElement ? webcamVideo : null;
+    }, [webcamRef]);
 
-        return () => {
-            try { v.srcObject = null; } catch (e) { /* ignore */ }
-        };
-    }, [webcamStream]);
+    const handleTogglePiP = useCallback(async () => {
+        if (isPipBusy) return;
 
-    const stopPipMirror = useCallback(() => {
-        if (pipDrawFrameRef.current) {
-            cancelAnimationFrame(pipDrawFrameRef.current);
-            pipDrawFrameRef.current = null;
-        }
-
-        const pipVideo = pipVideoRef.current;
-        const sourceVideo = pipSourceVideoRef.current;
-
-        if (pipVideo) {
-            try { pipVideo.pause?.(); } catch (e) { /* ignore */ }
-            try { pipVideo.srcObject = null; } catch (e) { /* ignore */ }
-        }
-
-        if (sourceVideo) {
-            try { sourceVideo.pause?.(); } catch (e) { /* ignore */ }
-            try { sourceVideo.srcObject = null; } catch (e) { /* ignore */ }
-        }
-
-        if (pipMirrorStreamRef.current) {
-            try { pipMirrorStreamRef.current.getTracks().forEach(t => t.stop()); } catch (e) { /* ignore */ }
-            pipMirrorStreamRef.current = null;
-        }
-    }, []);
-
-    const startPipMirror = useCallback(async (stream) => {
-        const pipVideo = pipVideoRef.current;
-        const sourceVideo = pipSourceVideoRef.current;
-        if (!pipVideo || !sourceVideo) return false;
-
-        const videoTrack = stream?.getVideoTracks?.()[0] || null;
-        if (!videoTrack) return false;
-
-        const settings = videoTrack.getSettings?.() || {};
-        const width = Number(settings.width) || 480;
-        const height = Number(settings.height) || 360;
-        const fps = Number(settings.frameRate) || 24;
-
-        if (!pipCanvasRef.current) pipCanvasRef.current = document.createElement("canvas");
-        const canvas = pipCanvasRef.current;
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext("2d", { willReadFrequently: false });
-        if (!ctx) return false;
-
-        sourceVideo.srcObject = stream;
-        sourceVideo.muted = true;
-        sourceVideo.playsInline = true;
-        sourceVideo.autoplay = true;
-        await sourceVideo.play().catch(() => {});
-
-        const mirrorStream = canvas.captureStream(Math.min(30, Math.max(5, fps)));
-        pipMirrorStreamRef.current = mirrorStream;
-
-        pipVideo.srcObject = mirrorStream;
-        pipVideo.muted = true;
-        pipVideo.playsInline = true;
-        pipVideo.autoplay = true;
-        await pipVideo.play().catch(() => {});
-
-        const targetFrameInterval = 1000 / Math.min(30, Math.max(12, fps));
-        let lastDrawAt = 0;
-        const drawFrame = (now) => {
-            if (pipSourceVideoRef.current && pipSourceVideoRef.current.readyState >= 2) {
-                if (now - lastDrawAt >= targetFrameInterval) {
-                    lastDrawAt = now;
-                    try {
-                        ctx.save();
-                        ctx.clearRect(0, 0, width, height);
-                        ctx.translate(width, 0);
-                        ctx.scale(-1, 1);
-                        ctx.drawImage(pipSourceVideoRef.current, 0, 0, width, height);
-                        ctx.restore();
-                    } catch (e) {
-                        // ignore draw errors and keep the loop alive
-                    }
-                }
-            }
-            pipDrawFrameRef.current = requestAnimationFrame(drawFrame);
-        };
-        pipDrawFrameRef.current = requestAnimationFrame(drawFrame);
-
-        return true;
-    }, []);
-
-    const handleTogglePiP = async () => {
-        const videoEl = pipVideoRef.current;
+        const videoEl = getPipVideoElement();
         if (!videoEl || !webcamStream) {
             toast.error("Kamera belum siap.", { autoClose: 2000 });
             return;
         }
 
         try {
+            setIsPipBusy(true);
+
             if (!document.pictureInPictureEnabled || typeof videoEl.requestPictureInPicture !== 'function') {
                 toast.warn("Browser tidak mendukung mode jendela mengambang (Picture-in-Picture).", { autoClose: 3000 });
                 return;
@@ -124,40 +35,46 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
 
             if (document.pictureInPictureElement) {
                 await document.exitPictureInPicture().catch(() => { /* ignore */ });
-                stopPipMirror();
+                setIsPipActive(false);
                 return;
             }
 
-            stopPipMirror();
-            const ok = await startPipMirror(webcamStream);
-            if (!ok) {
-                toast.error("Gagal memproses kamera untuk PiP.", { autoClose: 2500 });
-                stopPipMirror();
+            if (videoEl.readyState < 2) {
+                await videoEl.play().catch(() => {});
+            }
+
+            if (videoEl.readyState < 2) {
+                toast.error("Preview kamera belum siap untuk PiP.", { autoClose: 2500 });
                 return;
             }
 
             await videoEl.requestPictureInPicture();
+            setIsPipActive(true);
         } catch (e) {
             toast.error("Gagal membuka jendela mengambang kamera.", { autoClose: 2500 });
-            stopPipMirror();
+            setIsPipActive(false);
+        } finally {
+            setIsPipBusy(false);
         }
-    };
+    }, [getPipVideoElement, isPipBusy, webcamStream]);
 
     useEffect(() => {
-        const pipVideo = pipVideoRef.current;
-        if (!pipVideo) return;
+        const videoEl = getPipVideoElement();
+        if (!videoEl) return;
 
-        const onLeave = () => stopPipMirror();
-        pipVideo.addEventListener("leavepictureinpicture", onLeave);
+        const onEnter = () => setIsPipActive(true);
+        const onLeave = () => setIsPipActive(false);
+        videoEl.addEventListener("enterpictureinpicture", onEnter);
+        videoEl.addEventListener("leavepictureinpicture", onLeave);
 
         return () => {
-            pipVideo.removeEventListener("leavepictureinpicture", onLeave);
-            if (document.pictureInPictureElement === pipVideo) {
+            videoEl.removeEventListener("enterpictureinpicture", onEnter);
+            videoEl.removeEventListener("leavepictureinpicture", onLeave);
+            if (document.pictureInPictureElement === videoEl) {
                 document.exitPictureInPicture().catch(() => { /* ignore */ });
             }
-            stopPipMirror();
         };
-    }, [stopPipMirror]);
+    }, [getPipVideoElement]);
 
     return (
         <Card className="overflow-hidden border-zinc-100 shadow-sm">
@@ -180,48 +97,17 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                     }}
                 />
 
-                <video
-                    ref={pipSourceVideoRef}
-                    muted
-                    playsInline
-                    autoPlay
-                    style={{
-                        position: "fixed",
-                        right: 0,
-                        bottom: 0,
-                        width: 160,
-                        height: 120,
-                        opacity: 0.001,
-                        pointerEvents: "none",
-                        zIndex: -1,
-                    }}
-                />
-
-                <video
-                    ref={pipVideoRef}
-                    muted
-                    playsInline
-                    autoPlay
-                    style={{
-                        position: "fixed",
-                        right: 0,
-                        bottom: 0,
-                        width: 160,
-                        height: 120,
-                        opacity: 0.001,
-                        pointerEvents: "none",
-                        zIndex: -1,
-                    }}
-                />
-
                 <button
                     type="button"
                     onClick={handleTogglePiP}
-                    className={`absolute top-2 right-2 flex items-center gap-1 bg-white/90 hover:bg-white text-zinc-800 px-2 py-1 rounded-md border border-white/40 shadow-sm transition-colors ${participantMicroLabelClass}`}
+                    disabled={isPipBusy}
+                    className={`absolute top-2 right-2 flex items-center gap-1 bg-white/90 hover:bg-white text-zinc-800 px-2 py-1 rounded-md border border-white/40 shadow-sm transition-colors disabled:opacity-60 disabled:cursor-wait ${participantMicroLabelClass}`}
                     title="Buka kamera sebagai jendela mengambang (PiP)"
                 >
                     <PictureInPicture2 className="w-3.5 h-3.5" />
-                    <span className="uppercase tracking-wider">PiP</span>
+                    <span className="uppercase tracking-wider">
+                        {isPipBusy ? 'Memuat...' : isPipActive ? 'Tutup PiP' : 'PiP'}
+                    </span>
                 </button>
 
                 {!simulationMode.isSimulation ? (

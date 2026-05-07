@@ -11,8 +11,24 @@ const AuditLogsTable = ({
     currentPage,
     itemsPerPage
 }) => {
+    const normalizeActionKey = (action) => {
+        const value = String(action || "").trim().toUpperCase();
+        if (!value) return "";
+        if (value === "MENGHAPUS PERMANEN" || value.includes("FORCE")) return "FORCE_DELETED";
+        if (["CREATED", "CREATE", "MENAMBAH", "TAMBAH"].includes(value)) return "CREATED";
+        if (["UPDATED", "UPDATE", "MENGUBAH", "UBAH", "EDIT"].includes(value)) return "UPDATED";
+        if (["DELETED", "DELETE", "MENGHAPUS", "HAPUS"].includes(value)) return "DELETED";
+        if (["RESTORED", "RESTORE", "MEMULIHKAN", "PULIHKAN"].includes(value)) return "RESTORED";
+        if (["LOGIN", "MASUK"].includes(value)) return "LOGIN";
+        if (["LOGOUT", "KELUAR"].includes(value)) return "LOGOUT";
+        if (["SEND", "KIRIM"].includes(value)) return "SEND";
+        if (["EXPORT", "EKSPOR"].includes(value)) return "EXPORT";
+        return value;
+    };
+
     const translateAction = (action) => {
-        if (!action) return "";
+        const normalized = normalizeActionKey(action);
+        if (!normalized) return "";
         const map = {
             CREATED: "Tambah",
             UPDATED: "Ubah",
@@ -26,7 +42,7 @@ const AuditLogsTable = ({
             SEND: "Kirim",
             EXPORT: "Ekspor",
         };
-        return map[action] || action.replace(/_/g, ' ')
+        return map[normalized] || normalized.replace(/_/g, ' ')
             .toLowerCase()
             .split(' ')
             .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -82,7 +98,7 @@ const AuditLogsTable = ({
     };
 
     const getActionColor = (actionKey) => {
-        const act = String(actionKey || "").toUpperCase();
+        const act = normalizeActionKey(actionKey);
         if (act === "DELETED" || act === "FORCE_DELETED" || act.includes("DELETE")) return "bg-red-50 text-red-700 border-red-100";
         if (act === "CREATED" || act.includes("CREATE")) return "bg-emerald-50 text-emerald-700 border-emerald-100";
         if (act === "UPDATED" || act.includes("UPDATE") || act.includes("TOGGLE")) return "bg-amber-50 text-amber-700 border-amber-100";
@@ -99,30 +115,46 @@ const AuditLogsTable = ({
         try {
             const parsed = typeof details === 'string' ? JSON.parse(details) : details;
             const summary = typeof parsed?.summary === 'string' ? parsed.summary.trim() : "";
+            const normalizedAction = normalizeActionKey(actionKey);
             const label = summary
                 ? summary.replace(/^[^:]+:\s*/, '')
                 : parsed.label || parsed.name || parsed.code || parsed.email || parsed.title || (parsed.id ? `#${parsed.id}` : null);
             const targetName = translateTarget(targetKey);
-            const actionUpper = String(actionKey || "").toUpperCase();
+            const actionUpper = normalizedAction;
             const changedFields = Array.isArray(parsed?.fields)
                 ? parsed.fields.filter(Boolean)
                 : parsed?.attributes && typeof parsed.attributes === 'object'
                     ? Object.keys(parsed.attributes)
                     : [];
             const prettyFields = changedFields.map(translateField).join(", ");
+            const shouldPreferSummary = Boolean(summary) && (
+                targetKey === 'Setting' ||
+                targetKey === 'ExamAttempt' ||
+                changedFields.every((field) => ['value', 'attributes'].includes(String(field)))
+            );
 
             let description = "";
 
             if (actionUpper === 'CREATED') {
-                description = `Menambah ${targetName} baru${label ? `: ${label}` : ""}`;
+                description = shouldPreferSummary
+                    ? summary
+                    : `Menambah ${targetName} baru${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'DELETED') {
-                description = `Menghapus ${targetName} ke sampah${label ? `: ${label}` : ""}`;
+                description = shouldPreferSummary
+                    ? summary
+                    : `Menghapus ${targetName} ke sampah${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'FORCE_DELETED') {
-                description = `Menghapus ${targetName} secara permanen${label ? `: ${label}` : ""}`;
+                description = shouldPreferSummary
+                    ? summary
+                    : `Menghapus ${targetName} secara permanen${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'RESTORED') {
-                description = `Memulihkan ${targetName} dari sampah${label ? `: ${label}` : ""}`;
+                description = shouldPreferSummary
+                    ? summary
+                    : `Memulihkan ${targetName} dari sampah${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'UPDATED') {
-                description = prettyFields
+                description = shouldPreferSummary
+                    ? summary
+                    : prettyFields
                     ? `Mengubah ${prettyFields} pada ${targetName}${label ? `: ${label}` : ""}`
                     : `Memperbarui data ${targetName}${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'LOGIN') {
@@ -144,7 +176,7 @@ const AuditLogsTable = ({
             );
         } catch (e) {
             const d = String(details || "");
-            const act = String(actionKey || "").toUpperCase();
+            const act = normalizeActionKey(actionKey);
             if (act === 'LOGIN') return <span className="text-zinc-600 font-medium">Admin masuk ke sistem.</span>;
             if (act === 'LOGOUT') return <span className="text-zinc-600 font-medium">Admin keluar dari sistem.</span>;
             if (d.includes('logged in')) return <span className="text-zinc-600 font-medium">Admin masuk ke sistem.</span>;

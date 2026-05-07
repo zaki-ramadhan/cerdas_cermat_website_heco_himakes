@@ -36,6 +36,7 @@ const ExamMain = () => {
     const examRef = React.useRef(null);
     const syncTimeRef = React.useRef(null);
     const syncAbsentSecondsRef = React.useRef(null);
+    const absentSecondsRef = React.useRef(0);
 
     React.useEffect(() => {
         if (window.examScreenStream) {
@@ -66,7 +67,8 @@ const ExamMain = () => {
         user, navigate, stopRecording, uploadEvidence,
         downloadRecording, syncTime: handleSyncTime,
         syncAbsentSeconds: handleSyncAbsentSeconds,
-        isViolationModalOpen, absentSeconds: 0
+        isViolationModalOpen,
+        getAbsentSeconds: () => absentSecondsRef.current
     });
     React.useEffect(() => {
         examRef.current = exam;
@@ -88,13 +90,17 @@ const ExamMain = () => {
                 setIsViolationModalOpen(true);
             }, 100);
         },
-        0,
+        exam.initialViolationCount,
         captureSnapshot,
         async (eventType) => {
             if (!isProctoringActive || !simulationMode.shouldCaptureEvidence) return;
             await recordAndUploadClip({ reason: eventType });
         }
     );
+
+    React.useEffect(() => {
+        absentSecondsRef.current = absentSeconds;
+    }, [absentSeconds]);
 
     const { isLowLight } = useLowLightMonitor({
         enabled: isProctoringActive,

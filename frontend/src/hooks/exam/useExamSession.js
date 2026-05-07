@@ -10,13 +10,7 @@ const resolveFinalRecordingReason = (status, explicitReason = null) => {
     return explicitReason || 'exam_completed';
 };
 
-const promptResultDownload = () => {
-    try {
-        sessionStorage.setItem('participant-result-download-prompt', '1');
-    } catch (e) { /* ignore storage errors */ }
-};
-
-export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds }) => {
+export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, getAbsentSeconds }) => {
     const [initialTime, setInitialTime] = useState(3600);
     const [loading, setLoading] = useState(true);
     const [isSimulation, setIsSimulation] = useState(false);
@@ -159,7 +153,6 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             pendingFinishRef.current = null;
             localStorage.removeItem('exam_attempt');
             clearExamSimulationProctoring();
-            promptResultDownload();
 
             toast.dismiss(tid);
 
@@ -280,7 +273,6 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         setFinalExamStatus(resolvedFinalStatus);
         localStorage.removeItem('exam_attempt');
         clearExamSimulationProctoring();
-        promptResultDownload();
 
         let blob = null;
         try {
@@ -347,6 +339,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         heartbeatIntervalRef.current = setInterval(async () => {
             if (!navigator.onLine) return;
             try {
+                const absentSeconds = typeof getAbsentSeconds === 'function' ? Number(getAbsentSeconds()) || 0 : 0;
                 const isViolating = isViolationModalOpen || absentSeconds > 0;
                 const token = localStorage.getItem('exam_session_token');
                 const res = await api.post('/exam/ping', { is_violating: isViolating }, { headers: { 'X-Session-Token': token } });
@@ -369,7 +362,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                 if ([401, 404].includes(e.response?.status)) stopHeartbeat();
             }
         }, 10000);
-    }, [stopHeartbeat, isViolationModalOpen, absentSeconds, syncTime, syncAbsentSeconds, handleDisqualified, handleHeartbeatExpired, navigate]);
+    }, [stopHeartbeat, isViolationModalOpen, getAbsentSeconds, syncTime, syncAbsentSeconds, handleDisqualified, handleHeartbeatExpired, navigate]);
 
     return {
         initialTime, setInitialTime,

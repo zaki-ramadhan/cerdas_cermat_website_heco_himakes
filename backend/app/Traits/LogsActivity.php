@@ -3,6 +3,8 @@
 namespace App\Traits;
 
 use App\Models\ActivityLog;
+use App\Models\ExamAttempt;
+use App\Models\Setting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
@@ -76,16 +78,46 @@ trait LogsActivity
 
     protected function ignoredActivityFields(): array
     {
-        return [
+        $baseIgnored = [
             'updated_at',
             'last_seen_at',
             'remember_token',
             'email_verified_at',
+            'notifications_read_at',
         ];
+
+        if ($this instanceof ExamAttempt) {
+            return array_merge($baseIgnored, [
+                'session_token',
+                'question_order',
+                'started_at',
+                'ends_at',
+                'submitted_at',
+                'last_heartbeat_at',
+                'violation_started_at',
+                'result_delivery_status',
+                'result_delivery_error',
+                'result_sent_at',
+                'raw_score',
+                'penalty_points',
+                'violation_penalties_snapshot',
+                'has_violation',
+            ]);
+        }
+
+        return $baseIgnored;
     }
 
     protected function buildActivitySummary(): string
     {
+        if ($this instanceof Setting) {
+            return $this->buildSettingActivitySummary();
+        }
+
+        if ($this instanceof ExamAttempt) {
+            return $this->buildExamAttemptActivitySummary();
+        }
+
         $label = $this->activityLogLabelValue();
         $target = class_basename($this);
 
@@ -94,8 +126,96 @@ trait LogsActivity
             : "{$target} #{$this->getKey()}";
     }
 
+    protected function buildSettingActivitySummary(): string
+    {
+        $key = (string) $this->getAttribute('key');
+        $value = $this->decodeSettingValue(
+            $this->getAttribute('value'),
+            (string) $this->getAttribute('type')
+        );
+        $valueText = $this->stringifySettingValue($value);
+
+        return match ($key) {
+            'is_exam_active' => filter_var($value, FILTER_VALIDATE_BOOLEAN)
+                ? 'Membuka akses pengerjaan ujian.'
+                : 'Menutup akses pengerjaan ujian.',
+            'is_maintenance_mode' => filter_var($value, FILTER_VALIDATE_BOOLEAN)
+                ? 'Mengaktifkan mode pemeliharaan sistem.'
+                : 'Menonaktifkan mode pemeliharaan sistem.',
+            'maintenance_duration' => "Mengubah estimasi durasi pemeliharaan menjadi {$valueText}.",
+            'maintenance_countdown' => "Mengubah hitung mundur pemeliharaan menjadi {$valueText} detik.",
+            'maintenance_started_at' => filled($value)
+                ? 'Menjadwalkan waktu mulai pemeliharaan sistem.'
+                : 'Menghapus jadwal waktu mulai pemeliharaan sistem.',
+            'exam_time_windows' => 'Memperbarui jadwal sesi ujian.',
+            'violation_penalties' => 'Memperbarui aturan penalti pelanggaran.',
+            default => "Memperbarui pengaturan {$key}" . ($valueText !== '-' ? " menjadi {$valueText}." : '.'),
+        };
+    }
+
+    protected function buildExamAttemptActivitySummary(): string
+    {
+        $label = "ExamAttempt #{$this->getKey()}";
+        $status = $this->getAttribute('status');
+        $score = $this->getAttribute('score');
+
+        if ($this->wasChanged('status')) {
+            return match ($status) {
+                'submitted' => "Menyelesaikan ujian peserta ({$label}).",
+                'forced_submitted' => "Menyelesaikan ujian peserta secara otomatis ({$label}).",
+                'cheated' => "Menandai ujian peserta sebagai diskualifikasi ({$label}).",
+                default => "Memperbarui status ujian peserta ({$label}).",
+            };
+        }
+
+        if ($this->wasChanged('score') && $score !== null) {
+            return "Memperbarui skor akhir ujian peserta ({$label}) menjadi {$score}.";
+        }
+
+        if ($this->wasChanged('device_type')) {
+            return "Memperbarui jenis perangkat pada ujian peserta ({$label}).";
+        }
+
+        return "Memperbarui data ujian peserta ({$label}).";
+    }
+
+    protected function decodeSettingValue($value, string $type)
+    {
+        return match ($type) {
+            'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            'integer' => is_numeric($value) ? (int) $value : $value,
+            'json' => is_string($value) ? (json_decode($value, true) ?? $value) : $value,
+            default => $value,
+        };
+    }
+
+    protected function stringifySettingValue($value): string
+    {
+        if (is_bool($value)) {
+            return $value ? 'aktif' : 'nonaktif';
+        }
+
+        if (is_array($value)) {
+            return 'data baru';
+        }
+
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        return Str::limit((string) $value, 80);
+    }
+
     protected function activityLogLabelValue(): ?string
     {
+        if ($this instanceof Setting) {
+            return (string) $this->getAttribute('key');
+        }
+
+        if ($this instanceof ExamAttempt) {
+            return "ExamAttempt #{$this->getKey()}";
+        }
+
         foreach (['name', 'code', 'email', 'key', 'question_text', 'title'] as $field) {
             $value = $this->getAttribute($field);
             if (filled($value)) {

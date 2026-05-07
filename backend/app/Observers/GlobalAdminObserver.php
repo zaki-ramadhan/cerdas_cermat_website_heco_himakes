@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\ActivityLog;
+use App\Traits\LogsActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Request;
 
@@ -18,6 +19,14 @@ class GlobalAdminObserver
         $modelName = class_basename($model);
         $tableName = $model->getTable();
 
+        $usesStructuredActivityLogs = in_array(LogsActivity::class, class_uses_recursive($model), true);
+
+        broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
+
+        if ($usesStructuredActivityLogs) {
+            return;
+        }
+
         $identifier = $model->name
             ?? $model->code
             ?? $model->question_text
@@ -25,8 +34,6 @@ class GlobalAdminObserver
             ?? $model->title
             ?? $model->email
             ?? $model->id;
-
-        broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
 
         if ($modelName !== 'ActivityLog' && $this->shouldLogAdminActivity()) {
             $actionTranslations = [

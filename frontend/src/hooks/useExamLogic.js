@@ -8,9 +8,9 @@ import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes'
 
 export const useExamLogic = ({
     user, navigate, stopRecording, uploadEvidence, downloadRecording,
-    syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds
+    syncTime, syncAbsentSeconds, isViolationModalOpen, getAbsentSeconds
 }) => {
-    const session = useExamSession({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, absentSeconds });
+    const session = useExamSession({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, getAbsentSeconds });
     const quest = useExamQuestions();
     const ans = useExamAnswers({ syncTime });
 
