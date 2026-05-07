@@ -4,6 +4,8 @@ import api from '@/api/axios';
 import { clearExamSimulationProctoring } from '@/utils/examSimulationMode';
 import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
+const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
+
 const resolveFinalRecordingReason = (status, explicitReason = null) => {
     if (status === 'cheated') return explicitReason || 'exam_disqualified';
     if (status === 'forced_submitted') return explicitReason || 'exam_forced_submitted';
@@ -34,6 +36,12 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             clearInterval(heartbeatIntervalRef.current);
             heartbeatIntervalRef.current = null;
         }
+    }, []);
+
+    const persistResumeNotice = useCallback((message, type = 'error') => {
+        try {
+            sessionStorage.setItem(EXAM_RESUME_NOTICE_KEY, JSON.stringify({ message, type }));
+        } catch (e) { /* ignore storage errors */ }
     }, []);
 
     const persistExamResult = useCallback((payload = {}) => {
@@ -341,6 +349,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                     } else if (e.response.data.status === 'expired') {
                         handleHeartbeatExpired(e.response.data);
                     } else {
+                        persistResumeNotice(e.response?.data?.message || 'Sesi ujian harus dipulihkan ulang sebelum dapat dilanjutkan.');
                         try {
                             sessionStorage.setItem('exam_resume_required', '1');
                         } catch (err) { /* ignore storage errors */ }
@@ -350,7 +359,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
                 if ([401, 404].includes(e.response?.status)) stopHeartbeat();
             }
         }, 10000);
-    }, [stopHeartbeat, isViolationModalOpen, getAbsentSeconds, syncTime, syncAbsentSeconds, handleDisqualified, handleHeartbeatExpired, navigate]);
+    }, [stopHeartbeat, isViolationModalOpen, getAbsentSeconds, syncTime, syncAbsentSeconds, handleDisqualified, handleHeartbeatExpired, navigate, persistResumeNotice]);
 
     return {
         initialTime, setInitialTime,

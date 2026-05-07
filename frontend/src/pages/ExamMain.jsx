@@ -21,6 +21,8 @@ import ExamQuestionCard from './exam/components/ExamQuestionCard';
 import ExamProctoringCard from './exam/components/ExamProctoringCard';
 import ExamNavigation from './exam/components/ExamNavigation';
 
+const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
+
 const ExamMain = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
@@ -38,6 +40,12 @@ const ExamMain = () => {
         }
     });
     const isMobileLimitedProctoring = storedDeviceType === 'mobile';
+
+    const persistResumeNotice = React.useCallback((message, type = 'error') => {
+        try {
+            sessionStorage.setItem(EXAM_RESUME_NOTICE_KEY, JSON.stringify({ message, type }));
+        } catch (e) { /* ignore storage errors */ }
+    }, []);
 
     const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, uploadEvidence } = useMediaRecorder(user);
 
@@ -60,13 +68,15 @@ const ExamMain = () => {
                 }
             };
         } else if (!isMobileLimitedProctoring && !import.meta.env.DEV) {
+            const message = "Layar tidak dibagikan. Silakan aktifkan ulang berbagi layar untuk melanjutkan sesi ujian.";
+            persistResumeNotice(message);
             try {
                 sessionStorage.setItem('exam_resume_required', '1');
             } catch (e) { /* ignore storage errors */ }
-            toast.error("Layar tidak dibagikan. Ujian tidak dapat dilanjutkan.");
+            toast.error(message);
             setTimeout(() => navigate('/exam/prep'), 3000);
         }
-    }, [setScreenStream, navigate, isMobileLimitedProctoring]);
+    }, [setScreenStream, navigate, isMobileLimitedProctoring, persistResumeNotice]);
 
     const handleSyncTime = React.useCallback((t) => syncTimeRef.current?.(t), []);
     const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);

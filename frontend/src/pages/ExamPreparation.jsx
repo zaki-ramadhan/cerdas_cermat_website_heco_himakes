@@ -13,6 +13,20 @@ import PreparationStep3 from './exam/preparation/components/PreparationStep3';
 import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
 import { getAdminProctoringPreference, persistExamSimulationProctoring } from '@/utils/examSimulationMode';
 
+const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
+
+const readResumeNotice = () => {
+    try {
+        const raw = sessionStorage.getItem(EXAM_RESUME_NOTICE_KEY);
+        if (!raw) return null;
+        sessionStorage.removeItem(EXAM_RESUME_NOTICE_KEY);
+        return JSON.parse(raw);
+    } catch (e) {
+        sessionStorage.removeItem(EXAM_RESUME_NOTICE_KEY);
+        return null;
+    }
+};
+
 const ExamPreparation = () => {
     const { user } = useAuth();
     const [step, setStep] = useState(1);
@@ -91,6 +105,17 @@ const ExamPreparation = () => {
             window.removeEventListener('online', handleStatusChange);
             window.removeEventListener('offline', handleStatusChange);
         };
+    }, []);
+
+    useEffect(() => {
+        const notice = readResumeNotice();
+        if (!notice?.message) return;
+
+        setError(notice.message);
+        toast[notice.type === 'info' ? 'info' : 'error'](notice.message, {
+            toastId: 'exam-resume-notice',
+            autoClose: 4000,
+        });
     }, []);
 
     useEffect(() => {
@@ -286,6 +311,11 @@ const ExamPreparation = () => {
                 is_simulation: isSimulation,
                 is_bypass: isBypass
             });
+            const payload = response.data?.data ?? response.data;
+
+            if (!payload?.attempt || !payload?.session_token) {
+                throw new Error('Sesi ujian tidak lengkap. Silakan ulangi proses lanjut ujian.');
+            }
 
             persistExamSimulationProctoring({
                 isSimulation,
@@ -295,10 +325,8 @@ const ExamPreparation = () => {
             if (!resumeMode) {
                 localStorage.removeItem('last_question_idx');
             }
-            localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
-            if (response.data.session_token) {
-                localStorage.setItem('exam_session_token', response.data.session_token);
-            }
+            localStorage.setItem('exam_attempt', JSON.stringify(payload.attempt));
+            localStorage.setItem('exam_session_token', payload.session_token);
 
             toast.update(toastId, {
                 render: resumeMode ? "Sesi ujian berhasil dipulihkan." : "Ujian dimulai! Semoga berhasil.",
@@ -309,7 +337,7 @@ const ExamPreparation = () => {
 
             setTimeout(() => navigate('/exam/main'), 500);
         } catch (err) {
-            const msg = err.response?.data?.message || 'Gagal memulai ujian';
+            const msg = err.response?.data?.message || err.message || 'Gagal memulai ujian';
             setError(msg);
             toast.update(toastId, { render: msg, type: "error", isLoading: false, autoClose: 3000 });
             document.exitFullscreen?.();

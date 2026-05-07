@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use Illuminate\Support\Facades\DB;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
 
@@ -82,15 +83,26 @@ class CategoryController extends Controller
     {
         try {
             $category = Category::withTrashed()->findOrFail($id);
+
+            DB::transaction(function () use ($category) {
+                if (request()->query('force') === 'true') {
+                    $this->purgeCategoryQuestions($category);
+                    $category->forceDelete();
+                    return;
+                }
+
+                $category->questions()
+                    ->whereNull('deleted_at')
+                    ->delete();
+
+                $category->delete();
+            });
+
             if (request()->query('force') === 'true') {
-                $category->forceDelete();
-                return $this->success(null, 'Kategori dihapus permanen');
+                return $this->success(null, 'Kategori dan seluruh soal di dalamnya dihapus permanen');
             }
-            if ($category->questions()->exists()) {
-                return $this->error('Gagal menghapus! Kategori ini masih memiliki pertanyaan aktif.', 422);
-            }
-            $category->delete();
-            return $this->success(null, 'Kategori dipindahkan ke tempat sampah');
+
+            return $this->success(null, 'Kategori dan seluruh soal di dalamnya dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
             return $this->error('Gagal menghapus kategori', 500, $e);
         }
@@ -99,5 +111,26 @@ class CategoryController extends Controller
     public function cleanup(Request $request)
     {
         return $this->performCleanup($request);
+    }
+
+    protected function afterRestore($item)
+    {
+        $item->questions()->onlyTrashed()->restore();
+    }
+
+    protected function beforeForceDelete($item)
+    {
+        $this->purgeCategoryQuestions($item);
+    }
+
+    private function purgeCategoryQuestions(Category $category): void
+    {
+        $category->questions()
+            ->withTrashed()
+            ->get()
+            ->each(function ($question) {
+                $question->options()->delete();
+                $question->forceDelete();
+            });
     }
 }

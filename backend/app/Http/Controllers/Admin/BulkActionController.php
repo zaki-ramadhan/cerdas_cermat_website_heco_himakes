@@ -18,6 +18,17 @@ use Illuminate\Support\Facades\Log;
 
 class BulkActionController extends Controller
 {
+    private function purgeCategoryQuestions(Category $category): void
+    {
+        $category->questions()
+            ->withTrashed()
+            ->get()
+            ->each(function ($question) {
+                $question->options()->delete();
+                $question->forceDelete();
+            });
+    }
+
     private function getRestoreConflict(string $target, $item): ?string
     {
         return match ($target) {
@@ -107,11 +118,15 @@ class BulkActionController extends Controller
                         }
 
                         if ($target === 'categories' && !$force) {
-                            if ($item->questions()->exists()) continue;
+                            $item->questions()->whereNull('deleted_at')->delete();
                         }
 
                         if ($item instanceof \App\Models\User) {
                             $item->tokens()->delete();
+                        }
+
+                        if ($target === 'categories' && $force && $item instanceof Category) {
+                            $this->purgeCategoryQuestions($item);
                         }
 
                         $force ? $item->forceDelete() : $item->delete();
@@ -131,6 +146,9 @@ class BulkActionController extends Controller
 
                         try {
                             $item->restore();
+                            if ($target === 'categories' && $item instanceof Category) {
+                                $item->questions()->onlyTrashed()->restore();
+                            }
                             if ($target === 'participants' && $item instanceof User && $item->role === 'user' && !empty($item->email)) {
                                 SendParticipantNoticeJob::dispatch(
                                     $item->email,

@@ -5,6 +5,8 @@ import { useExamSession } from './exam/useExamSession';
 import { useExamQuestions } from './exam/useExamQuestions';
 import { useExamAnswers } from './exam/useExamAnswers';
 
+const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
+
 export const useExamLogic = ({
     user, navigate, stopRecording, uploadEvidence,
     syncTime, syncAbsentSeconds, isViolationModalOpen, getAbsentSeconds
@@ -27,6 +29,12 @@ export const useExamLogic = ({
     } = session;
 
     const isInitiating = useRef(false);
+
+    const persistResumeNotice = useCallback((message, type = 'error') => {
+        try {
+            sessionStorage.setItem(EXAM_RESUME_NOTICE_KEY, JSON.stringify({ message, type }));
+        } catch (e) { /* ignore storage errors */ }
+    }, []);
 
     const initExam = useCallback(async () => {
         if (!isSessionLoading || isInitiating.current) return;
@@ -78,8 +86,10 @@ export const useExamLogic = ({
         } catch (error) {
             console.error("Exam initialization failed:", error);
             if (error.response?.status === 403) {
-                toast.error(error.response.data.message || "Akses ditolak.");
+                const message = error.response.data.message || "Akses ditolak.";
+                toast.error(message);
                 if (localStorage.getItem('exam_attempt')) {
+                    persistResumeNotice(message);
                     try {
                         sessionStorage.setItem('exam_resume_required', '1');
                     } catch (e) { /* ignore storage errors */ }
@@ -88,7 +98,9 @@ export const useExamLogic = ({
                     navigate('/');
                 }
             } else {
-                toast.error("Gagal memuat sesi ujian.");
+                const message = "Gagal memuat sesi ujian.";
+                toast.error(message);
+                persistResumeNotice(message);
             }
         } finally {
             setLoading(false);
@@ -106,7 +118,8 @@ export const useExamLogic = ({
         startHeartbeat,
         setLoading,
         syncAbsentSeconds,
-        syncTime
+        syncTime,
+        persistResumeNotice
     ]);
 
     useEffect(() => {
