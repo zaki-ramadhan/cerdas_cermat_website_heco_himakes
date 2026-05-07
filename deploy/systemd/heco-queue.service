@@ -1,0 +1,18 @@
+[Unit]
+Description=HECO Laravel Queue Worker
+After=network.target
+
+[Service]
+Type=simple
+User=apache
+Group=apache
+Restart=always
+RestartSec=5
+WorkingDirectory=/var/www/html/cerdas_cermat_website_heco_himakes/backend
+ExecStart=/usr/bin/php artisan queue:work --tries=3 --sleep=3 --timeout=120
+ExecReload=/usr/bin/php artisan queue:restart
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

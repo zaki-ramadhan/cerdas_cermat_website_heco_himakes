@@ -1,0 +1,1 @@
+* * * * * cd /var/www/html/cerdas_cermat_website_heco_himakes/backend && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
