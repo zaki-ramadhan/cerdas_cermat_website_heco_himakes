@@ -46,16 +46,6 @@ const ExamModals = ({
                 cancelText="Cek Lagi" 
                 type="warning" 
             />
-            <ConfirmModal 
-                isOpen={isDownloadModalOpen} 
-                onClose={onDownloadCancel} 
-                onConfirm={onDownloadConfirm} 
-                title="Simpan Rekaman?" 
-                message="Unduh rekaman video sebagai bukti?" 
-                confirmText="Unduh" 
-                cancelText="Lewati" 
-                type="info" 
-            />
         </>
     );
 };

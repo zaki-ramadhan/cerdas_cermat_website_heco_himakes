@@ -4,10 +4,9 @@ import api from '@/api/axios';
 import { useExamSession } from './exam/useExamSession';
 import { useExamQuestions } from './exam/useExamQuestions';
 import { useExamAnswers } from './exam/useExamAnswers';
-import { getParticipantCompletedExamRoute } from '@/utils/participantExamRoutes';
 
 export const useExamLogic = ({
-    user, navigate, stopRecording, uploadEvidence, downloadRecording,
+    user, navigate, stopRecording, uploadEvidence,
     syncTime, syncAbsentSeconds, isViolationModalOpen, getAbsentSeconds
 }) => {
     const session = useExamSession({ user, navigate, stopRecording, uploadEvidence, syncTime, syncAbsentSeconds, isViolationModalOpen, getAbsentSeconds });
@@ -118,11 +117,6 @@ export const useExamLogic = ({
         };
     }, [initExam, stopHeartbeat, stopRecording]);
 
-    const handleActualDownload = async () => {
-        if (session.recordedBlob) await downloadRecording(session.recordedBlob);
-        navigate(getParticipantCompletedExamRoute(session.finalExamStatus));
-    };
-
     return {
         questions: quest.questions,
         currentIdx: quest.currentIdx,
@@ -141,15 +135,10 @@ export const useExamLogic = ({
         isDisqualified: session.isDisqualified,
         submitting: session.submitting,
         queuedFinishState: session.queuedFinishState,
-        recordedBlob: session.recordedBlob,
-        isDownloadModalOpen: session.isDownloadModalOpen,
-        finalResultPath: getParticipantCompletedExamRoute(session.finalExamStatus),
-        setIsDownloadModalOpen: session.setIsDownloadModalOpen,
         handleOptionSelect: ans.handleOptionSelect,
         handleToggleFlag: () => quest.handleToggleFlag(ans.answers),
         handleAutoSubmit: session.handleAutoSubmit,
         handleForcedSubmit: session.handleForcedSubmit,
         handleDisqualified: session.handleDisqualified,
-        handleActualDownload
     };
 };

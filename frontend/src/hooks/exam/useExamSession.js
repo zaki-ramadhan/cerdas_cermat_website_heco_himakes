@@ -17,8 +17,6 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
     const [isExamComplete, setIsExamComplete] = useState(false);
     const [isDisqualified, setIsDisqualified] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [recordedBlob, setRecordedBlob] = useState(null);
-    const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
     const [initialViolationCount, setInitialViolationCount] = useState(0);
     const [queuedFinishState, setQueuedFinishState] = useState(null);
     const [finalExamStatus, setFinalExamStatus] = useState(null);
@@ -156,12 +154,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
 
             toast.dismiss(tid);
 
-            if (showDownload && blob && blob.size > 0) {
-                setRecordedBlob(blob);
-                setIsDownloadModalOpen(true);
-            } else {
-                navigate(getParticipantCompletedExamRoute(finalStatus));
-            }
+            navigate(getParticipantCompletedExamRoute(finalStatus));
         } catch (e) {
             toast.dismiss(tid);
 
@@ -291,12 +284,7 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
             autoClose: 4000
         });
 
-        if (blob && blob.size > 0) {
-            setRecordedBlob(blob);
-            setIsDownloadModalOpen(true);
-        } else {
-            navigate(getParticipantCompletedExamRoute(resolvedFinalStatus));
-        }
+        navigate(getParticipantCompletedExamRoute(resolvedFinalStatus));
     }, [isExamComplete, isDisqualified, stopHeartbeat, persistExamResult, stopRecording, navigate, uploadEvidence]);
 
     const flushQueuedFinish = useCallback(async () => {
@@ -371,8 +359,6 @@ export const useExamSession = ({ user, navigate, stopRecording, uploadEvidence, 
         isExamComplete, setIsExamComplete,
         isDisqualified,
         submitting, setSubmitting,
-        recordedBlob, setRecordedBlob,
-        isDownloadModalOpen, setIsDownloadModalOpen,
         initialViolationCount, setInitialViolationCount,
         finalExamStatus,
         queuedFinishState,

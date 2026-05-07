@@ -39,7 +39,7 @@ const ExamMain = () => {
     });
     const isMobileLimitedProctoring = storedDeviceType === 'mobile';
 
-    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, uploadEvidence, downloadRecording } = useMediaRecorder(user);
+    const { webcamRef, setScreenStream, registerWebcamStream, stopRecording, captureSnapshot, recordAndUploadClip, uploadEvidence } = useMediaRecorder(user);
 
     const examRef = React.useRef(null);
     const syncTimeRef = React.useRef(null);
@@ -73,7 +73,7 @@ const ExamMain = () => {
 
     const exam = useExamLogic({
         user, navigate, stopRecording, uploadEvidence,
-        downloadRecording, syncTime: handleSyncTime,
+        syncTime: handleSyncTime,
         syncAbsentSeconds: handleSyncAbsentSeconds,
         isViolationModalOpen,
         getAbsentSeconds: () => absentSecondsRef.current
@@ -125,7 +125,7 @@ const ExamMain = () => {
         captureSnapshot
     });
 
-    const isLowLightLockOpen = isProctoringActive && isLowLight && !exam.isDisqualified && !exam.isDownloadModalOpen && !isConfirmOpen && !isViolationModalOpen;
+    const isLowLightLockOpen = isProctoringActive && isLowLight && !exam.isDisqualified && !isConfirmOpen && !isViolationModalOpen;
 
     React.useEffect(() => {
         syncTimeRef.current = syncTime;
@@ -143,7 +143,6 @@ const ExamMain = () => {
     const isOfflineLockOpen =
         !exam.isDisqualified &&
         !exam.isExamComplete &&
-        !exam.isDownloadModalOpen &&
         (isOffline || !!exam.queuedFinishState);
 
     const [maintenanceNotice, setMaintenanceNotice] = useState(() => getCachedMaintenanceNotice());
@@ -253,9 +252,9 @@ const ExamMain = () => {
                 setIsConfirmOpen={setIsConfirmOpen}
                 confirmMessage={confirmMessage}
                 onAutoSubmit={exam.handleAutoSubmit}
-                isDownloadModalOpen={exam.isDownloadModalOpen}
-                onDownloadCancel={() => navigate(exam.finalResultPath)}
-                onDownloadConfirm={exam.handleActualDownload}
+                isDownloadModalOpen={false}
+                onDownloadCancel={() => {}}
+                onDownloadConfirm={() => {}}
                 shouldShowAbsentViolation={simulationMode.shouldEnforceAbsenceRules}
             />
 

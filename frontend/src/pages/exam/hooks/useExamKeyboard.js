@@ -8,7 +8,7 @@ export const useExamKeyboard = ({
             const targetTag = e.target?.tagName?.toLowerCase();
             const isTypingContext = ['input', 'textarea', 'select'].includes(targetTag) || e.target?.isContentEditable;
             if (isTypingContext) return;
-            if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || isLowLightLockOpen || isOfflineLockOpen || exam.isDownloadModalOpen) return;
+            if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || isLowLightLockOpen || isOfflineLockOpen) return;
             const key = e.key.toLowerCase();
 
             if (key === 'arrowright' || key === 'enter') {

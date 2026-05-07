@@ -1,14 +1,41 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { Bell, ShieldAlert, Info, Loader2 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
-import { id } from "date-fns/locale";
 import DOMPurify from "dompurify";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import echo from "@/api/echo";
 import { cn } from "@/utils/utils";
 import { Tooltip, HeaderDropdown } from "@/components/ui";
 import StateDisplay from "@/components/admin/StateDisplay";
+
+const formatNotificationTime = (value) => {
+    if (!value) return "";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+
+    const diffSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+    if (diffSeconds < 60) return "baru saja";
+
+    const diffMinutes = Math.floor(diffSeconds / 60);
+    if (diffMinutes < 60) return `${diffMinutes} mnt lalu`;
+
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours} jam lalu`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `${diffDays} hari lalu`;
+
+    const diffWeeks = Math.floor(diffDays / 7);
+    if (diffDays < 30) return `${diffWeeks} mgg lalu`;
+
+    const diffMonths = Math.floor(diffDays / 30);
+    if (diffDays < 365) return `${diffMonths} bln lalu`;
+
+    const diffYears = Math.floor(diffDays / 365);
+    return `${diffYears} thn lalu`;
+};
 
 const NotificationCenter = () => {
     const navigate = useNavigate();
@@ -49,6 +76,24 @@ const NotificationCenter = () => {
         return () => clearInterval(interval);
     }, [fetchNotifications]);
 
+    useEffect(() => {
+        if (!localStorage.getItem("token")) return;
+
+        const channel = echo.private('admin-notifications')
+            .listen('.violation.logged', fetchNotifications)
+            .listen('.participant.registered', fetchNotifications)
+            .listen('.email.progress', fetchNotifications)
+            .listen('.database.changed', fetchNotifications);
+
+        return () => {
+            channel.stopListening('.violation.logged');
+            channel.stopListening('.participant.registered');
+            channel.stopListening('.email.progress');
+            channel.stopListening('.database.changed');
+            echo.leaveChannel('admin-notifications');
+        };
+    }, [fetchNotifications]);
+
     const markAllAsRead = async () => {
         const previousCount = unreadCount;
         const previousNotifications = notifications;
@@ -69,7 +114,7 @@ const NotificationCenter = () => {
 
     return (
         <HeaderDropdown
-            className="w-80"
+            className="w-[22rem]"
             trigger={(isOpen) => (
                 <Tooltip content="Notifikasi Sistem" side="bottom">
                     <button className={cn("w-10 h-10 flex items-center justify-center rounded-xl transition-all cursor-pointer relative group", isOpen ? "bg-zinc-100 text-zinc-900 shadow-inner" : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100")}>
@@ -110,8 +155,8 @@ const NotificationCenter = () => {
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex justify-between items-start gap-3">
-                                                <p className="text-xs font-bold text-zinc-900 truncate">{n.title}</p>
-                                                <span className="text-[10px] text-zinc-400">{n.time ? formatDistanceToNow(new Date(n.time), { addSuffix: true, locale: id }) : ""}</span>
+                                                <p className="text-xs font-bold text-zinc-900 line-clamp-2 pr-1">{n.title}</p>
+                                                <span className="text-[10px] text-zinc-400 whitespace-nowrap">{formatNotificationTime(n.time)}</span>
                                             </div>
                                             <p className="text-[11px] text-zinc-600 line-clamp-2 mt-0.5" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(n.message) }} />
                                         </div>

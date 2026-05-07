@@ -7,10 +7,10 @@ export const useLowLightMonitor = ({
     logEventWithMedia,
     captureSnapshot,
     intervalMs = 2000,
-    thresholdLow = 35,
-    thresholdOk = 50,
-    samplesToTrigger = 4,
-    samplesToRecover = 2,
+    thresholdLow = 32,
+    thresholdOk = 46,
+    samplesToTrigger = 5,
+    samplesToRecover = 3,
     toastCooldownMs = 120000,
     logCooldownMs = 120000,
     enableToast = true,
@@ -23,6 +23,8 @@ export const useLowLightMonitor = ({
     const isLowLightRef = useRef(false);
     const lastWarnAtRef = useRef(0);
     const lastLogAtRef = useRef(0);
+    const hasWarnedCurrentStateRef = useRef(false);
+    const recentBrightnessRef = useRef([]);
 
     const canvas = useMemo(() => {
         const c = document.createElement("canvas");
@@ -36,6 +38,8 @@ export const useLowLightMonitor = ({
             lowStreakRef.current = 0;
             okStreakRef.current = 0;
             isLowLightRef.current = false;
+            hasWarnedCurrentStateRef.current = false;
+            recentBrightnessRef.current = [];
             const t = setTimeout(() => {
                 setIsLowLight(false);
                 setAvgBrightness(null);
@@ -54,7 +58,11 @@ export const useLowLightMonitor = ({
 
             try {
                 ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-                const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                const focusWidth = Math.max(16, Math.floor(canvas.width * 0.55));
+                const focusHeight = Math.max(16, Math.floor(canvas.height * 0.65));
+                const offsetX = Math.floor((canvas.width - focusWidth) / 2);
+                const offsetY = Math.floor((canvas.height - focusHeight) / 2);
+                const img = ctx.getImageData(offsetX, offsetY, focusWidth, focusHeight).data;
 
                 let sum = 0;
                 for (let i = 0; i < img.length; i += 4) {
@@ -63,7 +71,11 @@ export const useLowLightMonitor = ({
                     const b = img[i + 2];
                     sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
                 }
-                const avg = sum / (img.length / 4);
+                const instantAvg = sum / (img.length / 4);
+                const history = recentBrightnessRef.current;
+                history.push(instantAvg);
+                if (history.length > 4) history.shift();
+                const avg = history.reduce((total, value) => total + value, 0) / history.length;
 
                 setAvgBrightness(Math.round(avg));
 
@@ -91,9 +103,13 @@ export const useLowLightMonitor = ({
                 if (nextLow !== isLowLightRef.current) {
                     isLowLightRef.current = nextLow;
                     setIsLowLight(nextLow);
+                    if (!nextLow) {
+                        hasWarnedCurrentStateRef.current = false;
+                    }
                 }
 
                 if (!nextLow) return;
+                if (hasWarnedCurrentStateRef.current) return;
 
                 const now = Date.now();
                 if (enableToast && now - lastWarnAtRef.current > toastCooldownMs) {
@@ -121,6 +137,8 @@ export const useLowLightMonitor = ({
                     evidenceFile ? "image" : null,
                     0
                 );
+
+                hasWarnedCurrentStateRef.current = true;
             } catch (e) {
                 if (import.meta.env.DEV) {
                     console.debug("Low-light monitor error:", e);

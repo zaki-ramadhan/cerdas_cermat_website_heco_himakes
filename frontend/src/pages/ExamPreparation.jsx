@@ -73,9 +73,10 @@ const ExamPreparation = () => {
         enableToast: false,
         enableLog: false,
         intervalMs: 2000,
-        thresholdLow: 35,
-        thresholdOk: 50,
-        samplesToTrigger: 4
+        thresholdLow: 32,
+        thresholdOk: 46,
+        samplesToTrigger: 5,
+        samplesToRecover: 3,
     });
 
     useEffect(() => {
