@@ -1,12 +1,44 @@
 import React, { useState } from "react";
 import { Bell, Loader2, ShieldAlert, Info, ChevronUp, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { formatDistanceToNow, format } from "date-fns";
+import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import DOMPurify from "dompurify";
 import { useNavigate } from "react-router";
 import { Tooltip } from "@/components/ui";
 import { cn } from "@/utils/utils";
+
+const formatNotificationTime = (value) => {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
+    const diffSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+
+    if (diffSeconds < 60) return "baru saja";
+
+    const diffMinutes = Math.floor(diffSeconds / 60);
+    if (diffMinutes < 60) return `${diffMinutes} mnt lalu`;
+
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours} jam lalu`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `${diffDays} hari lalu`;
+
+    const diffWeeks = Math.floor(diffDays / 7);
+    if (diffDays < 30) return `${diffWeeks} mgg lalu`;
+
+    const diffMonths = Math.floor(diffDays / 30);
+    if (diffDays < 365) return `${diffMonths} bln lalu`;
+
+    const diffYears = Math.floor(diffDays / 365);
+    return `${diffYears} thn lalu`;
+};
 
 const NotificationPanel = ({
     notifications, setNotifications, unreadCount,
@@ -42,11 +74,11 @@ const NotificationPanel = ({
             </div>
             <div className="min-w-0 flex-1">
                 <div className="flex justify-between items-start gap-3 mb-1">
-                    <p className={cn("text-sm md:text-xs leading-snug truncate", !isRead ? "font-bold text-zinc-900" : "font-semibold text-zinc-500")}>
+                    <p className={cn("text-sm md:text-xs leading-snug line-clamp-2 pr-1", !isRead ? "font-bold text-zinc-900" : "font-semibold text-zinc-500")}>
                         {n.title}
                     </p>
                     <span className="text-[10px] font-medium text-zinc-400 whitespace-nowrap px-1.5 py-0.5">
-                        {n.time ? formatDistanceToNow(new Date(n.time), { addSuffix: true, locale: id }).replace("sekitar ", "") : ""}
+                        {formatNotificationTime(n.time)}
                     </span>
                 </div>
                 <p
@@ -89,7 +121,7 @@ const NotificationPanel = ({
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            className="fixed md:absolute top-20 md:top-full left-auto right-4 w-[280px] md:w-80 bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden z-50 origin-top md:origin-top-right"
+                            className="fixed md:absolute top-20 md:top-full left-auto right-4 w-[300px] md:w-[22rem] bg-white border border-zinc-200 shadow-md rounded-2xl overflow-hidden z-50 origin-top md:origin-top-right"
                         >
                             <div className="px-5 py-3 md:px-4 md:py-2.5 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50 relative z-20">
                                 <div className="flex items-center gap-2">

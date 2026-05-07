@@ -6,6 +6,17 @@ import { resolveLogMediaUrl } from "@/utils/proctoringMedia";
 const RECORDING_EVIDENCE_EVENT = "full_recording_evidence";
 const SESSION_RECORDING_EVENT = "session_recording_evidence";
 
+const parseLogTime = (value) => {
+    if (!value) return null;
+
+    const normalized = typeof value === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+        ? value.replace(" ", "T")
+        : value;
+    const date = new Date(normalized);
+
+    return Number.isNaN(date.getTime()) ? null : date.getTime();
+};
+
 const isSessionRecordingReason = (reason = null) => [
     "exam_completed",
     "exam_forced_submitted",
@@ -58,6 +69,47 @@ const buildStandaloneRecordingRow = (log, index) => {
     };
 };
 
+const findRelatedViolationRow = (groupedRows, evidenceLog, fallbackIndex) => {
+    const relatedEventType = evidenceLog?.details?.reason || null;
+    if (!relatedEventType) return null;
+
+    const evidenceTime = parseLogTime(evidenceLog?.created_at);
+    const evidenceAttemptId = evidenceLog?.exam_attempt_id ?? null;
+
+    const candidates = groupedRows.filter(({ row }) =>
+        row?.event_type === relatedEventType &&
+        (evidenceAttemptId === null || row?.exam_attempt_id === evidenceAttemptId)
+    );
+
+    if (candidates.length === 0) {
+        return null;
+    }
+
+    if (evidenceTime === null) {
+        return candidates.reduce((best, candidate) => {
+            if (!best) return candidate;
+            return Math.abs(candidate.index - fallbackIndex) < Math.abs(best.index - fallbackIndex) ? candidate : best;
+        }, null);
+    }
+
+    return candidates.reduce((best, candidate) => {
+        const candidateTime = parseLogTime(candidate?.row?.created_at);
+        const candidateDelta = candidateTime === null ? Number.MAX_SAFE_INTEGER : Math.abs(evidenceTime - candidateTime);
+        const bestTime = best ? parseLogTime(best?.row?.created_at) : null;
+        const bestDelta = bestTime === null ? Number.MAX_SAFE_INTEGER : Math.abs(evidenceTime - bestTime);
+
+        if (!best || candidateDelta < bestDelta) {
+            return candidate;
+        }
+
+        if (candidateDelta === bestDelta) {
+            return Math.abs(candidate.index - fallbackIndex) < Math.abs(best.index - fallbackIndex) ? candidate : best;
+        }
+
+        return best;
+    }, null);
+};
+
 const groupViolationLogs = (rawLogs = []) => {
     const groupedRows = [];
     const pendingEvidenceLogs = [];
@@ -91,17 +143,9 @@ const groupViolationLogs = (rawLogs = []) => {
     });
 
     pendingEvidenceLogs.forEach(({ log, index }) => {
-        const relatedEventType = log?.details?.reason || null;
-        const target = [...groupedRows]
-            .reverse()
-            .find(({ row, index: rowIndex }) =>
-                rowIndex <= index &&
-                row?.exam_attempt_id === log?.exam_attempt_id &&
-                row?.event_type === relatedEventType
-            );
-
         const linkedMedia = buildMediaItem(log, "linked", index);
         if (!linkedMedia) return;
+        const target = findRelatedViolationRow(groupedRows, log, index);
 
         if (!target) {
             groupedRows.push({

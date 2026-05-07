@@ -41,6 +41,47 @@ const formatTimestampTimeOnly = (value) => {
     return date ? `${date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB` : "-";
 };
 
+const resolveRelatedIncidentGroup = (groups, evidenceLog, fallbackIndex) => {
+    const relatedEventType = evidenceLog?.details?.reason || null;
+    if (!relatedEventType) return null;
+
+    const evidenceTime = parseTimestamp(evidenceLog?.created_at)?.getTime() ?? null;
+    const evidenceAttemptId = evidenceLog?.exam_attempt_id ?? null;
+
+    const candidates = groups.filter((group) =>
+        group?.log?.event_type === relatedEventType &&
+        (evidenceAttemptId === null || group?.log?.exam_attempt_id === evidenceAttemptId)
+    );
+
+    if (candidates.length === 0) {
+        return null;
+    }
+
+    if (evidenceTime === null) {
+        return candidates.reduce((best, candidate) => {
+            if (!best) return candidate;
+            return Math.abs(candidate.index - fallbackIndex) < Math.abs(best.index - fallbackIndex) ? candidate : best;
+        }, null);
+    }
+
+    return candidates.reduce((best, candidate) => {
+        const candidateTime = parseTimestamp(candidate?.log?.created_at)?.getTime() ?? null;
+        const candidateDelta = candidateTime === null ? Number.MAX_SAFE_INTEGER : Math.abs(evidenceTime - candidateTime);
+        const bestTime = best ? parseTimestamp(best?.log?.created_at)?.getTime() ?? null : null;
+        const bestDelta = bestTime === null ? Number.MAX_SAFE_INTEGER : Math.abs(evidenceTime - bestTime);
+
+        if (!best || candidateDelta < bestDelta) {
+            return candidate;
+        }
+
+        if (candidateDelta === bestDelta) {
+            return Math.abs(candidate.index - fallbackIndex) < Math.abs(best.index - fallbackIndex) ? candidate : best;
+        }
+
+        return best;
+    }, null);
+};
+
 const getEvidenceMetaParts = (log) => {
     const evidenceCtx = log?.details?.context || null;
     const evidenceMetaParts = [];
@@ -95,13 +136,9 @@ const createIncidentGroups = (logs = []) => {
     });
 
     pendingEvidenceLogs.forEach(({ log, index }) => {
-        const relatedEventType = log?.details?.reason || null;
-        const targetGroup = [...groups]
-            .reverse()
-            .find((group) => group.index <= index && group.log?.event_type === relatedEventType);
-
         const linkedEvidence = buildEvidenceItem(log, "linked", index);
         if (!linkedEvidence) return;
+        const targetGroup = resolveRelatedIncidentGroup(groups, log, index);
 
         if (targetGroup) {
             targetGroup.evidenceItems.push(linkedEvidence);
