@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use Illuminate\Database\Eloquent\Model;
 use App\Models\Option;
 use App\Models\Question;
 use Illuminate\Database\Seeder;
@@ -49,42 +50,44 @@ class WordQuestionBankSeeder extends Seeder
     {
         $validDatasets = $this->loadSeedDatasets();
 
-        DB::transaction(function () use ($validDatasets) {
-            $this->truncateQuestionBank();
+        Model::withoutEvents(function () use ($validDatasets) {
+            DB::transaction(function () use ($validDatasets) {
+                $this->truncateQuestionBank();
 
-            foreach ($validDatasets as $dataset) {
-                $category = Category::create([
-                    'name' => $dataset['category'],
-                    'description' => $dataset['description'],
-                ]);
-
-                foreach ($dataset['questions'] as $index => $questionPayload) {
-                    $question = Question::create([
-                        'category_id' => $category->id,
-                        'question_text' => $questionPayload['question_text'],
-                        'points' => 1,
+                foreach ($validDatasets as $dataset) {
+                    $category = Category::create([
+                        'name' => $dataset['category'],
+                        'description' => $dataset['description'],
                     ]);
 
-                    $correctIndex = $questionPayload['correct_index'] ?? $dataset['answers'][$index] ?? null;
-                    if (!is_int($correctIndex)) {
-                        throw new RuntimeException("Kunci jawaban soal nomor " . ($index + 1) . " pada kategori {$dataset['category']} tidak valid.");
+                    foreach ($dataset['questions'] as $index => $questionPayload) {
+                        $question = Question::create([
+                            'category_id' => $category->id,
+                            'question_text' => $questionPayload['question_text'],
+                            'points' => 1,
+                        ]);
+
+                        $correctIndex = $questionPayload['correct_index'] ?? $dataset['answers'][$index] ?? null;
+                        if (!is_int($correctIndex)) {
+                            throw new RuntimeException("Kunci jawaban soal nomor " . ($index + 1) . " pada kategori {$dataset['category']} tidak valid.");
+                        }
+
+                        $options = [];
+
+                        foreach ($questionPayload['options'] as $optionIndex => $optionText) {
+                            $options[] = [
+                                'question_id' => $question->id,
+                                'option_text' => $optionText,
+                                'is_correct' => $optionIndex === $correctIndex,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                        }
+
+                        Option::insert($options);
                     }
-
-                    $options = [];
-
-                    foreach ($questionPayload['options'] as $optionIndex => $optionText) {
-                        $options[] = [
-                            'question_id' => $question->id,
-                            'option_text' => $optionText,
-                            'is_correct' => $optionIndex === $correctIndex,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ];
-                    }
-
-                    Option::insert($options);
                 }
-            }
+            });
         });
 
         $this->command?->info('Seeder Word berhasil dijalankan.');
