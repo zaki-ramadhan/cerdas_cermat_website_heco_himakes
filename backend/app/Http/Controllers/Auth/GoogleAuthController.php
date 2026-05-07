@@ -19,8 +19,9 @@ class GoogleAuthController extends Controller
     {
         $staleTokenIds = $user->tokens()
             ->orderByDesc('created_at')
-            ->skip($maxActiveTokens)
-            ->pluck('id');
+            ->pluck('id')
+            ->slice($maxActiveTokens)
+            ->values();
 
         if ($staleTokenIds->isNotEmpty()) {
             $user->tokens()->whereIn('id', $staleTokenIds)->delete();
