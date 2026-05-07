@@ -86,7 +86,7 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
                         <div className="space-y-4">
                             <div className="space-y-3">
                                 <p className="text-zinc-600 text-[11px] sm:text-xs md:text-sm leading-relaxed">
-                                    Anda akan membersihkan log aktivitas sistem. Log yang dihapus tidak dapat dikembalikan.
+                                    Anda akan menghapus log aktivitas sistem sesuai rentang waktu yang dipilih. Log yang dihapus tidak dapat dikembalikan.
                                 </p>
                                 <ActionImpactNotice
                                     title="Dampak Penghapusan"
@@ -100,6 +100,9 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
 
                             <div className="space-y-2">
                                 <Label className="text-zinc-700 font-bold text-xs">Pilih Rentang Waktu</Label>
+                                <p className="text-[11px] text-zinc-500 leading-relaxed">
+                                    Opsi di bawah akan menghapus log yang tercatat dalam rentang waktu terakhir sesuai pilihan Anda.
+                                </p>
 
                                 <div className="relative">
                                     <button

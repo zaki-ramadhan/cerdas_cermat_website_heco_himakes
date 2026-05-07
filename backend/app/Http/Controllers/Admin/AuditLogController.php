@@ -166,17 +166,23 @@ class AuditLogController extends Controller
 
             return DB::transaction(function () use ($days) {
                 $query = ActivityLog::adminActors();
+                $windowLabel = 'semua data log audit';
 
                 if ($days > 0) {
-                    $query->where('created_at', '<', now()->subDays($days));
+                    $windowStart = now()->subDays($days);
+                    $windowLabel = "log audit dalam {$days} hari terakhir";
+
+                    $query->whereBetween('created_at', [$windowStart, now()]);
                 }
 
                 $count = $query->delete();
 
-                $this->logActivity('Menghapus', 'Log Audit', "Membersihkan {$count} data log audit (lebih lama dari {$days} hari).");
+                $this->logActivity('Menghapus', 'Log Audit', "Membersihkan {$count} {$windowLabel}.");
 
                 return response()->json([
-                    'message' => "Berhasil menghapus {$count} data log.",
+                    'message' => $days > 0
+                        ? "Berhasil menghapus {$count} data log dalam {$days} hari terakhir."
+                        : "Berhasil menghapus {$count} data log.",
                     'count' => $count
                 ]);
             });
