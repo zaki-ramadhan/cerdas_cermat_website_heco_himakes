@@ -14,8 +14,10 @@ const PreparationStep2 = ({
     retryKey, webcamRef, handleUserMedia, handleUserMediaError,
     cameraReady, micReady, screenReady, browserSupported, isOnline,
     isLowLight,
-    requestMediaAccess, requestScreenShare, onNext
+    requestMediaAccess, requestScreenShare, onNext, isMobileDevice, nextLabel = "Lanjut"
 }) => {
+    const isPreparationReady = cameraReady && micReady && screenReady && isOnline && browserSupported && !isMobileDevice;
+
     return (
         <div className="w-full max-w-3xl">
             <Card className="border border-slate-200 shadow-sm bg-white overflow-hidden">
@@ -26,8 +28,8 @@ const PreparationStep2 = ({
                         </div>
                         <h2 className="text-sm font-bold text-slate-700">Persiapan Sesi Ujian</h2>
                     </div>
-                    <Badge variant={(cameraReady && micReady && screenReady) ? 'success' : 'secondary'} className="py-1.5 rounded-md font-medium">
-                        {(cameraReady && micReady && screenReady) ? 'Siap' : 'Menunggu Akses'}
+                    <Badge variant={isPreparationReady ? 'success' : 'secondary'} className="py-1.5 rounded-md font-medium">
+                        {isPreparationReady ? 'Siap' : 'Menunggu Akses'}
                     </Badge>
                 </div>
                 <CardContent className="grid lg:grid-cols-5 gap-8 p-6">
@@ -76,6 +78,17 @@ const PreparationStep2 = ({
                                 </div>
                             </div>
                         )}
+                        {isMobileDevice && (
+                            <div className="bg-red-50/80 p-3 rounded-lg border border-red-100 flex items-start gap-3">
+                                <div className="p-1.5 bg-red-100 rounded-md">
+                                    <AlertCircle className="w-3.5 h-3.5 text-red-700" />
+                                </div>
+                                <div className="space-y-1">
+                                    <h3 className={`${participantMicroLabelClass} text-red-800`}>PERANGKAT TIDAK DIDUKUNG</h3>
+                                    <p className={`text-red-700 ${preparationNoticeBodyClass}`}>Ujian hanya bisa dimulai dari desktop atau laptop karena browser mobile tidak mendukung berbagi seluruh layar secara konsisten.</p>
+                                </div>
+                            </div>
+                        )}
                         <p className="text-xs text-slate-500 text-center">Pastikan wajah Anda terlihat jelas dalam kotak di atas.</p>
                     </div>
                     <div className="lg:col-span-2 flex flex-col justify-between py-2">
@@ -92,6 +105,7 @@ const PreparationStep2 = ({
                             <div className="space-y-2">
                                 <CheckItem label="Browser Support" status={browserSupported} />
                                 <CheckItem label="Koneksi Internet" status={isOnline} />
+                                <CheckItem label="Perangkat Desktop / Laptop" status={!isMobileDevice} />
                                 <CheckItem label="Akses Kamera" status={cameraReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Mikrofon" status={micReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Layar" status={screenReady} onRetry={requestScreenShare} />
@@ -103,10 +117,10 @@ const PreparationStep2 = ({
                         </div>
                         <Button
                             className="w-full mt-6 bg-slate-700 hover:bg-slate-800 text-white rounded-lg h-11 text-sm font-medium transition-all"
-                            disabled={!cameraReady || !micReady || !screenReady || !isOnline || !browserSupported}
+                            disabled={!isPreparationReady}
                             onClick={onNext}
                         >
-                            Lanjut <ArrowRight className="ml-2 w-4 h-4" />
+                            {nextLabel} <ArrowRight className="ml-2 w-4 h-4" />
                         </Button>
                     </div>
                 </CardContent>

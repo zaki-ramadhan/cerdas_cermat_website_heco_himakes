@@ -5,6 +5,7 @@ const AuditLogsToolbar = ({
     searchTerm, setSearchTerm,
     filterAction, setFilterAction,
     filterTarget, setFilterTarget,
+    filterRole, setFilterRole,
     sortConfig, setSortConfig,
     loading
 }) => {
@@ -24,6 +25,8 @@ const AuditLogsToolbar = ({
         { v: "FORCE_DELETED", l: "Hapus Permanen" },
         { v: "LOGIN", l: "Login" },
         { v: "LOGOUT", l: "Logout" },
+        { v: "SEND", l: "Kirim Email/Data" },
+        { v: "EXPORT", l: "Ekspor Data" },
     ];
 
     const targetOptions = [
@@ -34,6 +37,12 @@ const AuditLogsToolbar = ({
         { v: "Category", l: "Kategori" },
         { v: "AccessCode", l: "Kode Akses" },
         { v: "Setting", l: "Pengaturan" },
+    ];
+
+    const roleOptions = [
+        { v: "all", l: "Semua Role" },
+        { v: "super_admin", l: "Super Admin" },
+        { v: "admin", l: "Admin" },
     ];
 
     return (
@@ -58,6 +67,12 @@ const AuditLogsToolbar = ({
                     currentValue={filterTarget}
                     onValueChange={setFilterTarget}
                     placeholder="Filter Target"
+                />
+                <AdminToolbar.Filter
+                    options={roleOptions}
+                    currentValue={filterRole}
+                    onValueChange={setFilterRole}
+                    placeholder="Filter Role"
                 />
             </div>
         </AdminToolbar>

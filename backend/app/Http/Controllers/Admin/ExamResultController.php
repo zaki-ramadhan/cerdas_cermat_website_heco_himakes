@@ -17,9 +17,12 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use Carbon\Carbon;
+use App\Traits\LogsActivity;
 
 class ExamResultController extends Controller
 {
+    use LogsActivity;
+
     public function index(Request $request)
     {
         try {
@@ -341,6 +344,7 @@ class ExamResultController extends Controller
         }
 
         SendExamResultsJob::dispatch($lockKey);
+        $this->logActivity('SEND', 'ExamResults', 'Menjadwalkan pengiriman email hasil ujian ke peserta yang belum menerima hasil.');
         return $this->success(null, 'Proses pengiriman hasil ujian dimulai.');
     }
 }

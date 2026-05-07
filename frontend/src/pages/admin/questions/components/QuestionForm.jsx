@@ -18,10 +18,6 @@ export const QuestionForm = ({ formData, setFormData, categories, editMode, erro
         }
     }, [formData.options, setFormData]);
 
-    useEffect(() => {
-        if (formData.points == null) setFormData(prev => ({ ...prev, points: 1 }));
-    }, [formData.points, setFormData]);
-
     const handleOptionChange = (index, value) => {
         const newOptions = [...(formData.options || [])];
         if (!newOptions[index]) newOptions[index] = { option_text: "", is_correct: false };
@@ -41,7 +37,7 @@ export const QuestionForm = ({ formData, setFormData, categories, editMode, erro
 
     return (
         <div className="space-y-6 text-left">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
                     <label className={cn("text-xs font-semibold uppercase tracking-wider", errors.category_id ? "text-red-600" : "text-zinc-400")}>
                         Kategori Soal <span className="text-red-500">*</span>
@@ -59,23 +55,6 @@ export const QuestionForm = ({ formData, setFormData, categories, editMode, erro
                         {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                     {errors.category_id && <div className="flex items-center gap-1.5 text-red-600 animate-in slide-in-from-left-1 duration-200"><AlertCircle size={12} /><p className="text-[11px] font-semibold">{errors.category_id[0]}</p></div>}
-                </div>
-
-                <div className="space-y-2">
-                    <label className={cn("text-xs font-semibold uppercase tracking-wider", errors.points ? "text-red-600" : "text-zinc-400")}>
-                        Poin Soal <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="number"
-                        min="0"
-                        value={formData.points || 0}
-                        className={cn(
-                            "w-full bg-white border rounded-xl h-11 px-4 text-sm focus:ring-4 outline-none transition-all shadow-sm font-medium",
-                            errors.points ? "border-red-500 ring-red-100 ring-4" : "border-zinc-200 focus:ring-zinc-100 focus:border-zinc-400"
-                        )}
-                        onChange={(e) => setFormData({ ...formData, points: parseInt(e.target.value) || 0 })}
-                    />
-                    {errors.points && <div className="flex items-center gap-1.5 text-red-600 animate-in slide-in-from-left-1 duration-200"><AlertCircle size={12} /><p className="text-[11px] font-semibold">{errors.points[0]}</p></div>}
                 </div>
             </div>
 

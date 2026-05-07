@@ -51,8 +51,11 @@ const ExamMain = () => {
                 }
             };
         } else if (!import.meta.env.DEV) {
+            try {
+                sessionStorage.setItem('exam_resume_required', '1');
+            } catch (e) { /* ignore storage errors */ }
             toast.error("Layar tidak dibagikan. Ujian tidak dapat dilanjutkan.");
-            setTimeout(() => navigate('/'), 3000);
+            setTimeout(() => navigate('/exam/prep'), 3000);
         }
     }, [setScreenStream, navigate]);
 

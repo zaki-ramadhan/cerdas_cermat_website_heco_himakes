@@ -266,6 +266,7 @@ class ProctoringController extends Controller
         $simulation = $request->query('simulation') === 'true';
         $accessCodeId = $request->query('access_code_id', 'all');
         $formalViolationExcludedEvents = ProctoringEventCatalog::excludedFromViolationCount();
+        $detailExcludedEvents = ProctoringEventCatalog::passiveListEvents();
 
         $query = ExamAttempt::query()
             ->select('exam_attempts.*')
@@ -277,14 +278,20 @@ class ProctoringController extends Controller
                 'user:id,name,email',
                 'accessCode:id,code',
                 'proctoringLogs' => fn($q) => $q
-                    ->select('id', 'exam_attempt_id', 'event_type')
-                    ->whereNotIn('event_type', $formalViolationExcludedEvents)
+                    ->select('id', 'exam_attempt_id', 'event_type', 'severity', 'details', 'created_at', 'media_path', 'media_type')
+                    ->whereNotIn('event_type', $detailExcludedEvents)
                     ->orderByDesc('created_at')
                     ->orderByDesc('id'),
             ])
             ->withCount([
                 'proctoringLogs as violations_count' => fn($q) =>
-                $q->whereNotIn('event_type', $formalViolationExcludedEvents)
+                    $q->whereNotIn('event_type', $formalViolationExcludedEvents),
+                'answers as correct_answers_count' => fn($q) =>
+                    $q->where('is_correct', true),
+                'answers as answered_count' => fn($q) =>
+                    $q->whereNotNull('option_id'),
+                'answers as flagged_count' => fn($q) =>
+                    $q->where('is_flagged', true),
             ])
             ->addSelect([
                 'latest_violation_event' => ProctoringLog::query()
@@ -543,6 +550,7 @@ class ProctoringController extends Controller
 
             $paginated->getCollection()->transform(function ($attempt) {
                 $attempt->is_timeout_dq = $attempt->latest_violation_event === 'absent_timeout';
+                $attempt->total_questions = is_array($attempt->question_order) ? count($attempt->question_order) : 60;
                 $attempt->penalty_breakdown = ViolationPenaltySettings::breakdownForEvents(
                     $attempt->proctoringLogs->pluck('event_type'),
                     $attempt->violation_penalties_snapshot

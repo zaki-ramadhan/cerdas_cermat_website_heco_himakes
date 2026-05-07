@@ -14,7 +14,7 @@ export const useExamLogic = ({
     const quest = useExamQuestions();
     const ans = useExamAnswers({ syncTime });
 
-    const { setQuestions, setFlagged } = quest;
+    const { setQuestions, setFlagged, setCurrentIdx } = quest;
     const { setAnswers } = ans;
 
     const {
@@ -41,8 +41,13 @@ export const useExamLogic = ({
                 headers: { 'X-Session-Token': token }
             });
             const ids = response.data.question_ids || [];
+            const storedQuestionIndex = Number.parseInt(localStorage.getItem('last_question_idx') || '0', 10);
+            const safeQuestionIndex = Number.isFinite(storedQuestionIndex)
+                ? Math.min(Math.max(storedQuestionIndex, 0), Math.max(ids.length - 1, 0))
+                : 0;
 
             setQuestions(ids.map(id => ({ id, is_placeholder: true })));
+            setCurrentIdx(safeQuestionIndex);
             setAnswers(response.data.answered_data || {});
             if (Array.isArray(response.data.flagged_question_ids)) {
                 const flaggedMap = response.data.flagged_question_ids.reduce((acc, qid) => {
@@ -66,7 +71,14 @@ export const useExamLogic = ({
             console.error("Exam initialization failed:", error);
             if (error.response?.status === 403) {
                 toast.error(error.response.data.message || "Akses ditolak.");
-                navigate('/');
+                if (localStorage.getItem('exam_attempt')) {
+                    try {
+                        sessionStorage.setItem('exam_resume_required', '1');
+                    } catch (e) { /* ignore storage errors */ }
+                    navigate('/exam/prep');
+                } else {
+                    navigate('/');
+                }
             } else {
                 toast.error("Gagal memuat sesi ujian.");
             }
@@ -77,6 +89,7 @@ export const useExamLogic = ({
         isSessionLoading,
         navigate,
         setQuestions,
+        setCurrentIdx,
         setAnswers,
         setFlagged,
         setInitialViolationCount,

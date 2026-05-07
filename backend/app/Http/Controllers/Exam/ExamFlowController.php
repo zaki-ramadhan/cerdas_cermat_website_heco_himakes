@@ -123,8 +123,9 @@ class ExamFlowController extends Controller
         $user = $request->user();
         $isAdmin = in_array($user->role, ['admin', 'super_admin']);
         $latestAttempt = $this->resolveLatestAttempt($user, $isAdmin);
+        $canResume = $this->canResumeAttempt($latestAttempt);
 
-        if (!$isAdmin && !$this->canResumeAttempt($latestAttempt)) {
+        if (!$isAdmin && !$canResume) {
             $accessStatus = $this->examService->getExamAccessStatus();
             if (!$accessStatus['active']) {
             return response()->json([
@@ -138,9 +139,16 @@ class ExamFlowController extends Controller
         $isBypass = $isAdmin && $request->input('is_bypass') === true;
         
         if (!$isBypass) {
-            $request->validate([
-                'code' => 'required|string',
+            $rules = [
                 'device_type' => 'required|string|in:desktop,mobile',
+            ];
+
+            if (!$canResume) {
+                $rules['code'] = 'required|string';
+            }
+
+            $request->validate([
+                ...$rules,
             ]);
         }
 

@@ -1,13 +1,17 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { CheckCircle2, Mail, ShieldAlert, XCircle } from 'lucide-react';
+import { toast } from 'react-toastify';
 
-import { Card } from '@/components/ui';
+import api from '@/api/axios';
+import ConfirmModal from '@/components/ConfirmModal';
+import { Card, Button } from '@/components/ui';
 import NavActions from '@/components/NavActions';
 import PublicLayout from '@/components/PublicLayout';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
 import { useParticipantResultDeliverySync } from '@/hooks/useParticipantResultDeliverySync';
+import { downloadBlob } from '@/utils/fileUtils';
 import {
     PARTICIPANT_RESULT_EMAIL_NOTICE,
     PARTICIPANT_RESULT_STATUS_NOTICE,
@@ -26,6 +30,8 @@ import {
     participantMicroTextStrongClass,
     participantNumberBadgeClass,
 } from '@/utils/participantTypography';
+
+const RESULT_DOWNLOAD_PROMPT_KEY = 'participant-result-download-prompt';
 
 const RESULT_STATE_CONFIG = {
     submitted: {
@@ -288,7 +294,7 @@ const ResultDeliveryCard = ({ deliveryState }) => {
     );
 };
 
-const ResultActionCard = ({ config, deliveryState }) => (
+const ResultActionCard = ({ config, deliveryState, onOpenDownload, canDownloadResult, isDownloadingResult, downloadLabel }) => (
     <Card className="h-full bg-white border border-slate-200 shadow-sm">
         <div className="p-5 sm:p-6 text-center h-full flex flex-col justify-center">
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
@@ -298,7 +304,17 @@ const ResultActionCard = ({ config, deliveryState }) => (
                         ? <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan ulang di aplikasi</strong> karena hasil resmi sudah dikirim ke email terdaftar Anda.</>
                         : <>{PARTICIPANT_RESULT_STATUS_NOTICE} <strong>Nilai tidak ditampilkan secara langsung</strong> dan akan diinformasikan melalui email resmi setelah proses verifikasi serta penilaian selesai.</>}
             </p>
-            <div className="pt-5">
+            <div className="pt-5 space-y-3">
+                {canDownloadResult && (
+                    <Button
+                        variant="secondary"
+                        className="w-full sm:w-auto"
+                        onClick={onOpenDownload}
+                        disabled={isDownloadingResult}
+                    >
+                        {isDownloadingResult ? 'Menyiapkan PDF...' : downloadLabel}
+                    </Button>
+                )}
                 <NavActions
                     homeLabel={config.homeLabel || "Kembali ke Dashboard"}
                     homePath={config.homePath || "/"}
@@ -357,6 +373,8 @@ const ResultHelpCard = () => (
 const ExamFinished = () => {
     const { user } = useAuth();
     const location = useLocation();
+    const [isResultDownloadModalOpen, setIsResultDownloadModalOpen] = useState(false);
+    const [isDownloadingResult, setIsDownloadingResult] = useState(false);
     useParticipantResultDeliverySync(user);
     const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
     const config = useMemo(() => getResultState(results, user), [results, user]);
@@ -364,6 +382,8 @@ const ExamFinished = () => {
     const isCheated = config.status === 'cheated';
     const expectedPath = useMemo(() => getParticipantExamRouteByStatus(results?.status), [results?.status]);
     const shouldRedirect = isParticipantExamResultPath(location.pathname) && location.pathname !== expectedPath;
+    const canDownloadResult = hasCompletedExamStatus(results?.status);
+    const downloadLabel = isCheated ? 'Unduh Laporan Status Ujian' : 'Unduh Hasil Ujian (PDF)';
 
     useEffect(() => {
         localStorage.removeItem('exam_attempt');
@@ -372,6 +392,39 @@ const ExamFinished = () => {
         }
         if (document.pictureInPictureElement) {
             document.exitPictureInPicture().catch(() => { /* ignore */ });
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!canDownloadResult) {
+            return;
+        }
+
+        try {
+            if (sessionStorage.getItem(RESULT_DOWNLOAD_PROMPT_KEY) === '1') {
+                sessionStorage.removeItem(RESULT_DOWNLOAD_PROMPT_KEY);
+                setIsResultDownloadModalOpen(true);
+            }
+        } catch (error) {
+            /* ignore storage errors */
+        }
+    }, [canDownloadResult]);
+
+    const handleDownloadResult = useCallback(async () => {
+        setIsDownloadingResult(true);
+
+        try {
+            const response = await api.get('/exam/download-result', {
+                responseType: 'blob',
+            });
+
+            downloadBlob(response, 'Laporan_Hasil_Ujian_HECO.pdf');
+            setIsResultDownloadModalOpen(false);
+            toast.success('File hasil ujian berhasil diunduh.');
+        } catch (error) {
+            toast.error('Gagal mengunduh hasil ujian. Silakan coba lagi beberapa saat lagi.');
+        } finally {
+            setIsDownloadingResult(false);
         }
     }, []);
 
@@ -392,7 +445,14 @@ const ExamFinished = () => {
 
                     <ResultDeliveryCard deliveryState={deliveryState} />
 
-                    <ResultActionCard config={config} deliveryState={deliveryState} />
+                    <ResultActionCard
+                        config={config}
+                        deliveryState={deliveryState}
+                        onOpenDownload={() => setIsResultDownloadModalOpen(true)}
+                        canDownloadResult={canDownloadResult}
+                        isDownloadingResult={isDownloadingResult}
+                        downloadLabel={downloadLabel}
+                    />
 
                     <ResultHelpCard />
 
@@ -401,6 +461,19 @@ const ExamFinished = () => {
                     </footer>
                 </div>
             </div>
+            <ConfirmModal
+                isOpen={isResultDownloadModalOpen}
+                onClose={() => !isDownloadingResult && setIsResultDownloadModalOpen(false)}
+                onConfirm={handleDownloadResult}
+                title={isCheated ? 'Unduh Laporan Status Ujian?' : 'Unduh Hasil Ujian?'}
+                message={isCheated
+                    ? 'Sistem dapat menyiapkan PDF ringkasan status akhir sesi ujian Anda untuk disimpan ke perangkat ini.'
+                    : 'Sistem dapat menyiapkan PDF hasil ujian personal Anda untuk disimpan ke perangkat ini.'}
+                confirmText="Unduh PDF"
+                cancelText="Nanti Saja"
+                type="info"
+                isLoading={isDownloadingResult}
+            />
         </PublicLayout>
     );
 };

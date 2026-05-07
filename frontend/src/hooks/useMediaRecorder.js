@@ -308,32 +308,40 @@ export const useMediaRecorder = (user) => {
     const stopRecording = useCallback(async () => {
         return new Promise((resolve) => {
             const recorder = recordRTCRef.current;
-            if (recorder && recorder.getState() !== 'destroyed') {
-                try {
-                    recorder.stopRecording(() => {
-                        const blob = recorder.getBlob ? recorder.getBlob() : null;
-                        try { recorder.destroy(); } catch (e) { /* ignore */ }
-                        if (recordRTCRef.current === recorder) {
-                            recordRTCRef.current = null;
-                        }
-                        stopRollingRecorder();
-                        stopCompositeStream();
-                        resolve(blob);
-                    });
-                } catch (e) {
-                    console.warn("Stop recording failed", e);
-                    try { recorder.destroy(); } catch (err) { /* ignore */ }
-                    if (recordRTCRef.current === recorder) {
-                        recordRTCRef.current = null;
-                    }
-                    stopRollingRecorder();
-                    stopCompositeStream();
-                    resolve(null);
+            let settled = false;
+
+            const finalize = (blob = null) => {
+                if (settled) return;
+                settled = true;
+
+                try { recorder?.destroy?.(); } catch (e) { /* ignore */ }
+                if (recordRTCRef.current === recorder) {
+                    recordRTCRef.current = null;
                 }
-            } else {
                 stopRollingRecorder();
                 stopCompositeStream();
-                resolve(null);
+                resolve(blob);
+            };
+
+            if (recorder && recorder.getState() !== 'destroyed') {
+                const stopTimeout = window.setTimeout(() => {
+                    console.warn("Stop recording timed out, continuing without waiting for recorder callback.");
+                    finalize(recorder.getBlob ? recorder.getBlob() : null);
+                }, 7000);
+
+                try {
+                    recorder.stopRecording(() => {
+                        window.clearTimeout(stopTimeout);
+                        const blob = recorder.getBlob ? recorder.getBlob() : null;
+                        finalize(blob);
+                    });
+                } catch (e) {
+                    window.clearTimeout(stopTimeout);
+                    console.warn("Stop recording failed", e);
+                    finalize(null);
+                }
+            } else {
+                finalize(null);
             }
         });
     }, [stopRollingRecorder, stopCompositeStream]);

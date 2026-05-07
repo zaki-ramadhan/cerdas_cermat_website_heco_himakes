@@ -86,6 +86,7 @@ class AuditLogController extends Controller
             $sortDir = $request->query('sort_dir', 'desc');
             $action = $request->query('action');
             $target = $request->query('target');
+            $role = $request->query('role');
 
             $query = ActivityLog::adminActors()->with('user:id,name,role,deleted_at');
 
@@ -94,6 +95,9 @@ class AuditLogController extends Controller
                     $q->where('details', 'like', "%{$search}%")
                         ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
                 });
+            }
+            if ($role && $role !== 'all') {
+                $query->whereHas('user', fn($u) => $u->withTrashed()->where('role', $role));
             }
             if ($action && $action !== 'all') {
                 $requested = $this->normalizeActionKey($action);

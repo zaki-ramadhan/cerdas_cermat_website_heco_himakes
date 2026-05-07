@@ -18,6 +18,7 @@ const ExamPreparation = () => {
     const [step, setStep] = useState(1);
     const [code, setCode] = useState('');
     const [isBypass, setIsBypass] = useState(false);
+    const [resumeMode, setResumeMode] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [disqualifiedInfo, setDisqualifiedInfo] = useState(null);
@@ -41,9 +42,27 @@ const ExamPreparation = () => {
     const [agreed, setAgreed] = useState(false);
 
     const webcamRef = useRef(null);
+    const hasAutoResumedRef = useRef(false);
     const navigate = useNavigate();
     const isAdminSimulation = user?.role === 'admin' || user?.role === 'super_admin';
     const simulationProctoringEnabled = isAdminSimulation && getAdminProctoringPreference();
+    const isMobileDevice = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    const hasStoredInProgressAttempt = (() => {
+        try {
+            const raw = localStorage.getItem('exam_attempt');
+            if (!raw) return false;
+            return JSON.parse(raw)?.status === 'in_progress';
+        } catch (e) {
+            return false;
+        }
+    })();
+
+    const hasServerInProgressAttempt = user?.latest_exam_attempt?.status === 'in_progress';
+    const shouldAutoResume =
+        hasServerInProgressAttempt ||
+        hasStoredInProgressAttempt ||
+        (sessionStorage.getItem('exam_resume_required') === '1' && (hasServerInProgressAttempt || hasStoredInProgressAttempt));
 
     const { isLowLight } = useLowLightMonitor({
         enabled: step === 2,
@@ -82,24 +101,33 @@ const ExamPreparation = () => {
         return () => clearInterval(interval);
     }, [step, readTimer, agreed]);
 
-    const handleValidateCode = async (e = null, bypassData = null) => {
+    const handleValidateCode = async (e = null, bypassData = null, options = {}) => {
         if (e && e.preventDefault) e.preventDefault();
         
         const useBypass = bypassData === true || isBypass;
+        const shouldResume = options.resume === true;
         setError('');
         setDisqualifiedInfo(null);
         setLoading(true);
-        const loadingMsg = useBypass ? "Menyiapkan akses admin..." : "Memvalidasi kode akses...";
+        const loadingMsg = shouldResume
+            ? "Memulihkan sesi ujian..."
+            : useBypass
+                ? "Menyiapkan akses admin..."
+                : "Memvalidasi kode akses...";
         const toastId = toast.loading(loadingMsg);
 
         try {
             const response = await api.post('/exam/validate-code', {
-                code: useBypass ? '' : code.replace(/-/g, '').trim(),
+                code: shouldResume || useBypass ? '' : code.replace(/-/g, '').trim(),
                 is_bypass: useBypass
             });
             const result = response.data.data;
 
-            const successMsg = useBypass ? "Akses admin berhasil! Silakan lanjutkan." : "Kode valid! Silakan lanjutkan.";
+            const successMsg = result?.is_resume
+                ? "Sesi ujian ditemukan. Silakan aktifkan ulang perangkat untuk melanjutkan."
+                : useBypass
+                    ? "Akses admin berhasil! Silakan lanjutkan."
+                    : "Kode valid! Silakan lanjutkan.";
             toast.update(toastId, { 
                 render: successMsg, 
                 type: "success", 
@@ -108,11 +136,15 @@ const ExamPreparation = () => {
             });
 
             if (useBypass && result.code) setCode(formatCode(result.code));
+            if (result?.code && (!code || result?.is_resume)) setCode(formatCode(result.code));
 
             setExamDetails({
                 duration: result?.duration || 60,
                 questions_count: result?.questions_count || 0
             });
+            setResumeMode(!!result?.is_resume);
+            setAgreed(!!result?.is_resume);
+            setReadTimer(result?.is_resume ? 0 : 5);
             setStep(2);
         } catch (err) {
             const msg = err.response?.data?.message || 'Kode akses tidak valid';
@@ -130,6 +162,10 @@ const ExamPreparation = () => {
                 isLoading: false, 
                 autoClose: 3000 
             });
+            if (shouldResume) {
+                setResumeMode(false);
+                sessionStorage.removeItem('exam_resume_required');
+            }
             setIsBypass(false);
         } finally {
             setLoading(false);
@@ -140,6 +176,12 @@ const ExamPreparation = () => {
         setIsBypass(true);
         handleValidateCode(null, true);
     };
+
+    useEffect(() => {
+        if (!shouldAutoResume || hasAutoResumedRef.current) return;
+        hasAutoResumedRef.current = true;
+        handleValidateCode(null, false, { resume: true });
+    }, [shouldAutoResume]);
 
     const handleUserMedia = useCallback((stream) => {
         setCameraReady(true);
@@ -172,6 +214,14 @@ const ExamPreparation = () => {
 
     const requestScreenShare = useCallback(async () => {
         setError('');
+        if (isMobileDevice) {
+            const msg = "Perangkat mobile tidak didukung untuk ujian ini. Gunakan desktop atau laptop agar screen sharing dan pengawasan berjalan penuh.";
+            setScreenReady(false);
+            setError(msg);
+            toast.error(msg, { autoClose: 6000 });
+            return;
+        }
+
         try {
             const stream = await navigator.mediaDevices.getDisplayMedia({
                 video: {
@@ -209,9 +259,16 @@ const ExamPreparation = () => {
             toast.error(msg);
             setScreenReady(false);
         }
-    }, []);
+    }, [isMobileDevice]);
 
     const handleStartExam = async () => {
+        if (isMobileDevice) {
+            const msg = "Ujian hanya dapat dimulai dari desktop atau laptop karena browser mobile tidak mendukung screen sharing yang diwajibkan sistem.";
+            setError(msg);
+            toast.error(msg, { autoClose: 6000 });
+            return;
+        }
+
         if (!cameraReady || !micReady || !screenReady || !isOnline || !browserSupported || !agreed) {
             setError("Mohon setujui tata tertib dan pastikan semua perangkat (kamera, mikrofon, layar) siap.");
             return;
@@ -222,11 +279,11 @@ const ExamPreparation = () => {
         try {
             if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
             setLoading(true);
-            const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+            const deviceType = isMobileDevice ? 'mobile' : 'desktop';
             const isSimulation = isAdminSimulation;
 
             const response = await api.post('/exam/start', {
-                code: code.replace(/-/g, '').trim(),
+                code: resumeMode ? '' : code.replace(/-/g, '').trim(),
                 device_type: deviceType,
                 is_simulation: isSimulation,
                 is_bypass: isBypass
@@ -236,13 +293,21 @@ const ExamPreparation = () => {
                 isSimulation,
                 isEnabled: simulationProctoringEnabled
             });
-            localStorage.removeItem('last_question_idx');
+            sessionStorage.removeItem('exam_resume_required');
+            if (!resumeMode) {
+                localStorage.removeItem('last_question_idx');
+            }
             localStorage.setItem('exam_attempt', JSON.stringify(response.data.attempt));
             if (response.data.session_token) {
                 localStorage.setItem('exam_session_token', response.data.session_token);
             }
 
-            toast.update(toastId, { render: "Ujian dimulai! Semoga berhasil.", type: "success", isLoading: false, autoClose: 2000 });
+            toast.update(toastId, {
+                render: resumeMode ? "Sesi ujian berhasil dipulihkan." : "Ujian dimulai! Semoga berhasil.",
+                type: "success",
+                isLoading: false,
+                autoClose: 2000
+            });
 
             setTimeout(() => navigate('/exam/main'), 500);
         } catch (err) {
@@ -289,7 +354,9 @@ const ExamPreparation = () => {
                             isLowLight={isLowLight}
                             requestMediaAccess={requestMediaAccess}
                             requestScreenShare={requestScreenShare}
-                            onNext={() => setStep(3)}
+                            onNext={resumeMode ? handleStartExam : () => setStep(3)}
+                            isMobileDevice={isMobileDevice}
+                            nextLabel={resumeMode ? 'Lanjutkan Ujian' : 'Lanjut'}
                         />
                     </motion.div>
                 )}
@@ -305,6 +372,7 @@ const ExamPreparation = () => {
                             onStart={handleStartExam}
                             isSimulation={isAdminSimulation}
                             simulationProctoringEnabled={simulationProctoringEnabled}
+                            isMobileDevice={isMobileDevice}
                         />
                     </motion.div>
                 )}

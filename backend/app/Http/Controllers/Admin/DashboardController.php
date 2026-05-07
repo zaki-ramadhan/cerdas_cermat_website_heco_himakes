@@ -79,10 +79,18 @@ class DashboardController extends Controller
 
     public function getNotifications()
     {
-        $user = auth()->user();
         return response()->json([
             'unread_count' => 0,
+            'items' => [],
             'notifications' => []
+        ]);
+    }
+
+    public function markNotificationsRead()
+    {
+        return response()->json([
+            'message' => 'Tidak ada notifikasi tersimpan untuk ditandai sudah dibaca.',
+            'unread_count' => 0,
         ]);
     }
 

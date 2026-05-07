@@ -15,6 +15,18 @@ class GoogleAuthController extends Controller
 {
     use LogsActivity;
 
+    private function purgeExcessTokens(User $user, int $maxActiveTokens): void
+    {
+        $staleTokenIds = $user->tokens()
+            ->orderByDesc('created_at')
+            ->skip($maxActiveTokens)
+            ->pluck('id');
+
+        if ($staleTokenIds->isNotEmpty()) {
+            $user->tokens()->whereIn('id', $staleTokenIds)->delete();
+        }
+    }
+
     public function redirectToGoogle()
     {
         return Socialite::driver('google')->stateless()->redirect();
@@ -57,12 +69,16 @@ class GoogleAuthController extends Controller
                 ]);
             }
 
-            $user->tokens()->delete();
-
             $expirationMinutes = in_array($user->role, ['admin', 'super_admin']) ? 360 : 180;
             $expiresAt = now()->addMinutes($expirationMinutes);
+            $maxActiveTokens = $user->role === 'super_admin' ? 2 : 1;
+
+            if ($maxActiveTokens === 1) {
+                $user->tokens()->delete();
+            }
 
             $token = $user->createToken('auth_token', ['*'], $expiresAt)->plainTextToken;
+            $this->purgeExcessTokens($user, $maxActiveTokens);
 
             if (in_array($user->role, ['admin', 'super_admin'])) {
                 $roleLabel = $user->role === 'super_admin' ? 'Super Admin' : 'Admin';

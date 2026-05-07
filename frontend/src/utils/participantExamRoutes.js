@@ -34,7 +34,7 @@ export const getParticipantExamRouteByStatus = (status) => {
     const normalizedStatus = normalizeRouteStatus(status);
 
     if (normalizedStatus === 'in_progress') {
-        return PARTICIPANT_EXAM_ROUTE.main;
+        return PARTICIPANT_EXAM_ROUTE.prep;
     }
 
     if (COMPLETED_EXAM_ROUTE_BY_STATUS[normalizedStatus]) {

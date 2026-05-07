@@ -6,6 +6,14 @@ import api from "@/api/axios";
 export const useSettingsLogic = (askConfirmation) => {
     const queryClient = useQueryClient();
     const [isUpdating, setIsUpdating] = useState(false);
+    const allowedKeys = new Set([
+        "is_maintenance_mode",
+        "is_exam_active",
+        "maintenance_duration",
+        "maintenance_countdown",
+        "exam_time_windows",
+        "violation_penalties",
+    ]);
 
     const { data: settings, isLoading: loading, isError, refetch } = useQuery({
         queryKey: ['admin_settings'],
@@ -36,7 +44,10 @@ export const useSettingsLogic = (askConfirmation) => {
     const updateField = async (newSettings, successMsg) => {
         setIsUpdating(true);
         try {
-            await saveSettings(newSettings);
+            const payload = Object.fromEntries(
+                Object.entries(newSettings).filter(([key]) => allowedKeys.has(key))
+            );
+            await saveSettings(payload);
             if (successMsg) toast.success(successMsg);
         } catch (err) {
             toast.error(err?.response?.data?.message || "Gagal menyimpan perubahan.");
@@ -52,9 +63,8 @@ export const useSettingsLogic = (askConfirmation) => {
 
         askConfirmation(async () => {
             await updateField({
-                ...settings,
                 is_maintenance_mode: nextState,
-                is_exam_active: nextState ? false : settings.is_exam_active
+                ...(nextState ? { is_exam_active: false } : {})
             }, nextState ? "Mode Pemeliharaan Sistem Aktif" : "Sistem Kembali Normal");
         }, {
             title: nextState ? "Aktifkan Mode Pemeliharaan Sistem?" : "Matikan Mode Pemeliharaan Sistem?",
@@ -72,7 +82,7 @@ export const useSettingsLogic = (askConfirmation) => {
 
         if (nextState && settings?.is_maintenance_mode) {
             askConfirmation(async () => {
-                await updateField({ ...settings, is_exam_active: true, is_maintenance_mode: false }, "Mode Pemeliharaan Dinonaktifkan & Ujian Dibuka");
+                await updateField({ is_exam_active: true, is_maintenance_mode: false }, "Mode Pemeliharaan Dinonaktifkan & Ujian Dibuka");
             }, {
                 title: "Matikan Pemeliharaan Sistem & Buka Ujian?",
                 message: "Mode pemeliharaan sistem sedang aktif. Mengaktifkan akses ujian akan otomatis mematikan mode ini agar sistem dapat diakses peserta.",
@@ -83,7 +93,7 @@ export const useSettingsLogic = (askConfirmation) => {
         }
 
         askConfirmation(async () => {
-            await updateField({ ...settings, is_exam_active: nextState }, nextState ? "Akses Ujian Dibuka" : "Akses Ujian Ditutup");
+            await updateField({ is_exam_active: nextState }, nextState ? "Akses Ujian Dibuka" : "Akses Ujian Ditutup");
         }, {
             title: nextState ? "Buka Akses Ujian?" : "Tutup Akses Ujian?",
             message: nextState ? 
@@ -96,7 +106,7 @@ export const useSettingsLogic = (askConfirmation) => {
 
     const handleUpdateText = (key, value) => {
         if (settings[key] === value) return;
-        updateField({ ...settings, [key]: value }, "Detail diperbarui");
+        updateField({ [key]: value }, "Detail diperbarui");
     };
 
     return {

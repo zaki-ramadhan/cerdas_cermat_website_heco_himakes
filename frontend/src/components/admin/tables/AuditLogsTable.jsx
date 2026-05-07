@@ -3,9 +3,6 @@ import { cn, formatDateTime } from "@/utils/utils";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
 import TableTh from "@/components/admin/TableTh";
 import TableTd from "@/components/admin/TableTd";
-import { Info } from "lucide-react";
-import { Tooltip } from "@/components/ui";
-
 import TableSkeleton from "@/components/admin/TableSkeleton";
 
 const AuditLogsTable = ({
@@ -14,14 +11,6 @@ const AuditLogsTable = ({
     currentPage,
     itemsPerPage
 }) => {
-    const formatLabel = (str) => {
-        if (!str) return "";
-        return str.toLowerCase()
-            .split(/[_\s]+/)
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(" ");
-    };
-
     const translateAction = (action) => {
         if (!action) return "";
         const map = {
@@ -33,7 +22,9 @@ const AuditLogsTable = ({
             LOGIN: "Masuk",
             LOGOUT: "Keluar",
             DELETE: "Hapus",
-            RESET: "Atur Ulang"
+            RESET: "Atur Ulang",
+            SEND: "Kirim",
+            EXPORT: "Ekspor",
         };
         return map[action] || action.replace(/_/g, ' ')
             .toLowerCase()
@@ -60,6 +51,36 @@ const AuditLogsTable = ({
         return map[target] || target;
     };
 
+    const translateField = (field) => {
+        const fieldMap = {
+            name: "Nama",
+            description: "Deskripsi",
+            code: "Kode",
+            usage_limit: "Kuota",
+            usage_count: "Jumlah Pemakaian",
+            duration: "Durasi",
+            is_active: "Status Aktif",
+            expires_at: "Masa Berlaku",
+            start_at: "Waktu Mulai",
+            points: "Poin",
+            question_text: "Isi Soal",
+            category_id: "Kategori",
+            email: "Email",
+            role: "Role",
+            avatar: "Foto",
+            deleted_at: "Status Hapus",
+            password: "Password",
+            is_maintenance_mode: "Mode Pemeliharaan",
+            maintenance_duration: "Durasi Pemeliharaan",
+            maintenance_countdown: "Hitung Mundur Pemeliharaan",
+            exam_time_windows: "Jadwal Sesi Ujian",
+            is_exam_active: "Akses Ujian",
+            violation_penalties: "Penalti Pelanggaran",
+        };
+
+        return fieldMap[field] || field.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+    };
+
     const getActionColor = (actionKey) => {
         const act = String(actionKey || "").toUpperCase();
         if (act === "DELETED" || act === "FORCE_DELETED" || act.includes("DELETE")) return "bg-red-50 text-red-700 border-red-100";
@@ -77,60 +98,43 @@ const AuditLogsTable = ({
 
         try {
             const parsed = typeof details === 'string' ? JSON.parse(details) : details;
-            const label = parsed.label || `#${parsed.id || '?'}`;
+            const summary = typeof parsed?.summary === 'string' ? parsed.summary.trim() : "";
+            const label = summary
+                ? summary.replace(/^[^:]+:\s*/, '')
+                : parsed.label || parsed.name || parsed.code || parsed.email || parsed.title || (parsed.id ? `#${parsed.id}` : null);
             const targetName = translateTarget(targetKey);
+            const actionUpper = String(actionKey || "").toUpperCase();
+            const changedFields = Array.isArray(parsed?.fields)
+                ? parsed.fields.filter(Boolean)
+                : parsed?.attributes && typeof parsed.attributes === 'object'
+                    ? Object.keys(parsed.attributes)
+                    : [];
+            const prettyFields = changedFields.map(translateField).join(", ");
 
             let description = "";
-            const actionUpper = String(actionKey || "").toUpperCase();
 
             if (actionUpper === 'CREATED') {
-                description = `Menambah ${targetName} baru: ${label}`;
+                description = `Menambah ${targetName} baru${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'DELETED') {
-                description = `Menghapus ${targetName} ke sampah: ${label}`;
+                description = `Menghapus ${targetName} ke sampah${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'FORCE_DELETED') {
-                description = `Menghapus ${targetName} secara permanen: ${label}`;
+                description = `Menghapus ${targetName} secara permanen${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'RESTORED') {
-                description = `Memulihkan ${targetName} dari sampah: ${label}`;
+                description = `Memulihkan ${targetName} dari sampah${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'UPDATED') {
-                const changes = parsed.attributes ? Object.keys(parsed.attributes) : [];
-                if (changes.length > 0) {
-                    const fields = changes.map(f => {
-                        const fieldMap = {
-                            name: "Nama",
-                            description: "Deskripsi",
-                            code: "Kode",
-                            usage_limit: "Kuota",
-                            duration: "Durasi",
-                            is_active: "Status Aktif",
-                            expires_at: "Masa Berlaku",
-                            points: "Poin",
-                            question_text: "Teks Soal",
-                            category_id: "Kategori",
-                            email: "Email",
-                            role: "Hak Akses",
-                            avatar: "Foto",
-                            deleted_at: "Status Hapus",
-                            password: "Password",
-                            is_maintenance_mode: "Mode Pemeliharaan Sistem",
-                            maintenance_duration: "Durasi Pemeliharaan",
-                            maintenance_countdown: "Hitung Mundur Pemeliharaan",
-                            exam_time_windows: "Jadwal Sesi Ujian",
-                            is_exam_active: "Status Akses Ujian",
-                        };
-                        return fieldMap[f] || f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    }).join(", ");
-                    description = `Mengubah ${fields} pada ${targetName}: ${label}`;
-                } else {
-                    description = `Memperbarui data ${targetName}: ${label}`;
-                }
+                description = prettyFields
+                    ? `Mengubah ${prettyFields} pada ${targetName}${label ? `: ${label}` : ""}`
+                    : `Memperbarui data ${targetName}${label ? `: ${label}` : ""}`;
             } else if (actionUpper === 'LOGIN') {
                 description = `Admin masuk ke sistem.`;
             } else if (actionUpper === 'LOGOUT') {
                 description = `Admin keluar dari sistem.`;
+            } else if (actionUpper === 'SEND') {
+                description = summary || `Mengirim ${targetName.toLowerCase()}.`;
+            } else if (actionUpper === 'EXPORT') {
+                description = summary || `Mengekspor data ${targetName.toLowerCase()}.`;
             } else {
-                description = (typeof details === 'string' && details.startsWith('{'))
-                    ? `Aktivitas pada ${targetName} ${label}`
-                    : (parsed.message || details);
+                description = summary || parsed.message || (typeof details === 'string' ? details : `Aktivitas pada ${targetName}`);
             }
 
             return (

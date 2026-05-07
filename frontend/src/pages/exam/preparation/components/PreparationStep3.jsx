@@ -66,7 +66,7 @@ const PreparationHighlightCard = ({ item }) => {
 };
 
 const PreparationStep3 = ({
-    examDetails, agreed, setAgreed, readTimer, loading, onStart, isSimulation, simulationProctoringEnabled
+    examDetails, agreed, setAgreed, readTimer, loading, onStart, isSimulation, simulationProctoringEnabled, isMobileDevice
 }) => {
     const simulationNotice = !isSimulation
         ? null
@@ -145,16 +145,16 @@ const PreparationStep3 = ({
                         </div>
                         <div className="pt-2">
                             <Button
-                                className="w-full h-12 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-lg shadow-sm transition-all disabled:opacity-50 disabled:bg-slate-300 cursor-pointer active:scale-[0.98]"
+                                className="w-full h-12 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-lg shadow-sm transition-all disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed enabled:active:scale-[0.98]"
                                 onClick={onStart}
-                                disabled={loading || !agreed || readTimer > 0}
+                                disabled={loading || !agreed || readTimer > 0 || isMobileDevice}
                             >
                                 {loading ? (
                                     <>
                                         <Loader2 className="animate-spin mr-2 w-4 h-4" />
                                         <span>Menyiapkan...</span>
                                     </>
-                                ) : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : 'Mulai Ujian Sekarang'}
+                                ) : isMobileDevice ? 'Gunakan Desktop / Laptop untuk Ujian' : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : 'Mulai Ujian Sekarang'}
                             </Button>
                         </div>
                     </CardContent>

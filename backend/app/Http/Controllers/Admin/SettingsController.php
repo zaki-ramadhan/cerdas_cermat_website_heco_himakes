@@ -47,11 +47,14 @@ class SettingsController extends Controller
             }
 
             if (array_key_exists('violation_penalties', $input)) {
-                if (ExamAttempt::where('status', 'in_progress')->exists()) {
+                $normalizedPenalties = ViolationPenaltySettings::normalize($input['violation_penalties']);
+                $storedPenalties = ViolationPenaltySettings::stored();
+
+                if ($normalizedPenalties !== $storedPenalties && ExamAttempt::where('status', 'in_progress')->exists()) {
                     return $this->error('Penalti pelanggaran tidak dapat diubah saat masih ada sesi ujian aktif.', 422);
                 }
 
-                $input['violation_penalties'] = ViolationPenaltySettings::normalize($input['violation_penalties']);
+                $input['violation_penalties'] = $normalizedPenalties;
             }
 
             foreach ($input as $key => $value) {

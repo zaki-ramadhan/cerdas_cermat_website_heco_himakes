@@ -9,10 +9,11 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Jobs\SendAccessCodeJob;
 use Illuminate\Support\Facades\Cache;
+use App\Traits\LogsActivity;
 
 class AccessCodeController extends Controller
 {
-    use HandlesTrash;
+    use HandlesTrash, LogsActivity;
 
     protected $model = AccessCode::class;
 
@@ -170,6 +171,11 @@ class AccessCodeController extends Controller
             }
 
             SendAccessCodeJob::dispatch($accessCode, $userIds, $lockKey);
+            $this->logActivity(
+                'SEND',
+                'AccessCode',
+                "Menjadwalkan pengiriman kode akses {$accessCode->code} ke " . count($userIds) . " peserta."
+            );
             return $this->success([ 'total' => count($userIds) ], 'Antrean pengiriman kode akses dibuat.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;

@@ -45,8 +45,6 @@ class QuestionController extends Controller
             'name_desc' => fn($q) => $q->orderBy('question_text', 'desc'),
             'cat_az' => fn($q) => $q->join('categories', 'questions.category_id', '=', 'categories.id')->orderBy('categories.name', 'asc')->select('questions.*'),
             'cat_za' => fn($q) => $q->join('categories', 'questions.category_id', '=', 'categories.id')->orderBy('categories.name', 'desc')->select('questions.*'),
-            'points_asc' => fn($q) => $q->orderBy('points', 'asc'),
-            'points_desc' => fn($q) => $q->orderBy('points', 'desc'),
             'newest' => fn($q) => $q->orderBy('created_at', 'desc'),
             'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
         ]);
@@ -60,14 +58,17 @@ class QuestionController extends Controller
             $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required',
-                'points' => 'required|integer|min:1',
                 'options' => 'required|array|min:2',
                 'options.*.option_text' => 'required',
                 'options.*.is_correct' => 'required|boolean',
             ]);
 
             return DB::transaction(function () use ($request, $validated) {
-                $question = Question::create($request->only(['category_id', 'question_text', 'points']));
+                $question = Question::create([
+                    'category_id' => $request->input('category_id'),
+                    'question_text' => $request->input('question_text'),
+                    'points' => 1,
+                ]);
                 foreach ($validated['options'] as $option) {
                     $question->options()->create($option);
                 }
@@ -87,14 +88,17 @@ class QuestionController extends Controller
             $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required',
-                'points' => 'required|integer|min:1',
                 'options' => 'required|array|min:2',
                 'options.*.option_text' => 'required',
                 'options.*.is_correct' => 'required|boolean',
             ]);
 
             return DB::transaction(function () use ($request, $question, $validated) {
-                $question->update($request->only(['category_id', 'question_text', 'points']));
+                $question->update([
+                    'category_id' => $request->input('category_id'),
+                    'question_text' => $request->input('question_text'),
+                    'points' => 1,
+                ]);
                 $question->options()->delete();
                 foreach ($validated['options'] as $option) {
                     $question->options()->create($option);

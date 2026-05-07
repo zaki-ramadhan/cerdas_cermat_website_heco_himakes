@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { cn, renderMath, sanitizeHtml } from "@/utils/utils";
 
 export const QuestionRenderer = React.memo(({ htmlContent }) => {
     const containerRef = useRef(null);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (containerRef.current) {
             renderMath(containerRef.current);
         }
@@ -22,11 +22,11 @@ export const QuestionRenderer = React.memo(({ htmlContent }) => {
 export const OptionRenderer = React.memo(({ htmlContent, isSelected }) => {
     const containerRef = useRef(null);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (containerRef.current) {
             renderMath(containerRef.current);
         }
-    }, [htmlContent]);
+    }, [htmlContent, isSelected]);
 
     return (
         <div

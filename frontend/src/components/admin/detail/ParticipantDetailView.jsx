@@ -20,6 +20,27 @@ const isSessionRecordingReason = (reason = null) => [
     "forced_submit",
 ].includes(reason);
 
+const parseTimestamp = (value) => {
+    if (!value) return null;
+
+    const normalized = typeof value === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+        ? value.replace(" ", "T")
+        : value;
+    const date = new Date(normalized);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const formatTimestamp = (value) => {
+    const date = parseTimestamp(value);
+    return date ? date.toLocaleString("id-ID", { hour12: false }) : "-";
+};
+
+const formatTimestampTimeOnly = (value) => {
+    const date = parseTimestamp(value);
+    return date ? `${date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB` : "-";
+};
+
 const getEvidenceMetaParts = (log) => {
     const evidenceCtx = log?.details?.context || null;
     const evidenceMetaParts = [];
@@ -251,7 +272,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                 return fallbackEvidence ? [fallbackEvidence] : [];
             })();
         const primaryEvidence = evidenceItems[0] || null;
-        const createdAt = item?.created_at ? new Date(item.created_at).toLocaleString('id-ID', { hour12: false }) : '-';
+        const createdAt = formatTimestamp(item?.created_at);
 
         return (
             <div className="space-y-5">
@@ -602,7 +623,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                         <p className="text-zinc-500 font-medium">
                             {isInProgressAttempt
                                 ? <>Catatan: selama sesi masih berjalan, data ini dipakai untuk monitoring dan masih bisa berubah. Status akhir baru tetap setelah ujian selesai atau dihentikan sistem.</>
-                                : <>Catatan: nilai ujian tidak berkurang oleh peringatan/info; nilai bisa menjadi 0 hanya jika peserta <span className="font-semibold">diskualifikasi</span>.</>}
+                                : <>Catatan: nilai ujian tidak berkurang oleh peringatan/info. Nilai akhir bisa menjadi <span className="font-semibold">0</span> karena semua jawaban salah, penalti menghabiskan nilai mentah, atau peserta <span className="font-semibold">diskualifikasi</span>.</>}
                         </p>
                     </div>
                 )}
@@ -631,7 +652,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                                                         {isWarning ? "Peringatan" : isEvidence ? "Bukti" : isViolation ? (isInProgressAttempt ? "Sementara" : "Pelanggaran") : "Info"}
                                                     </span>
                                                 </div>
-                                                <span className="text-[10px] font-medium text-zinc-400">{new Date(log.created_at).toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit', second: '2-digit'})} WIB</span>
+                                                <span className="text-[10px] font-medium text-zinc-400">{formatTimestampTimeOnly(log.created_at)}</span>
                                             </div>
                                         </div>
                                         {hasMedia && (
@@ -666,7 +687,7 @@ const ParticipantDetailView = ({ item, user, loading, activeTab }) => {
                                                                     <p className="text-xs font-semibold text-zinc-800">{evidence.label}</p>
                                                                     {evidence.createdAt ? (
                                                                         <p className="text-[10px] font-medium text-zinc-400 mt-0.5">
-                                                                            {new Date(evidence.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB
+                                                                            {formatTimestampTimeOnly(evidence.createdAt)}
                                                                         </p>
                                                                     ) : null}
                                                                 </div>

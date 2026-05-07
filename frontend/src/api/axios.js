@@ -32,9 +32,17 @@ api.interceptors.response.use(
             if (!isSessionExpiredDispatched) {
                 isSessionExpiredDispatched = true;
                 const isUrlAdmin = error.config?.url?.includes('/admin/');
+                const responseMessage = error.response?.data?.message || '';
+                const reason = responseMessage.toLowerCase().includes('perangkat lain')
+                    ? 'session_conflict'
+                    : 'session_revoked';
                 
                 window.dispatchEvent(new CustomEvent('session-expired', { 
-                    detail: { isAdminRequest: isUrlAdmin } 
+                    detail: {
+                        isAdminRequest: isUrlAdmin,
+                        reason,
+                        message: responseMessage
+                    }
                 }));
                 
                 setTimeout(() => { isSessionExpiredDispatched = false; }, 5000);

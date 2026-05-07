@@ -37,7 +37,7 @@ import { hasCompletedExamStatus, isInProgressExamStatus, readStoredExamAttempt, 
 import { isParticipantExamResultPath, PARTICIPANT_EXAM_ROUTE } from '@/utils/participantExamRoutes';
 
 function App() {
-  const { user, loading, isSessionExpired, forceLogout } = useAuth();
+  const { user, loading, isSessionExpired, sessionExpiredState, forceLogout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { isMaintenance } = useSystemStatus(user);
@@ -116,6 +116,7 @@ function App() {
       <ConnectionStatus />
       <SessionExpiredModal
         isOpen={isSessionExpired}
+        state={sessionExpiredState}
         onConfirm={handleExpiredConfirm}
         onClose={handleExpiredClose}
       />

@@ -1,20 +1,43 @@
 import React from 'react';
-import { LogOut, ShieldAlert } from 'lucide-react';
+import { ShieldAlert, TimerReset, UserX } from 'lucide-react';
 import { Button, BaseModal } from '@/components/ui';
 
-const SessionExpiredModal = ({ isOpen, onConfirm, onClose }) => {
+const MODAL_COPY = {
+    idle_timeout: {
+        title: "Sesi Login Berakhir",
+        message: "Anda keluar otomatis karena tidak ada aktivitas dalam waktu lama. Masuk kembali untuk melanjutkan pekerjaan Anda.",
+        icon: TimerReset,
+        iconClassName: "bg-amber-50 text-amber-600",
+    },
+    session_conflict: {
+        title: "Sesi Digantikan",
+        message: "Akun ini baru saja dipakai masuk dari sesi lain. Untuk keamanan, sesi pada perangkat ini dihentikan.",
+        icon: UserX,
+        iconClassName: "bg-red-50 text-red-500",
+    },
+    session_revoked: {
+        title: "Sesi Tidak Lagi Valid",
+        message: "Akses login Anda tidak lagi valid. Hal ini biasanya terjadi karena login ulang di perangkat lain atau token sesi sudah dicabut.",
+        icon: ShieldAlert,
+        iconClassName: "bg-red-50 text-red-500",
+    },
+};
+
+const SessionExpiredModal = ({ isOpen, state, onConfirm, onClose }) => {
+    const content = MODAL_COPY[state?.reason] || MODAL_COPY.session_revoked;
+
     return (
         <BaseModal
             isOpen={isOpen}
             onClose={onClose}
-            title="Sesi Berakhir"
-            icon={ShieldAlert}
-            iconClassName="bg-red-50 text-red-500"
+            title={content.title}
+            icon={content.icon}
+            iconClassName={content.iconClassName}
             maxWidth="max-w-md"
         >
             <div className="mb-6 flex flex-col items-center text-center">
                 <p className="text-sm text-zinc-500 leading-relaxed px-4">
-                    Maaf, sesi Anda telah berakhir demi keamanan data. Hal ini bisa terjadi karena adanya pembaruan akses akun oleh Administrator atau waktu tunggu (idle) yang terlalu lama.
+                    {content.message}
                 </p>
             </div>
 

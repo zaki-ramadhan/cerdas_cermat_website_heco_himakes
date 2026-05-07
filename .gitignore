@@ -20,3 +20,4 @@ erd
 
 # Ignore MD files
 *.md
+!PRODUCTION_FIX_TRACKER.md

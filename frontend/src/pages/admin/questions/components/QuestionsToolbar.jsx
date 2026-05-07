@@ -24,8 +24,6 @@ const QuestionsToolbar = ({
 	const sortOptions = [
 		{ v: "newest", l: "Data Terbaru", d: "desc" },
 		{ v: "oldest", l: "Data Terlama", d: "asc" },
-		{ v: "points_desc", l: "Poin Tertinggi", d: "desc" },
-		{ v: "points_asc", l: "Poin Terendah", d: "asc" },
 		{ v: "name_asc", l: "Pertanyaan A-Z", d: "asc" },
 		{ v: "name_desc", l: "Pertanyaan Z-A", d: "desc" },
 		{ v: "cat_az", l: "Kategori A-Z", d: "asc" },
@@ -65,7 +63,6 @@ const QuestionsToolbar = ({
 										option_text: "",
 										is_correct: i === 0,
 									})),
-									points: 1,
 								});
 								setIsModalOpen(true);
 							}}

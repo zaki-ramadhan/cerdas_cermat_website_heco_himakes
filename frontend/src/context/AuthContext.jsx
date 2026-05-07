@@ -9,7 +9,7 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [isSessionExpired, setIsSessionExpired] = useState(false);
+    const [sessionExpiredState, setSessionExpiredState] = useState(null);
     const isLoggingOut = useRef(false);
     const lastActivityRef = useRef(Date.now());
 
@@ -30,7 +30,7 @@ export const AuthProvider = ({ children }) => {
     const logout = async () => {
         if (isLoggingOut.current) return;
         isLoggingOut.current = true;
-        setIsSessionExpired(false);
+        setSessionExpiredState(null);
 
         const toastId = toast.loading("Sedang mengeluarkan akun...");
 
@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }) => {
         } finally {
             clearClientSessionState();
             setUser(null);
-            setIsSessionExpired(false);
+            setSessionExpiredState(null);
             setTimeout(() => {
                 isLoggingOut.current = false;
             }, 3000);
@@ -62,7 +62,7 @@ export const AuthProvider = ({ children }) => {
     const forceLogout = () => {
         clearClientSessionState();
         setUser(null);
-        setIsSessionExpired(false);
+        setSessionExpiredState(null);
     };
 
     const checkAuth = async () => {
@@ -101,18 +101,25 @@ export const AuthProvider = ({ children }) => {
 
             const wasAdmin = user?.role === 'admin' || user?.role === 'super_admin';
             const isAdminRequest = e.detail?.isAdminRequest;
+            const reason = e.detail?.reason || 'session_revoked';
 
             clearClientSessionState();
             setUser(null);
 
             if (wasAdmin || isAdminRequest) {
-                setIsSessionExpired(true);
+                setSessionExpiredState({
+                    reason,
+                    message: e.detail?.message || null,
+                });
             } else {
-                toast.warning("Sesi Anda telah berakhir. Silakan masuk kembali.", {
+                const toastMessage = reason === 'session_conflict'
+                    ? "Sesi Anda digantikan oleh login lain. Silakan masuk kembali bila diperlukan."
+                    : "Sesi Anda telah berakhir. Silakan masuk kembali.";
+                toast.warning(toastMessage, {
                     toastId: 'session-expired-toast',
                     autoClose: 5000
                 });
-                setIsSessionExpired(false);
+                setSessionExpiredState(null);
             }
         };
 
@@ -143,7 +150,9 @@ export const AuthProvider = ({ children }) => {
 
             if (now - lastActivityRef.current > currentTimeout) {
                 if (isAdmin) {
-                    setIsSessionExpired(true);
+                    setSessionExpiredState({
+                        reason: 'idle_timeout',
+                    });
                 } else {
                     toast.warning("Sesi Anda berakhir karena tidak ada aktivitas.", {
                         toastId: 'idle-expired-toast'
@@ -163,7 +172,17 @@ export const AuthProvider = ({ children }) => {
     }, [user?.role]);
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, forceLogout, loading, checkAuth, isSessionExpired }}>
+        <AuthContext.Provider value={{
+            user,
+            login,
+            register,
+            logout,
+            forceLogout,
+            loading,
+            checkAuth,
+            isSessionExpired: !!sessionExpiredState,
+            sessionExpiredState
+        }}>
             {children}
         </AuthContext.Provider>
     );
