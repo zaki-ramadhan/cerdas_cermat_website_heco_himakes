@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Plus, Trash2, Save } from "lucide-react";
+import { CalendarClock, Plus, Trash2, Save, Loader2 } from "lucide-react";
 import { Card, CardHeader, CardContent, Button } from "@/components/ui";
 import { cn } from "@/utils/utils";
 
@@ -14,7 +14,7 @@ const normalizeWindows = (val) => {
         }));
 };
 
-const ExamScheduleSettings = ({ settings, onSave, loading }) => {
+const ExamScheduleSettings = ({ settings, onSave, loading, isUpdating = false }) => {
     const initial = useMemo(() => normalizeWindows(settings.exam_time_windows), [settings.exam_time_windows]);
     const [windows, setWindows] = useState(initial);
     useEffect(() => {
@@ -60,7 +60,7 @@ const ExamScheduleSettings = ({ settings, onSave, loading }) => {
                     disabled={loading}
                     className="rounded-lg"
                 >
-                    <Plus className="w-4 h-4 mr-2" /> Tambah
+                    {loading && !isUpdating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />} Tambah
                 </Button>
             </CardHeader>
 
@@ -119,7 +119,7 @@ const ExamScheduleSettings = ({ settings, onSave, loading }) => {
 
                 <div className="pt-2 flex justify-end">
                     <Button onClick={handleSave} disabled={loading} className="rounded-lg">
-                        <Save className="w-4 h-4 mr-2" /> Simpan Jadwal
+                        {isUpdating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Simpan Jadwal
                     </Button>
                 </div>
                 <p className="text-[11px] text-zinc-500 leading-relaxed">

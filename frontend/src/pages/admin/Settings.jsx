@@ -21,6 +21,7 @@ const Settings = () => {
 		handleToggleMaintenance,
 		handleToggleExam,
 		handleUpdateText,
+		updatingKey,
 	} = useSettingsLogic(askConfirmation);
 
 	return (
@@ -68,6 +69,7 @@ const Settings = () => {
 						loading={
 							loading
 						}
+						isUpdating={updatingKey === "is_exam_active"}
 					/>
 
 					<MaintenanceSettings
@@ -83,18 +85,21 @@ const Settings = () => {
 						loading={
 							loading
 						}
+						updatingKey={updatingKey}
 					/>
 
 					<ExamScheduleSettings
 						settings={settings}
 						onSave={handleUpdateText}
 						loading={loading}
+						isUpdating={updatingKey === "exam_time_windows"}
 					/>
 
 					<ViolationPenaltySettings
 						settings={settings}
 						onSave={handleUpdateText}
 						loading={loading}
+						isUpdating={updatingKey === "violation_penalties"}
 					/>
 				</div>
 			)}

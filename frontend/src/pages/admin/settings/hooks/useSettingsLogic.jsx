@@ -6,6 +6,7 @@ import api from "@/api/axios";
 export const useSettingsLogic = (askConfirmation) => {
     const queryClient = useQueryClient();
     const [isUpdating, setIsUpdating] = useState(false);
+    const [updatingKey, setUpdatingKey] = useState(null);
     const allowedKeys = new Set([
         "is_maintenance_mode",
         "is_exam_active",
@@ -41,19 +42,50 @@ export const useSettingsLogic = (askConfirmation) => {
         }
     });
 
-    const updateField = async (newSettings, successMsg) => {
+    const refreshAdminViews = async () => {
+        await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['admin_settings'] }),
+            queryClient.invalidateQueries({ queryKey: ['admin_dashboard'] }),
+            queryClient.invalidateQueries({ queryKey: ['admin_table'] }),
+        ]);
+
+        await Promise.all([
+            queryClient.refetchQueries({ queryKey: ['admin_settings'], type: 'active' }),
+            queryClient.refetchQueries({ queryKey: ['admin_dashboard'], type: 'active' }),
+            queryClient.refetchQueries({ queryKey: ['admin_table'], type: 'active' }),
+        ]);
+    };
+
+    const updateField = async (newSettings, successMsg, loadingMsg = "Menyimpan perubahan...", activeKey = null) => {
         setIsUpdating(true);
+        setUpdatingKey(activeKey);
+        const toastId = toast.loading(loadingMsg);
         try {
             const payload = Object.fromEntries(
                 Object.entries(newSettings).filter(([key]) => allowedKeys.has(key))
             );
-            await saveSettings(payload);
-            if (successMsg) toast.success(successMsg);
+            const savedData = await saveSettings(payload);
+            await refreshAdminViews();
+            const resolvedSuccessMessage = activeKey === "violation_penalties" && Number.isFinite(Number(savedData?.recalculated_attempts))
+                ? `Aturan penalti diperbarui. ${savedData.recalculated_attempts} hasil ujian dihitung ulang.`
+                : (successMsg || "Perubahan berhasil disimpan.");
+            toast.update(toastId, {
+                render: resolvedSuccessMessage,
+                type: "success",
+                isLoading: false,
+                autoClose: 2500,
+            });
         } catch (err) {
-            toast.error(err?.response?.data?.message || "Gagal menyimpan perubahan.");
+            toast.update(toastId, {
+                render: err?.response?.data?.message || "Gagal menyimpan perubahan.",
+                type: "error",
+                isLoading: false,
+                autoClose: 3000,
+            });
             refetch();
         } finally {
             setIsUpdating(false);
+            setUpdatingKey(null);
         }
     };
 
@@ -65,7 +97,7 @@ export const useSettingsLogic = (askConfirmation) => {
             await updateField({
                 is_maintenance_mode: nextState,
                 ...(nextState ? { is_exam_active: false } : {})
-            }, nextState ? "Mode Pemeliharaan Sistem Aktif" : "Sistem Kembali Normal");
+            }, nextState ? "Mode Pemeliharaan Sistem Aktif" : "Sistem Kembali Normal", "Menyimpan status pemeliharaan...", "is_maintenance_mode");
         }, {
             title: nextState ? "Aktifkan Mode Pemeliharaan Sistem?" : "Matikan Mode Pemeliharaan Sistem?",
             message: nextState ?
@@ -82,7 +114,7 @@ export const useSettingsLogic = (askConfirmation) => {
 
         if (nextState && settings?.is_maintenance_mode) {
             askConfirmation(async () => {
-                await updateField({ is_exam_active: true, is_maintenance_mode: false }, "Mode Pemeliharaan Dinonaktifkan & Ujian Dibuka");
+                await updateField({ is_exam_active: true, is_maintenance_mode: false }, "Mode Pemeliharaan Dinonaktifkan & Ujian Dibuka", "Membuka akses ujian...", "is_exam_active");
             }, {
                 title: "Matikan Pemeliharaan Sistem & Buka Ujian?",
                 message: "Mode pemeliharaan sistem sedang aktif. Mengaktifkan akses ujian akan otomatis mematikan mode ini agar sistem dapat diakses peserta.",
@@ -93,7 +125,7 @@ export const useSettingsLogic = (askConfirmation) => {
         }
 
         askConfirmation(async () => {
-            await updateField({ is_exam_active: nextState }, nextState ? "Akses Ujian Dibuka" : "Akses Ujian Ditutup");
+            await updateField({ is_exam_active: nextState }, nextState ? "Akses Ujian Dibuka" : "Akses Ujian Ditutup", nextState ? "Membuka akses ujian..." : "Menutup akses ujian...", "is_exam_active");
         }, {
             title: nextState ? "Buka Akses Ujian?" : "Tutup Akses Ujian?",
             message: nextState ? 
@@ -106,12 +138,25 @@ export const useSettingsLogic = (askConfirmation) => {
 
     const handleUpdateText = (key, value) => {
         if (settings[key] === value) return;
-        updateField({ [key]: value }, "Detail diperbarui");
+        const loadingMap = {
+            maintenance_duration: "Menyimpan estimasi pemeliharaan...",
+            maintenance_countdown: "Menyimpan hitung mundur pemeliharaan...",
+            exam_time_windows: "Menyimpan jadwal sesi ujian...",
+            violation_penalties: "Menyimpan aturan penalti pelanggaran...",
+        };
+
+        updateField(
+            { [key]: value },
+            key === "violation_penalties" ? "Aturan penalti diperbarui" : "Detail diperbarui",
+            loadingMap[key] || "Menyimpan perubahan...",
+            key
+        );
     };
 
     return {
         settings: settings || {},
         loading: loading || isUpdating,
+        updatingKey,
         isError,
         isInitialized: !!settings,
         fetchSettings: refetch,

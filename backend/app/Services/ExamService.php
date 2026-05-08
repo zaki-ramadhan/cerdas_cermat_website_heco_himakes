@@ -16,6 +16,8 @@ use Carbon\Carbon;
 
 class ExamService
 {
+    private const LEGACY_COMPLETED_ATTEMPT_STATUSES = ['disqualified'];
+
     public function pendingResultDeliveryState(): array
     {
         return [
@@ -110,7 +112,8 @@ class ExamService
             $attempt->proctoringLogs()->pluck('event_type'),
             $penaltySettings
         );
-        $finalScore = $attempt->status === 'cheated'
+        $isDisqualified = in_array($attempt->status, ['cheated', 'disqualified'], true);
+        $finalScore = $isDisqualified
             ? 0
             : max(0, $rawScore - $penaltyPoints);
         $finalScore = round($finalScore, 2);
@@ -129,10 +132,14 @@ class ExamService
     {
         $resolvedSettings = ViolationPenaltySettings::resolve($penaltySettings);
         $updatedCount = 0;
+        $completedStatuses = array_values(array_unique(array_merge(
+            ProctoringEventCatalog::completedAttemptStatuses(),
+            self::LEGACY_COMPLETED_ATTEMPT_STATUSES,
+        )));
 
-        ExamAttempt::withoutEvents(function () use ($resolvedSettings, &$updatedCount) {
+        ExamAttempt::withoutEvents(function () use ($resolvedSettings, $completedStatuses, &$updatedCount) {
             ExamAttempt::query()
-                ->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
+                ->whereIn('status', $completedStatuses)
                 ->chunkById(100, function (EloquentCollection $attempts) use ($resolvedSettings, &$updatedCount) {
                     foreach ($attempts as $attempt) {
                         $attempt->violation_penalties_snapshot = $resolvedSettings;

@@ -1,9 +1,13 @@
 import React from "react";
-import { Wrench, Clock, BellRing } from "lucide-react";
+import { Wrench, Clock, BellRing, Loader2 } from "lucide-react";
 import { Card, CardHeader, CardContent } from "@/components/ui";
 import { cn } from "@/utils/utils";
 
-const MaintenanceSettings = ({ settings, onToggle, onUpdateText, loading }) => {
+const MaintenanceSettings = ({ settings, onToggle, onUpdateText, loading, updatingKey = null }) => {
+    const isToggleUpdating = updatingKey === "is_maintenance_mode";
+    const isDurationUpdating = updatingKey === "maintenance_duration";
+    const isCountdownUpdating = updatingKey === "maintenance_countdown";
+
     return (
         <Card className="border-zinc-200 overflow-hidden shadow-sm">
             <CardHeader className="bg-red-50/30 border-b border-red-100 flex flex-row items-center gap-3 py-4">
@@ -18,19 +22,27 @@ const MaintenanceSettings = ({ settings, onToggle, onUpdateText, loading }) => {
                     <div className="flex-1 space-y-1.5">
                         <p className="text-base font-semibold text-zinc-900">Status Pemeliharaan Global</p>
                         <p className="text-sm text-zinc-500 leading-relaxed max-w-md">Batasi akses aplikasi secara global untuk keperluan pembaruan atau perbaikan teknis sistem.</p>
+                        {isToggleUpdating ? (
+                            <div className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-500">
+                                <Loader2 size={14} className="animate-spin" />
+                                Menyimpan perubahan...
+                            </div>
+                        ) : null}
                     </div>
                     <button 
                         onClick={onToggle} 
                         disabled={loading} 
                         className={cn(
-                            "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer", 
+                            "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60", 
                             settings.is_maintenance_mode ? "bg-red-600" : "bg-zinc-200"
                         )}
                     >
                         <span className={cn(
-                            "block h-6 w-6 rounded-full bg-white shadow-lg transition-transform", 
+                            "flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-lg transition-transform", 
                             settings.is_maintenance_mode ? "translate-x-7" : "translate-x-1"
-                        )} />
+                        )}>
+                            {isToggleUpdating ? <Loader2 size={12} className="animate-spin text-zinc-500" /> : null}
+                        </span>
                     </button>
                 </div>
 
@@ -39,6 +51,7 @@ const MaintenanceSettings = ({ settings, onToggle, onUpdateText, loading }) => {
                         <div className="flex items-center gap-2 text-zinc-400">
                             <Clock size={14} />
                             <label className="text-[10px] font-bold uppercase tracking-widest">Estimasi Downtime</label>
+                            {isDurationUpdating ? <Loader2 size={12} className="animate-spin text-zinc-400" /> : null}
                         </div>
                         <input 
                             type="text" 
@@ -55,6 +68,7 @@ const MaintenanceSettings = ({ settings, onToggle, onUpdateText, loading }) => {
                         <div className="flex items-center gap-2 text-zinc-400">
                             <Clock size={14} />
                             <label className="text-[10px] font-bold uppercase tracking-widest">Jeda Peringatan (Detik)</label>
+                            {isCountdownUpdating ? <Loader2 size={12} className="animate-spin text-zinc-400" /> : null}
                         </div>
                         <input 
                             type="number" 

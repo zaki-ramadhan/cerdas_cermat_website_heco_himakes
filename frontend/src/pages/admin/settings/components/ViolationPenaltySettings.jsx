@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ShieldAlert, Save } from "lucide-react";
+import { ShieldAlert, Save, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, Button } from "@/components/ui";
 
 const fallbackDefinitions = [
@@ -38,7 +38,7 @@ const normalizePenalties = (definitions, penalties) =>
         return acc;
     }, {});
 
-const ViolationPenaltySettings = ({ settings, onSave, loading }) => {
+const ViolationPenaltySettings = ({ settings, onSave, loading, isUpdating = false }) => {
     const definitions = useMemo(() => (
         Array.isArray(settings.violation_penalty_definitions) && settings.violation_penalty_definitions.length > 0
             ? settings.violation_penalty_definitions
@@ -108,7 +108,7 @@ const ViolationPenaltySettings = ({ settings, onSave, loading }) => {
 
                 <div className="pt-2 flex justify-end">
                     <Button onClick={handleSave} disabled={loading} className="rounded-lg">
-                        <Save className="w-4 h-4 mr-2" /> Simpan Penalti
+                        {isUpdating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Simpan Penalti
                     </Button>
                 </div>
             </CardContent>
