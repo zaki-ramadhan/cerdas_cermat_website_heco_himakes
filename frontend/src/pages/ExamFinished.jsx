@@ -173,6 +173,44 @@ const RESULT_STATE_CONFIG = {
     },
 };
 
+const applyDeliveryStateToResultConfig = (config, deliveryState) => {
+    if (!deliveryState || !['submitted', 'forced_submitted'].includes(config?.status)) {
+        return config;
+    }
+
+    if (deliveryState.status === 'sent') {
+        return {
+            ...config,
+            summaryTitle: 'Hasil Resmi Sudah Dikirim',
+            summaryBody: 'Panitia telah menyelesaikan proses pengiriman hasil resmi ke email terdaftar Anda. Periksa Inbox, Spam, atau Promosi bila email belum langsung terlihat.',
+            infoTitle: 'Pengiriman Email Selesai',
+            infoBody: 'Hasil resmi sudah dikirim oleh panitia ke email terdaftar. Jika belum terlihat, periksa folder Spam atau Promosi sebelum menghubungi panitia.',
+        };
+    }
+
+    if (deliveryState.status === 'queued') {
+        return {
+            ...config,
+            summaryTitle: 'Hasil Sedang Diproses untuk Dikirim',
+            summaryBody: 'Jawaban Anda sudah diterima. Panitia sedang menyelesaikan proses distribusi hasil resmi ke email terdaftar.',
+            infoTitle: 'Antrean Pengiriman Aktif',
+            infoBody: 'Tidak perlu mengirim ulang ujian. Sistem akan memperbarui status setelah email hasil selesai diproses.',
+        };
+    }
+
+    if (deliveryState.status === 'failed') {
+        return {
+            ...config,
+            summaryTitle: 'Pengiriman Hasil Memerlukan Tindak Lanjut',
+            summaryBody: 'Jawaban Anda sudah selesai diproses, tetapi pengiriman hasil ke email masih memerlukan tindak lanjut dari panitia.',
+            infoTitle: 'Tindak Lanjut Pengiriman',
+            infoBody: 'Jika email hasil belum diterima setelah beberapa waktu, gunakan tombol Bantuan agar panitia dapat memeriksa ulang pengirimannya.',
+        };
+    }
+
+    return config;
+};
+
 const getResultState = (results, user) => {
     const normalizedStatus = results?.status;
 
@@ -351,8 +389,11 @@ const ExamFinished = () => {
     const location = useLocation();
     useParticipantResultDeliverySync(user);
     const results = useMemo(() => getResolvedParticipantExam({ user }), [user]);
-    const config = useMemo(() => getResultState(results, user), [results, user]);
     const deliveryState = useMemo(() => getParticipantResultDeliveryState(results), [results]);
+    const config = useMemo(
+        () => applyDeliveryStateToResultConfig(getResultState(results, user), deliveryState),
+        [results, user, deliveryState]
+    );
     const isCheated = config.status === 'cheated';
     const expectedPath = useMemo(() => getParticipantExamRouteByStatus(results?.status), [results?.status]);
     const shouldRedirect = isParticipantExamResultPath(location.pathname) && location.pathname !== expectedPath;

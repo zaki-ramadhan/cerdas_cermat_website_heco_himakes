@@ -233,6 +233,7 @@ export const getParticipantDashboardState = (user) => {
     const exam = getResolvedParticipantExam({ user });
     const status = normalizeExamStatus(exam?.status);
     const resultDelivery = getParticipantResultDeliveryState(exam);
+    const deliveryStatus = resultDelivery?.status || null;
 
     if (status === 'in_progress') {
         return {
@@ -250,11 +251,26 @@ export const getParticipantDashboardState = (user) => {
     }
 
     if (status === 'submitted') {
+        const title = deliveryStatus === 'sent'
+            ? 'Hasil Resmi Sudah Dikirim'
+            : deliveryStatus === 'queued'
+                ? 'Hasil Sedang Diproses untuk Dikirim'
+                : deliveryStatus === 'failed'
+                    ? 'Pengiriman Hasil Perlu Tindak Lanjut'
+                    : 'Menunggu Penilaian Panitia';
+        const description = deliveryStatus === 'sent'
+            ? 'Jawaban Anda sudah selesai diverifikasi sistem dan panitia telah mengirim hasil resmi ke email terdaftar.'
+            : deliveryStatus === 'queued'
+                ? 'Jawaban Anda sudah selesai diterima. Panitia sedang memproses pengiriman hasil resmi ke email terdaftar.'
+                : deliveryStatus === 'failed'
+                    ? 'Jawaban Anda sudah selesai diproses, namun pengiriman hasil ke email masih memerlukan tindak lanjut panitia.'
+                    : 'Jawaban Anda sudah berhasil dikirim dan saat ini sedang menunggu verifikasi serta penilaian dari panitia.';
+
         return {
             status,
             badgeStatus: status,
-            title: 'Menunggu Penilaian Panitia',
-            description: 'Jawaban Anda sudah berhasil dikirim dan saat ini sedang menunggu verifikasi serta penilaian dari panitia.',
+            title,
+            description,
             metaLabel: 'Jawaban Dikirim',
             metaValue: formatExamTimestamp(exam?.submitted_at) || 'Status terkirim berhasil tercatat',
             helperText: PARTICIPANT_RESULT_EMAIL_NOTICE,
@@ -266,11 +282,26 @@ export const getParticipantDashboardState = (user) => {
     }
 
     if (status === 'forced_submitted') {
+        const title = deliveryStatus === 'sent'
+            ? 'Hasil Resmi Sudah Dikirim'
+            : deliveryStatus === 'queued'
+                ? 'Hasil Sedang Diproses untuk Dikirim'
+                : deliveryStatus === 'failed'
+                    ? 'Pengiriman Hasil Perlu Tindak Lanjut'
+                    : 'Sesi Diselesaikan Otomatis';
+        const description = deliveryStatus === 'sent'
+            ? 'Sesi Anda telah ditutup otomatis dan hasil resmi sudah dikirim ke email terdaftar.'
+            : deliveryStatus === 'queued'
+                ? 'Sesi Anda telah ditutup otomatis dan panitia sedang memproses pengiriman hasil resmi ke email terdaftar.'
+                : deliveryStatus === 'failed'
+                    ? 'Sesi Anda telah ditutup otomatis, tetapi pengiriman hasil ke email masih memerlukan tindak lanjut panitia.'
+                    : 'Sistem telah menutup sesi Anda secara otomatis. Jawaban yang sempat tersimpan tetap masuk ke proses verifikasi panitia.';
+
         return {
             status,
             badgeStatus: status,
-            title: 'Sesi Diselesaikan Otomatis',
-            description: 'Sistem telah menutup sesi Anda secara otomatis. Jawaban yang sempat tersimpan tetap masuk ke proses verifikasi panitia.',
+            title,
+            description,
             metaLabel: 'Status Terakhir',
             metaValue: formatExamTimestamp(exam?.submitted_at) || 'Penyelesaian otomatis tercatat',
             helperText: PARTICIPANT_RESULT_EMAIL_NOTICE,

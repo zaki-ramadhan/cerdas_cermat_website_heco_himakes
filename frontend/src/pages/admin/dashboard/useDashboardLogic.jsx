@@ -67,7 +67,12 @@ export const useDashboardLogic = () => {
             setIsProcessing(true);
             const loadToast = toast.loading("Sedang mendaftarkan antrean pengiriman...");
             try {
-                await startResultDeliveryBatch({ mode });
+                await startResultDeliveryBatch({
+                    mode,
+                    onQueued: () => {
+                        fetchData(true);
+                    }
+                });
                 toast.dismiss(loadToast);
             } catch {
                 toast.dismiss(loadToast);

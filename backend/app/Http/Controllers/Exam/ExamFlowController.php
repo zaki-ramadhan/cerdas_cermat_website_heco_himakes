@@ -86,15 +86,17 @@ class ExamFlowController extends Controller
 
             $realCount = Question::whereHas('category')->count();
             $questionsCount = min($realCount, 60);
-            $duration = $accessCode->duration ?? 60;
+            $duration = $this->examService->resolveEffectiveDurationMinutes($accessCode);
 
             if ($latestAttempt && $latestAttempt->status === 'in_progress') {
+                $remainingMinutes = max(1, (int) ceil(max(0, now()->diffInSeconds($latestAttempt->ends_at, false)) / 60));
+
                 return $this->success([
                     'code' => $accessCode->code,
                     'code_id' => $accessCode->id,
                     'is_resume' => true,
                     'attempt' => $latestAttempt,
-                    'duration' => $duration,
+                    'duration' => $remainingMinutes,
                     'questions_count' => $questionsCount
                 ], 'Melanjutkan sesi...');
             }
@@ -205,13 +207,19 @@ class ExamFlowController extends Controller
 
             $questionOrder = ExamQuestionOrderBuilder::build(60);
 
+            $startedAt = now();
+            $endsAt = $this->examService->resolveAttemptEndsAt($accessCode, $startedAt);
+            if ($endsAt->lte($startedAt)) {
+                return response()->json(['message' => 'Sesi ujian ini sudah berakhir. Silakan gunakan sesi yang masih aktif.'], 422);
+            }
+
             $attempt = ExamAttempt::create([
                 'user_id' => $user->id,
                 'access_code_id' => $accessCode->id,
                 'session_token' => $sessionToken,
                 'question_order' => $questionOrder,
-                'started_at' => now(),
-                'ends_at' => now()->addMinutes($accessCode->duration ?? 60),
+                'started_at' => $startedAt,
+                'ends_at' => $endsAt,
                 'status' => 'in_progress',
                 'is_simulation' => (bool) $request->input('is_simulation', false),
                 'device_type' => $deviceType,

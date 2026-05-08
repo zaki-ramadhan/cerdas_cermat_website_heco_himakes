@@ -158,7 +158,8 @@ class ProctoringController extends Controller
             $sheet->setCellValue('D'.$row, $this->attemptStatusLabel($attempt->status));
             $sheet->setCellValue('E'.$row, (int) $attempt->violations_count);
             $sheet->setCellValue('F'.$row, $this->violationEventLabel($attempt->latest_violation_event));
-            $sheet->setCellValue('G'.$row, $attempt->last_violation_at ? Carbon::parse($attempt->last_violation_at)->format('d/m/Y H:i:s') : '-');
+            $lastViolationAt = $attempt->latest_displayed_violation_at ?? $attempt->last_violation_at;
+            $sheet->setCellValue('G'.$row, $lastViolationAt ? Carbon::parse($lastViolationAt)->format('d/m/Y H:i:s') : '-');
             $sheet->setCellValue('H'.$row, (float) ($attempt->score ?? 0));
             $sheet->setCellValue('I'.$row, (float) ($attempt->raw_score ?? 0));
             $sheet->setCellValue('J'.$row, (float) ($attempt->penalty_points ?? 0));
@@ -305,6 +306,13 @@ class ProctoringController extends Controller
                     ->select('created_at')
                     ->whereColumn('exam_attempt_id', 'exam_attempts.id')
                     ->whereNotIn('event_type', $formalViolationExcludedEvents)
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->limit(1),
+                'latest_displayed_violation_at' => ProctoringLog::query()
+                    ->select('created_at')
+                    ->whereColumn('exam_attempt_id', 'exam_attempts.id')
+                    ->whereNotIn('event_type', $detailExcludedEvents)
                     ->orderByDesc('created_at')
                     ->orderByDesc('id')
                     ->limit(1),

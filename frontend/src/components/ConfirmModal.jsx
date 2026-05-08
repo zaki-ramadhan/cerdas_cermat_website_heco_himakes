@@ -20,6 +20,7 @@ const ConfirmModal = ({
     isLoading = false,
     loadingActionId = null,
     extraActions = [],
+    footerInline = false,
 }) => {
     const modalStyles = {
         danger: {
@@ -104,14 +105,22 @@ const ConfirmModal = ({
             </div>
 
             {hasFooterActions && (
-                <div className="pt-4 pb-2 flex flex-col sm:flex-row items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
-                    <div className="flex flex-wrap gap-3 w-full sm:w-auto justify-end">
+                <div className="pt-4 pb-2 flex items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
+                    <div className={cn(
+                        footerInline
+                            ? "grid w-full grid-flow-col auto-cols-fr gap-3"
+                            : "flex flex-wrap gap-3 w-full sm:w-auto justify-end"
+                    )}>
                         {cancelText && (
                             <Button
                                 variant="secondary"
                                 onClick={onClose}
                                 disabled={isLoading}
-                                className={`flex-1 sm:flex-none h-10 px-5 ${participantCompactActionClass}`}
+                                className={cn(
+                                    "h-10 px-5",
+                                    footerInline ? "w-full min-w-0" : "flex-1 sm:flex-none",
+                                    participantCompactActionClass
+                                )}
                             >
                                 {cancelText}
                             </Button>
@@ -126,7 +135,11 @@ const ConfirmModal = ({
                                     variant={action.variant ?? "secondary"}
                                     onClick={action.onClick}
                                     disabled={isLoading || action.disabled}
-                                    className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}
+                                    className={cn(
+                                        "h-10 px-5",
+                                        footerInline ? "w-full min-w-0" : "flex-1 sm:flex-none min-w-[120px]",
+                                        participantCompactActionClass
+                                    )}
                                 >
                                     {isActionLoading ? (
                                         <div className="flex items-center gap-2">
@@ -142,7 +155,11 @@ const ConfirmModal = ({
                                 variant={currentStyle.confirmVariant}
                                 onClick={onConfirm}
                                 disabled={isLoading}
-                                className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}
+                                className={cn(
+                                    "h-10 px-5",
+                                    footerInline ? "w-full min-w-0" : "flex-1 sm:flex-none min-w-[120px]",
+                                    participantCompactActionClass
+                                )}
                             >
                                 {isLoading && (loadingActionId === null || loadingActionId === "confirm") ? (
                                     <div className="flex items-center gap-2">

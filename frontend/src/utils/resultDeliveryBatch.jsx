@@ -22,6 +22,7 @@ export const buildResultDeliveryConfirmation = (user, submitAction) => {
 
     return {
         title: isSuperAdmin ? "Kelola Pengiriman Hasil" : "Kirim Hasil Ujian?",
+        footerInline: isSuperAdmin,
         message: (
             <div className="space-y-3 text-left">
                 <p className="text-zinc-600 text-xs md:text-sm">

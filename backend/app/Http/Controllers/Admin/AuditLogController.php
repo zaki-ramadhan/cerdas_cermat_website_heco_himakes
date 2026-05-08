@@ -87,12 +87,19 @@ class AuditLogController extends Controller
             $action = $request->query('action');
             $target = $request->query('target');
             $role = $request->query('role');
+            $logId = $request->query('log_id');
 
             $query = ActivityLog::adminActors()->with('user:id,name,role,deleted_at');
+
+            if (filled($logId) && ctype_digit((string) $logId)) {
+                $query->where('activity_logs.id', (int) $logId);
+            }
 
             if ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('details', 'like', "%{$search}%")
+                        ->orWhere('action', 'like', "%{$search}%")
+                        ->orWhere('target', 'like', "%{$search}%")
                         ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
                 });
             }

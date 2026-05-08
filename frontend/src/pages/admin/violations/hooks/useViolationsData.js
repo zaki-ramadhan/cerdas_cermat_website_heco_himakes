@@ -181,7 +181,7 @@ export const useViolationsData = () => {
                 ...item,
                 name: item.user?.name || "Unknown",
                 email: item.user?.email || "-",
-                last_violation: item.last_violation_at || item.updated_at,
+                last_violation: item.latest_displayed_violation_at || item.last_violation_at || item.updated_at,
                 status: item.status === 'disqualified' ? 'cheated' : item.status,
             }))
             : groupViolationLogs(rawData);

@@ -6,7 +6,10 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, 
     const submitSendResults = (mode = "remaining") =>
         startResultDeliveryBatch({
             mode,
-            onQueued: () => checkQueueStatus?.(),
+            onQueued: () => {
+                checkQueueStatus?.();
+                fetchData?.("refresh");
+            },
         });
 
     const handleDelete = async (id, data) => {

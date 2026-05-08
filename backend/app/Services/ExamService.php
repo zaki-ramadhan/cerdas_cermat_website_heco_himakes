@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
+use App\Models\AccessCode;
 
 class ExamService
 {
@@ -89,6 +90,81 @@ class ExamService
             'reason' => 'outside_schedule',
             'message' => 'Ujian sedang di luar jadwal sesi yang ditentukan panitia.',
         ];
+    }
+
+    public function resolveCurrentExamWindowEnd(?Carbon $now = null): ?Carbon
+    {
+        $windows = \App\Models\Setting::getValue('exam_time_windows', []);
+        if (!is_array($windows) || empty($windows)) {
+            return null;
+        }
+
+        $now ??= Carbon::now('Asia/Jakarta');
+
+        foreach ($windows as $window) {
+            if (!is_array($window)) {
+                continue;
+            }
+
+            $start = $window['start_at'] ?? null;
+            $end = $window['end_at'] ?? null;
+            if (!$start || !$end) {
+                continue;
+            }
+
+            try {
+                $startAt = Carbon::parse($start, 'Asia/Jakarta');
+                $endAt = Carbon::parse($end, 'Asia/Jakarta');
+            } catch (\Exception $e) {
+                continue;
+            }
+
+            if ($endAt->lte($startAt)) {
+                continue;
+            }
+
+            if ($now->betweenIncluded($startAt, $endAt)) {
+                return $endAt;
+            }
+        }
+
+        return null;
+    }
+
+    public function resolveAttemptEndsAt(AccessCode $accessCode, ?Carbon $startedAt = null): Carbon
+    {
+        $startedAt ??= now();
+        $startedAt = $startedAt->copy();
+
+        $candidates = [
+            $startedAt->copy()->addMinutes((int) ($accessCode->duration ?? 60)),
+        ];
+
+        if ($accessCode->expires_at) {
+            $candidates[] = $accessCode->expires_at->copy();
+        }
+
+        $windowEnd = $this->resolveCurrentExamWindowEnd($startedAt->copy()->timezone('Asia/Jakarta'));
+        if ($windowEnd) {
+            $candidates[] = $windowEnd->copy()->timezone($startedAt->timezone);
+        }
+
+        $endsAt = collect($candidates)
+            ->sortBy(fn (Carbon $value) => $value->getTimestamp())
+            ->first()
+            ?->copy() ?? $startedAt->copy();
+
+        return $endsAt->lte($startedAt) ? $startedAt->copy() : $endsAt;
+    }
+
+    public function resolveEffectiveDurationMinutes(AccessCode $accessCode, ?Carbon $startedAt = null): int
+    {
+        $startedAt ??= now();
+        $startedAt = $startedAt->copy();
+        $endsAt = $this->resolveAttemptEndsAt($accessCode, $startedAt);
+        $remainingSeconds = max(0, $startedAt->diffInSeconds($endsAt, false));
+
+        return max(1, (int) ceil($remainingSeconds / 60));
     }
     public function calculateScore(ExamAttempt $attempt)
     {

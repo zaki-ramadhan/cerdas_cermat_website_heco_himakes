@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Events\DashboardStatsUpdated;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
@@ -123,13 +124,14 @@ class DashboardController extends Controller
             ->get()
             ->map(function (ActivityLog $log) {
                 $createdAt = $log->created_at ?? now();
+                $details = $this->decodeActivityDetails($log->details);
 
                 return [
                     'id' => "activity-{$log->id}",
                     'type' => 'activity',
-                    'title' => $this->formatActivityTitle($log),
-                    'message' => $this->formatActivityMessage($log),
-                    'url' => '/admin/audit-logs',
+                    'title' => $this->formatActivityTitle($log, $details),
+                    'message' => $this->formatActivityMessage($log, $details),
+                    'url' => $this->buildActivityLogUrl($log, $details),
                     'time' => $createdAt->toISOString(),
                     'sort_at' => $createdAt,
                     'is_read' => false,
@@ -201,24 +203,30 @@ class DashboardController extends Controller
             ?? str($eventType)->replace('_', ' ')->lower()->value();
     }
 
-    private function formatActivityTitle(ActivityLog $log): string
+    private function formatActivityTitle(ActivityLog $log, ?array $details = null): string
     {
         $action = strtoupper((string) $log->action);
+        $targetLabel = $this->humanizeActivityTarget($log->target);
 
         return match ($action) {
             'LOGIN' => 'Admin Masuk',
             'LOGOUT' => 'Admin Keluar',
-            'SEND' => 'Pengiriman Dipicu',
+            'SEND' => "Kirim {$targetLabel}",
             'EXPORT' => 'Data Diekspor',
-            default => 'Aktivitas Admin',
+            'CREATED', 'MENAMBAH' => "{$targetLabel} Ditambahkan",
+            'UPDATED', 'MENGUBAH' => "{$targetLabel} Diubah",
+            'DELETED', 'MENGHAPUS' => "{$targetLabel} Dihapus",
+            'RESTORED', 'MEMULIHKAN' => "{$targetLabel} Dipulihkan",
+            'FORCE_DELETED', 'MENGHAPUS PERMANEN' => "{$targetLabel} Dihapus Permanen",
+            default => "Aktivitas {$targetLabel}",
         };
     }
 
-    private function formatActivityMessage(ActivityLog $log): string
+    private function formatActivityMessage(ActivityLog $log, ?array $details = null): string
     {
         $actor = $log->user?->name ?: 'Admin';
         $target = $log->target ?: 'data';
-        $details = $this->decodeActivityDetails($log->details);
+        $details ??= $this->decodeActivityDetails($log->details);
         $summary = trim((string) ($details['summary'] ?? ''));
 
         if ($summary !== '') {
@@ -247,6 +255,51 @@ class DashboardController extends Controller
                 . ($label ? " Target: {$label}." : ''),
             default => "{$actor} melakukan aktivitas pada {$target}."
                 . ($label ? " Target: {$label}." : ''),
+        };
+    }
+
+    private function buildActivityLogUrl(ActivityLog $log, array $details): string
+    {
+        $searchTerm = $this->buildActivitySearchTerm($log, $details);
+        $query = http_build_query(array_filter([
+            'search' => $searchTerm,
+            'log_id' => $log->id,
+        ], fn ($value) => filled($value)));
+
+        return '/admin/audit-logs' . ($query ? "?{$query}" : '');
+    }
+
+    private function buildActivitySearchTerm(ActivityLog $log, array $details): string
+    {
+        $summary = trim((string) ($details['summary'] ?? ''));
+        if ($summary !== '') {
+            return Str::limit($summary, 120, '');
+        }
+
+        foreach (['label', 'name', 'code', 'email'] as $field) {
+            $value = trim((string) ($details[$field] ?? ''));
+            if ($value !== '') {
+                return Str::limit($value, 120, '');
+            }
+        }
+
+        return trim((string) ($log->user?->name ?? $this->humanizeActivityTarget($log->target) ?? ''));
+    }
+
+    private function humanizeActivityTarget(?string $target): string
+    {
+        return match ((string) $target) {
+            'User' => 'Pengguna',
+            'Participant' => 'Peserta',
+            'Question' => 'Soal',
+            'Category' => 'Kategori',
+            'AccessCode' => 'Kode Akses',
+            'Setting', 'Settings' => 'Pengaturan',
+            'Option' => 'Opsi Jawaban',
+            'ExamAttempt' => 'Ujian',
+            'ExamResults' => 'Hasil Ujian',
+            'AuditLog' => 'Log Aktivitas',
+            default => $target ?: 'Admin',
         };
     }
 
