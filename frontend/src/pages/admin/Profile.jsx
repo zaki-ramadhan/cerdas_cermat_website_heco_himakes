@@ -7,7 +7,6 @@ import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardHeader, CardContent, CardFooter, Button, Input, Label } from '@/components/ui';
 import { FormField } from '@/components/FormField';
-import HeaderActions from '@/components/admin/HeaderActions';
 
 const Profile = () => {
     const { user, checkAuth, logout } = useAuth();
@@ -186,9 +185,9 @@ const Profile = () => {
                 <CardFooter className="bg-zinc-50/30 p-6 border-t border-zinc-100 flex justify-end">
                     <Button
                         type="button"
-                        variant="destructive"
+                        variant="danger"
                         disabled={loggingOut}
-                        className="h-11 px-5 rounded-lg font-semibold min-w-[160px]"
+                        className="h-11 min-w-[180px] rounded-lg bg-red-600 px-5 font-semibold text-white shadow-sm hover:bg-red-700"
                         onClick={() => askConfirmation(handleLogout, {
                             title: "Konfirmasi Keluar",
                             message: "Apakah Anda yakin ingin mengakhiri sesi ini?",
