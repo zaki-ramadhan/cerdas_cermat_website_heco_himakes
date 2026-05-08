@@ -113,6 +113,7 @@ const ConfirmModal = ({
                     )}>
                         {cancelText && (
                             <Button
+                                type="button"
                                 variant="secondary"
                                 onClick={onClose}
                                 disabled={isLoading}
@@ -132,6 +133,7 @@ const ConfirmModal = ({
                             return (
                                 <Button
                                     key={actionId}
+                                    type="button"
                                     variant={action.variant ?? "secondary"}
                                     onClick={action.onClick}
                                     disabled={isLoading || action.disabled}
@@ -152,6 +154,7 @@ const ConfirmModal = ({
                         })}
                         {confirmText && (
                             <Button
+                                type="button"
                                 variant={currentStyle.confirmVariant}
                                 onClick={onConfirm}
                                 disabled={isLoading}

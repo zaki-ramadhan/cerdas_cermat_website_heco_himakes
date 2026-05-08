@@ -269,7 +269,7 @@ const AdminLayout = () => {
                 extraActions={(confirmConfig.extraActions || []).map((action, index) => ({
                     ...action,
                     id: action.id ?? `extra-${index}`,
-                    onClick: () => runConfirmAction(action.action, action.id ?? `extra-${index}`),
+                    onClick: () => runConfirmAction(action.action ?? action.onClick, action.id ?? `extra-${index}`),
                 }))}
                 {...confirmConfig}
             />

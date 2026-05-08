@@ -3,6 +3,12 @@ import api from "@/api/axios";
 import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const startResultDeliveryBatch = async ({ mode = "remaining", onQueued } = {}) => {
+    const loadingToastId = toast.loading(
+        mode === "all"
+            ? "Menjadwalkan kirim ulang seluruh hasil ujian..."
+            : "Menjadwalkan pengiriman hasil ujian..."
+    );
+
     try {
         const res = await api.post("/admin/participants/send-results", { mode });
         const payload = res.data?.data || {};
@@ -14,17 +20,30 @@ export const startResultDeliveryBatch = async ({ mode = "remaining", onQueued } 
                 : "Antrean pengiriman hasil dimulai.");
 
         if (dispatched) {
-            toast.success(
-                queuedCount > 0
+            toast.update(loadingToastId, {
+                render: queuedCount > 0
                     ? `${message} (${queuedCount} peserta)`
-                    : message
-            );
+                    : message,
+                type: "success",
+                isLoading: false,
+                autoClose: 3000,
+            });
             onQueued?.(payload);
         } else {
-            toast.info(message);
+            toast.update(loadingToastId, {
+                render: message,
+                type: "info",
+                isLoading: false,
+                autoClose: 3000,
+            });
         }
     } catch (err) {
-        toast.error(err.response?.data?.message || "Gagal memulai pengiriman");
+        toast.update(loadingToastId, {
+            render: err.response?.data?.message || "Gagal memulai pengiriman",
+            type: "error",
+            isLoading: false,
+            autoClose: 4000,
+        });
         throw err;
     }
 };
@@ -60,9 +79,9 @@ export const buildResultDeliveryConfirmation = (user, submitAction) => {
         extraActions: isSuperAdmin ? [{
             id: "resend-all",
             label: "Kirim Ulang Semua",
-            variant: "dark",
+            variant: "danger",
             loadingText: "Menjadwalkan...",
-            action: () => submitAction("all"),
+            onClick: () => submitAction("all"),
         }] : [],
     };
 };
