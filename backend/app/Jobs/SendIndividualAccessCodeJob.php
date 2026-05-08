@@ -11,6 +11,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use App\Support\ParticipantEmailEligibility;
 use Throwable;
 
 class SendIndividualAccessCodeJob implements ShouldQueue
@@ -41,6 +42,17 @@ class SendIndividualAccessCodeJob implements ShouldQueue
             Log::warning("Skipping access code email because recipient/code is no longer valid.", [
                 'user_id' => $this->user->id ?? null,
                 'access_code_id' => $this->accessCode->id ?? null,
+            ]);
+            $this->updateProgress();
+            return;
+        }
+
+        $assessment = ParticipantEmailEligibility::assess($freshUser->email, true);
+        if (!$assessment['deliverable']) {
+            Log::warning('Skipping access code email because participant email is not deliverable.', [
+                'user_id' => $freshUser->id,
+                'email' => $freshUser->email,
+                'reason' => $assessment['reason'],
             ]);
             $this->updateProgress();
             return;

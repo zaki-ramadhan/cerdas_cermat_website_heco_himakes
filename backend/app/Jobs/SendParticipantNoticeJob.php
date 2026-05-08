@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\ParticipantNoticeMail;
+use App\Support\ParticipantEmailEligibility;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -30,6 +31,15 @@ class SendParticipantNoticeJob implements ShouldQueue
 
     public function handle(): void
     {
+        $assessment = ParticipantEmailEligibility::assess($this->email, true);
+        if (!$assessment['deliverable']) {
+            Log::warning('Skipping participant notice email because recipient is not deliverable.', [
+                'email' => $this->email,
+                'reason' => $assessment['reason'],
+            ]);
+            return;
+        }
+
         Mail::to($this->email)->send(new ParticipantNoticeMail($this->payload));
     }
 

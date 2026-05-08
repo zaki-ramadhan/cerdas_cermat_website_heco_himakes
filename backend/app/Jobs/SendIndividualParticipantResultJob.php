@@ -6,6 +6,7 @@ use App\Mail\ExamResultMail;
 use App\Models\ExamAttempt;
 use App\Models\ProctoringLog;
 use App\Support\ProctoringEventCatalog;
+use App\Support\ParticipantEmailEligibility;
 use App\Support\ProctoringMediaStorage;
 use App\Support\ResultDeliveryStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -51,6 +52,24 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     public function handle(): void
     {
         $attempt = ExamAttempt::find($this->item['id']);
+        $assessment = ParticipantEmailEligibility::assess($this->item['email'] ?? null, true);
+
+        if (!$assessment['deliverable']) {
+            if ($attempt) {
+                $attempt->update([
+                    'result_delivery_status' => ResultDeliveryStatus::FAILED,
+                    'result_delivery_error' => $assessment['reason'],
+                ]);
+            }
+
+            Log::warning('Skipping result email because participant email is not deliverable.', [
+                'attempt_id' => $this->item['id'] ?? null,
+                'email' => $this->item['email'] ?? null,
+                'reason' => $assessment['reason'],
+            ]);
+            $this->updateProgress(false);
+            return;
+        }
 
         try {
             if ($this->item['status'] !== 'cheated' && !$this->certContent && view()->exists('reports.certificate')) {

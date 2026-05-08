@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use App\Events\EmailProgressUpdated;
+use App\Support\ParticipantEmailEligibility;
 
 class SendAccessCodeJob implements ShouldQueue
 {
@@ -50,7 +51,21 @@ class SendAccessCodeJob implements ShouldQueue
                 $query->whereIn('id', $this->userIds);
             }
 
-            $users = $query->get();
+            $users = $query->get()->filter(function ($user) {
+                $assessment = ParticipantEmailEligibility::assess($user->email, true);
+                if ($assessment['deliverable']) {
+                    return true;
+                }
+
+                Log::warning('Skipping participant from access code batch due to undeliverable email.', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'reason' => $assessment['reason'],
+                ]);
+
+                return false;
+            })->values();
+
             if ($users->isEmpty()) return;
 
             $total = $users->count();
