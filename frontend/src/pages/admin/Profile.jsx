@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useOutletContext } from 'react-router';
-import { User, Lock, Mail, Save, ShieldCheck, RefreshCw } from 'lucide-react';
+import { useNavigate, useOutletContext } from 'react-router';
+import { User, Lock, Mail, Save, ShieldCheck, RefreshCw, LogOut } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import api from '@/api/axios';
@@ -10,8 +10,11 @@ import { FormField } from '@/components/FormField';
 import HeaderActions from '@/components/admin/HeaderActions';
 
 const Profile = () => {
-    const { user, checkAuth } = useAuth();
+    const { user, checkAuth, logout } = useAuth();
+    const { askConfirmation } = useOutletContext();
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
     const [formData, setFormData] = useState({
         name: user?.name || '',
         current_password: '',
@@ -48,6 +51,16 @@ const Profile = () => {
             }
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        try {
+            await logout();
+            navigate('/login');
+        } finally {
+            setLoggingOut(false);
         }
     };
 
@@ -156,6 +169,38 @@ const Profile = () => {
                     </p>
                 </div>
             </div>
+
+            <Card className="border-zinc-200 overflow-hidden shadow-sm">
+                <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 flex flex-row items-center gap-3">
+                    <div className="p-2 bg-red-100 text-red-600 rounded-lg"><LogOut size={20} /></div>
+                    <div>
+                        <h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Keluar dari Sesi</h2>
+                        <p className="text-[11px] sm:text-xs text-zinc-500 font-medium capitalize mt-0.5">Gunakan opsi ini jika tombol keluar di sidebar tidak terlihat</p>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-6">
+                    <p className="text-sm text-zinc-600 leading-relaxed">
+                        Akhiri sesi admin saat ini dan kembali ke halaman masuk.
+                    </p>
+                </CardContent>
+                <CardFooter className="bg-zinc-50/30 p-6 border-t border-zinc-100 flex justify-end">
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={loggingOut}
+                        className="h-11 px-5 rounded-lg font-semibold min-w-[160px]"
+                        onClick={() => askConfirmation(handleLogout, {
+                            title: "Konfirmasi Keluar",
+                            message: "Apakah Anda yakin ingin mengakhiri sesi ini?",
+                            type: "danger",
+                            confirmText: "Ya, Keluar Sesi",
+                        })}
+                    >
+                        {loggingOut ? <RefreshCw size={18} className="animate-spin mr-2" /> : <LogOut size={18} className="mr-2" />}
+                        Keluar
+                    </Button>
+                </CardFooter>
+            </Card>
         </div>
     );
 };

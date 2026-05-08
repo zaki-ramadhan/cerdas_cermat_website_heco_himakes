@@ -43,7 +43,7 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
                 isMobileOpen ? "w-[280px] translate-x-0" : "translate-x-full md:translate-x-0",
                 !isMobileOpen && (isCollapsed ? "md:w-20" : "md:w-72")
             )}>
-                <button onClick={() => setIsMobileOpen(false)} className="md:hidden absolute top-4 left-4 p-2 text-zinc-400 hover:text-zinc-900 transition-colors bg-zinc-50 rounded-full">
+                <button onClick={() => setIsMobileOpen(false)} className="md:hidden absolute top-4 right-4 p-2 text-zinc-400 hover:text-zinc-900 transition-colors bg-zinc-50 rounded-full">
                     <X size={20} />
                 </button>
 
