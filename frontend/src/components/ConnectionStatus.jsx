@@ -2,10 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { WifiOff, RefreshCw, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui';
-import {
-    participantMicroLabelClass,
-    participantMicroTextStrongClass,
-} from '@/utils/participantTypography';
+import { participantMicroTextStrongClass } from '@/utils/participantTypography';
 
 const ConnectionStatus = () => {
     const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -56,8 +53,7 @@ const ConnectionStatus = () => {
                             
                             <Button 
                                 onClick={() => window.location.reload()}
-                                variant="ghost"
-                                className={`text-zinc-400 hover:text-zinc-600 ${participantMicroLabelClass}`}
+                                className="h-11 w-full rounded-xl bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-200"
                             >
                                 Paksa Segarkan Halaman
                             </Button>
