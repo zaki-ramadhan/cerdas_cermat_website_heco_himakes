@@ -16,24 +16,18 @@ class ExamResultMail extends Mailable
     public $data;
     public $item;
     public $certContent;
-    public $personalResultContent;
     public $rankingSpreadsheetContent;
-    public $rankingCsvContent;
 
-    public function __construct($data, $certContent, $personalResultContent, $rankingSpreadsheetContent = null, $rankingCsvContent = null)
+    public function __construct($data, $certContent, $rankingSpreadsheetContent = null)
     {
         $this->data = array_merge($data, [
             'certificate_attached' => (bool) $certContent,
-            'personal_result_attached' => (bool) $personalResultContent,
             'ranking_spreadsheet_attached' => (bool) $rankingSpreadsheetContent,
-            'ranking_csv_attached' => (bool) $rankingCsvContent,
             'violation_media_count' => $data['violation_media_count'] ?? 0,
         ]);
         $this->item = $this->data;
         $this->certContent = $certContent;
-        $this->personalResultContent = $personalResultContent;
         $this->rankingSpreadsheetContent = $rankingSpreadsheetContent;
-        $this->rankingCsvContent = $rankingCsvContent;
     }
 
     public function envelope(): Envelope
@@ -66,19 +60,9 @@ class ExamResultMail extends Mailable
                 ->withMime('application/pdf');
         }
 
-        if ($this->personalResultContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->personalResultContent, "Laporan_Hasil_Ujian_{$safeName}.pdf")
-                ->withMime('application/pdf');
-        }
-
         if ($this->rankingSpreadsheetContent) {
             $attachments[] = Attachment::fromData(fn () => $this->rankingSpreadsheetContent, "Ringkasan_Peringkat_{$safeName}.xlsx")
                 ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        }
-
-        if ($this->rankingCsvContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->rankingCsvContent, "Ringkasan_Peringkat_{$safeName}.csv")
-                ->withMime('text/csv');
         }
 
         return $attachments;

@@ -4,10 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\ExamResultMail;
 use App\Models\ExamAttempt;
-use App\Models\ProctoringLog;
-use App\Support\ProctoringEventCatalog;
 use App\Support\ParticipantEmailEligibility;
-use App\Support\ProctoringMediaStorage;
 use App\Support\ResultDeliveryStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
@@ -31,9 +28,7 @@ class SendIndividualParticipantResultJob implements ShouldQueue
 
     protected $item;
     protected $certContent;
-    protected $personalResultContent;
     protected $rankingSpreadsheetContent;
-    protected $rankingCsvContent;
     protected $progressKey;
     protected $total;
 
@@ -44,7 +39,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
     {
         $this->item = $item;
         $this->certContent = $certContent;
-        $this->personalResultContent = $personalResultContent;
         $this->progressKey = $progressKey;
         $this->total = $total;
     }
@@ -78,48 +72,8 @@ class SendIndividualParticipantResultJob implements ShouldQueue
                     ->output();
             }
 
-            $media = collect();
-            $hasViolations = !empty($this->item['violations']) || !empty($this->item['violation_details']);
-
-            if ($hasViolations && view()->exists('reports.exam_result')) {
-                $media = ProctoringLog::where('exam_attempt_id', $this->item['id'])
-                    ->whereNotNull('media_path')
-                    ->whereNotIn('event_type', array_merge(
-                        ProctoringEventCatalog::passiveListEvents(),
-                        ProctoringEventCatalog::warningOnlyEvents()
-                    ))
-                    ->latest()
-                    ->take(5)
-                    ->get()
-                    ->map(fn ($log) => [
-                        'inline_base64' => $log->media_type === 'video' ? null : $this->encodeViolationMedia($log->media_path),
-                        'type' => $log->event_type,
-                        'media_type' => $log->media_type,
-                        'time' => ($log->timestamp ?? $log->created_at)->format('H:i:s'),
-                    ])
-                    ->filter(fn ($item) => $item['media_type'] === 'video' || !empty($item['inline_base64']));
-            }
-
-            $this->item['violation_media_count'] = $media->count();
-
-            if (!$this->personalResultContent && view()->exists('reports.exam_result')) {
-                $this->personalResultContent = Pdf::loadView('reports.exam_result', [
-                    'name' => $this->item['name'],
-                    'score' => $this->item['score'],
-                    'user_id' => $this->item['user_id'],
-                    'date' => $this->item['date_cert'],
-                    'status' => $this->item['status'],
-                    'violation_details' => $this->item['violation_details'] ?? null,
-                    'violation_media' => $media,
-                ])->setPaper('a4', 'portrait')->output();
-            }
-
             if (!$this->rankingSpreadsheetContent) {
                 $this->rankingSpreadsheetContent = $this->buildRankingSpreadsheet();
-            }
-
-            if (!$this->rankingCsvContent) {
-                $this->rankingCsvContent = $this->buildRankingCsv();
             }
         } catch (\Exception $e) {
             Log::error("Document Gen Failed for {$this->item['email']}: " . $e->getMessage());
@@ -128,9 +82,7 @@ class SendIndividualParticipantResultJob implements ShouldQueue
         Mail::to($this->item['email'])->send(new ExamResultMail(
             $this->item,
             $this->certContent,
-            $this->personalResultContent,
-            $this->rankingSpreadsheetContent,
-            $this->rankingCsvContent
+            $this->rankingSpreadsheetContent
         ));
 
         if ($attempt) {
@@ -189,13 +141,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             Cache::forget($sentKey);
             Cache::forget($failedKey);
         }
-    }
-
-    private function encodeViolationMedia(?string $path): ?string
-    {
-        $contents = ProctoringMediaStorage::read($path);
-
-        return $contents ? base64_encode($contents) : null;
     }
 
     private function buildRankingSpreadsheet(): ?string
@@ -298,76 +243,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
         $writer->save('php://output');
         return ob_get_clean() ?: null;
     }
-
-    private function buildRankingCsv(): ?string
-    {
-        $topTen = collect($this->item['top_ten_snapshot'] ?? [])->values();
-        $participantRow = $this->item['participant_ranking_snapshot'] ?? null;
-
-        if ($topTen->isEmpty() && !$participantRow) {
-            return null;
-        }
-
-        $handle = fopen('php://temp', 'r+');
-        if ($handle === false) {
-            return null;
-        }
-
-        fputcsv($handle, ['Ringkasan Peringkat Peserta']);
-        fputcsv($handle, []);
-        fputcsv($handle, ['Peserta', $this->item['name']]);
-        fputcsv($handle, ['Peringkat', $participantRow['rank'] ?? '-']);
-        fputcsv($handle, ['Skor', $participantRow['score'] ?? $this->item['score']]);
-        fputcsv($handle, []);
-        fputcsv($handle, ['Top 10 Nilai']);
-        fputcsv($handle, ['Peringkat', 'Nama', 'Skor', 'Benar', 'Total Soal', 'Salah', 'Durasi (menit)', 'Pelanggaran', 'Status']);
-
-        foreach ($topTen as $entry) {
-            fputcsv($handle, [
-                $entry['rank'],
-                $entry['name'],
-                $entry['score'],
-                $entry['correct'],
-                $entry['total'],
-                $entry['wrong'],
-                $entry['duration'],
-                $entry['violations'],
-                $entry['status'],
-            ]);
-        }
-
-        if (($participantRow['rank'] ?? null) && (int) $participantRow['rank'] > 10) {
-            fputcsv($handle, []);
-            fputcsv($handle, ['Posisi Anda di Luar Top 10']);
-            fputcsv($handle, ['Peringkat', 'Nama', 'Skor', 'Benar', 'Total Soal', 'Salah', 'Durasi (menit)', 'Pelanggaran', 'Status']);
-            fputcsv($handle, [
-                $participantRow['rank'],
-                $participantRow['name'],
-                $participantRow['score'],
-                $participantRow['correct'],
-                $participantRow['total'],
-                $participantRow['wrong'],
-                $participantRow['duration'],
-                $participantRow['violations'],
-                $participantRow['status'],
-            ]);
-        } elseif (($participantRow['rank'] ?? null) === '-' || ($this->item['status'] ?? null) === 'cheated') {
-            fputcsv($handle, []);
-            fputcsv($handle, ['Catatan Peserta']);
-            fputcsv($handle, [
-                $this->item['status'] === 'cheated'
-                    ? 'Peserta berstatus diskualifikasi sehingga tidak masuk peringkat Top 10.'
-                    : 'Peserta belum masuk ke jajaran Top 10 pada hasil akhir saat ini.'
-            ]);
-        }
-
-        rewind($handle);
-        $content = stream_get_contents($handle) ?: null;
-        fclose($handle);
-
-        return $content;
-    }
-
     public function failed(Throwable $e): void
     {
         $attempt = ExamAttempt::find($this->item['id'] ?? null);

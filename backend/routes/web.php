@@ -87,7 +87,7 @@ if (app()->environment(['local', 'testing'])) {
                 'score' => 85.50,
                 'status' => 'submitted',
                 'violation_details' => null,
-                'personal_result_attached' => true,
+                'ranking_spreadsheet_attached' => true,
                 'certificate_attached' => true,
             ];
             return view('emails.exam_result_notif', compact('item'));
@@ -99,7 +99,7 @@ if (app()->environment(['local', 'testing'])) {
                 'score' => 0.00,
                 'status' => 'cheated',
                 'violation_details' => 'Berpindah Tab, Fokus Jendela Hilang',
-                'personal_result_attached' => true,
+                'ranking_spreadsheet_attached' => true,
                 'certificate_attached' => false,
             ];
             return view('emails.exam_result_notif', compact('item'));

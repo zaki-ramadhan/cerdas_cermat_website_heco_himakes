@@ -32,7 +32,7 @@
             <p class="panel-title">Status Diskualifikasi</p>
             <p class="panel-text">
                 Pelanggaran Terdeteksi: <strong>{{ $item['violation_details'] ?? 'Melanggar Aturan Ujian' }}</strong>.<br>
-                Sesuai kebijakan integritas, skor Anda telah dibatalkan. Ringkasan yang dapat dibagikan kepada peserta tersedia pada dokumen laporan hasil yang terlampir.
+                Sesuai kebijakan integritas, skor Anda telah dibatalkan. Ringkasan peringkat yang dapat dibagikan kepada peserta tersedia pada lampiran email ini.
             </p>
         </div>
     @else
@@ -52,7 +52,7 @@
                     @else
                         Sistem mencatat aktivitas yang terindikasi melanggar tata tertib.
                     @endif
-                    Ringkasan kejadiannya tersedia pada dokumen laporan hasil yang terlampir, sedangkan bukti mentah tetap disimpan terbatas di sistem panitia.
+                    Bukti mentah tetap disimpan terbatas di sistem panitia dan tidak dilampirkan pada email peserta.
                 </p>
             </div>
         @endif
@@ -61,10 +61,10 @@
     <div class="panel">
         <p class="panel-title">Dokumen yang Dilampirkan</p>
         <ul class="list">
-            @if(!empty($item['personal_result_attached']))
-                <li>Laporan hasil ujian pribadi dalam dokumen PDF.</li>
+            @if(!empty($item['ranking_spreadsheet_attached']))
+                <li>Ringkasan peringkat peserta dalam dokumen Excel yang rapi dan siap dibaca.</li>
             @else
-                <li>Laporan hasil ujian pribadi belum berhasil dilampirkan. Jika Anda belum menerimanya, hubungi panitia melalui email resmi.</li>
+                <li>Ringkasan peringkat peserta belum berhasil dilampirkan. Jika Anda belum menerimanya, hubungi panitia melalui email resmi.</li>
             @endif
             @if(!empty($item['certificate_attached']))
                 <li>Sertifikat penghargaan dalam dokumen PDF sesuai hasil dan ketentuan panitia.</li>
