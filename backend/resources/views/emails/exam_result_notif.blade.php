@@ -75,7 +75,7 @@
     </div>
 
     <div style="text-align: center; margin-top: 32px;">
-        <a href="{{ config('app.frontend_url', 'http://localhost:5173') . '/login' }}" class="btn">Masuk ke Dashboard</a>
+        <a href="{{ rtrim(config('app.frontend_url', config('app.url')), '/') . '/login' }}" class="btn">Masuk ke Dashboard</a>
     </div>
 
     <p class="closing">

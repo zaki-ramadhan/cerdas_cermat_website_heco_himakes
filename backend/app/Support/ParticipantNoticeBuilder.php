@@ -8,6 +8,11 @@ use Carbon\Carbon;
 
 class ParticipantNoticeBuilder
 {
+    private static function frontendLoginUrl(): string
+    {
+        return rtrim((string) config('app.frontend_url', config('app.url')), '/') . '/login';
+    }
+
     public static function forcedSubmitted(ExamAttempt $attempt): array
     {
         $submittedAt = $attempt->submitted_at
@@ -35,7 +40,7 @@ class ParticipantNoticeBuilder
             'note' => 'Jika Anda merasa sesi ditutup tidak semestinya, hubungi panitia dan sertakan nama akun serta perkiraan waktu kejadian.',
             'button' => [
                 'text' => 'Masuk ke Dashboard',
-                'url' => config('app.frontend_url', 'http://localhost:5173') . '/login',
+                'url' => self::frontendLoginUrl(),
             ],
             'closing' => 'Tim Panitia HECO by Himakes',
         ];
@@ -59,7 +64,7 @@ class ParticipantNoticeBuilder
             ],
             'button' => [
                 'text' => 'Masuk ke Dashboard',
-                'url' => config('app.frontend_url', 'http://localhost:5173') . '/login',
+                'url' => self::frontendLoginUrl(),
             ],
             'note' => 'Jika Anda masih tidak dapat masuk setelah pemulihan akun, hubungi panitia melalui email resmi untuk pengecekan lanjutan.',
             'closing' => 'Tim Admin Sistem HECO by Himakes',
@@ -105,7 +110,7 @@ class ParticipantNoticeBuilder
             'details' => $details,
             'button' => [
                 'text' => 'Lihat Dashboard Peserta',
-                'url' => config('app.frontend_url', 'http://localhost:5173') . '/login',
+                'url' => self::frontendLoginUrl(),
             ],
             'note' => 'Jika Anda menerima pembaruan ini saat sudah menyiapkan diri untuk sesi lama, gunakan jadwal terbaru sebagai acuan utama.',
             'closing' => 'Tim Panitia HECO by Himakes',

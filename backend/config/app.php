@@ -99,7 +99,7 @@ return [
 
     'key' => env('APP_KEY'),
 
-    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
 
     'previous_keys' => [
         ...array_filter(

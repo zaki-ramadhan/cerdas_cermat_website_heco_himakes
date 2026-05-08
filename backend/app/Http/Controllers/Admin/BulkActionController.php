@@ -18,6 +18,20 @@ use Illuminate\Support\Facades\Log;
 
 class BulkActionController extends Controller
 {
+    private function purgeParticipant(User $participant, bool $force = false): void
+    {
+        $participant->tokens()->delete();
+
+        if ($force) {
+            $participant->examAttempts()->withTrashed()->forceDelete();
+            $participant->forceDelete();
+            return;
+        }
+
+        $participant->examAttempts()->delete();
+        $participant->delete();
+    }
+
     private function purgeCategoryQuestions(Category $category): void
     {
         $category->questions()
@@ -107,13 +121,15 @@ class BulkActionController extends Controller
 
                 foreach ($items as $item) {
                     if ($type === 'delete') {
-                        if ($target === 'participants' && !$force) {
+                        if ($target === 'participants' && !$force && $item instanceof User) {
+                            $this->purgeParticipant($item);
                             \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
                                 $item->id,
                                 $item->name,
                                 $item->email,
                                 auth()->id()
                             );
+                            $result['success']++;
                             continue;
                         }
 
@@ -121,8 +137,10 @@ class BulkActionController extends Controller
                             $item->questions()->whereNull('deleted_at')->delete();
                         }
 
-                        if ($item instanceof \App\Models\User) {
-                            $item->tokens()->delete();
+                        if ($force && $target === 'participants' && $item instanceof User) {
+                            $this->purgeParticipant($item, true);
+                            $result['success']++;
+                            continue;
                         }
 
                         if ($target === 'categories' && $force && $item instanceof Category) {

@@ -41,7 +41,7 @@
     </div>
 
     <div style="text-align: center;">
-        <a href="{{ config('app.frontend_url', 'http://localhost:5173') . '/login' }}" class="btn">Mulai Persiapan Ujian</a>
+        <a href="{{ rtrim(config('app.frontend_url', config('app.url')), '/') . '/login' }}" class="btn">Mulai Persiapan Ujian</a>
     </div>
 
     <p class="closing">

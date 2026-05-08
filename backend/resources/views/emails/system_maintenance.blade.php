@@ -41,7 +41,7 @@
     </p>
 
     <div style="text-align: center; margin-top: 32px;">
-        <a href="{{ config('app.frontend_url', 'http://localhost:5173') }}" class="btn" style="{{ !empty($item['is_maintenance']) ? 'background-color: #ea580c; box-shadow: 0 10px 20px rgba(234, 88, 12, 0.18);' : 'background-color: #059669; box-shadow: 0 10px 20px rgba(5, 150, 105, 0.18);' }}">
+        <a href="{{ rtrim(config('app.frontend_url', config('app.url')), '/') }}" class="btn" style="{{ !empty($item['is_maintenance']) ? 'background-color: #ea580c; box-shadow: 0 10px 20px rgba(234, 88, 12, 0.18);' : 'background-color: #059669; box-shadow: 0 10px 20px rgba(5, 150, 105, 0.18);' }}">
             {{ !empty($item['is_maintenance']) ? 'Cek Status Sistem' : 'Masuk ke Sistem' }}
         </a>
     </div>

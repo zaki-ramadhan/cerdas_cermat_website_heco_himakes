@@ -23,6 +23,20 @@ class ParticipantController extends Controller
 
     protected $model = User::class;
 
+    private function deleteParticipantData(User $participant, bool $force = false): void
+    {
+        $participant->tokens()->delete();
+
+        if ($force) {
+            $participant->examAttempts()->withTrashed()->forceDelete();
+            $participant->forceDelete();
+            return;
+        }
+
+        $participant->examAttempts()->delete();
+        $participant->delete();
+    }
+
     protected function checkUniqueConflict($item)
     {
         if (User::where('email', $item->email)->whereNull('deleted_at')->exists()) {
@@ -247,19 +261,12 @@ class ParticipantController extends Controller
         try {
             $participant = User::withTrashed()->where('role', 'user')->findOrFail($id);
 
-            $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
-            if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
-
             if (request()->query('force') === 'true') {
-                $participant->forceDelete();
+                $this->deleteParticipantData($participant, true);
                 return $this->success(null, 'Peserta dihapus permanen');
             }
 
-            $participant->tokens()->delete();
-
-            $participant->examAttempts()->delete();
-
-            $participant->delete();
+            $this->deleteParticipantData($participant);
             return $this->success(null, 'Peserta dipindahkan ke tempat sampah');
         } catch (\Exception $e) {
             return $this->error('Gagal menghapus peserta', 500, $e);
@@ -271,15 +278,11 @@ class ParticipantController extends Controller
         try {
             $participant = User::where('role', 'user')->findOrFail($id);
 
-            $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->first();
-            if ($activeAttempt) return $this->error('Gagal menghapus! Peserta sedang mengerjakan ujian.', 422);
-
             $participantId = $participant->id;
             $participantName = $participant->name;
             $participantEmail = $participant->email;
 
-            $participant->examAttempts()->delete();
-            $participant->delete();
+            $this->deleteParticipantData($participant);
             \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
                 $participantId,
                 $participantName,
@@ -314,23 +317,11 @@ class ParticipantController extends Controller
             $skipped = [];
 
             foreach ($participants as $participant) {
-                $activeAttempt = $participant->examAttempts()->where('status', 'in_progress')->exists();
-
-                if ($activeAttempt) {
-                    $skipped[] = [
-                        'id' => $participant->id,
-                        'name' => $participant->name,
-                        'reason' => 'Peserta sedang mengerjakan ujian.',
-                    ];
-                    continue;
-                }
-
                 $participantId = $participant->id;
                 $participantName = $participant->name;
                 $participantEmail = $participant->email;
 
-                $participant->examAttempts()->delete();
-                $participant->delete();
+                $this->deleteParticipantData($participant);
 
                 \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
                     $participantId,

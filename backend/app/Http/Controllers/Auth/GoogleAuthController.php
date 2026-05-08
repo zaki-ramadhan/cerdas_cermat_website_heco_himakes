@@ -37,7 +37,7 @@ class GoogleAuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->stateless()->user();
-            $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
+            $frontendUrl = rtrim((string) config('app.frontend_url', config('app.url')), '/');
 
             if (empty($googleUser->user['verified_email'])) {
                 return redirect()->away($frontendUrl . "/login?message=Email Google tidak terverifikasi.&type=warning");
@@ -94,7 +94,7 @@ class GoogleAuthController extends Controller
             return redirect()->away($redirectUrl);
         } catch (\Exception $e) {
             Log::error('Google Auth Error: ' . $e->getMessage());
-            return redirect()->away(config('app.frontend_url', 'http://localhost:5173') . "/login?message=Gagal terhubung dengan Google.&type=warning");
+            return redirect()->away(rtrim((string) config('app.frontend_url', config('app.url')), '/') . "/login?message=Gagal terhubung dengan Google.&type=warning");
         }
     }
 }

@@ -93,8 +93,7 @@ const ParticipantBaseRow = ({
                             {onDelete && (
                                 <TableActions.Delete
                                     onClick={() => onDelete(item.id)}
-                                    disabled={item.latest_exam_attempt?.status === 'in_progress'}
-                                    title={item.latest_exam_attempt?.status === 'in_progress' ? "Peserta sedang mengerjakan ujian" : "Hapus"}
+                                    title="Hapus"
                                 />
                             )}
                         </>
