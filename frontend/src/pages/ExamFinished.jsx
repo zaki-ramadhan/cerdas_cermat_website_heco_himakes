@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { CheckCircle2, Mail, ShieldAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, LifeBuoy, Mail, ShieldAlert, XCircle } from 'lucide-react';
 import { Card } from '@/components/ui';
 import NavActions from '@/components/NavActions';
 import PublicLayout from '@/components/PublicLayout';
@@ -19,10 +19,10 @@ import {
     hasCompletedExamStatus,
 } from '@/utils/participantExamStatus';
 import { getParticipantExamRouteByStatus, isParticipantExamResultPath } from '@/utils/participantExamRoutes';
+import { generateWALink } from '@/utils/whatsapp';
 import { cn } from '@/utils/utils';
 import {
     participantMicroLabelClass,
-    participantMicroTextStrongClass,
     participantNumberBadgeClass,
 } from '@/utils/participantTypography';
 
@@ -287,22 +287,26 @@ const ResultDeliveryCard = ({ deliveryState }) => {
     );
 };
 
-const ResultActionCard = ({ config, deliveryState }) => (
+const ResultActionCard = ({ config, user }) => (
     <Card className="h-full bg-white border border-slate-200 shadow-sm">
-        <div className="p-5 sm:p-6 text-center h-full flex flex-col justify-center">
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
-                {config.status === 'empty'
-                    ? 'Halaman ini digunakan untuk melihat status ujian setelah sistem menemukan data ujian yang relevan untuk akun Anda.'
-                    : deliveryState?.status === 'sent'
-                        ? <>Status hasil resmi sudah dikirim ke email terdaftar Anda. <strong>Rekaman sesi ujian disimpan langsung ke perangkat saat sesi berakhir</strong>, bukan diunduh ulang dari halaman ini.</>
-                        : <>Rekaman sesi ujian disimpan langsung ke perangkat saat sesi berakhir. <strong>Halaman ini tidak lagi menyediakan unduhan PDF hasil ujian</strong>; hasil resmi tetap diinformasikan melalui email panitia.</>}
-            </p>
-            <div className="pt-5">
+        <div className="p-5 sm:p-6 text-center h-full flex flex-col justify-center gap-4">
+            <div className="pt-1">
                 <NavActions
                     homeLabel={config.homeLabel || "Kembali ke Dashboard"}
                     homePath={config.homePath || "/"}
                     showBack={false}
                 />
+            </div>
+            <div className="flex justify-center">
+                <a
+                    href={generateWALink('Hasil, Status & Email Resmi', user?.name)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+                >
+                    <LifeBuoy className="h-4 w-4" />
+                    Bantuan
+                </a>
             </div>
         </div>
     </Card>
@@ -340,17 +344,6 @@ const ResultNextStepsCard = ({ config, isCheated }) => (
             </div>
         </div>
     </Card>
-);
-
-const ResultHelpCard = () => (
-    <div className="pt-6 border-t border-slate-100 max-w-3xl mx-auto text-center">
-        <div className="max-w-2xl mx-auto space-y-2">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Bantuan & Kendala</p>
-            <p className={`text-slate-500 leading-relaxed ${participantMicroTextStrongClass}`}>
-                Jika Anda mengalami kendala teknis atau perlu klarifikasi status ujian, <strong>{PARTICIPANT_SUPPORT_CTA}</strong>
-            </p>
-        </div>
-    </div>
 );
 
 const ExamFinished = () => {
@@ -391,12 +384,7 @@ const ExamFinished = () => {
 
                     <ResultDeliveryCard deliveryState={deliveryState} />
 
-                    <ResultActionCard
-                        config={config}
-                        deliveryState={deliveryState}
-                    />
-
-                    <ResultHelpCard />
+                    <ResultActionCard config={config} user={user} />
 
                     <footer className="text-center text-xs text-slate-400 font-medium">
                         &copy; 2026 Heco by Himakes.

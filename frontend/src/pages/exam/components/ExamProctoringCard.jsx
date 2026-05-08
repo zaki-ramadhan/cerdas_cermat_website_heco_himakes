@@ -1,82 +1,10 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React from "react";
 import Webcam from 'react-webcam';
 import { Card } from "@/components/ui";
-import { PictureInPicture2 } from "lucide-react";
 import { cn } from "@/utils/utils";
-import { toast } from "react-toastify";
 import { participantMicroLabelClass } from "@/utils/participantTypography";
 
 const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLowLight = false, isMobileLimitedProctoring = false, onMediaTrackInterrupted = null }) => {
-    const [webcamStream, setWebcamStream] = useState(null);
-    const [isPipBusy, setIsPipBusy] = useState(false);
-    const [isPipActive, setIsPipActive] = useState(false);
-    const shouldAutoPiP = false;
-
-    const getPipVideoElement = useCallback(() => {
-        const webcamVideo = webcamRef?.current?.video;
-        return webcamVideo instanceof HTMLVideoElement ? webcamVideo : null;
-    }, [webcamRef]);
-
-    const handleTogglePiP = useCallback(async () => {
-        if (isPipBusy) return;
-
-        const videoEl = getPipVideoElement();
-        if (!videoEl || !webcamStream) {
-            toast.error("Kamera belum siap.", { autoClose: 2000 });
-            return;
-        }
-
-        try {
-            setIsPipBusy(true);
-
-            if (!document.pictureInPictureEnabled || typeof videoEl.requestPictureInPicture !== 'function') {
-                toast.warn("Browser tidak mendukung mode jendela mengambang (Picture-in-Picture).", { autoClose: 3000 });
-                return;
-            }
-
-            if (document.pictureInPictureElement) {
-                await document.exitPictureInPicture().catch(() => { /* ignore */ });
-                setIsPipActive(false);
-                return;
-            }
-
-            if (videoEl.readyState < 2) {
-                await videoEl.play().catch(() => {});
-            }
-
-            if (videoEl.readyState < 2) {
-                toast.error("Preview kamera belum siap untuk PiP.", { autoClose: 2500 });
-                return;
-            }
-
-            await videoEl.requestPictureInPicture();
-            setIsPipActive(true);
-        } catch (e) {
-            toast.error("Gagal membuka jendela mengambang kamera.", { autoClose: 2500 });
-            setIsPipActive(false);
-        } finally {
-            setIsPipBusy(false);
-        }
-    }, [getPipVideoElement, isPipBusy, webcamStream]);
-
-    useEffect(() => {
-        const videoEl = getPipVideoElement();
-        if (!videoEl) return;
-
-        const onEnter = () => setIsPipActive(true);
-        const onLeave = () => setIsPipActive(false);
-        videoEl.addEventListener("enterpictureinpicture", onEnter);
-        videoEl.addEventListener("leavepictureinpicture", onLeave);
-
-        return () => {
-            videoEl.removeEventListener("enterpictureinpicture", onEnter);
-            videoEl.removeEventListener("leavepictureinpicture", onLeave);
-            if (document.pictureInPictureElement === videoEl) {
-                document.exitPictureInPicture().catch(() => { /* ignore */ });
-            }
-        };
-    }, [getPipVideoElement]);
-
     const isMobileFloating = isMobileLimitedProctoring;
 
     return (
@@ -93,7 +21,6 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                     ref={webcamRef}
                     mirrored={true}
                     onUserMedia={(stream) => {
-                        setWebcamStream(stream);
                         if (typeof onMediaTrackInterrupted === 'function') {
                             stream.getVideoTracks?.().forEach((track) => {
                                 track.onended = () => onMediaTrackInterrupted('camera');
@@ -113,22 +40,6 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                         facingMode: "user"
                     }}
                 />
-
-                {!isMobileFloating && (
-                    <button
-                        type="button"
-                        onClick={handleTogglePiP}
-                        disabled={isPipBusy}
-                        className={`absolute top-2 right-2 flex items-center gap-1 bg-white/90 hover:bg-white text-zinc-800 px-2 py-1 rounded-md border border-white/40 shadow-sm transition-colors disabled:opacity-60 disabled:cursor-wait ${participantMicroLabelClass}`}
-                        title="Buka kamera sebagai jendela mengambang (PiP)"
-                    >
-                        <PictureInPicture2 className="w-3.5 h-3.5" />
-                        <span className="uppercase tracking-wider">
-                            {isPipBusy ? 'Memuat...' : isPipActive ? 'Tutup PiP' : 'PiP'}
-                        </span>
-                    </button>
-                )}
-
                 {!simulationMode.isSimulation ? (
                     <div className={`absolute top-2 left-2 flex items-center gap-1 bg-red-600/90 text-white px-2 py-0.5 rounded-md animate-pulse ${participantMicroLabelClass}`}>
                         <div className="w-1.5 h-1.5 bg-white rounded-full" /> AKTIF + AUDIO

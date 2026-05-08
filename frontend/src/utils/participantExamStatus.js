@@ -121,8 +121,15 @@ export const readStoredExamResult = () => normalizeAttempt(readStoredJson('exam_
 
 export const getResolvedParticipantExam = ({ user } = {}) => {
     const latestAttempt = normalizeAttempt(user?.latest_exam_attempt);
-    const storedAttempt = readStoredExamAttempt();
 
+    if (hasCompletedExamStatus(latestAttempt?.status)) {
+        return {
+            ...latestAttempt,
+            source: 'server',
+        };
+    }
+
+    const storedAttempt = readStoredExamAttempt();
     if (isInProgressExamStatus(storedAttempt?.status)) {
         return mergeResolvedAttempt({
             latestAttempt,
