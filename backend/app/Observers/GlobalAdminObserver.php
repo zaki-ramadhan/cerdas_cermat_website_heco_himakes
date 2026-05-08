@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\ActivityLog;
 use App\Traits\LogsActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
 
 class GlobalAdminObserver
@@ -21,7 +22,15 @@ class GlobalAdminObserver
 
         $usesStructuredActivityLogs = in_array(LogsActivity::class, class_uses_recursive($model), true);
 
-        broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
+        try {
+            broadcast(new \App\Events\DatabaseChanged($tableName, $action))->toOthers();
+        } catch (\Throwable $e) {
+            Log::warning('Admin database change broadcast failed', [
+                'table' => $tableName,
+                'action' => $action,
+                'message' => $e->getMessage(),
+            ]);
+        }
 
         if ($usesStructuredActivityLogs) {
             return;

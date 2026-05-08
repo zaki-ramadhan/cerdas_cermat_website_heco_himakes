@@ -54,12 +54,20 @@ class SendIndividualAccessCodeJob implements ShouldQueue
     {
         $current = Cache::increment($this->progressKey);
 
-        broadcast(new \App\Events\EmailProgressUpdated([
-            'total'   => $this->total,
-            'current' => $current,
-            'message' => "Mengirim kode akses... ($current/{$this->total})",
-            'type'    => 'access_code'
-        ]));
+        try {
+            broadcast(new \App\Events\EmailProgressUpdated([
+                'total'   => $this->total,
+                'current' => $current,
+                'message' => "Mengirim kode akses... ($current/{$this->total})",
+                'type'    => 'access_code'
+            ]));
+        } catch (\Throwable $e) {
+            Log::warning('Individual access code progress broadcast failed', [
+                'message' => $e->getMessage(),
+                'user_id' => $this->user->id ?? null,
+                'access_code_id' => $this->accessCode->id ?? null,
+            ]);
+        }
 
         if ($current >= $this->total) {
             Cache::forget($this->progressKey);

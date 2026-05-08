@@ -46,12 +46,19 @@ class SendIndividualMaintenanceJob implements ShouldQueue
     {
         $current = Cache::increment($this->progressKey);
 
-        broadcast(new \App\Events\EmailProgressUpdated([
-            'total'   => $this->total,
-            'current' => $current,
-            'message' => "Mengirim email pemeliharaan... ($current/{$this->total})",
-            'type'    => 'maintenance'
-        ]));
+        try {
+            broadcast(new \App\Events\EmailProgressUpdated([
+                'total'   => $this->total,
+                'current' => $current,
+                'message' => "Mengirim email pemeliharaan... ($current/{$this->total})",
+                'type'    => 'maintenance'
+            ]));
+        } catch (\Throwable $e) {
+            Log::warning('Individual maintenance progress broadcast failed', [
+                'message' => $e->getMessage(),
+                'user_id' => $this->user->id ?? null,
+            ]);
+        }
 
         if ($current >= $this->total) {
             Cache::forget($this->progressKey);

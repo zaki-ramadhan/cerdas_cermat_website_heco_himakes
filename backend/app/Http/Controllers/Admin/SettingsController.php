@@ -11,6 +11,7 @@ use App\Support\ParticipantNoticeBuilder;
 use App\Support\ViolationPenaltySettings;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class SettingsController extends Controller
 {
@@ -113,7 +114,13 @@ class SettingsController extends Controller
                 );
             }
 
-            broadcast(new \App\Events\SystemMaintenanceToggled($data));
+            try {
+                broadcast(new \App\Events\SystemMaintenanceToggled($data));
+            } catch (\Throwable $e) {
+                Log::warning('System maintenance broadcast failed', [
+                    'message' => $e->getMessage(),
+                ]);
+            }
 
             return $this->success([
                 'is_maintenance_mode' => (bool) $isMaint,

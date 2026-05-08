@@ -58,12 +58,19 @@ class SendAccessCodeJob implements ShouldQueue
             $progressKey = 'access_code_progress_' . $batchId;
             Cache::put($progressKey, 0, now()->addHours(2));
 
-            broadcast(new EmailProgressUpdated([
-                'total'   => $total,
-                'current' => 1,
-                'message' => "Menyiapkan pengiriman kode akses ke $total peserta...",
-                'type'    => 'access_code'
-            ]));
+            try {
+                broadcast(new EmailProgressUpdated([
+                    'total'   => $total,
+                    'current' => 1,
+                    'message' => "Menyiapkan pengiriman kode akses ke $total peserta...",
+                    'type'    => 'access_code'
+                ]));
+            } catch (\Throwable $e) {
+                Log::warning('Access code progress broadcast failed', [
+                    'message' => $e->getMessage(),
+                    'access_code_id' => $accessCode->id,
+                ]);
+            }
 
             foreach ($users as $user) {
                 SendIndividualAccessCodeJob::dispatch($user, $accessCode, $progressKey, $total);

@@ -10,6 +10,7 @@ use App\Support\ProctoringEventCatalog;
 use App\Support\ResultDeliveryStatus;
 use App\Support\ViolationPenaltySettings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class ExamService
@@ -282,7 +283,14 @@ class ExamService
                 'updated_at' => $attempt->updated_at->toISOString()
             ];
 
-            broadcast(new \App\Events\ParticipantFinished($participantData));
+            try {
+                broadcast(new \App\Events\ParticipantFinished($participantData));
+            } catch (\Throwable $e) {
+                Log::warning('Participant finished broadcast failed during force submit', [
+                    'message' => $e->getMessage(),
+                    'attempt_id' => $attempt->id,
+                ]);
+            }
 
             return $attempt;
         });

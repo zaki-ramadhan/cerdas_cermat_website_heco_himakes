@@ -79,9 +79,12 @@ const AdminLayout = () => {
     const hasActiveTask = !!emailProgress;
 
     const handleCopy = (text, label) => copyToClipboard(text, label);
-    const emailProgressPercent = emailProgress?.total ? Math.min(100, Math.round((emailProgress.current / emailProgress.total) * 100)) : 0;
+    const emailProcessedCount = Number(emailProgress?.processed ?? emailProgress?.current ?? 0);
+    const emailSentCount = Number(emailProgress?.sent ?? 0);
+    const emailFailedCount = Number(emailProgress?.failed ?? 0);
+    const emailProgressPercent = emailProgress?.total ? Math.min(100, Math.round((emailProcessedCount / emailProgress.total) * 100)) : 0;
     const emailProgressRemaining = emailProgress?.total
-        ? Math.max(0, emailProgress.total - emailProgress.current)
+        ? Math.max(0, emailProgress.total - emailProcessedCount)
         : 0;
     const emailProgressLabel = emailProgress?.type === 'access_code' ? 'kode akses' : 'email hasil';
 
@@ -94,11 +97,14 @@ const AdminLayout = () => {
             .listen('.violation.logged', (event) => {
             })
             .listen('.email.progress', (event) => {
-                const { total, current, message, type } = event.data;
+                const { total, current, processed, message, type, failed = 0, is_finished = false } = event.data;
                 setEmailProgress(event.data);
 
                 if (type === 'result' || type === 'access_code') {
-                    const isOngoing = current < total;
+                    const processedCount = Number(processed ?? current ?? 0);
+                    const totalCount = Number(total ?? 0);
+                    const failedCount = Number(failed ?? 0);
+                    const isOngoing = !is_finished && processedCount < totalCount;
 
                     if (!progressToastId.current) {
                         progressToastId.current = toast.info(message, {
@@ -111,7 +117,7 @@ const AdminLayout = () => {
                     } else {
                         toast.update(progressToastId.current, {
                             render: message,
-                            type: isOngoing ? "info" : "success",
+                            type: isOngoing ? "info" : (failedCount > 0 ? "warning" : "success"),
                             autoClose: isOngoing ? false : 5000,
                         });
 
@@ -191,9 +197,20 @@ const AdminLayout = () => {
                                 <span>{emailProgressPercent}%</span>
                             </div>
                             <div className="flex items-center justify-between text-[11px] text-zinc-500 font-medium">
-                                <span>{emailProgress.current}/{emailProgress.total} {emailProgressLabel} diproses</span>
+                                <span>{emailProcessedCount}/{emailProgress.total} {emailProgressLabel} diproses</span>
                                 <span>{emailProgressRemaining} tersisa di batch ini</span>
                             </div>
+                            {emailProgress?.type === 'result' && (
+                                <div className="flex items-center justify-between text-[11px] text-zinc-500 font-medium">
+                                    <span>{emailSentCount} diteruskan ke server email</span>
+                                    <span>{emailFailedCount} gagal diproses</span>
+                                </div>
+                            )}
+                            {emailProgress?.type === 'result' && (
+                                <div className="text-[10px] text-zinc-400 font-medium">
+                                    Status selesai di sini berarti email sudah diproses aplikasi dan diteruskan ke server email. Inbox peserta masih bisa tertunda beberapa menit atau masuk folder spam.
+                                </div>
+                            )}
                             <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
                                 <div
                                     className="h-full bg-blue-600 transition-all duration-500 ease-out"

@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Http\Controllers\Admin\DashboardController;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class DashboardObserver
 {
@@ -11,8 +12,14 @@ class DashboardObserver
     {
         Cache::forget('admin_dashboard_stats');
         Cache::forget('admin_dashboard_stats_sa');
-        
-        (new DashboardController())->broadcastStats();
+
+        try {
+            (new DashboardController())->broadcastStats();
+        } catch (\Throwable $e) {
+            Log::warning('Dashboard observer refresh failed', [
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 
     public function created(): void { $this->refreshDashboard(); }

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class SendMaintenanceModeNotification implements ShouldQueue
 {
@@ -35,12 +36,18 @@ class SendMaintenanceModeNotification implements ShouldQueue
         $progressKey = 'maintenance_progress_' . time();
         Cache::put($progressKey, 0, now()->addHours(1));
 
-        broadcast(new EmailProgressUpdated([
-            'total'   => $total,
-            'current' => 0,
-            'message' => "Menyiapkan notifikasi pemeliharaan...",
-            'type'    => 'maintenance'
-        ]));
+        try {
+            broadcast(new EmailProgressUpdated([
+                'total'   => $total,
+                'current' => 0,
+                'message' => "Menyiapkan notifikasi pemeliharaan...",
+                'type'    => 'maintenance'
+            ]));
+        } catch (\Throwable $e) {
+            Log::warning('Maintenance progress broadcast failed', [
+                'message' => $e->getMessage(),
+            ]);
+        }
 
         foreach ($users as $user) {
             SendIndividualMaintenanceJob::dispatch($user, $this->data, $progressKey, $total);

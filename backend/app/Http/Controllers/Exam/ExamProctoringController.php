@@ -11,6 +11,7 @@ use App\Support\ProctoringEventCatalog;
 use App\Support\ProctoringMediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
 class ExamProctoringController extends Controller
@@ -83,7 +84,15 @@ class ExamProctoringController extends Controller
                 'severity' => $request->severity,
                 'timestamp' => $log->timestamp->toISOString()
             ];
-            broadcast(new \App\Events\ViolationLogged($violationData));
+            try {
+                broadcast(new \App\Events\ViolationLogged($violationData));
+            } catch (\Throwable $e) {
+                Log::warning('Violation broadcast failed', [
+                    'message' => $e->getMessage(),
+                    'event_type' => $request->event_type,
+                    'attempt_id' => $attempt->id,
+                ]);
+            }
         }
 
         if ($mediaPath) {

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class RegisterController extends Controller
 {
@@ -26,7 +27,14 @@ class RegisterController extends Controller
 
         $user->sendEmailVerificationNotification();
 
-        broadcast(new \App\Events\ParticipantRegistered($user));
+        try {
+            broadcast(new \App\Events\ParticipantRegistered($user));
+        } catch (\Throwable $e) {
+            Log::warning('Participant registration broadcast failed', [
+                'message' => $e->getMessage(),
+                'user_id' => $user->id,
+            ]);
+        }
         
         return response()->json([
             'message' => 'Pendaftaran berhasil. Silakan verifikasi email Anda.',

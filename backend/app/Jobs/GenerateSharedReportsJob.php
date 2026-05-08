@@ -76,9 +76,11 @@ class GenerateSharedReportsJob implements ShouldQueue
 
             $total = $deliverableItems->count();
             $progressKey = "email_progress_{$batchId}";
-            Cache::put($progressKey, 0, now()->addHours(2));
+            Cache::put("{$progressKey}:processed", 0, now()->addHours(2));
+            Cache::put("{$progressKey}:sent", 0, now()->addHours(2));
+            Cache::put("{$progressKey}:failed", 0, now()->addHours(2));
 
-            $this->updateProgress(0, "Memulai pengiriman $total email...", $total);
+            $this->updateProgress(0, "Memulai pengiriman {$total} email hasil...", $total, 0, 0);
 
             foreach ($deliverableItems as $item) {
                 SendIndividualParticipantResultJob::dispatch($item, null, null, $progressKey, $total);
@@ -95,14 +97,23 @@ class GenerateSharedReportsJob implements ShouldQueue
         }
     }
 
-    private function updateProgress($current, $message, $total = 100)
+    private function updateProgress($current, $message, $total = 100, $sent = 0, $failed = 0)
     {
-        broadcast(new EmailProgressUpdated([
-            'total' => $total,
-            'current' => $current,
-            'message' => $message,
-            'type' => 'result'
-        ]));
+        try {
+            broadcast(new EmailProgressUpdated([
+                'total' => $total,
+                'current' => $current,
+                'processed' => $current,
+                'sent' => $sent,
+                'failed' => $failed,
+                'message' => $message,
+                'type' => 'result',
+            ]));
+        } catch (\Throwable $e) {
+            Log::warning('Shared reports progress broadcast failed', [
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 
     private function formatRankingRow($item): array

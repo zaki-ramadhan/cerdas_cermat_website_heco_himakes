@@ -13,6 +13,7 @@ use App\Support\ProctoringEventCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Events\DashboardStatsUpdated;
 
 class DashboardController extends Controller
@@ -175,8 +176,14 @@ class DashboardController extends Controller
         $this->clearCache(true);
         $this->clearCache(false);
 
-        broadcast(new DashboardStatsUpdated($this->calculateStats(true), true));
-        broadcast(new DashboardStatsUpdated($this->calculateStats(false), false));
+        try {
+            broadcast(new DashboardStatsUpdated($this->calculateStats(true), true));
+            broadcast(new DashboardStatsUpdated($this->calculateStats(false), false));
+        } catch (\Throwable $e) {
+            Log::warning('Dashboard stats broadcast failed', [
+                'message' => $e->getMessage(),
+            ]);
+        }
     }
 
     private function clearCache($isSuperAdmin)

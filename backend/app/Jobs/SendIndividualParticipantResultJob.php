@@ -122,26 +122,53 @@ class SendIndividualParticipantResultJob implements ShouldQueue
             ]);
         }
 
-        $this->updateProgress();
+        $this->updateProgress(true);
     }
 
-    private function updateProgress(): void
+    private function updateProgress(bool $wasSent = false): void
     {
         if (!$this->progressKey || !$this->total) {
             return;
         }
 
-        $current = Cache::increment($this->progressKey);
+        $processedKey = "{$this->progressKey}:processed";
+        $sentKey = "{$this->progressKey}:sent";
+        $failedKey = "{$this->progressKey}:failed";
 
-        broadcast(new \App\Events\EmailProgressUpdated([
-            'total' => $this->total,
-            'current' => $current,
-            'message' => "Mengirim email hasil ujian... ($current/{$this->total})",
-            'type' => 'result',
-        ]));
+        $current = Cache::increment($processedKey);
+        $wasSent ? Cache::increment($sentKey) : Cache::increment($failedKey);
 
-        if ($current >= $this->total) {
-            Cache::forget($this->progressKey);
+        $sent = (int) Cache::get($sentKey, 0);
+        $failed = (int) Cache::get($failedKey, 0);
+        $isFinished = $current >= $this->total;
+        $message = $isFinished
+            ? ($failed > 0
+                ? "Batch email hasil selesai diproses: {$sent} diteruskan ke server email, {$failed} gagal."
+                : "Batch email hasil selesai diproses. {$sent} email diteruskan ke server email.")
+            : "Memproses email hasil... ({$current}/{$this->total})";
+
+        try {
+            broadcast(new \App\Events\EmailProgressUpdated([
+                'total' => $this->total,
+                'current' => $current,
+                'processed' => $current,
+                'sent' => $sent,
+                'failed' => $failed,
+                'is_finished' => $isFinished,
+                'message' => $message,
+                'type' => 'result',
+            ]));
+        } catch (\Throwable $e) {
+            Log::warning('Individual result progress broadcast failed', [
+                'message' => $e->getMessage(),
+                'attempt_id' => $this->item['id'] ?? null,
+            ]);
+        }
+
+        if ($isFinished) {
+            Cache::forget($processedKey);
+            Cache::forget($sentKey);
+            Cache::forget($failedKey);
         }
     }
 
@@ -334,6 +361,6 @@ class SendIndividualParticipantResultJob implements ShouldQueue
         }
 
         Log::error("Failed to send result email to {$this->item['email']}: " . $e->getMessage());
-        $this->updateProgress();
+        $this->updateProgress(false);
     }
 }
