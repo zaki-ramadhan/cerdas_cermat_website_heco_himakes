@@ -28,10 +28,16 @@ class SendExamResultsJob implements ShouldQueue
     {
         try {
             broadcast(new EmailProgressUpdated([
-                'total'   => 100,
-                'current' => 1,
-                'message' => "Memulai persiapan laporan...",
-                'type'    => 'result'
+                'total' => 0,
+                'current' => 0,
+                'processed' => 0,
+                'sent' => 0,
+                'failed' => 0,
+                'message' => $this->mode === 'all'
+                    ? 'Menyiapkan kirim ulang seluruh hasil ujian...'
+                    : 'Menyiapkan pengiriman hasil ujian yang tersisa...',
+                'type' => 'result',
+                'mode' => $this->mode,
             ]));
         } catch (\Throwable $e) {
             Log::warning('Exam results progress broadcast failed', [

@@ -34,6 +34,33 @@ const AuditLogRow = ({ item, index, currentPage, itemsPerPage }) => {
         return "bg-blue-50 text-blue-700 border-blue-100";
     };
 
+    const parseDetails = (details) => {
+        if (!details || typeof details !== "string") return { summary: details || "-" };
+
+        try {
+            const parsed = JSON.parse(details);
+            if (parsed && typeof parsed === "object") {
+                const summary = parsed.summary
+                    || parsed.message
+                    || parsed.label
+                    || parsed.name
+                    || parsed.code
+                    || parsed.email
+                    || "-";
+                const fields = Array.isArray(parsed.fields) && parsed.fields.length > 0
+                    ? ` Field: ${parsed.fields.join(", ")}.`
+                    : "";
+                return { summary: `${summary}${fields}`.trim() };
+            }
+        } catch (e) {
+            // ignore malformed legacy details
+        }
+
+        return { summary: details };
+    };
+
+    const detailText = parseDetails(item.details).summary;
+
     return (
         <tr className="hover:bg-zinc-50/50 transition-colors text-zinc-700 border-b border-zinc-100">
             <td className="px-2 py-4 text-center text-sm text-zinc-400 font-bold w-12">{rowNumber}</td>
@@ -59,8 +86,10 @@ const AuditLogRow = ({ item, index, currentPage, itemsPerPage }) => {
                 </span>
             </td>
             
-            <td className="px-6 py-4 text-xs text-zinc-600 truncate max-w-xs" title={item.details}>
-                {item.details}
+            <td className="px-6 py-4 text-xs text-zinc-600 max-w-sm leading-relaxed" title={detailText}>
+                <div className="line-clamp-2 break-words">
+                    {detailText}
+                </div>
             </td>
         </tr>
     );

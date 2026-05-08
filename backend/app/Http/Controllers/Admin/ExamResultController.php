@@ -340,19 +340,23 @@ class ExamResultController extends Controller
             return $this->error('Antrean pengiriman hasil baru saja dibuat. Tunggu beberapa saat sebelum mencoba lagi.', 429);
         }
 
-        $hasDeliverableResults = ExamAttempt::whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
+        $deliverableQuery = ExamAttempt::whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
             ->whereHas('user', fn($q) => $q->where('role', 'user'))
             ->when($mode !== 'all', function ($query) {
                 $query->where(function ($subQuery) {
                     $subQuery->whereNull('result_delivery_status')
                         ->orWhereIn('result_delivery_status', ResultDeliveryStatus::retryable());
                 });
-            })
-            ->exists();
+            });
+        $deliverableCount = (clone $deliverableQuery)->count();
 
-        if (!$hasDeliverableResults) {
+        if ($deliverableCount === 0) {
             Cache::forget($lockKey);
-            return $this->success(null, $mode === 'all'
+            return $this->success([
+                'dispatched' => false,
+                'queued_count' => 0,
+                'mode' => $mode,
+            ], $mode === 'all'
                 ? 'Belum ada hasil ujian selesai yang dapat dikirim ulang.'
                 : 'Semua hasil ujian yang tersedia sudah pernah dikirim.');
         }
@@ -361,12 +365,20 @@ class ExamResultController extends Controller
         $this->logActivity(
             'SEND',
             'ExamResults',
-            $mode === 'all'
-                ? 'Menjadwalkan kirim ulang seluruh email hasil ujian peserta.'
-                : 'Menjadwalkan pengiriman email hasil ujian ke peserta yang belum menerima hasil.'
+            [
+                'summary' => $mode === 'all'
+                    ? "Menjadwalkan kirim ulang seluruh email hasil ujian untuk {$deliverableCount} peserta."
+                    : "Menjadwalkan pengiriman email hasil ujian tersisa untuk {$deliverableCount} peserta.",
+                'mode' => $mode,
+                'count' => $deliverableCount,
+            ]
         );
 
-        return $this->success(null, $mode === 'all'
+        return $this->success([
+            'dispatched' => true,
+            'queued_count' => $deliverableCount,
+            'mode' => $mode,
+        ], $mode === 'all'
             ? 'Proses kirim ulang seluruh hasil ujian dimulai.'
             : 'Proses pengiriman hasil ujian dimulai.');
     }

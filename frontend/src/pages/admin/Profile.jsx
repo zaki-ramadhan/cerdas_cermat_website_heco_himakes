@@ -174,20 +174,15 @@ const Profile = () => {
                     <div className="p-2 bg-red-100 text-red-600 rounded-lg"><LogOut size={20} /></div>
                     <div>
                         <h2 className="text-sm sm:text-base font-bold text-zinc-900 capitalize">Keluar dari Sesi</h2>
-                        <p className="text-[11px] sm:text-xs text-zinc-500 font-medium capitalize mt-0.5">Gunakan opsi ini jika tombol keluar di sidebar tidak terlihat</p>
+                        <p className="text-[11px] sm:text-xs text-zinc-500 font-medium capitalize mt-0.5">Akhiri sesi akses admin dengan aman</p>
                     </div>
                 </CardHeader>
-                <CardContent className="p-6">
-                    <p className="text-sm text-zinc-600 leading-relaxed">
-                        Akhiri sesi admin saat ini dan kembali ke halaman masuk.
-                    </p>
-                </CardContent>
-                <CardFooter className="bg-zinc-50/30 p-6 border-t border-zinc-100 flex justify-end">
+                <CardFooter className="bg-zinc-50/30 p-6 border-t border-zinc-100">
                     <Button
                         type="button"
                         variant="danger"
                         disabled={loggingOut}
-                        className="h-11 min-w-[180px] rounded-lg bg-red-600 px-5 font-semibold text-white shadow-sm hover:bg-red-700"
+                        className="h-12 w-full rounded-xl bg-red-600 px-5 font-semibold text-white shadow-sm hover:bg-red-700"
                         onClick={() => askConfirmation(handleLogout, {
                             title: "Konfirmasi Keluar",
                             message: "Apakah Anda yakin ingin mengakhiri sesi ini?",

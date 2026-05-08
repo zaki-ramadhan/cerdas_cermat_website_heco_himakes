@@ -4,13 +4,25 @@ import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 
 export const startResultDeliveryBatch = async ({ mode = "remaining", onQueued } = {}) => {
     try {
-        await api.post("/admin/participants/send-results", { mode });
-        toast.success(
-            mode === "all"
+        const res = await api.post("/admin/participants/send-results", { mode });
+        const payload = res.data?.data || {};
+        const queuedCount = Number(payload.queued_count || 0);
+        const dispatched = !!payload.dispatched;
+        const message = res.data?.message
+            || (mode === "all"
                 ? "Antrean kirim ulang seluruh hasil dimulai."
-                : "Antrean pengiriman hasil dimulai."
-        );
-        onQueued?.();
+                : "Antrean pengiriman hasil dimulai.");
+
+        if (dispatched) {
+            toast.success(
+                queuedCount > 0
+                    ? `${message} (${queuedCount} peserta)`
+                    : message
+            );
+            onQueued?.(payload);
+        } else {
+            toast.info(message);
+        }
     } catch (err) {
         toast.error(err.response?.data?.message || "Gagal memulai pengiriman");
         throw err;

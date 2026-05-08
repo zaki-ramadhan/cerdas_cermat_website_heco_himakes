@@ -31,17 +31,16 @@ class GenerateSharedReportsJob implements ShouldQueue
     public function handle(ExamService $service): void
     {
         try {
-            $this->updateProgress(2, 'Mengambil & mengolah data peringkat...');
+            $this->updateProgress(0, 'Mengambil dan mengolah data peringkat...', 0, 0, 0);
 
             $processedData = $service->getLeaderboardData();
 
             if ($processedData->isEmpty()) {
-                $this->updateProgress(100, 'Tidak ada data hasil ujian.');
+                $this->updateProgress(0, 'Belum ada data hasil ujian yang siap dikirim.', 0, 0, 0);
                 return;
             }
 
             $batchId = 'batch_' . time();
-            $this->updateProgress(30, 'Menyiapkan dokumen hasil pribadi peserta...');
             $rankedLeaderboard = $processedData
                 ->whereNotNull('rank')
                 ->sortBy('rank')
@@ -72,9 +71,9 @@ class GenerateSharedReportsJob implements ShouldQueue
                 ->values();
 
             if ($deliverableItems->isEmpty()) {
-                $this->updateProgress(100, $this->mode === 'all'
+                $this->updateProgress(0, $this->mode === 'all'
                     ? 'Belum ada hasil peserta selesai yang dapat dikirim ulang.'
-                    : 'Semua hasil peserta sudah pernah dikirim.');
+                    : 'Semua hasil peserta yang tersedia sudah terkirim.');
                 return;
             }
 
@@ -90,11 +89,10 @@ class GenerateSharedReportsJob implements ShouldQueue
             Cache::put("{$progressKey}:sent", 0, now()->addHours(2));
             Cache::put("{$progressKey}:failed", 0, now()->addHours(2));
 
+            $batchLabel = $this->mode === 'all' ? 'kirim ulang seluruh hasil' : 'pengiriman hasil tersisa';
             $this->updateProgress(
                 0,
-                $this->mode === 'all'
-                    ? "Memulai kirim ulang {$total} email hasil..."
-                    : "Memulai pengiriman {$total} email hasil...",
+                "Memulai {$batchLabel} untuk {$total} peserta...",
                 $total,
                 0,
                 0
@@ -126,6 +124,7 @@ class GenerateSharedReportsJob implements ShouldQueue
                 'failed' => $failed,
                 'message' => $message,
                 'type' => 'result',
+                'mode' => $this->mode,
             ]));
         } catch (\Throwable $e) {
             Log::warning('Shared reports progress broadcast failed', [
