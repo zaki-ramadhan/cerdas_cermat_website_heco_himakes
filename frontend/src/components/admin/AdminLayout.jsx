@@ -27,6 +27,7 @@ const AdminLayout = () => {
 
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isConfirmLoading, setIsConfirmLoading] = useState(false);
+    const [confirmLoadingActionId, setConfirmLoadingActionId] = useState(null);
     const [confirmAction, setConfirmAction] = useState(null);
     const [confirmConfig, setConfirmConfig] = useState({ title: "", message: "", type: "danger" });
 
@@ -68,6 +69,23 @@ const AdminLayout = () => {
         setConfirmAction(() => action);
         setConfirmConfig(config);
         setIsConfirmOpen(true);
+    };
+
+    const runConfirmAction = async (action, actionId = "confirm") => {
+        if (!action) return;
+
+        setIsConfirmLoading(true);
+        setConfirmLoadingActionId(actionId);
+
+        try {
+            await action();
+            setIsConfirmOpen(false);
+        } catch (err) {
+            console.error("Action failed:", err);
+        } finally {
+            setIsConfirmLoading(false);
+            setConfirmLoadingActionId(null);
+        }
     };
 
     const showProcessInfo = (msg) => {
@@ -246,17 +264,13 @@ const AdminLayout = () => {
                 isOpen={isConfirmOpen}
                 onClose={() => !isConfirmLoading && setIsConfirmOpen(false)}
                 isLoading={isConfirmLoading}
-                onConfirm={async () => {
-                    setIsConfirmLoading(true);
-                    try {
-                        await confirmAction();
-                        setIsConfirmOpen(false);
-                    } catch (err) {
-                        console.error("Action failed:", err);
-                    } finally {
-                        setIsConfirmLoading(false);
-                    }
-                }}
+                loadingActionId={confirmLoadingActionId}
+                onConfirm={() => runConfirmAction(confirmAction, "confirm")}
+                extraActions={(confirmConfig.extraActions || []).map((action, index) => ({
+                    ...action,
+                    id: action.id ?? `extra-${index}`,
+                    onClick: () => runConfirmAction(action.action, action.id ?? `extra-${index}`),
+                }))}
                 {...confirmConfig}
             />
         </div>

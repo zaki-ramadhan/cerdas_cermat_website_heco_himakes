@@ -18,6 +18,8 @@ const ConfirmModal = ({
     type = "warning",
     footerNote = null,
     isLoading = false,
+    loadingActionId = null,
+    extraActions = [],
 }) => {
     const modalStyles = {
         danger: {
@@ -55,6 +57,7 @@ const ConfirmModal = ({
     };
     const currentStyle = modalStyles[type] || modalStyles.warning;
     const FooterIcon = currentStyle.footerIcon || currentStyle.icon;
+    const hasFooterActions = cancelText || confirmText || extraActions.length > 0;
 
     return (
         <BaseModal
@@ -100,35 +103,58 @@ const ConfirmModal = ({
                 )}
             </div>
 
-            <div className="pt-4 pb-2 flex flex-col sm:flex-row items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
-                <div className="flex gap-3 w-full sm:w-auto">
-                    {cancelText && (
-                        <Button
-                            variant="secondary"
-                            onClick={onClose}
-                            disabled={isLoading}
-                            className={`flex-1 sm:flex-none h-10 px-5 ${participantCompactActionClass}`}
-                        >
-                            {cancelText}
-                        </Button>
-                    )}
-                    {confirmText && (
-                        <Button
-                            variant={currentStyle.confirmVariant}
-                            onClick={onConfirm}
-                            disabled={isLoading}
-                            className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}
-                        >
-                            {isLoading ? (
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    <span>Memproses...</span>
-                                </div>
-                            ) : confirmText}
-                        </Button>
-                    )}
+            {hasFooterActions && (
+                <div className="pt-4 pb-2 flex flex-col sm:flex-row items-center gap-3 justify-end border-t border-zinc-100 -mx-6 px-6">
+                    <div className="flex flex-wrap gap-3 w-full sm:w-auto justify-end">
+                        {cancelText && (
+                            <Button
+                                variant="secondary"
+                                onClick={onClose}
+                                disabled={isLoading}
+                                className={`flex-1 sm:flex-none h-10 px-5 ${participantCompactActionClass}`}
+                            >
+                                {cancelText}
+                            </Button>
+                        )}
+                        {extraActions.map((action, index) => {
+                            const actionId = action.id ?? `extra-${index}`;
+                            const isActionLoading = isLoading && loadingActionId === actionId;
+
+                            return (
+                                <Button
+                                    key={actionId}
+                                    variant={action.variant ?? "secondary"}
+                                    onClick={action.onClick}
+                                    disabled={isLoading || action.disabled}
+                                    className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}
+                                >
+                                    {isActionLoading ? (
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-3.5 h-3.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                                            <span>{action.loadingText ?? "Memproses..."}</span>
+                                        </div>
+                                    ) : action.label}
+                                </Button>
+                            );
+                        })}
+                        {confirmText && (
+                            <Button
+                                variant={currentStyle.confirmVariant}
+                                onClick={onConfirm}
+                                disabled={isLoading}
+                                className={`flex-1 sm:flex-none h-10 px-5 min-w-[120px] ${participantCompactActionClass}`}
+                            >
+                                {isLoading && (loadingActionId === null || loadingActionId === "confirm") ? (
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        <span>Memproses...</span>
+                                    </div>
+                                ) : confirmText}
+                            </Button>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
         </BaseModal>
     );
 };

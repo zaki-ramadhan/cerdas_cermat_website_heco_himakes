@@ -16,10 +16,12 @@ class SendExamResultsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $lockKey;
+    protected string $mode;
 
-    public function __construct(?string $lockKey = null)
+    public function __construct(?string $lockKey = null, string $mode = 'remaining')
     {
         $this->lockKey = $lockKey;
+        $this->mode = $mode;
     }
 
     public function handle(): void
@@ -37,6 +39,6 @@ class SendExamResultsJob implements ShouldQueue
             ]);
         }
 
-        GenerateSharedReportsJob::dispatch($this->lockKey);
+        GenerateSharedReportsJob::dispatch($this->lockKey, $this->mode);
     }
 }

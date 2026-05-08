@@ -37,7 +37,7 @@ const Results = () => {
         handleSelectAll, toggleSelection
     } = useResultsSelection(debouncedSearch, filterStatus, sortConfig, filterAccessCode);
 
-    const { handleDelete, handleBulkDelete, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus);
+    const { handleDelete, handleBulkDelete, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus, user);
 
     const handleDetail = (item) => {
         setSelectedItem(item);

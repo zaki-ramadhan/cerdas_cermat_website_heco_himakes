@@ -321,8 +321,18 @@ class ExamResultController extends Controller
         } catch (\Exception $e) { return $this->error('Gagal memulihkan hasil', 500, $e); }
     }
 
-    public function sendBatchResults()
+    public function sendBatchResults(Request $request)
     {
+        $mode = $request->string('mode')->toString() ?: 'remaining';
+
+        if (!in_array($mode, ['remaining', 'all'], true)) {
+            return $this->error('Mode pengiriman tidak valid.', 422);
+        }
+
+        if ($mode === 'all' && $request->user()?->role !== 'super_admin') {
+            return $this->error('Hanya super admin yang dapat mengirim ulang semua hasil.', 403);
+        }
+
         $lockKey = 'dispatch_exam_result_email_batch';
         $lockAcquired = Cache::add($lockKey, now()->timestamp, now()->addMinutes(15));
 
@@ -332,19 +342,32 @@ class ExamResultController extends Controller
 
         $hasDeliverableResults = ExamAttempt::whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
             ->whereHas('user', fn($q) => $q->where('role', 'user'))
-            ->where(function ($query) {
-                $query->whereNull('result_delivery_status')
-                    ->orWhereIn('result_delivery_status', ResultDeliveryStatus::retryable());
+            ->when($mode !== 'all', function ($query) {
+                $query->where(function ($subQuery) {
+                    $subQuery->whereNull('result_delivery_status')
+                        ->orWhereIn('result_delivery_status', ResultDeliveryStatus::retryable());
+                });
             })
             ->exists();
 
         if (!$hasDeliverableResults) {
             Cache::forget($lockKey);
-            return $this->success(null, 'Semua hasil ujian yang tersedia sudah pernah dikirim.');
+            return $this->success(null, $mode === 'all'
+                ? 'Belum ada hasil ujian selesai yang dapat dikirim ulang.'
+                : 'Semua hasil ujian yang tersedia sudah pernah dikirim.');
         }
 
-        SendExamResultsJob::dispatch($lockKey);
-        $this->logActivity('SEND', 'ExamResults', 'Menjadwalkan pengiriman email hasil ujian ke peserta yang belum menerima hasil.');
-        return $this->success(null, 'Proses pengiriman hasil ujian dimulai.');
+        SendExamResultsJob::dispatch($lockKey, $mode);
+        $this->logActivity(
+            'SEND',
+            'ExamResults',
+            $mode === 'all'
+                ? 'Menjadwalkan kirim ulang seluruh email hasil ujian peserta.'
+                : 'Menjadwalkan pengiriman email hasil ujian ke peserta yang belum menerima hasil.'
+        );
+
+        return $this->success(null, $mode === 'all'
+            ? 'Proses kirim ulang seluruh hasil ujian dimulai.'
+            : 'Proses pengiriman hasil ujian dimulai.');
     }
 }

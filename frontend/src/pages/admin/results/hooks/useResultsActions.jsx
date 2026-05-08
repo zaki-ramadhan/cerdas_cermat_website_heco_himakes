@@ -1,8 +1,14 @@
 import { toast } from "react-toastify";
 import api from "@/api/axios";
-import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
+import { buildResultDeliveryConfirmation, startResultDeliveryBatch } from "@/utils/resultDeliveryBatch";
 
-export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) => {
+export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, user) => {
+    const submitSendResults = (mode = "remaining") =>
+        startResultDeliveryBatch({
+            mode,
+            onQueued: () => checkQueueStatus?.(),
+        });
+
     const handleDelete = async (id, data) => {
         const item = data.find(p => p.id === id);
         if (!item) return;
@@ -131,34 +137,8 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus) 
 
     const handleSend = () => {
         askConfirmation(
-            async () => {
-                try {
-                    await api.post('/admin/participants/send-results');
-                    toast.success("Antrean pengiriman hasil dimulai.");
-                    if (checkQueueStatus) checkQueueStatus();
-                } catch (err) {
-                    toast.error(err.response?.data?.message || "Gagal memulai pengiriman");
-                }
-            },
-            {
-                title: "Kirim Semua Hasil?",
-                message: (
-                    <div className="space-y-3 text-left">
-                        <p className="text-zinc-600 text-xs md:text-sm">Sistem akan mengirimkan hasil ujian ke email peserta yang status pengirimannya masih tertunda atau perlu dikirim ulang.</p>
-                        <ActionImpactNotice 
-                            type="info"
-                            title="Informasi Pengiriman"
-                            items={[
-                                { label: "Antrean", desc: "Proses berjalan otomatis di latar belakang." },
-                                { label: "Seleksi", desc: "Peserta yang hasilnya sudah terkirim tidak akan dikirim ulang oleh batch ini." },
-                                { label: "Notifikasi", desc: "Status pengiriman dapat dipantau di pusat tugas." }
-                            ]}
-                        />
-                    </div>
-                ),
-                type: "info",
-                confirmText: "Ya, Kirim Sekarang"
-            }
+            () => submitSendResults("remaining"),
+            buildResultDeliveryConfirmation(user, submitSendResults)
         );
     };
 

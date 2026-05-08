@@ -6,6 +6,7 @@ import api from "@/api/axios";
 import { useAuth } from "@/context/AuthContext";
 import { useAdminActions } from "@/hooks/useAdminActions";
 import { useDashboardRealtime } from "./hooks/useDashboardRealtime";
+import { buildResultDeliveryConfirmation, startResultDeliveryBatch } from "@/utils/resultDeliveryBatch";
 
 export const useDashboardLogic = () => {
     const { askConfirmation, handleCopy, hasActiveTask } = useOutletContext();
@@ -62,30 +63,23 @@ export const useDashboardLogic = () => {
     const { deleteItem: handleDeleteParticipant } = useAdminActions(() => fetchData(false));
 
     const handleSendResults = () => {
-        askConfirmation(
-            async () => {
-                setIsProcessing(true);
-                const loadToast = toast.loading("Sedang mendaftarkan antrean pengiriman...");
-                try {
-                    await api.post("/admin/participants/send-results");
-                    toast.update(loadToast, {
-                        render: "Antrean berhasil dibuat! Proses pengiriman berjalan di latar belakang.",
-                        type: "success", isLoading: false, autoClose: 3000
-                    });
-                } catch (err) {
-                    toast.update(loadToast, {
-                        render: err.response?.data?.message || "Gagal mengirim hasil.",
-                        type: "error", isLoading: false, autoClose: 3000
-                    });
-                    setIsProcessing(false);
-                }
-            },
-            {
-                title: "Kirim Hasil Ujian?",
-                message: <>Hasil ujian akan dikirimkan ke <span className="font-semibold text-zinc-900">peserta yang status pengirimannya masih tertunda atau perlu dikirim ulang</span> secara bertahap.</>,
-                type: "info",
-                confirmText: "Ya, Kirim Sekarang",
+        const submitSendResults = async (mode = "remaining") => {
+            setIsProcessing(true);
+            const loadToast = toast.loading("Sedang mendaftarkan antrean pengiriman...");
+            try {
+                await startResultDeliveryBatch({ mode });
+                toast.dismiss(loadToast);
+            } catch {
+                toast.dismiss(loadToast);
+                throw new Error("RESULT_DELIVERY_DISPATCH_FAILED");
+            } finally {
+                setIsProcessing(false);
             }
+        };
+
+        askConfirmation(
+            () => submitSendResults("remaining"),
+            buildResultDeliveryConfirmation(user, submitSendResults)
         );
     };
 

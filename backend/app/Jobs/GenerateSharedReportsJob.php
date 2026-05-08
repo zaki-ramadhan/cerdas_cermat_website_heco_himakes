@@ -20,10 +20,12 @@ class GenerateSharedReportsJob implements ShouldQueue
 
     public $timeout = 600;
     protected $lockKey;
+    protected string $mode;
 
-    public function __construct(?string $lockKey = null)
+    public function __construct(?string $lockKey = null, string $mode = 'remaining')
     {
         $this->lockKey = $lockKey;
+        $this->mode = $mode;
     }
 
     public function handle(ExamService $service): void
@@ -51,11 +53,17 @@ class GenerateSharedReportsJob implements ShouldQueue
                 ->all();
 
             $deliverableItems = $processedData
-                ->filter(fn($item) => in_array(
-                    $item['result_delivery_status'] ?? ResultDeliveryStatus::PENDING,
-                    ResultDeliveryStatus::retryable(),
-                    true
-                ))
+                ->filter(function ($item) {
+                    if ($this->mode === 'all') {
+                        return true;
+                    }
+
+                    return in_array(
+                        $item['result_delivery_status'] ?? ResultDeliveryStatus::PENDING,
+                        ResultDeliveryStatus::retryable(),
+                        true
+                    );
+                })
                 ->map(function ($item) use ($topTenSnapshot) {
                     $item['top_ten_snapshot'] = $topTenSnapshot;
                     $item['participant_ranking_snapshot'] = $this->formatRankingRow($item);
@@ -64,7 +72,9 @@ class GenerateSharedReportsJob implements ShouldQueue
                 ->values();
 
             if ($deliverableItems->isEmpty()) {
-                $this->updateProgress(100, 'Semua hasil peserta sudah pernah dikirim.');
+                $this->updateProgress(100, $this->mode === 'all'
+                    ? 'Belum ada hasil peserta selesai yang dapat dikirim ulang.'
+                    : 'Semua hasil peserta sudah pernah dikirim.');
                 return;
             }
 
@@ -80,7 +90,15 @@ class GenerateSharedReportsJob implements ShouldQueue
             Cache::put("{$progressKey}:sent", 0, now()->addHours(2));
             Cache::put("{$progressKey}:failed", 0, now()->addHours(2));
 
-            $this->updateProgress(0, "Memulai pengiriman {$total} email hasil...", $total, 0, 0);
+            $this->updateProgress(
+                0,
+                $this->mode === 'all'
+                    ? "Memulai kirim ulang {$total} email hasil..."
+                    : "Memulai pengiriman {$total} email hasil...",
+                $total,
+                0,
+                0
+            );
 
             foreach ($deliverableItems as $item) {
                 SendIndividualParticipantResultJob::dispatch($item, null, null, $progressKey, $total);
