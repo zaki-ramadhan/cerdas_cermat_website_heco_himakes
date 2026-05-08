@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { toast } from 'react-toastify';
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
@@ -17,6 +18,7 @@ api.interceptors.request.use((config) => {
 });
 
 let isSessionExpiredDispatched = false;
+let lastBackgroundServerErrorAt = 0;
 
 api.interceptors.response.use(
     (response) => {
@@ -27,6 +29,7 @@ api.interceptors.response.use(
     },
     (error) => {
         const isAuthEndpoint = error.config?.url?.includes('/login') || error.config?.url?.includes('/logout');
+        const shouldShowGlobalErrorPage = error.config?.showGlobalErrorPage === true;
         
         if (error.response?.status === 401 && !isAuthEndpoint) {
             if (!isSessionExpiredDispatched) {
@@ -54,7 +57,18 @@ api.interceptors.response.use(
         }
 
         if (error.response?.status === 500) {
-            window.dispatchEvent(new CustomEvent('app-error', { detail: { status: 500 } }));
+            if (shouldShowGlobalErrorPage) {
+                window.dispatchEvent(new CustomEvent('app-error', { detail: { status: 500 } }));
+            } else {
+                const now = Date.now();
+                if (now - lastBackgroundServerErrorAt > 10000) {
+                    lastBackgroundServerErrorAt = now;
+                    toast.error('Terjadi gangguan sementara. Data akan dicoba dimuat ulang.', {
+                        toastId: 'background-server-error',
+                        autoClose: 3500,
+                    });
+                }
+            }
         }
 
         if (error.response?.status === 403 && error.response?.data?.code === 'EXAM_ALREADY_FINISHED') {

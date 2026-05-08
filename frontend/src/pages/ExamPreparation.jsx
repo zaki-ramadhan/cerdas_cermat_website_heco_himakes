@@ -14,6 +14,34 @@ import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
 import { getAdminProctoringPreference, persistExamSimulationProctoring } from '@/utils/examSimulationMode';
 
 const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
+const LAST_VALID_EXAM_CODE_KEY = 'last_valid_exam_code';
+
+const readStoredExamCode = () => {
+    try {
+        return sessionStorage.getItem(LAST_VALID_EXAM_CODE_KEY) || '';
+    } catch (e) {
+        return '';
+    }
+};
+
+const writeStoredExamCode = (value) => {
+    try {
+        if (!value) {
+            sessionStorage.removeItem(LAST_VALID_EXAM_CODE_KEY);
+            return;
+        }
+        sessionStorage.setItem(LAST_VALID_EXAM_CODE_KEY, value);
+    } catch (e) { /* ignore storage errors */ }
+};
+
+const clearStoredExamRuntime = () => {
+    localStorage.removeItem('exam_attempt');
+    localStorage.removeItem('exam_session_token');
+    localStorage.removeItem('last_question_idx');
+    try {
+        sessionStorage.removeItem('exam_resume_required');
+    } catch (e) { /* ignore storage errors */ }
+};
 
 const readResumeNotice = () => {
     try {
@@ -30,7 +58,7 @@ const readResumeNotice = () => {
 const ExamPreparation = () => {
     const { user } = useAuth();
     const [step, setStep] = useState(1);
-    const [code, setCode] = useState('');
+    const [code, setCode] = useState(() => readStoredExamCode());
     const [isBypass, setIsBypass] = useState(false);
     const [resumeMode, setResumeMode] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -164,6 +192,7 @@ const ExamPreparation = () => {
 
             if (useBypass && result.code) setCode(formatCode(result.code));
             if (result?.code && (!code || result?.is_resume)) setCode(formatCode(result.code));
+            if (result?.code) writeStoredExamCode(formatCode(result.code));
 
             setExamDetails({
                 duration: result?.duration || 60,
@@ -190,8 +219,12 @@ const ExamPreparation = () => {
                 autoClose: 3000 
             });
             if (shouldResume) {
+                clearStoredExamRuntime();
                 setResumeMode(false);
-                sessionStorage.removeItem('exam_resume_required');
+                const fallbackCode = readStoredExamCode();
+                if (fallbackCode) {
+                    setCode(fallbackCode);
+                }
             }
             setIsBypass(false);
         } finally {
@@ -327,6 +360,7 @@ const ExamPreparation = () => {
             }
             localStorage.setItem('exam_attempt', JSON.stringify(payload.attempt));
             localStorage.setItem('exam_session_token', payload.session_token);
+            if (code) writeStoredExamCode(formatCode(code));
 
             toast.update(toastId, {
                 render: resumeMode ? "Sesi ujian berhasil dipulihkan." : "Ujian dimulai! Semoga berhasil.",

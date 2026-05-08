@@ -65,13 +65,6 @@ function App() {
   }, [isMaintenance, location.pathname, user]);
 
   useEffect(() => {
-    if (!appError) return undefined;
-
-    const resetTimer = setTimeout(() => setAppError(null), 0);
-    return () => clearTimeout(resetTimer);
-  }, [appError, location.pathname]);
-
-  useEffect(() => {
     const handleError = (e) => {
       setAppError(e.detail);
     };

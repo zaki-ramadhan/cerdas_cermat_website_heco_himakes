@@ -6,6 +6,16 @@ import { useExamQuestions } from './exam/useExamQuestions';
 import { useExamAnswers } from './exam/useExamAnswers';
 
 const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
+const LAST_VALID_EXAM_CODE_KEY = 'last_valid_exam_code';
+
+const clearStaleExamSession = () => {
+    localStorage.removeItem('exam_attempt');
+    localStorage.removeItem('exam_session_token');
+    localStorage.removeItem('last_question_idx');
+    try {
+        sessionStorage.removeItem('exam_resume_required');
+    } catch (e) { /* ignore storage errors */ }
+};
 
 export const useExamLogic = ({
     user, navigate, stopRecording, uploadEvidence,
@@ -86,9 +96,20 @@ export const useExamLogic = ({
         } catch (error) {
             console.error("Exam initialization failed:", error);
             if (error.response?.status === 403) {
-                const message = error.response.data.message || "Akses ditolak.";
-                toast.error(message);
+                const serverMessage = error.response.data.message || "Akses ditolak.";
+                const fallbackCode = (() => {
+                    try {
+                        return sessionStorage.getItem(LAST_VALID_EXAM_CODE_KEY) || null;
+                    } catch (e) {
+                        return null;
+                    }
+                })();
+                const message = fallbackCode
+                    ? `${serverMessage} Silakan masuk ulang menggunakan kode ${fallbackCode}.`
+                    : `${serverMessage} Silakan masuk ulang ke sesi ujian.`;
+                toast.error(message, { autoClose: 5000 });
                 if (localStorage.getItem('exam_attempt')) {
+                    clearStaleExamSession();
                     persistResumeNotice(message);
                     try {
                         sessionStorage.setItem('exam_resume_required', '1');
