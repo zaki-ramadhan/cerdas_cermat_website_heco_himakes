@@ -83,6 +83,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $readAt = $user?->notifications_read_at;
+        $isSuperAdmin = $user?->role === 'super_admin';
 
         $violationItems = ProctoringLog::query()
             ->with(['attempt.user:id,name'])
@@ -103,17 +104,23 @@ class DashboardController extends Controller
                     'url' => '/admin/violations',
                     'time' => $createdAt->toISOString(),
                     'sort_at' => $createdAt,
-                    'is_read' => $readAt ? $createdAt->lessThanOrEqualTo($readAt) : false,
+                    'is_read' => false,
                 ];
             });
 
-        $activityItems = ActivityLog::query()
+        $activityQuery = ActivityLog::query()
             ->adminActors()
             ->with('user:id,name,role')
-            ->latest('id')
-            ->take(8)
+            ->latest('id');
+
+        if (!$isSuperAdmin) {
+            $activityQuery->where('user_id', $user?->id);
+        }
+
+        $activityItems = $activityQuery
+            ->take($isSuperAdmin ? 8 : 6)
             ->get()
-            ->map(function (ActivityLog $log) use ($readAt) {
+            ->map(function (ActivityLog $log) {
                 $createdAt = $log->created_at ?? now();
 
                 return [
@@ -124,13 +131,14 @@ class DashboardController extends Controller
                     'url' => '/admin/audit-logs',
                     'time' => $createdAt->toISOString(),
                     'sort_at' => $createdAt,
-                    'is_read' => $readAt ? $createdAt->lessThanOrEqualTo($readAt) : false,
+                    'is_read' => false,
                 ];
             });
 
         $items = $violationItems
             ->concat($activityItems)
             ->sortByDesc('sort_at')
+            ->filter(fn (array $item) => !$readAt || $item['sort_at']->gt($readAt))
             ->take(12)
             ->map(function (array $item) {
                 unset($item['sort_at']);

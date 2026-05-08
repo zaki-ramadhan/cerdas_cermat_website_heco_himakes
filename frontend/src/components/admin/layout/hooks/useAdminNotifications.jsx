@@ -46,13 +46,17 @@ export const useAdminNotifications = (user) => {
     }, [navigate]);
 
     const markAllAsRead = async () => {
+        const previousCount = unreadCount;
+        const previousNotifications = notifications;
         setUnreadCount(0);
-        setNotifications([]); 
+        setNotifications([]);
         setIsNotifLoading(true);
         try {
             await api.post("/admin/notifications/read");
             toast.success("Semua notifikasi dibersihkan", { position: "top-center", autoClose: 1500 });
         } catch (err) {
+            setUnreadCount(previousCount);
+            setNotifications(previousNotifications);
             console.error(err);
         } finally {
             setIsNotifLoading(false);

@@ -134,7 +134,7 @@ const NotificationPanel = ({
                                         disabled={isNotifLoading}
                                         className="text-xs md:text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer p-1 relative z-30 disabled:opacity-50"
                                     >
-                                        Tandai Semua Dibaca
+                                        Bersihkan Semua
                                     </button>
                                 )}
                             </div>
@@ -186,7 +186,7 @@ const NotificationPanel = ({
                                 )}
                             </div>
                             <div className="px-4 py-2.5 md:py-2 bg-zinc-50/50 border-t border-zinc-300">
-                                <button onClick={() => setNotifications([])} className="w-full text-xs md:text-[11px] font-bold text-zinc-400 hover:text-zinc-600 uppercase py-2 transition-all cursor-pointer active:scale-95 text-center">
+                                <button onClick={markAllAsRead} className="w-full text-xs md:text-[11px] font-bold text-zinc-400 hover:text-zinc-600 uppercase py-2 transition-all cursor-pointer active:scale-95 text-center">
                                     Bersihkan Notifikasi
                                 </button>
                             </div>

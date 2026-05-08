@@ -98,11 +98,11 @@ const NotificationCenter = () => {
         const previousCount = unreadCount;
         const previousNotifications = notifications;
         setUnreadCount(0);
-        setNotifications((current) => current.map((item) => ({ ...item, is_read: true })));
+        setNotifications([]);
         setIsLoading(true);
         try {
             await api.post("/admin/notifications/read");
-            toast.success("Notifikasi ditandai sudah dibaca", { autoClose: 1500 });
+            toast.success("Notifikasi dibersihkan", { autoClose: 1500 });
         } catch (err) {
             setUnreadCount(previousCount);
             setNotifications(previousNotifications);
