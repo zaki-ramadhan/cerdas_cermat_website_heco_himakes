@@ -86,9 +86,9 @@ npm run build
 
 if [[ "$SYNC_FRONTEND_TO_PUBLIC" == "1" ]]; then
     log "Sync frontend build ke Laravel public"
-    rm -rf "$BACKEND_DIR/public/assets"
-    rm -f "$BACKEND_DIR/public/index.html"
-    cp -a "$FRONTEND_DIR/dist/." "$BACKEND_DIR/public/"
+    mkdir -p "$BACKEND_DIR/public/assets"
+    cp -a "$FRONTEND_DIR/dist/assets/." "$BACKEND_DIR/public/assets/"
+    cp -f "$FRONTEND_DIR/dist/index.html" "$BACKEND_DIR/public/index.html"
 fi
 
 if [[ "$FIX_PERMISSIONS" == "1" ]]; then
