@@ -39,11 +39,11 @@ const AdminSidebar = ({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, us
             </AnimatePresence>
 
             <aside className={cn(
-                "fixed md:relative flex flex-col bg-white border-r border-zinc-200 transition-all duration-300 ease-in-out z-[101] h-screen shadow-2xl md:shadow-none",
-                isMobileOpen ? "w-[280px] translate-x-0" : "-translate-x-full md:translate-x-0",
+                "fixed right-0 md:right-auto md:relative flex flex-col bg-white border-l md:border-l-0 md:border-r border-zinc-200 transition-all duration-300 ease-in-out z-[101] h-screen shadow-2xl md:shadow-none",
+                isMobileOpen ? "w-[280px] translate-x-0" : "translate-x-full md:translate-x-0",
                 !isMobileOpen && (isCollapsed ? "md:w-20" : "md:w-72")
             )}>
-                <button onClick={() => setIsMobileOpen(false)} className="md:hidden absolute top-4 right-4 p-2 text-zinc-400 hover:text-zinc-900 transition-colors bg-zinc-50 rounded-full">
+                <button onClick={() => setIsMobileOpen(false)} className="md:hidden absolute top-4 left-4 p-2 text-zinc-400 hover:text-zinc-900 transition-colors bg-zinc-50 rounded-full">
                     <X size={20} />
                 </button>
 

@@ -4,10 +4,9 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Queue\SerializesModels;
 
 class ExamResultMail extends Mailable
 {
@@ -15,19 +14,13 @@ class ExamResultMail extends Mailable
 
     public $data;
     public $item;
-    public $certContent;
-    public $rankingSpreadsheetContent;
 
-    public function __construct($data, $certContent, $rankingSpreadsheetContent = null)
+    public function __construct($data)
     {
         $this->data = array_merge($data, [
-            'certificate_attached' => (bool) $certContent,
-            'ranking_spreadsheet_attached' => (bool) $rankingSpreadsheetContent,
             'violation_media_count' => $data['violation_media_count'] ?? 0,
         ]);
         $this->item = $this->data;
-        $this->certContent = $certContent;
-        $this->rankingSpreadsheetContent = $rankingSpreadsheetContent;
     }
 
     public function envelope(): Envelope
@@ -48,23 +41,5 @@ class ExamResultMail extends Mailable
         return new Content(
             view: 'emails.exam_result_notif',
         );
-    }
-
-    public function attachments(): array
-    {
-        $attachments = [];
-        $safeName = str_replace(' ', '_', $this->data['name']);
-
-        if ($this->certContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->certContent, "Sertifikat_Penghargaan_{$safeName}.pdf")
-                ->withMime('application/pdf');
-        }
-
-        if ($this->rankingSpreadsheetContent) {
-            $attachments[] = Attachment::fromData(fn () => $this->rankingSpreadsheetContent, "Ringkasan_Peringkat_{$safeName}.xlsx")
-                ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        }
-
-        return $attachments;
     }
 }

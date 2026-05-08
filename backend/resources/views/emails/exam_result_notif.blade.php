@@ -32,14 +32,14 @@
             <p class="panel-title">Status Diskualifikasi</p>
             <p class="panel-text">
                 Pelanggaran Terdeteksi: <strong>{{ $item['violation_details'] ?? 'Melanggar Aturan Ujian' }}</strong>.<br>
-                Sesuai kebijakan integritas, skor Anda telah dibatalkan. Ringkasan peringkat yang dapat dibagikan kepada peserta tersedia pada lampiran email ini.
+                Sesuai kebijakan integritas, skor Anda telah dibatalkan. Rincian status ini menjadi pemberitahuan resmi dari panitia.
             </p>
         </div>
     @else
         <div class="panel panel-success">
             <p class="panel-title">Ujian Berhasil Diselesaikan</p>
             <p class="panel-text">
-                Dokumen resmi yang menjadi hak Anda telah dilampirkan pada email ini. Silakan simpan lampiran tersebut sebagai arsip pribadi.
+                Hasil resmi Anda telah diproses panitia dan disampaikan melalui email ini sebagai pemberitahuan resmi.
             </p>
         </div>
 
@@ -52,25 +52,17 @@
                     @else
                         Sistem mencatat aktivitas yang terindikasi melanggar tata tertib.
                     @endif
-                    Bukti mentah tetap disimpan terbatas di sistem panitia dan tidak dilampirkan pada email peserta.
+                    Bukti mentah tetap disimpan terbatas di sistem panitia.
                 </p>
             </div>
         @endif
     @endif
 
     <div class="panel">
-        <p class="panel-title">Dokumen yang Dilampirkan</p>
+        <p class="panel-title">Informasi Tambahan</p>
         <ul class="list">
-            @if(!empty($item['ranking_spreadsheet_attached']))
-                <li>Ringkasan peringkat peserta dalam dokumen Excel yang rapi dan siap dibaca.</li>
-            @else
-                <li>Ringkasan peringkat peserta belum berhasil dilampirkan. Jika Anda belum menerimanya, hubungi panitia melalui email resmi.</li>
-            @endif
-            @if(!empty($item['certificate_attached']))
-                <li>Sertifikat penghargaan dalam dokumen PDF sesuai hasil dan ketentuan panitia.</li>
-            @else
-                <li>Sertifikat hanya dilampirkan jika kategori dan hasil Anda memenuhi ketentuan panitia.</li>
-            @endif
+            <li>Nilai, status akhir, dan catatan pengawasan yang tercantum pada email ini menjadi ringkasan resmi untuk peserta.</li>
+            <li>Jika Anda memerlukan klarifikasi lebih lanjut, hubungi panitia melalui kanal bantuan resmi.</li>
         </ul>
     </div>
 
