@@ -44,7 +44,7 @@ export const generateWALink = (
     userName = 'Peserta (Belum Login)',
     userEmail = 'Belum tersedia'
 ) => {
-    const phoneNumber = '6281221080415';
+    const phoneNumber = '6289506362080';
     
     const message = `*${getGreeting()}, Panitia HECO Himakes*
 
