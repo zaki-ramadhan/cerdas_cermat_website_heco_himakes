@@ -1,15 +1,36 @@
 import { useEffect } from 'react';
 
 export const useExamKeyboard = ({ 
-    exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, isOfflineLockOpen, handleManualSubmit 
+    exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, isOfflineLockOpen, handleManualSubmit, onScreenshotAttempt = null
 }) => {
     useEffect(() => {
+        const isScreenshotShortcut = (event) => {
+            const key = event.key?.toLowerCase?.() || '';
+
+            return (
+                event.key === 'PrintScreen' ||
+                event.code === 'PrintScreen' ||
+                ((event.metaKey || event.ctrlKey) && event.shiftKey && ['3', '4', '5', 's'].includes(key))
+            );
+        };
+
+        const handleScreenshotAttempt = (e) => {
+            if (!onScreenshotAttempt || !isScreenshotShortcut(e)) return false;
+            e.preventDefault();
+            onScreenshotAttempt();
+            return true;
+        };
+
         const handleKeyDown = (e) => {
             const targetTag = e.target?.tagName?.toLowerCase();
             const isTypingContext = ['input', 'textarea', 'select'].includes(targetTag) || e.target?.isContentEditable;
             if (isTypingContext) return;
             if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || isLowLightLockOpen || isOfflineLockOpen) return;
             const key = e.key.toLowerCase();
+
+            if (handleScreenshotAttempt(e)) {
+                return;
+            }
 
             if (key === 'arrowright' || key === 'enter') {
                 e.preventDefault();
@@ -33,7 +54,21 @@ export const useExamKeyboard = ({
                 }
             }
         };
+
+        const handleKeyUp = (e) => {
+            const targetTag = e.target?.tagName?.toLowerCase();
+            const isTypingContext = ['input', 'textarea', 'select'].includes(targetTag) || e.target?.isContentEditable;
+            if (isTypingContext) return;
+            if (exam.loading || exam.submitting || exam.isDisqualified || isConfirmOpen || isViolationModalOpen || isLowLightLockOpen || isOfflineLockOpen) return;
+
+            handleScreenshotAttempt(e);
+        };
+
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, isOfflineLockOpen, handleManualSubmit]);
+        window.addEventListener('keyup', handleKeyUp);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+        };
+    }, [exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, isOfflineLockOpen, handleManualSubmit, onScreenshotAttempt]);
 };

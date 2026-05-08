@@ -72,7 +72,7 @@ const ContactCTA = () => {
     const [showOptions, setShowOptions] = useState(false);
 
     const handleContactClick = (categoryLabel) => {
-        window.open(generateWALink(categoryLabel, user?.name), '_blank');
+        window.open(generateWALink(categoryLabel, user?.name, user?.email), '_blank');
         setShowOptions(false);
     };
 

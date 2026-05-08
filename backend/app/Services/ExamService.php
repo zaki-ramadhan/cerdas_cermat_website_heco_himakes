@@ -9,6 +9,7 @@ use App\Support\ParticipantNoticeBuilder;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ResultDeliveryStatus;
 use App\Support\ViolationPenaltySettings;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -122,6 +123,26 @@ class ExamService
         ]);
 
         return $finalScore;
+    }
+
+    public function recalculateCompletedAttemptScores(?array $penaltySettings = null): int
+    {
+        $resolvedSettings = ViolationPenaltySettings::resolve($penaltySettings);
+        $updatedCount = 0;
+
+        ExamAttempt::withoutEvents(function () use ($resolvedSettings, &$updatedCount) {
+            ExamAttempt::query()
+                ->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses())
+                ->chunkById(100, function (EloquentCollection $attempts) use ($resolvedSettings, &$updatedCount) {
+                    foreach ($attempts as $attempt) {
+                        $attempt->violation_penalties_snapshot = $resolvedSettings;
+                        $this->calculateScore($attempt);
+                        $updatedCount++;
+                    }
+                });
+        });
+
+        return $updatedCount;
     }
 
     public function getLeaderboardData()

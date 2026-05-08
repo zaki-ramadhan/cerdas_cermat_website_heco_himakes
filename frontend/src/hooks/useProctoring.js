@@ -118,6 +118,56 @@ export const useProctoring = (
         }
     }, [isExamActive, onDisqualified, onViolation]);
 
+    const registerManualViolation = useCallback(async (
+        eventType,
+        msg,
+        severity = 'high',
+        {
+            requestVideo = false,
+            countViolation = true,
+        } = {}
+    ) => {
+        if (!isExamActive || isGracePeriod) return false;
+
+        if (countViolation) {
+            triggerViolationUI(msg, true);
+        }
+
+        const evidenceMessage = describeViolationForEvidence(eventType, msg);
+
+        let evidenceFile = null;
+        if (captureSnapshot) {
+            try {
+                evidenceFile = await captureSnapshot(evidenceMessage);
+            } catch (e) {
+                console.error("Gagal mengambil bukti visual:", e);
+            }
+        }
+
+        await logEventWithMedia(
+            eventType,
+            severity,
+            { message: msg, context: getEvidenceContext() },
+            evidenceFile,
+            'image'
+        );
+
+        if (requestVideo && typeof requestVideoEvidence === 'function') {
+            setTimeout(() => requestVideoEvidence(eventType), 0);
+        }
+
+        return true;
+    }, [
+        isExamActive,
+        isGracePeriod,
+        triggerViolationUI,
+        describeViolationForEvidence,
+        captureSnapshot,
+        logEventWithMedia,
+        getEvidenceContext,
+        requestVideoEvidence,
+    ]);
+
     const requestFullscreen = useCallback(() => {
         if (!requiresFullscreen) {
             setIsFullScreen(true);
@@ -337,6 +387,7 @@ export const useProctoring = (
         violationCount,
         requestFullscreen,
         logEventWithMedia,
+        registerManualViolation,
         absentSeconds,
         syncAbsentSeconds,
         resetAbsentTimer

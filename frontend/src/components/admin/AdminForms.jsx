@@ -3,6 +3,7 @@ import { X, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { Button } from "@/components/ui";
+import { useEscapeToClose } from "@/hooks/useEscapeToClose";
 
 import AdminForm from "@/components/admin/forms/AdminForm";
 import CategoryForm from "@/pages/admin/categories/components/CategoryForm";
@@ -20,6 +21,8 @@ const AdminForms = ({ isOpen, onClose, type, mode, data, onSuccess, categories }
             setErrors({});
         }
     }, [data, isOpen]);
+
+    useEscapeToClose(isOpen, onClose, { disabled: loading });
 
     if (!isOpen) return null;
 

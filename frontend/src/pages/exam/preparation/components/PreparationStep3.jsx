@@ -80,15 +80,15 @@ const PreparationStep3 = ({
         if (rule.id === 'fullscreen') {
             return {
                 ...rule,
-                description: 'Browser mobile tidak selalu menyediakan fullscreen yang stabil. Namun Anda tetap wajib menjaga aplikasi ujian tetap aktif dan tidak berpindah ke aplikasi lain.',
+                description: 'Jaga aplikasi ujian tetap aktif dan jangan berpindah ke aplikasi lain selama sesi berlangsung.',
             };
         }
 
         if (rule.id === 'screen-share') {
             return {
                 ...rule,
-                title: 'Pengawasan Mobile Terbatas',
-                description: 'Mode mobile tidak memakai screen sharing penuh. Sistem akan mengandalkan kamera, mikrofon, snapshot, dan rekaman singkat perangkat sebagai bukti audit.',
+                title: 'Pengawasan Perangkat',
+                description: 'Pastikan kamera, mikrofon, dan koneksi tetap aktif. Sistem akan menggunakan pemantauan perangkat serta bukti visual selama sesi ujian.',
             };
         }
 
@@ -109,8 +109,8 @@ const PreparationStep3 = ({
         if (item.id === 'screen-share') {
             return {
                 ...item,
-                title: 'Mode Mobile Terbatas',
-                description: 'Pengawasan dilakukan lewat kamera, mikrofon, snapshot, dan rekaman singkat. Bukti layar tidak sekuat mode desktop.',
+                title: 'Pengawasan Perangkat Aktif',
+                description: 'Pengawasan dilakukan melalui kamera, mikrofon, snapshot, dan rekaman singkat selama sesi berlangsung.',
             };
         }
 
@@ -145,7 +145,7 @@ const PreparationStep3 = ({
                             )}
                             {isMobileLimited && (
                                 <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium leading-relaxed text-blue-800">
-                                    Anda memulai ujian dari perangkat mobile. Pengawasan tetap aktif, tetapi berada pada mode terbatas dan tidak setara dengan screen sharing penuh di desktop.
+                                    Anda memulai ujian dari perangkat ini. Pastikan aplikasi tetap aktif, kamera dan mikrofon tetap menyala, serta koneksi stabil sampai ujian selesai.
                                 </div>
                             )}
                             <ul className="space-y-2.5">
@@ -202,7 +202,7 @@ const PreparationStep3 = ({
                                         <Loader2 className="animate-spin mr-2 w-4 h-4" />
                                         <span>Menyiapkan...</span>
                                     </>
-                                ) : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : isMobileLimited ? 'Mulai Ujian Mode Mobile' : 'Mulai Ujian Sekarang'}
+                                ) : readTimer > 0 ? `Baca Aturan (${readTimer}s)` : 'Mulai Ujian Sekarang'}
                             </Button>
                         </div>
                     </CardContent>

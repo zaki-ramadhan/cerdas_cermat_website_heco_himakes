@@ -67,6 +67,7 @@ class ProctoringEventCatalog
             'mobile_reconnect' => 'Koneksi Mobile Kembali Tersambung',
             'mobile_camera_interrupted' => 'Kamera Mobile Terputus',
             'mobile_microphone_interrupted' => 'Mikrofon Mobile Terputus',
+            'print_screen_attempt' => 'Percobaan Screenshot',
         ];
     }
 
@@ -84,6 +85,7 @@ class ProctoringEventCatalog
             'mobile_reconnect' => 'MOBILE RECONNECT',
             'mobile_camera_interrupted' => 'KAMERA MOBILE PUTUS',
             'mobile_microphone_interrupted' => 'MIKROFON MOBILE PUTUS',
+            'print_screen_attempt' => 'SCREENSHOT ATTEMPT',
         ];
     }
 }

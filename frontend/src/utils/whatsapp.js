@@ -39,7 +39,11 @@ export const HELP_CATEGORIES = [
     }
 ];
 
-export const generateWALink = (categoryLabel, userName = 'Peserta (Belum Login)') => {
+export const generateWALink = (
+    categoryLabel,
+    userName = 'Peserta (Belum Login)',
+    userEmail = 'Belum tersedia'
+) => {
     const phoneNumber = '6281221080415';
     
     const message = `*${getGreeting()}, Panitia HECO Himakes*
@@ -47,6 +51,7 @@ export const generateWALink = (categoryLabel, userName = 'Peserta (Belum Login)'
 *LAPORAN KENDALA PESERTA*
 ---------------------------------------
 *Nama:* ${userName}
+*Email:* ${userEmail}
 *Status:* Peserta HECO 2026
 *Kategori:* ${categoryLabel}
 

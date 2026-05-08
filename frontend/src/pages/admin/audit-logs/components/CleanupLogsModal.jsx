@@ -7,6 +7,7 @@ import api from "@/api/axios";
 import { toast } from "react-toastify";
 
 import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
+import { useEscapeToClose } from "@/hooks/useEscapeToClose";
 
 const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
     const [retention, setRetention] = useState("7");
@@ -25,6 +26,8 @@ const CleanupLogsModal = ({ isOpen, onClose, onCleanupSuccess }) => {
 
     const selectedOption = options.find(o => o.v === retention) || options[2];
     const requiredPhrase = "Saya Yakin Hapus Semua Log";
+
+    useEscapeToClose(isOpen, onClose, { disabled: isDeleting });
 
     const handleCopy = () => {
         copyToClipboard(requiredPhrase, "Kalimat konfirmasi");

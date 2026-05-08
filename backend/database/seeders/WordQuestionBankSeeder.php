@@ -15,6 +15,7 @@ use ZipArchive;
 class WordQuestionBankSeeder extends Seeder
 {
     private const EXPECTED_QUESTION_COUNT = 60;
+    private const MISSING_OPTION_PLACEHOLDER = 'Pilihan tambahan tidak tersedia.';
 
     private const DATASETS = [
         [
@@ -104,7 +105,7 @@ class WordQuestionBankSeeder extends Seeder
                 throw new RuntimeException('File data seed soal statis kosong atau tidak valid.');
             }
 
-            return array_map(function (array $dataset): array {
+            $mappedDatasets = array_map(function (array $dataset): array {
                 return [
                     'category' => $dataset['name'],
                     'description' => $dataset['description'] ?? null,
@@ -112,6 +113,8 @@ class WordQuestionBankSeeder extends Seeder
                     'answers' => $dataset['answers'] ?? [],
                 ];
             }, $datasets);
+
+            return $this->repairFrozenSeedDatasets($mappedDatasets);
         }
 
         $mode = strtolower((string) env('WORD_QUESTION_SEED_MODE', 'strict'));
@@ -155,6 +158,165 @@ class WordQuestionBankSeeder extends Seeder
         }
 
         return $validDatasets;
+    }
+
+    private function repairFrozenSeedDatasets(array $datasets): array
+    {
+        $overrides = [
+            'IPA' => [
+                13 => [
+                    'question_text' => 'Suatu organisme memiliki ciri: sel eukariotik, bersel satu, memiliki kloroplas, dan dapat bergerak bebas. Organisme tersebut termasuk kingdom …',
+                    'options' => ['Monera', 'Protista', 'Fungi', 'Plantae', 'Animalia'],
+                    'correct_index' => 1,
+                ],
+                14 => [
+                    'question_text' => 'Dalam suatu penelitian, ditemukan bahwa seorang wanita memiliki kadar hormon LH yang sangat rendah sehingga ovulasi tidak terjadi. Akibat langsung dari kondisi tersebut adalah …',
+                    'options' => [
+                        'Terhambatnya pematangan folikel',
+                        'Tidak terjadinya pelepasan ovum',
+                        'Tidak terbentuknya estrogen',
+                        'Tidak terjadinya menstruasi',
+                        'Terganggunya implantasi embrio',
+                    ],
+                    'correct_index' => 1,
+                ],
+                15 => [
+                    'question_text' => 'Seseorang mengalami gangguan dalam mengendalikan gerakan otot rangka secara sadar, tetapi refleks masih berlangsung normal dan keseimbangan tubuh tidak terganggu. Selain itu, kemampuan berpikir dan mengingat tetap baik. Berdasarkan kondisi tersebut, bagian sistem saraf pusat yang paling mungkin mengalami gangguan adalah …',
+                    'options' => ['Medula oblongata', 'Cerebellum', 'Cerebrum', 'Sumsum tulang belakang', 'Pons'],
+                    'correct_index' => 2,
+                ],
+                16 => [
+                    'question_text' => 'Beberapa pernyataan berikut ada hubungannya dengan pembelahan sel: (1) terjadi pada sel tubuh, (2) terjadi pada proses gametogenesis, (3) sifat sel anak sama dengan sifat sel induk, (4) sifat sel anak tidak sama dengan sifat sel induk, (5) pembelahan sel berlangsung satu kali, (6) pembelahan sel berlangsung dua kali. Yang merupakan ciri khas mitosis adalah…',
+                    'options' => ['1-2-3', '2-3-4', '3-4-5', '1-3-5', '4-5-6'],
+                    'correct_index' => 3,
+                ],
+                17 => [
+                    'question_text' => 'Jamur benang terdiri atas massa benang yang bercabang-cabang yang disebut miselium. Miselium tersusun dari hifa (filamen) yang merupakan benang-benang tunggal. Badan vegetatif jamur yang tersusun dari filamen-filamen disebut thallus. Berdasarkan fungsinya dibedakan dua macam hifa, yaitu hifa fertil dan…..',
+                    'options' => ['Hifa vegetatif', 'Higa generatif', 'Hifa infertil', 'Hifa tertil', 'Hifa filamen'],
+                    'correct_index' => 0,
+                ],
+                18 => [
+                    'question_text' => 'Suatu ekosistem mengalami eutrofikasi sehingga fitoplankton meningkat tajam. Dampak paling mungkin pada rantai makanan adalah …',
+                    'options' => [
+                        'Penurunan kadar oksigen dan kematian ikan',
+                        'Peningkatan populasi predator puncak',
+                        'Penurunan jumlah zooplankton',
+                        'Ekosistem menjadi lebih stabil',
+                        'Energi produsen berkurang',
+                    ],
+                    'correct_index' => 0,
+                ],
+                37 => [
+                    'correct_index' => 2,
+                ],
+                38 => [
+                    'question_text' => 'Guna menyimpan muatan sebesar 1 C digunakan kapasitor yang berkapasitas 2,5 µF dan dihubungkan paralel pada beda potensial 200 V. Jumlah kapasitor yang diperlukan adalah....',
+                    'options' => ['120', '60', '170', '260', '320'],
+                    'correct_index' => 1,
+                ],
+                39 => [
+                    'question_text' => 'Tiga buah kapasitor masing-masing kapasitasnya 3 F, 6 F, dan 9 F dihubungkan secara seri. Rangkaian kapasitor tersebut dihubungkan dengan tegangan 220 V. Tegangan antara ujung-ujung kapasitor 3 F adalah ... V.',
+                    'options' => ['120', '60', '170', '260', '320'],
+                    'correct_index' => 0,
+                ],
+                40 => [
+                    'question_text' => 'Sebuah rangkaian kapasitor terdiri atas tiga kapasitor dengan kapasitas 2 F, 3 F, dan 4 F disusun secara seri, serta diberikan tegangan sebesar 13 volt. Perhatikan pernyataan berikut! (1) Muatan di dalam kapasitor tersebut adalah 12 C. (2) Potensial listrik yang melalui kapasitor 2 F sebesar 6 volt. (3) Potensial listrik yang melalui kapasitor 3 F sebesar 5 volt. (4) Potensial listrik yang melalui kapasitor 4 F sebesar 3 volt. Pernyataan yang benar adalah...',
+                    'options' => ['(1), (3), dan (4)', '(3), (4), dan (5)', '(1), (2), dan (4)', '(2), (3), dan (4)', '(1), (3), dan (5)'],
+                    'correct_index' => 2,
+                ],
+                41 => [
+                    'question_text' => 'Toroid terdiri dari 3.000 lilitan dialiri arus listrik sebesar 5 A. Jika jari-jari dalam dan luar berturut-turut 1 m dan 2 m, induksi magnet di tengah toroid adalah….',
+                    'options' => ['5', '4', '3', '2', self::MISSING_OPTION_PLACEHOLDER],
+                ],
+                42 => [
+                    'question_text' => 'Sebuah kawat melingkar berjari-jari 2 cm dialiri arus 2 A. Medan magnet di pusat kawat melingkar adalah ... T.',
+                    'options' => ['1', '2', '3', '4', '5'],
+                ],
+            ],
+            'IPS' => [
+                16 => [
+                    'question_text' => 'Penyebab krisis keuangan global tahun 2008 adalah….',
+                    'options' => [
+                        'Hancurnya mata uang negara-negara asia',
+                        'Pandemi yang melanda di seluruh dunia',
+                        'Harga minyak dunia yang melonjak naik',
+                        'Runtuhnya kredit perumahan di Amerika serikat',
+                        'Perang yang melanda di Eropa',
+                    ],
+                    'correct_index' => 3,
+                ],
+                17 => [
+                    'question_text' => 'Kebijakan menilai mata uang sendiri terhadap nilai mata uang asing disebut kebijakan…',
+                    'options' => ['Revaluasi', 'Pasar terbuka', 'Diskonto', 'Cadangan kas', 'Kredit selektif'],
+                    'correct_index' => 0,
+                ],
+                18 => [
+                    'question_text' => 'Ciri-ciri kurva permintaan dan penawaran: (1) bergerak dari atas menuju kanan bawah, (2) harga berbanding terbalik dengan jumlah barang, (3) memiliki angka koefisien negatif, (4) apabila harga barang naik maka jumlah barang yang akan bertambah, (5) rumus fungsi digambarkan dengan P = a + bQ. Berdasarkan ciri-ciri di atas, yang termasuk ciri kurva permintaan adalah…',
+                    'options' => ['1, 2, dan 3', '2, 3, dan 5', '1, 3, dan 5', '3, 4, dan 5', '2, 3, dan 4'],
+                    'correct_index' => 2,
+                ],
+                19 => [
+                    'question_text' => 'Permintaan apel di Malang ditunjukkan oleh persamaan Q = 80 - 2P, sedangkan penawarannya Q = -120 + 8P. Harga dan jumlah keseimbangan pasar apel di Malang masing-masing adalah…',
+                    'options' => ['P = 20, Q = 40', 'P = 200, Q = 40', 'P = 2000, Q = 40', 'P = 20.000, Q = 40', 'P = 200.000, Q = 40'],
+                    'correct_index' => 0,
+                ],
+                20 => [
+                    'question_text' => 'Ketika penawaran dan permintaan mengalami peningkatan, namun peningkatan penawaran lebih besar dibandingkan peningkatan permintaan, maka harga keseimbangan……',
+                    'options' => [
+                        'Meningkat dan kuantitas meningkat',
+                        'Menurun dan kuantitas meningkat',
+                        'Meningkat dan kuantitas menurun',
+                        'Menurun dan kuantitas menurun',
+                        'Kuantitas tidak berubah',
+                    ],
+                    'correct_index' => 1,
+                ],
+                21 => [
+                    'question_text' => 'Pernyataan berikut yang merupakan contoh dalam interaksi sosial tidak langsung….',
+                    'options' => [
+                        'Andi memimpin diskusi di kelas',
+                        'Orang tua sedang menonton TV bersama anak-anaknya',
+                        'Guru menjelaskan materi kepada murid-muridnya di kelas',
+                        'Dokter melayani pasiennya',
+                        'Kapolda menindak tegas pelaku perampokan',
+                    ],
+                    'correct_index' => 1,
+                ],
+            ],
+        ];
+
+        foreach ($datasets as &$dataset) {
+            $category = $dataset['category'] ?? '';
+            $questions = $dataset['questions'] ?? [];
+
+            foreach ($questions as $index => &$question) {
+                $override = $overrides[$category][$index + 1] ?? null;
+                if ($override) {
+                    $question = array_merge($question, $override);
+                }
+
+                $question['question_text'] = trim((string) ($question['question_text'] ?? ''));
+                $question['options'] = array_values(array_map(
+                    fn ($option) => trim((string) $option),
+                    $question['options'] ?? []
+                ));
+
+                while (count($question['options']) < 5) {
+                    $question['options'][] = self::MISSING_OPTION_PLACEHOLDER;
+                }
+
+                if (count($question['options']) > 5) {
+                    $question['options'] = array_slice($question['options'], 0, 5);
+                }
+
+                $question['correct_index'] = max(0, min(4, (int) ($question['correct_index'] ?? 0)));
+            }
+
+            $dataset['questions'] = $questions;
+        }
+        unset($question, $dataset);
+
+        return $datasets;
     }
 
     private function parseDataset(array $dataset): array

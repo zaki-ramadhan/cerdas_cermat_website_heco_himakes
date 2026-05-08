@@ -58,7 +58,7 @@ class QuestionController extends Controller
             $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required',
-                'options' => 'required|array|min:2',
+                'options' => 'required|array|size:5',
                 'options.*.option_text' => 'required',
                 'options.*.is_correct' => 'required|boolean',
             ]);
@@ -88,7 +88,7 @@ class QuestionController extends Controller
             $validated = $request->validate([
                 'category_id' => 'required|exists:categories,id',
                 'question_text' => 'required',
-                'options' => 'required|array|min:2',
+                'options' => 'required|array|size:5',
                 'options.*.option_text' => 'required',
                 'options.*.is_correct' => 'required|boolean',
             ]);

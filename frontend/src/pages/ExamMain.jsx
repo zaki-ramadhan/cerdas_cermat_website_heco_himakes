@@ -104,7 +104,7 @@ const ExamMain = () => {
 
     const isProctoringActive = !exam.isExamComplete && !exam.submitting && !exam.isDisqualified && simulationMode.isProctoringEnabled;
 
-    const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds, logEventWithMedia } = useProctoring(
+    const { isFullScreen, requestFullscreen, absentSeconds, syncAbsentSeconds, logEventWithMedia, registerManualViolation } = useProctoring(
         isProctoringActive,
         () => examRef.current?.handleDisqualified(),
         (msg, count) => {
@@ -212,7 +212,24 @@ const ExamMain = () => {
         setIsConfirmOpen(true);
     }, [exam.questions.length, exam.answers, exam.flagged, formatTime, timeLeft]);
 
-    useExamKeyboard({ exam, isConfirmOpen, isViolationModalOpen, isLowLightLockOpen, isOfflineLockOpen, handleManualSubmit });
+    useExamKeyboard({
+        exam,
+        isConfirmOpen,
+        isViolationModalOpen,
+        isLowLightLockOpen,
+        isOfflineLockOpen,
+        handleManualSubmit,
+        onScreenshotAttempt: !isMobileLimitedProctoring && simulationMode.isProctoringEnabled
+            ? () => {
+                registerManualViolation?.(
+                    'print_screen_attempt',
+                    'Percobaan screenshot terdeteksi!',
+                    'high',
+                    { requestVideo: true }
+                );
+            }
+            : null,
+    });
 
     if (exam.loading) return (
         <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-4">

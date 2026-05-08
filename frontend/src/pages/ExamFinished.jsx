@@ -299,7 +299,7 @@ const ResultActionCard = ({ config, user }) => (
             </div>
             <div className="flex justify-center">
                 <a
-                    href={generateWALink('Hasil, Status & Email Resmi', user?.name)}
+                    href={generateWALink('Hasil, Status & Email Resmi', user?.name, user?.email)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"

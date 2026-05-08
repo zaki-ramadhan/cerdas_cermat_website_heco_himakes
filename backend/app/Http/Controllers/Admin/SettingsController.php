@@ -9,12 +9,17 @@ use App\Models\ExamAttempt;
 use App\Models\Setting;
 use App\Support\ParticipantNoticeBuilder;
 use App\Support\ViolationPenaltySettings;
+use App\Services\ExamService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class SettingsController extends Controller
 {
+    public function __construct(private readonly ExamService $examService)
+    {
+    }
+
     public function index()
     {
         try {
@@ -58,9 +63,12 @@ class SettingsController extends Controller
                 $input['violation_penalties'] = $normalizedPenalties;
             }
 
+            $recalculatedAttempts = 0;
+
             foreach ($input as $key => $value) {
                 if ($key === 'violation_penalties') {
                     ViolationPenaltySettings::set($value);
+                    $recalculatedAttempts = $this->examService->recalculateCompletedAttemptScores($value);
                     continue;
                 }
 
@@ -131,6 +139,7 @@ class SettingsController extends Controller
                 'violation_penalties' => ViolationPenaltySettings::stored(),
                 'violation_penalty_definitions' => ViolationPenaltySettings::formDefinitions(),
                 'maintenance_started_at' => $startedAt,
+                'recalculated_attempts' => $recalculatedAttempts,
             ], 'Pengaturan berhasil disimpan');
         } catch (\Exception $e) {
             return $this->error('Gagal memperbarui pengaturan', 500, $e);

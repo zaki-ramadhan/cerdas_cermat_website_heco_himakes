@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "@/utils/utils";
+import { useEscapeToClose } from "@/hooks/useEscapeToClose";
 
 const BaseModal = ({
     isOpen,
@@ -16,6 +17,8 @@ const BaseModal = ({
     preventClose = false,
 }) => {
     const canCloseRef = useRef(false);
+
+    useEscapeToClose(isOpen, onClose, { disabled: preventClose });
 
     const handleBackdropMouseDown = (e) => {
         if (preventClose) return;

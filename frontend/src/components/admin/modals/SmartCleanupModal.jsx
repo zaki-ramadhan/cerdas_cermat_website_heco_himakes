@@ -5,10 +5,13 @@ import { Button, Input } from "@/components/ui";
 import { copyToClipboard } from "@/utils/utils";
 import api from "@/api/axios";
 import { toast } from "react-toastify";
+import { useEscapeToClose } from "@/hooks/useEscapeToClose";
 
 const SmartCleanupModal = ({ isOpen, onClose, onCleanupSuccess, selectedOption, endpoint, confirmPhrase = "SAYA YAKIN" }) => {
     const [confirmText, setConfirmText] = useState("");
     const [isDeleting, setIsDeleting] = useState(false);
+
+    useEscapeToClose(isOpen, onClose, { disabled: isDeleting });
 
     const handleCleanup = async () => {
         if (confirmText !== confirmPhrase) {

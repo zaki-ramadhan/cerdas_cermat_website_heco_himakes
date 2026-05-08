@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 
 import { cn } from '@/utils/utils';
 import { Card, Button } from '@/components/ui';
+import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 
 import AdminForm from "@/components/admin/forms/AdminForm";
 import CategoryForm from "@/pages/admin/categories/components/CategoryForm";
@@ -22,6 +23,8 @@ const FormModal = ({
     isSubmitting = false
 }) => {
     const canCloseRef = useRef(false);
+
+    useEscapeToClose(isOpen, onClose, { disabled: isSubmitting });
 
     if (!isOpen) return null;
 

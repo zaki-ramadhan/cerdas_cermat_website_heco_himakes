@@ -4,6 +4,7 @@ import 'katex/dist/katex.min.css';
 
 import { Card, Button } from '@/components/ui';
 import { cn } from '@/utils/utils';
+import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 
 import QuestionDetailView from "./detail/QuestionDetailView";
 import CategoryDetailView from "./detail/CategoryDetailView";
@@ -11,6 +12,8 @@ import ParticipantDetailView from "./detail/ParticipantDetailView";
 
 const DetailModal = ({ isOpen, onClose, activeTab, user, selectedItem, loading = false }) => {
     const canCloseRef = useRef(false);
+
+    useEscapeToClose(isOpen, onClose);
 
     if (!isOpen || !selectedItem) return null;
 

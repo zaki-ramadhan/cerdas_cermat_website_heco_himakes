@@ -63,11 +63,11 @@ const PreparationStep2 = ({
                                 <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
                             </div>
                             <div className="space-y-1">
-                                <h3 className={`${participantMicroLabelClass} text-amber-800`}>{requiresScreenShare ? 'SYARAT WAJIB: BERBAGI LAYAR' : 'MODE MOBILE: PENGAWASAN TERBATAS'}</h3>
+                                <h3 className={`${participantMicroLabelClass} text-amber-800`}>{requiresScreenShare ? 'SYARAT WAJIB: BERBAGI LAYAR' : 'PENGAWASAN PERANGKAT AKTIF'}</h3>
                                 <p className={`text-amber-600 ${preparationNoticeBodyClass}`}>
                                     {requiresScreenShare
                                         ? 'Pilih "Seluruh Layar" (Entire Screen) agar pengerjaan Anda dianggap sah dan tidak dibatalkan.'
-                                        : 'Browser mobile tidak mendukung berbagi layar penuh secara konsisten. Sistem akan mengandalkan kamera, mikrofon, snapshot, dan rekaman singkat sebagai bukti pengawasan.'}
+                                        : 'Pastikan kamera, mikrofon, dan koneksi tetap aktif. Sistem akan menggunakan pemantauan perangkat serta bukti visual selama ujian berlangsung.'}
                                 </p>
                             </div>
                         </div>
@@ -88,8 +88,8 @@ const PreparationStep2 = ({
                                     <AlertCircle className="w-3.5 h-3.5 text-blue-700" />
                                 </div>
                                 <div className="space-y-1">
-                                    <h3 className={`${participantMicroLabelClass} text-blue-800`}>PENGAWASAN MOBILE AKTIF</h3>
-                                    <p className={`text-blue-700 ${preparationNoticeBodyClass}`}>Tetap berada di halaman ujian. Jika aplikasi berpindah, layar terkunci, kamera/mikrofon mati, atau koneksi terganggu, sistem tetap dapat mencatat pelanggaran dan bukti terbatas.</p>
+                                    <h3 className={`${participantMicroLabelClass} text-blue-800`}>PENGAWASAN AKTIF</h3>
+                                    <p className={`text-blue-700 ${preparationNoticeBodyClass}`}>Tetap berada di halaman ujian. Jika aplikasi berpindah, layar terkunci, kamera atau mikrofon mati, atau koneksi terganggu, sistem tetap dapat mencatat pelanggaran dan bukti audit.</p>
                                 </div>
                             </div>
                         )}
@@ -109,7 +109,7 @@ const PreparationStep2 = ({
                             <div className="space-y-2">
                                 <CheckItem label="Browser Support" status={browserSupported} />
                                 <CheckItem label="Koneksi Internet" status={isOnline} />
-                                <CheckItem label={isMobileDevice ? "Mode Mobile Terbatas" : "Perangkat Desktop / Laptop"} status={isMobileDevice ? true : !isMobileDevice} />
+                                <CheckItem label={isMobileDevice ? "Mode Pengawasan Aktif" : "Perangkat Desktop / Laptop"} status={isMobileDevice ? true : !isMobileDevice} />
                                 <CheckItem label="Akses Kamera" status={cameraReady} onRetry={requestMediaAccess} />
                                 <CheckItem label="Akses Mikrofon" status={micReady} onRetry={requestMediaAccess} />
                                 {requiresScreenShare ? (

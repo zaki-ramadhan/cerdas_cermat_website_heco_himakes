@@ -13,8 +13,18 @@ export const QuestionForm = ({ formData, setFormData, categories, editMode, erro
                 { option_text: "", is_correct: false },
                 { option_text: "", is_correct: false },
                 { option_text: "", is_correct: false },
+                { option_text: "", is_correct: false },
             ];
             setFormData(prev => ({ ...prev, options: prev.options && prev.options.length > 0 ? prev.options : initialOptions }));
+            return;
+        }
+
+        if (formData.options.length < 5) {
+            const paddedOptions = [
+                ...formData.options,
+                ...Array.from({ length: 5 - formData.options.length }, () => ({ option_text: "", is_correct: false })),
+            ];
+            setFormData(prev => ({ ...prev, options: paddedOptions }));
         }
     }, [formData.options, setFormData]);
 
@@ -84,7 +94,7 @@ export const QuestionForm = ({ formData, setFormData, categories, editMode, erro
                     {errors.options && <div className="flex items-center gap-1.5 text-red-600 animate-bounce"><AlertCircle size={12} /><p className="text-[11px] font-semibold">{errors.options[0]}</p></div>}
                 </div>
                 <div className="grid grid-cols-1 gap-6">
-                    {(formData.options || []).slice(0, 4).map((opt, index) => (
+                    {(formData.options || []).slice(0, 5).map((opt, index) => (
                         <div key={`opt-${index}`} className={cn(
                             "p-5 rounded-2xl border transition-all shadow-sm relative overflow-hidden",
                             opt.is_correct ? "border-emerald-500 bg-emerald-50/20 ring-4 ring-emerald-50" :
