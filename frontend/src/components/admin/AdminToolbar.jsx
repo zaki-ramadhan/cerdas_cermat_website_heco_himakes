@@ -295,7 +295,13 @@ const AdminToolbar = ({
 
             {sortOptions.length > 0 && (
                 <div className="relative">
-                    <ToolbarButton onClick={() => setIsSortOpen(!isSortOpen)} active={isSortOpen} icon={SortAsc} label={sortOptions.find(o => o.v === currentSort)?.l || "Urutkan"}>
+                    <ToolbarButton
+                        onClick={() => setIsSortOpen(!isSortOpen)}
+                        active={isSortOpen}
+                        icon={SortAsc}
+                        label={sortOptions.find((o) => o.v === currentSort)?.l || "Urutkan"}
+                        showLabelOnMobile
+                    >
                         <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isSortOpen && "rotate-180 text-blue-600")} />
                     </ToolbarButton>
                     <DropdownWrapper isOpen={isSortOpen} onClose={() => setIsSortOpen(false)}>
