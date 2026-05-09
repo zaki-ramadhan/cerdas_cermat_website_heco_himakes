@@ -88,10 +88,22 @@ const ViolationsToolbar = ({
                 sortOptions={sortOptions}
                 currentSort={sortConfig.key}
                 onSortChange={(key, direction) => setSortConfig({ key, direction })}
-                filterOptions={filterOptions}
-                filterTitle="Filter Status"
-                currentFilter={filterStatus}
-                onFilterChange={(val) => { setFilterStatus(val); setCurrentPage(1); }}
+                filterGroups={[
+                    {
+                        key: "status",
+                        title: "Status Sesi",
+                        options: filterOptions,
+                        currentValue: filterStatus,
+                        onValueChange: (val) => { setFilterStatus(val); setCurrentPage(1); },
+                    },
+                    {
+                        key: "session",
+                        title: "Sesi Ujian",
+                        options: sessionOptions,
+                        currentValue: String(filterAccessCode || "all"),
+                        onValueChange: (val) => { setFilterAccessCode(val); setCurrentPage(1); },
+                    },
+                ]}
                 loading={loading}
                 hideBulkMode={isDataEmpty}
             >
@@ -103,15 +115,6 @@ const ViolationsToolbar = ({
                     onSearchClear={setSearchTerm}
                     hasTrashData={hasTrashData}
                     hasActiveData={hasActiveData}
-                />
-
-                <AdminToolbar.Filter
-                    options={sessionOptions}
-                    title="Filter Sesi"
-                    label={sessionOptions.find(o => o.v === String(filterAccessCode))?.l || "Semua Sesi"}
-                    currentValue={String(filterAccessCode || "all")}
-                    onValueChange={(val) => { setFilterAccessCode(val); setCurrentPage(1); }}
-                    isActive={String(filterAccessCode || "all") !== "all"}
                 />
             </AdminToolbar>
         </div>

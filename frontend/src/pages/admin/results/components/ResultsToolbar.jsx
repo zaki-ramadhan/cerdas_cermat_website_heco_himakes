@@ -81,14 +81,38 @@ const ResultsToolbar = ({
             currentSort={sortConfig.key}
             onSortChange={(key, direction) => setSortConfig({ key, direction })}
             loading={loading}
-            filterOptions={statusOptions}
-            filterTitle="Status Ujian"
-            filterLabel={statusOptions.find((o) => o.v === filterStatus)?.l || "Semua Status Ujian"}
-            currentFilter={filterStatus}
-            onFilterChange={(val) => {
-                setFilterStatus(val);
-                setCurrentPage(1);
-            }}
+            filterGroups={[
+                {
+                    key: "exam-status",
+                    title: "Status Ujian",
+                    options: statusOptions,
+                    currentValue: filterStatus,
+                    onValueChange: (val) => {
+                        setFilterStatus(val);
+                        setCurrentPage(1);
+                    },
+                },
+                {
+                    key: "violation-status",
+                    title: "Status Pelanggaran",
+                    options: violationOptions,
+                    currentValue: filterViolation,
+                    onValueChange: (val) => {
+                        setFilterViolation(val);
+                        setCurrentPage(1);
+                    },
+                },
+                {
+                    key: "session",
+                    title: "Sesi Ujian",
+                    options: sessionOptions,
+                    currentValue: String(filterAccessCode || "all"),
+                    onValueChange: (val) => {
+                        setFilterAccessCode(val);
+                        setCurrentPage(1);
+                    },
+                },
+            ]}
         >
             <TrashManagementDropdown
                 isTrashMode={isTrashMode}
@@ -98,30 +122,6 @@ const ResultsToolbar = ({
                 onSearchClear={setSearchTerm}
                 hasTrashData={hasTrashData}
                 hasActiveData={hasActiveData}
-            />
-
-            <AdminToolbar.Filter
-                options={violationOptions}
-                title="Status Pelanggaran"
-                label={violationOptions.find((o) => o.v === filterViolation)?.l || "Semua Status Pelanggaran"}
-                currentValue={filterViolation}
-                onValueChange={(val) => {
-                    setFilterViolation(val);
-                    setCurrentPage(1);
-                }}
-                isActive={filterViolation !== "all"}
-            />
-
-            <AdminToolbar.Filter
-                options={sessionOptions}
-                title="Filter Sesi"
-                label={sessionOptions.find((o) => o.v === String(filterAccessCode))?.l || "Semua Sesi"}
-                currentValue={String(filterAccessCode || "all")}
-                onValueChange={(val) => {
-                    setFilterAccessCode(val);
-                    setCurrentPage(1);
-                }}
-                isActive={String(filterAccessCode || "all") !== "all"}
             />
         </AdminToolbar>
     );

@@ -20,7 +20,7 @@ export const DropdownWrapper = ({ isOpen, onClose, children, className }) => {
     );
 };
 
-export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, className, variant = 'default', disabled = false }) => (
+export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, className, variant = 'default', disabled = false, showLabelOnMobile = false }) => (
     <button
         onClick={onClick}
         disabled={disabled}
@@ -35,7 +35,7 @@ export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, cl
     >
         <div className="flex items-center gap-2">
             <Icon size={16} className={variant === 'danger' ? "text-red-500" : (active ? "text-blue-600" : "text-zinc-400")} />
-            <span className="hidden sm:inline">{label}</span>
+            <span className={showLabelOnMobile ? "inline" : "hidden sm:inline"}>{label}</span>
         </div>
         {children}
     </button>
@@ -66,6 +66,7 @@ export const TrashManagementDropdown = ({
                 icon={Trash2}
                 label={isTrashMode ? "Mode Sampah" : "Hapus & Sampah"}
                 variant="danger"
+                showLabelOnMobile
             >
                 <ChevronDown size={14} className={cn("transition-transform text-red-300", isOpen && "rotate-180 text-red-600")} />
             </ToolbarButton>
@@ -147,6 +148,7 @@ export const AdminToolbarFilter = ({ options = [], title = "Filter", currentValu
                 active={isOpen || isActive}
                 icon={Filter}
                 label={label || options.find(o => o.v === currentValue)?.l || placeholder}
+                showLabelOnMobile
             >
                 <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isOpen && "rotate-180 text-blue-600")} />
             </ToolbarButton>
@@ -181,9 +183,107 @@ export const AdminToolbarFilter = ({ options = [], title = "Filter", currentValu
     );
 };
 
+export const GroupedFiltersDropdown = ({
+    groups = [],
+    loading = false,
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const normalizedGroups = groups.filter((group) => Array.isArray(group?.options) && group.options.length > 0);
+    const activeGroups = normalizedGroups.filter((group) => (group.currentValue ?? "all") !== "all");
+    const activeCount = activeGroups.length;
+
+    if (normalizedGroups.length === 0) {
+        return null;
+    }
+
+    const handleResetAll = () => {
+        normalizedGroups.forEach((group) => {
+            group.onValueChange?.("all");
+        });
+        setIsOpen(false);
+    };
+
+    return (
+        <div className="relative">
+            <ToolbarButton
+                onClick={() => setIsOpen(!isOpen)}
+                active={isOpen || activeCount > 0}
+                icon={Filter}
+                label={activeCount > 0 ? `Filter (${activeCount})` : "Filter"}
+                disabled={loading}
+                showLabelOnMobile
+            >
+                <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isOpen && "rotate-180 text-blue-600")} />
+            </ToolbarButton>
+
+            <DropdownWrapper isOpen={isOpen} onClose={() => setIsOpen(false)} className="w-80 p-4">
+                <div className="flex items-center justify-between pb-2 border-b border-zinc-100 mb-3">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Kelola Filter</span>
+                    {activeCount > 0 && (
+                        <button
+                            onClick={handleResetAll}
+                            className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
+                        >
+                            RESET SEMUA
+                        </button>
+                    )}
+                </div>
+
+                <div className="space-y-4">
+                    {normalizedGroups.map((group) => {
+                        const groupValue = group.currentValue ?? "all";
+                        const groupActive = groupValue !== "all";
+
+                        return (
+                            <div key={group.key || group.title} className="space-y-2">
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
+                                        {group.title || "Filter"}
+                                    </span>
+                                    {groupActive && (
+                                        <button
+                                            onClick={() => group.onValueChange?.("all")}
+                                            className="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
+                                        >
+                                            RESET
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="space-y-1">
+                                    {group.options.map((opt) => (
+                                        <button
+                                            key={`${group.key || group.title}-${opt.v}`}
+                                            onClick={() => {
+                                                group.onValueChange?.(opt.v);
+                                                if (!group.keepOpenOnSelect) {
+                                                    setIsOpen(false);
+                                                }
+                                            }}
+                                            className={cn(
+                                                "w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors text-left",
+                                                groupValue === opt.v
+                                                    ? "bg-blue-50 text-blue-600 font-semibold shadow-sm"
+                                                    : "text-zinc-600 hover:bg-zinc-50"
+                                            )}
+                                        >
+                                            <span>{opt.l}</span>
+                                            {groupValue === opt.v && <Check size={14} />}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </DropdownWrapper>
+        </div>
+    );
+};
+
 const AdminToolbar = ({
     searchTerm, onSearchChange, searchPlaceholder = "Cari data...",
     filterOptions = [], filterTitle = "Filter", currentFilter, onFilterChange, filterLabel,
+    filterGroups = [],
     sortOptions = [], currentSort, onSortChange,
     loading = false, isTrashMode = false, setIsTrashMode, isSuperAdmin = false, children,
 }) => {
@@ -209,7 +309,9 @@ const AdminToolbar = ({
                 </div>
             )}
 
-            {filterOptions.length > 0 && (
+            {filterGroups.length > 0 ? (
+                <GroupedFiltersDropdown groups={filterGroups} loading={loading} />
+            ) : filterOptions.length > 0 && (
                 <AdminToolbarFilter
                     options={filterOptions}
                     title={filterTitle}
