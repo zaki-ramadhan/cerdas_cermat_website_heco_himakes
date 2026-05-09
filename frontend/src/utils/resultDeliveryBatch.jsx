@@ -53,6 +53,7 @@ export const buildResultDeliveryConfirmation = (user, submitAction) => {
 
     return {
         title: isSuperAdmin ? "Kelola Pengiriman Hasil" : "Kirim Hasil Ujian?",
+        taskType: "email",
         footerInline: isSuperAdmin,
         message: (
             <div className="space-y-3 text-left">

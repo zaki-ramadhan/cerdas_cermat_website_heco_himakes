@@ -19,6 +19,7 @@ const ConfirmModal = ({
     footerNote = null,
     isLoading = false,
     loadingActionId = null,
+    confirmDisabled = false,
     extraActions = [],
     footerInline = false,
 }) => {
@@ -157,7 +158,7 @@ const ConfirmModal = ({
                                 type="button"
                                 variant={currentStyle.confirmVariant}
                                 onClick={onConfirm}
-                                disabled={isLoading}
+                                disabled={isLoading || confirmDisabled}
                                 className={cn(
                                     "h-10 px-5",
                                     footerInline ? "w-full min-w-0" : "flex-1 sm:flex-none min-w-[120px]",

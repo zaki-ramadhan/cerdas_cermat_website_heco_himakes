@@ -149,6 +149,7 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
             },
             {
                 title: "Kirim Kode Akses?",
+                taskType: "email",
                 message: (
                     <div className="space-y-3 text-left">
                         <p className="text-zinc-600 text-xs md:text-sm">Kode <strong>{item.code}</strong> akan dikirimkan ke <strong>seluruh peserta</strong> yang belum memulai ujian.</p>

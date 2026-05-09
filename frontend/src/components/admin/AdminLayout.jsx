@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router";
+import { flushSync } from "react-dom";
 import { Menu, AlertTriangle } from "lucide-react";
 import { toast } from "react-toastify";
 
@@ -100,11 +101,15 @@ const AdminLayout = () => {
         setIsConfirmOpen(true);
     };
 
-    const runConfirmAction = (action, actionId = "confirm") => {
-        if (!action) return;
+    const isConfirmTaskLocked = hasActiveTask && confirmConfig?.taskType === "email";
 
-        setIsConfirmOpen(false);
-        setConfirmAction(null);
+    const runConfirmAction = (action, actionId = "confirm") => {
+        if (!action || isConfirmTaskLocked) return;
+
+        flushSync(() => {
+            setIsConfirmOpen(false);
+            setConfirmAction(null);
+        });
 
         window.setTimeout(async () => {
             setIsConfirmLoading(true);
@@ -309,11 +314,13 @@ const AdminLayout = () => {
                 isOpen={isConfirmOpen}
                 onClose={() => !isConfirmLoading && setIsConfirmOpen(false)}
                 isLoading={isConfirmLoading}
+                confirmDisabled={isConfirmTaskLocked}
                 loadingActionId={confirmLoadingActionId}
                 onConfirm={() => runConfirmAction(confirmAction, "confirm")}
                 extraActions={(confirmConfig.extraActions || []).map((action, index) => ({
                     ...action,
                     id: action.id ?? `extra-${index}`,
+                    disabled: action.disabled || isConfirmTaskLocked,
                     onClick: () => runConfirmAction(action.action ?? action.onClick, action.id ?? `extra-${index}`),
                 }))}
                 {...confirmConfig}
