@@ -90,6 +90,16 @@ const ResultsToolbar = ({
                 setCurrentPage(1);
             }}
         >
+            <TrashManagementDropdown
+                isTrashMode={isTrashMode}
+                setIsTrashMode={setIsTrashMode}
+                cleanupOptions={isSuperAdmin ? cleanupOptions : []}
+                onCleanupSelect={onOpenCleanup}
+                onSearchClear={setSearchTerm}
+                hasTrashData={hasTrashData}
+                hasActiveData={hasActiveData}
+            />
+
             <AdminToolbar.Filter
                 options={violationOptions}
                 title="Status Pelanggaran"
@@ -112,16 +122,6 @@ const ResultsToolbar = ({
                     setCurrentPage(1);
                 }}
                 isActive={String(filterAccessCode || "all") !== "all"}
-            />
-
-            <TrashManagementDropdown
-                isTrashMode={isTrashMode}
-                setIsTrashMode={setIsTrashMode}
-                cleanupOptions={isSuperAdmin ? cleanupOptions : []}
-                onCleanupSelect={onOpenCleanup}
-                onSearchClear={setSearchTerm}
-                hasTrashData={hasTrashData}
-                hasActiveData={hasActiveData}
             />
         </AdminToolbar>
     );

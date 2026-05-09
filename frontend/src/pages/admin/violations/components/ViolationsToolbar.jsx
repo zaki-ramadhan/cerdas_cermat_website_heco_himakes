@@ -95,15 +95,6 @@ const ViolationsToolbar = ({
                 loading={loading}
                 hideBulkMode={isDataEmpty}
             >
-                <AdminToolbar.Filter
-                    options={sessionOptions}
-                    title="Filter Sesi"
-                    label={sessionOptions.find(o => o.v === String(filterAccessCode))?.l || "Semua Sesi"}
-                    currentValue={String(filterAccessCode || "all")}
-                    onValueChange={(val) => { setFilterAccessCode(val); setCurrentPage(1); }}
-                    isActive={String(filterAccessCode || "all") !== "all"}
-                />
-
                 <TrashManagementDropdown
                     isTrashMode={isTrashMode}
                     setIsTrashMode={setIsTrashMode}
@@ -112,6 +103,15 @@ const ViolationsToolbar = ({
                     onSearchClear={setSearchTerm}
                     hasTrashData={hasTrashData}
                     hasActiveData={hasActiveData}
+                />
+
+                <AdminToolbar.Filter
+                    options={sessionOptions}
+                    title="Filter Sesi"
+                    label={sessionOptions.find(o => o.v === String(filterAccessCode))?.l || "Semua Sesi"}
+                    currentValue={String(filterAccessCode || "all")}
+                    onValueChange={(val) => { setFilterAccessCode(val); setCurrentPage(1); }}
+                    isActive={String(filterAccessCode || "all") !== "all"}
                 />
             </AdminToolbar>
         </div>
