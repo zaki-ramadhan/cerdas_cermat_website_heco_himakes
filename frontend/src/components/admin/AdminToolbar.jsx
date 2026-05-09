@@ -290,44 +290,46 @@ const AdminToolbar = ({
     const [isSortOpen, setIsSortOpen] = useState(false);
 
     return (
-        <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
-            {children}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="flex flex-row flex-wrap items-center gap-2 sm:contents">
+                {children}
 
-            {sortOptions.length > 0 && (
-                <div className="relative">
-                    <ToolbarButton
-                        onClick={() => setIsSortOpen(!isSortOpen)}
-                        active={isSortOpen}
-                        icon={SortAsc}
-                        label={sortOptions.find((o) => o.v === currentSort)?.l || "Urutkan"}
-                        showLabelOnMobile
-                    >
-                        <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isSortOpen && "rotate-180 text-blue-600")} />
-                    </ToolbarButton>
-                    <DropdownWrapper isOpen={isSortOpen} onClose={() => setIsSortOpen(false)}>
-                        <div className="px-3 py-2 mb-1 border-b border-zinc-50 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Opsi Pengurutan</div>
-                        {sortOptions.map((opt) => (
-                            <button key={opt.v} onClick={() => { onSortChange(opt.v, opt.d); setIsSortOpen(false); }} className={cn("w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors", currentSort === opt.v ? "bg-blue-50 text-blue-600 shadow-sm" : "text-zinc-600 hover:bg-zinc-50")}>
-                                {opt.l} {currentSort === opt.v && <Check size={14} />}
-                            </button>
-                        ))}
-                    </DropdownWrapper>
-                </div>
-            )}
+                {sortOptions.length > 0 && (
+                    <div className="relative">
+                        <ToolbarButton
+                            onClick={() => setIsSortOpen(!isSortOpen)}
+                            active={isSortOpen}
+                            icon={SortAsc}
+                            label={sortOptions.find((o) => o.v === currentSort)?.l || "Urutkan"}
+                            showLabelOnMobile
+                        >
+                            <ChevronDown size={14} className={cn("text-zinc-400 transition-transform", isSortOpen && "rotate-180 text-blue-600")} />
+                        </ToolbarButton>
+                        <DropdownWrapper isOpen={isSortOpen} onClose={() => setIsSortOpen(false)}>
+                            <div className="px-3 py-2 mb-1 border-b border-zinc-50 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Opsi Pengurutan</div>
+                            {sortOptions.map((opt) => (
+                                <button key={opt.v} onClick={() => { onSortChange(opt.v, opt.d); setIsSortOpen(false); }} className={cn("w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors", currentSort === opt.v ? "bg-blue-50 text-blue-600 shadow-sm" : "text-zinc-600 hover:bg-zinc-50")}>
+                                    {opt.l} {currentSort === opt.v && <Check size={14} />}
+                                </button>
+                            ))}
+                        </DropdownWrapper>
+                    </div>
+                )}
 
-            {filterGroups.length > 0 ? (
-                <GroupedFiltersDropdown groups={filterGroups} loading={loading} />
-            ) : filterOptions.length > 0 && (
-                <AdminToolbarFilter
-                    options={filterOptions}
-                    title={filterTitle}
-                    currentValue={currentFilter}
-                    onValueChange={onFilterChange}
-                    label={filterLabel}
-                />
-            )}
+                {filterGroups.length > 0 ? (
+                    <GroupedFiltersDropdown groups={filterGroups} loading={loading} />
+                ) : filterOptions.length > 0 && (
+                    <AdminToolbarFilter
+                        options={filterOptions}
+                        title={filterTitle}
+                        currentValue={currentFilter}
+                        onValueChange={onFilterChange}
+                        label={filterLabel}
+                    />
+                )}
+            </div>
 
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative w-full sm:min-w-[200px] sm:flex-1">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
                 <input type="text" value={searchTerm} onChange={(e) => onSearchChange(e.target.value)} placeholder={searchPlaceholder} autoComplete="off" className="w-full pl-11 pr-10 py-2.5 bg-white border border-zinc-200 rounded-xl shadow-sm text-sm focus:outline-none focus:ring-4 focus:ring-blue-500/5 focus:border-blue-400 transition-all" />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
