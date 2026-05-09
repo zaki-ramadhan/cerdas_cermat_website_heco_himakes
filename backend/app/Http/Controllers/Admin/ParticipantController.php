@@ -9,6 +9,7 @@ use App\Support\ProctoringEventCatalog;
 use App\Support\ParticipantNoticeBuilder;
 use App\Support\ResultDeliveryStatus;
 use App\Traits\HandlesTrash;
+use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -19,7 +20,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class ParticipantController extends Controller
 {
-    use HandlesTrash;
+    use HandlesTrash, LogsActivity;
 
     protected $model = User::class;
 
@@ -55,6 +56,11 @@ class ParticipantController extends Controller
             $item->email,
             ParticipantNoticeBuilder::accountRestored($item)
         );
+    }
+
+    protected function bulkActivityUserTargetLabel(): string
+    {
+        return 'peserta';
     }
 
     public function index(Request $request)
@@ -316,23 +322,33 @@ class ParticipantController extends Controller
             $processed = 0;
             $skipped = [];
 
-            foreach ($participants as $participant) {
-                $participantId = $participant->id;
-                $participantName = $participant->name;
-                $participantEmail = $participant->email;
+            User::withoutActivityLogs(function () use ($participants, &$processed) {
+                foreach ($participants as $participant) {
+                    $participantId = $participant->id;
+                    $participantName = $participant->name;
+                    $participantEmail = $participant->email;
 
-                $this->deleteParticipantData($participant);
+                    $this->deleteParticipantData($participant);
 
-                \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
-                    $participantId,
-                    $participantName,
-                    $participantEmail,
-                    auth()->id(),
-                    null,
-                    now()->toISOString()
-                );
+                    \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
+                        $participantId,
+                        $participantName,
+                        $participantEmail,
+                        auth()->id(),
+                        null,
+                        now()->toISOString(),
+                        false
+                    );
 
-                $processed++;
+                    $processed++;
+                }
+            });
+
+            if ($processed > 0) {
+                $this->logActivity('DELETE', 'User', [
+                    'summary' => "Memindahkan {$processed} peserta ke tempat sampah dan menjadwalkan email notifikasi.",
+                    'count' => $processed,
+                ]);
             }
 
             return $this->success([
@@ -352,8 +368,28 @@ class ParticipantController extends Controller
     {
         return $this->performCleanup($request, function ($type) {
             switch ($type) {
-                case 'unverified': User::where('role', 'user')->whereNull('email_verified_at')->delete(); return $this->success(null, 'Peserta belum verifikasi berhasil dibersihkan');
-                case 'no_login': User::where('role', 'user')->whereNull('last_seen_at')->delete(); return $this->success(null, 'Peserta belum login berhasil dibersihkan');
+                case 'unverified':
+                    $query = User::where('role', 'user')->whereNull('email_verified_at')->whereNull('deleted_at');
+                    $count = (clone $query)->count();
+                    $query->delete();
+                    if ($count > 0) {
+                        $this->logActivity('DELETE', 'User', [
+                            'summary' => "Memindahkan {$count} peserta belum terverifikasi ke tempat sampah.",
+                            'count' => $count,
+                        ]);
+                    }
+                    return $this->success(['processed_count' => $count], 'Peserta belum verifikasi berhasil dibersihkan');
+                case 'no_login':
+                    $query = User::where('role', 'user')->whereNull('last_seen_at')->whereNull('deleted_at');
+                    $count = (clone $query)->count();
+                    $query->delete();
+                    if ($count > 0) {
+                        $this->logActivity('DELETE', 'User', [
+                            'summary' => "Memindahkan {$count} peserta yang belum pernah login ke tempat sampah.",
+                            'count' => $count,
+                        ]);
+                    }
+                    return $this->success(['processed_count' => $count], 'Peserta belum login berhasil dibersihkan');
                 default: return $this->error('Kriteria tidak valid', 422);
             }
         });

@@ -12,12 +12,62 @@ use App\Models\ProctoringLog;
 use App\Models\AccessCode;
 use App\Support\ParticipantNoticeBuilder;
 use App\Support\ProctoringEventCatalog;
+use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class BulkActionController extends Controller
 {
+    use LogsActivity;
+
+    private function targetLabel(string $target): string
+    {
+        return match ($target) {
+            'participants' => 'peserta',
+            'admins' => 'admin',
+            'questions' => 'soal',
+            'categories' => 'kategori',
+            'access-codes' => 'kode akses',
+            'results' => 'hasil ujian',
+            'violations', 'proctoring-summary' => 'data pelanggaran',
+            default => 'data',
+        };
+    }
+
+    private function writeBulkActivitySummary(string $type, string $target, int $successCount, int $failedCount = 0, bool $force = false): void
+    {
+        if ($successCount === 0 && $failedCount === 0) {
+            return;
+        }
+
+        $targetLabel = $this->targetLabel($target);
+
+        $summary = match ($type) {
+            'restore' => "Memulihkan {$successCount} {$targetLabel} dari tempat sampah.",
+            'reset' => "Mereset {$successCount} {$targetLabel}.",
+            default => $force
+                ? "Menghapus permanen {$successCount} {$targetLabel}."
+                : "Memindahkan {$successCount} {$targetLabel} ke tempat sampah.",
+        };
+
+        if ($failedCount > 0) {
+            $summary .= " {$failedCount} data gagal diproses.";
+        }
+
+        $this->logActivity(
+            strtoupper($type),
+            'BulkAction',
+            [
+                'summary' => $summary,
+                'target' => $target,
+                'count' => $successCount,
+                'failed_count' => $failedCount,
+                'force' => $force,
+            ]
+        );
+    }
+
     private function purgeParticipant(User $participant, bool $force = false): void
     {
         $participant->tokens()->delete();
@@ -125,90 +175,97 @@ class BulkActionController extends Controller
                 'failed_items' => [],
             ];
 
-            DB::transaction(function () use ($query, $ids, $type, $force, $target, &$result) {
-                $items = $query->whereIn('id', $ids)->get();
+            User::withoutActivityLogs(function () use ($query, $ids, $type, $force, $target, &$result) {
+                DB::transaction(function () use ($query, $ids, $type, $force, $target, &$result) {
+                    $items = $query->whereIn('id', $ids)->get();
 
-                if ($type === 'restore') {
-                    $items = $items->sortBy(fn ($item) => ($item->deleted_at?->timestamp ?? 0) . '-' . $item->id)->values();
-                }
-
-                foreach ($items as $item) {
-                    if ($type === 'delete') {
-                        if ($target === 'participants' && !$force && $item instanceof User) {
-                            $this->purgeParticipant($item);
-                            \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
-                                $item->id,
-                                $item->name,
-                                $item->email,
-                                auth()->id()
-                            );
-                            $result['success']++;
-                            continue;
-                        }
-
-                        if ($target === 'categories' && !$force) {
-                            $item->questions()->whereNull('deleted_at')->delete();
-                        }
-
-                        if ($force && $target === 'participants' && $item instanceof User) {
-                            $this->purgeParticipant($item, true);
-                            $result['success']++;
-                            continue;
-                        }
-
-                        if ($target === 'categories' && $force && $item instanceof Category) {
-                            $this->purgeCategoryQuestions($item);
-                        }
-
-                        if (in_array($target, ['results', 'violations', 'proctoring-summary'], true) && $item instanceof ExamAttempt) {
-                            $this->purgeAttempt($item, $force);
-                            $result['success']++;
-                            continue;
-                        }
-
-                        $force ? $item->forceDelete() : $item->delete();
-                        $result['success']++;
-                    } elseif ($type === 'restore') {
-                        $conflict = $this->getRestoreConflict($target, $item);
-
-                        if ($conflict) {
-                            $result['failed']++;
-                            $result['failed_items'][] = [
-                                'id' => $item->id,
-                                'label' => $this->getItemLabel($item),
-                                'reason' => $conflict,
-                            ];
-                            continue;
-                        }
-
-                        try {
-                            $item->restore();
-                            if ($target === 'categories' && $item instanceof Category) {
-                                $item->questions()->onlyTrashed()->restore();
-                            }
-                            if ($target === 'participants' && $item instanceof User && $item->role === 'user' && !empty($item->email)) {
-                                SendParticipantNoticeJob::dispatch(
-                                    $item->email,
-                                    ParticipantNoticeBuilder::accountRestored($item)
-                                );
-                            }
-                            $result['success']++;
-                        } catch (\Throwable $e) {
-                            $result['failed']++;
-                            $result['failed_items'][] = [
-                                'id' => $item->id,
-                                'label' => $this->getItemLabel($item),
-                                'reason' => 'Gagal dipulihkan karena bentrok data atau error database.',
-                            ];
-                        }
-                    } elseif ($type === 'reset' && $item instanceof ExamAttempt) {
-                        $item->answers()->delete();
-                        $item->proctoringLogs()->delete();
-                        $item->delete();
-                        $result['success']++;
+                    if ($type === 'restore') {
+                        $items = $items->sortBy(fn ($item) => ($item->deleted_at?->timestamp ?? 0) . '-' . $item->id)->values();
                     }
-                }
+
+                    foreach ($items as $item) {
+                        if ($type === 'delete') {
+                            if ($target === 'participants' && !$force && $item instanceof User) {
+                                $this->purgeParticipant($item);
+                                \App\Jobs\NotifyAndDeleteParticipantJob::dispatch(
+                                    $item->id,
+                                    $item->name,
+                                    $item->email,
+                                    auth()->id(),
+                                    null,
+                                    null,
+                                    false
+                                );
+                                $result['success']++;
+                                continue;
+                            }
+
+                            if ($target === 'categories' && !$force) {
+                                $item->questions()->whereNull('deleted_at')->delete();
+                            }
+
+                            if ($force && $target === 'participants' && $item instanceof User) {
+                                $this->purgeParticipant($item, true);
+                                $result['success']++;
+                                continue;
+                            }
+
+                            if ($target === 'categories' && $force && $item instanceof Category) {
+                                $this->purgeCategoryQuestions($item);
+                            }
+
+                            if (in_array($target, ['results', 'violations', 'proctoring-summary'], true) && $item instanceof ExamAttempt) {
+                                $this->purgeAttempt($item, $force);
+                                $result['success']++;
+                                continue;
+                            }
+
+                            $force ? $item->forceDelete() : $item->delete();
+                            $result['success']++;
+                        } elseif ($type === 'restore') {
+                            $conflict = $this->getRestoreConflict($target, $item);
+
+                            if ($conflict) {
+                                $result['failed']++;
+                                $result['failed_items'][] = [
+                                    'id' => $item->id,
+                                    'label' => $this->getItemLabel($item),
+                                    'reason' => $conflict,
+                                ];
+                                continue;
+                            }
+
+                            try {
+                                $item->restore();
+                                if ($target === 'categories' && $item instanceof Category) {
+                                    $item->questions()->onlyTrashed()->restore();
+                                }
+                                if ($target === 'participants' && $item instanceof User && $item->role === 'user' && !empty($item->email)) {
+                                    SendParticipantNoticeJob::dispatch(
+                                        $item->email,
+                                        ParticipantNoticeBuilder::accountRestored($item)
+                                    );
+                                }
+                                $result['success']++;
+                            } catch (\Throwable $e) {
+                                $result['failed']++;
+                                $result['failed_items'][] = [
+                                    'id' => $item->id,
+                                    'label' => $this->getItemLabel($item),
+                                    'reason' => 'Gagal dipulihkan karena bentrok data atau error database.',
+                                ];
+                            }
+                        } elseif ($type === 'reset' && $item instanceof ExamAttempt) {
+                            $item->answers()->delete();
+                            $item->proctoringLogs()->delete();
+                            $item->delete();
+                            $result['success']++;
+                        }
+                    }
+                });
             });
+
+            $this->writeBulkActivitySummary($type, $target, $result['success'], $result['failed'], $force);
 
             if ($type === 'restore') {
                 $message = "Berhasil memulihkan {$result['success']} data.";

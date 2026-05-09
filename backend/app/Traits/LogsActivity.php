@@ -12,6 +12,38 @@ use Illuminate\Support\Str;
 
 trait LogsActivity
 {
+    protected static function activityLogSuppressionKey(): string
+    {
+        return 'activity_logs.suppressed_depth';
+    }
+
+    public static function withoutActivityLogs(callable $callback)
+    {
+        $app = app();
+        $key = static::activityLogSuppressionKey();
+        $depth = $app->bound($key) ? (int) $app->make($key) : 0;
+
+        $app->instance($key, $depth + 1);
+
+        try {
+            return $callback();
+        } finally {
+            if ($depth > 0) {
+                $app->instance($key, $depth);
+            } else {
+                $app->forgetInstance($key);
+            }
+        }
+    }
+
+    public static function activityLogsSuppressed(): bool
+    {
+        $app = app();
+        $key = static::activityLogSuppressionKey();
+
+        return $app->bound($key) && (int) $app->make($key) > 0;
+    }
+
     public static function bootLogsActivity(): void
     {
         static::created(function (Model $model) {
@@ -44,7 +76,9 @@ trait LogsActivity
 
     protected function shouldLogAdminActivity(): bool
     {
-        return Auth::check() && in_array(Auth::user()?->role, ['admin', 'super_admin'], true);
+        return !static::activityLogsSuppressed()
+            && Auth::check()
+            && in_array(Auth::user()?->role, ['admin', 'super_admin'], true);
     }
 
     protected function writeModelActivity(string $action): void

@@ -383,13 +383,20 @@ class ExamResultController extends Controller
             return $this->success(['processed_count' => 0], 'Tempat sampah hasil ujian sudah kosong.');
         }
 
-        DB::transaction(function () use ($trashedAttempts) {
-            $trashedAttempts->each(function (ExamAttempt $attempt) {
-                $attempt->answers()->delete();
-                $attempt->proctoringLogs()->delete();
-                $attempt->forceDelete();
+        ExamAttempt::withoutActivityLogs(function () use ($trashedAttempts) {
+            DB::transaction(function () use ($trashedAttempts) {
+                $trashedAttempts->each(function (ExamAttempt $attempt) {
+                    $attempt->answers()->delete();
+                    $attempt->proctoringLogs()->delete();
+                    $attempt->forceDelete();
+                });
             });
         });
+
+        $this->logActivity('DELETE', 'ExamResults', [
+            'summary' => "Menghapus permanen {$count} hasil ujian dari tempat sampah.",
+            'count' => $count,
+        ]);
 
         (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
 
@@ -405,7 +412,13 @@ class ExamResultController extends Controller
             return $this->success(['restored_count' => 0], 'Tidak ada data hasil ujian di tempat sampah untuk dipulihkan.');
         }
 
-        $trashedAttempts->each->restore();
+        ExamAttempt::withoutActivityLogs(fn() => $trashedAttempts->each->restore());
+
+        $this->logActivity('RESTORE', 'ExamResults', [
+            'summary' => "Memulihkan {$count} hasil ujian dari tempat sampah.",
+            'count' => $count,
+        ]);
+
         (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
 
         return $this->success(['restored_count' => $count], "{$count} data hasil ujian berhasil dipulihkan.");

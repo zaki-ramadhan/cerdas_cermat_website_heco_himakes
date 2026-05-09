@@ -208,8 +208,28 @@ class AccessCodeController extends Controller
     {
         return $this->performCleanup($request, function ($type) {
             switch ($type) {
-                case 'expired': AccessCode::whereNotNull('expires_at')->where('expires_at', '<=', now())->delete(); return $this->success(null, 'Kode akses kedaluwarsa dibersihkan');
-                case 'fully_used': AccessCode::where('usage_limit', '>', 0)->whereColumn('usage_count', '>=', 'usage_limit')->delete(); return $this->success(null, 'Kode akses habis kuota dibersihkan');
+                case 'expired':
+                    $query = AccessCode::whereNotNull('expires_at')->where('expires_at', '<=', now())->whereNull('deleted_at');
+                    $count = (clone $query)->count();
+                    $query->delete();
+                    if ($count > 0) {
+                        $this->logActivity('DELETE', 'AccessCode', [
+                            'summary' => "Memindahkan {$count} kode akses kedaluwarsa ke tempat sampah.",
+                            'count' => $count,
+                        ]);
+                    }
+                    return $this->success(['processed_count' => $count], 'Kode akses kedaluwarsa dibersihkan');
+                case 'fully_used':
+                    $query = AccessCode::where('usage_limit', '>', 0)->whereColumn('usage_count', '>=', 'usage_limit')->whereNull('deleted_at');
+                    $count = (clone $query)->count();
+                    $query->delete();
+                    if ($count > 0) {
+                        $this->logActivity('DELETE', 'AccessCode', [
+                            'summary' => "Memindahkan {$count} kode akses habis kuota ke tempat sampah.",
+                            'count' => $count,
+                        ]);
+                    }
+                    return $this->success(['processed_count' => $count], 'Kode akses habis kuota dibersihkan');
                 default: return $this->error('Kriteria tidak valid', 422);
             }
         });

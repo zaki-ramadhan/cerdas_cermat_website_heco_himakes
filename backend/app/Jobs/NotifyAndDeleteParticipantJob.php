@@ -24,16 +24,18 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
     protected $adminId;
     protected $reason;
     protected $deletedAtHuman;
+    protected $logEachActivity;
     public $tries = 3;
     public $backoff = [60, 300, 900];
 
-    public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null, $deletedAtRaw = null)
+    public function __construct($participantId, $participantName, $participantEmail, $adminId = null, $reason = null, $deletedAtRaw = null, $logEachActivity = true)
     {
         $this->participantId = $participantId;
         $this->participantName = $participantName;
         $this->participantEmail = $participantEmail;
         $this->adminId = $adminId;
         $this->reason = $reason;
+        $this->logEachActivity = (bool) $logEachActivity;
         $this->deletedAtHuman = $deletedAtRaw
             ? Carbon::parse($deletedAtRaw)->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') . ' WIB'
             : now('Asia/Jakarta')->translatedFormat('d F Y, H:i') . ' WIB';
@@ -63,7 +65,7 @@ class NotifyAndDeleteParticipantJob implements ShouldQueue
 
     protected function logActivity($action, $target, $details = null): void
     {
-        if (!$this->adminId) return;
+        if (!$this->adminId || !$this->logEachActivity) return;
 
         try {
             ActivityLog::create([

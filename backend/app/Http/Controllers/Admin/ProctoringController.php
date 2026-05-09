@@ -8,6 +8,7 @@ use App\Models\ProctoringLog;
 use App\Support\ViolationPenaltySettings;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ProctoringMediaStorage;
+use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,8 @@ use Carbon\Carbon;
 
 class ProctoringController extends Controller
 {
+    use LogsActivity;
+
     public function export(Request $request)
     {
         try {
@@ -691,13 +694,20 @@ class ProctoringController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($attempts) {
-            $attempts->each(function (ExamAttempt $attempt) {
-                $attempt->answers()->delete();
-                $attempt->proctoringLogs()->delete();
-                $attempt->forceDelete();
+        ExamAttempt::withoutActivityLogs(function () use ($attempts) {
+            DB::transaction(function () use ($attempts) {
+                $attempts->each(function (ExamAttempt $attempt) {
+                    $attempt->answers()->delete();
+                    $attempt->proctoringLogs()->delete();
+                    $attempt->forceDelete();
+                });
             });
         });
+
+        $this->logActivity('DELETE', 'Proctoring', [
+            'summary' => "Menghapus permanen {$count} data pelanggaran dari tempat sampah.",
+            'count' => $count,
+        ]);
 
         (new DashboardController())->broadcastStats();
 
@@ -719,7 +729,13 @@ class ProctoringController extends Controller
             ]);
         }
 
-        $attempts->each->restore();
+        ExamAttempt::withoutActivityLogs(fn() => $attempts->each->restore());
+
+        $this->logActivity('RESTORE', 'Proctoring', [
+            'summary' => "Memulihkan {$count} data pelanggaran dari tempat sampah.",
+            'count' => $count,
+        ]);
+
         (new DashboardController())->broadcastStats();
 
         return response()->json([

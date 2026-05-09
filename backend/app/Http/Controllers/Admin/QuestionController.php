@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Question;
 use App\Traits\HandlesTrash;
+use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class QuestionController extends Controller
 {
-    use HandlesTrash;
+    use HandlesTrash, LogsActivity;
 
     protected $model = Question::class;
 
@@ -134,8 +135,18 @@ class QuestionController extends Controller
     {
         return $this->performCleanup($request, function ($type) {
             if ($type === 'all') {
-                Question::query()->delete();
-                return $this->success(null, 'Seluruh pertanyaan aktif dipindahkan ke sampah');
+                $query = Question::query()->whereNull('deleted_at');
+                $count = (clone $query)->count();
+                $query->delete();
+
+                if ($count > 0) {
+                    $this->logActivity('DELETE', 'Question', [
+                        'summary' => "Memindahkan {$count} soal aktif ke tempat sampah.",
+                        'count' => $count,
+                    ]);
+                }
+
+                return $this->success(['processed_count' => $count], 'Seluruh pertanyaan aktif dipindahkan ke sampah');
             }
             return $this->error('Kriteria tidak valid', 422);
         });

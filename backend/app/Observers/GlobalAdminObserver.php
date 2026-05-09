@@ -17,6 +17,10 @@ class GlobalAdminObserver
 
     private function log($model, $action)
     {
+        if (method_exists(\App\Models\User::class, 'activityLogsSuppressed') && \App\Models\User::activityLogsSuppressed()) {
+            return;
+        }
+
         $modelName = class_basename($model);
         $tableName = $model->getTable();
 

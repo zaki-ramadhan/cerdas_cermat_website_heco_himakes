@@ -18,6 +18,11 @@ class AdminUserController extends Controller
 
     protected $model = User::class;
 
+    protected function bulkActivityUserTargetLabel(): string
+    {
+        return 'admin';
+    }
+
     private function refreshDashboard()
     {
         (new DashboardController())->broadcastStats();
