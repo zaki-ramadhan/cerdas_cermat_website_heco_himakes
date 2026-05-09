@@ -300,7 +300,7 @@ export const useProctoring = (
             blurTimerRef.current = setTimeout(() => {
                 blurTimerRef.current = null;
                 if (!document.hidden) {
-                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true, activationDelayMs: 1200 });
+                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true, activationDelayMs: 350 });
                 }
             }, 180);
         };
@@ -315,7 +315,7 @@ export const useProctoring = (
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
             if (!isFull) {
-                handleStartViolation('fullscreen_exit', 'Mode Fullscreen wajib aktif!', 'high', { trackAbsent: false, activationDelayMs: 1200 });
+                handleStartViolation('fullscreen_exit', 'Mode Fullscreen wajib aktif!', 'high', { trackAbsent: false });
             } else {
                 handleEndViolation();
             }
