@@ -102,17 +102,6 @@ const ExamMain = () => {
         };
     }, [setScreenStream, navigate, isMobileLimitedProctoring, persistResumeNotice]);
 
-    React.useEffect(() => {
-        if (!exam.isExamComplete && !exam.submitting && !exam.isDisqualified && !exam.queuedFinishState) {
-            return;
-        }
-
-        const screenTrack = window.examScreenStream?.getVideoTracks?.()?.[0] || null;
-        if (screenTrack && screenTrack.onended === screenShareEndHandlerRef.current) {
-            screenTrack.onended = null;
-        }
-    }, [exam.isExamComplete, exam.submitting, exam.isDisqualified, exam.queuedFinishState]);
-
     const handleSyncTime = React.useCallback((t) => syncTimeRef.current?.(t), []);
     const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);
 
@@ -133,6 +122,17 @@ const ExamMain = () => {
     React.useEffect(() => {
         examRef.current = exam;
     }, [exam]);
+
+    React.useEffect(() => {
+        if (!exam.isExamComplete && !exam.submitting && !exam.isDisqualified && !exam.queuedFinishState) {
+            return;
+        }
+
+        const screenTrack = window.examScreenStream?.getVideoTracks?.()?.[0] || null;
+        if (screenTrack && screenTrack.onended === screenShareEndHandlerRef.current) {
+            screenTrack.onended = null;
+        }
+    }, [exam.isExamComplete, exam.submitting, exam.isDisqualified, exam.queuedFinishState]);
 
     const { timeLeft, formatTime, syncTime } = useExamTimer(3600, true, () => examRef.current?.handleAutoSubmit());
     const simulationMode = React.useMemo(() => getExamSimulationMode(exam.isSimulation), [exam.isSimulation]);
