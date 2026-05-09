@@ -101,6 +101,7 @@ const AdminLayout = () => {
         setIsConfirmOpen(true);
     };
 
+    const hasActiveTask = !!emailProgress;
     const isConfirmTaskLocked = hasActiveTask && confirmConfig?.taskType === "email";
 
     const runConfirmAction = (action, actionId = "confirm") => {
@@ -131,8 +132,6 @@ const AdminLayout = () => {
         setShowInfoAlert(true);
         setTimeout(() => setShowInfoAlert(false), 12000);
     };
-
-    const hasActiveTask = !!emailProgress;
 
     const handleCopy = (text, label) => copyToClipboard(text, label);
     const emailProcessedCount = Number(emailProgress?.processed ?? emailProgress?.current ?? 0);
