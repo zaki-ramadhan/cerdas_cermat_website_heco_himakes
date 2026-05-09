@@ -111,6 +111,17 @@ export const useAdminDataTable = ({
         placeholderData: (previousData) => previousData,
     });
 
+    const { data: trashMeta } = useQuery({
+        queryKey: ['admin_table_trash_meta', endpoint.replace(/^\/+|\/+$/g, '')],
+        queryFn: async ({ signal }) => {
+            const res = await api.get(`${endpoint}?page=1&per_page=1&trash=true`, { signal });
+            return Number(res.data.total ?? 0);
+        },
+        enabled: !!localStorage.getItem("token"),
+        staleTime: 2 * 60 * 1000,
+        placeholderData: (previousData) => previousData,
+    });
+
     const fetchData = useCallback((mode = "initial") => {
         if (mode === true || mode === "refresh") {
             queryClient.invalidateQueries({ queryKey: ['admin_table', endpoint.replace(/^\/+|\/+$/g, '')] });
@@ -156,6 +167,7 @@ export const useAdminDataTable = ({
     return {
         data,
         totalServerItems,
+        trashItemsCount: Number(trashMeta || 0),
         loading,
         isFetching,
         isError,

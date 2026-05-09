@@ -16,7 +16,8 @@ const CategoriesToolbar = ({
 	setFormData,
 	onOpenCleanup,
     isTrashMode, setIsTrashMode, isSuperAdmin,
-    hasTrashData = false
+    hasTrashData = false,
+    hasActiveData = false
 }) => {
 	const sortOptions = [
 		{ v: "newest", l: "Data Terbaru", d: "desc" },
@@ -31,10 +32,10 @@ const CategoriesToolbar = ({
 
 	const cleanupOptions = isTrashMode 
         ? [
-            { v: 'restore_all', l: 'Pulihkan Semua Kategori', icon: <RotateCcw size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'restore_all', l: 'Pulihkan Semua Kategori', icon: <RotateCcw size={14} />, targetsTrash: true },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
           ]
-        : [{ v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }];
+        : [{ v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }];
 
 	return (
 		<div className="space-y-6">
@@ -77,6 +78,7 @@ const CategoriesToolbar = ({
                     onCleanupSelect={onOpenCleanup}
                     onSearchClear={setSearchTerm}
                     hasTrashData={hasTrashData}
+                    hasActiveData={hasActiveData}
                 />
 			</AdminToolbar>
 		</div>

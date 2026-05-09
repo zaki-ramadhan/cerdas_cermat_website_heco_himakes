@@ -17,9 +17,10 @@ const QuestionsToolbar = ({
 	filterStatus,
 	setFilterStatus,
 	categories,
-	onOpenCleanup,
+    onOpenCleanup,
     isTrashMode, setIsTrashMode, isSuperAdmin,
-    hasTrashData = false
+    hasTrashData = false,
+    hasActiveData = false,
 }) => {
 	const sortOptions = [
 		{ v: "newest", l: "Data Terbaru", d: "desc" },
@@ -32,12 +33,12 @@ const QuestionsToolbar = ({
 
 	const cleanupOptions = isTrashMode 
 		? [
-            { v: 'restore_all', l: 'Pulihkan Semua Pertanyaan', icon: <RotateCcw size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'restore_all', l: 'Pulihkan Semua Pertanyaan', icon: <RotateCcw size={14} />, targetsTrash: true },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
           ]
 		: [
-            { v: 'all', l: 'Pindahkan Semua ke Sampah', icon: <Eraser size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'all', l: 'Pindahkan Semua ke Sampah', icon: <Eraser size={14} />, requiresActiveData: true },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
         ];
 
 	return (
@@ -95,6 +96,7 @@ const QuestionsToolbar = ({
                     onCleanupSelect={onOpenCleanup}
                     onSearchClear={setSearchTerm}
                     hasTrashData={hasTrashData}
+                    hasActiveData={hasActiveData}
                 />
 			</AdminToolbar>
 		</div>

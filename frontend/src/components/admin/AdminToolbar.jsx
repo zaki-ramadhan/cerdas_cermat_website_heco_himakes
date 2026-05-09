@@ -41,7 +41,15 @@ export const ToolbarButton = ({ onClick, active, icon: Icon, label, children, cl
     </button>
 );
 
-export const TrashManagementDropdown = ({ isTrashMode, setIsTrashMode, cleanupOptions = [], onCleanupSelect, onSearchClear, hasTrashData = true }) => {
+export const TrashManagementDropdown = ({
+    isTrashMode,
+    setIsTrashMode,
+    cleanupOptions = [],
+    onCleanupSelect,
+    onSearchClear,
+    hasTrashData = true,
+    hasActiveData = true,
+}) => {
     const [isOpen, setIsOpen] = useState(false);
 
     const handleToggleView = () => {
@@ -89,8 +97,11 @@ export const TrashManagementDropdown = ({ isTrashMode, setIsTrashMode, cleanupOp
                         <div className="px-3 py-2 mt-2 border-t border-zinc-100 text-[10px] font-bold text-zinc-400 uppercase tracking-widest text-left">Aksi Pembersihan</div>
                         <div className="space-y-1">
                             {cleanupOptions.map((opt) => {
-                                const isTrashAction = opt.v === 'all_trash' || opt.v === 'restore_all';
-                                const isDisabled = isTrashAction && !hasTrashData;
+                                const targetsTrash = opt.targetsTrash ?? (opt.v === 'all_trash' || opt.v === 'restore_all');
+                                const requiresActiveData = opt.requiresActiveData ?? false;
+                                const isDisabled =
+                                    (targetsTrash && !hasTrashData)
+                                    || (requiresActiveData && !hasActiveData);
 
                                 const isRestore = opt.v === 'restore_all';
 

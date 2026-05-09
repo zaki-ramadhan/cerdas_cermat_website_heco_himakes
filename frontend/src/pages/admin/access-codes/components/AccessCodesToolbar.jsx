@@ -11,7 +11,8 @@ const AccessCodesToolbar = ({
     onOpenCleanup,
     isTrashMode, setIsTrashMode, isSuperAdmin,
     setIsModalOpen, setEditMode, setFormData,
-    hasTrashData = false
+    hasTrashData = false,
+    hasActiveData = false
 }) => {
     const sortOptions = [
         { v: "newest", l: "Data Terbaru", d: "desc" },
@@ -34,13 +35,13 @@ const AccessCodesToolbar = ({
 
     const cleanupOptions = isTrashMode 
         ? [
-            { v: 'restore_all', l: 'Pulihkan Semua Kode', icon: <RotateCcw size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'restore_all', l: 'Pulihkan Semua Kode', icon: <RotateCcw size={14} />, targetsTrash: true },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
           ]
         : [
             { v: 'expired', l: 'Kode Sudah Kedaluwarsa', icon: <Clock size={14} /> },
             { v: 'fully_used', l: 'Kode Sudah Habis Kuota', icon: <Ban size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
         ];
 
     return (
@@ -95,6 +96,7 @@ const AccessCodesToolbar = ({
                     onCleanupSelect={onOpenCleanup}
                     onSearchClear={setSearchTerm}
                     hasTrashData={hasTrashData}
+                    hasActiveData={hasActiveData}
                 />
             </AdminToolbar>
         </div>

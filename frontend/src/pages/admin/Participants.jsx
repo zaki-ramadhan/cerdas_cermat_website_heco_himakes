@@ -23,7 +23,7 @@ const Participants = () => {
         data, totalServerItems, loading, isFetching, isError, fetchData,
         searchTerm, setSearchTerm, debouncedSearch, filterStatus, setFilterStatus,
         sortConfig, setSortConfig, currentPage, setCurrentPage,
-        itemsPerPage, setItemsPerPage, isInitialized, isTrashMode, setIsTrashMode
+        itemsPerPage, setItemsPerPage, isInitialized, isTrashMode, setIsTrashMode, trashItemsCount
     } = dataHook;
 
     const { handleDelete, handleExportParticipants, handleRestore } = useParticipantsActions(fetchData, askConfirmation);
@@ -59,7 +59,8 @@ const Participants = () => {
                 loading={loading} setCurrentPage={setCurrentPage}
                 onOpenCleanup={trash.handleCleanupOpen}
                 isTrashMode={isTrashMode} setIsTrashMode={setIsTrashMode} isSuperAdmin={user?.role === 'super_admin'}
-                hasTrashData={totalServerItems > 0}
+                hasTrashData={trashItemsCount > 0}
+                hasActiveData={totalServerItems > 0}
             />
 
             {isError ? (

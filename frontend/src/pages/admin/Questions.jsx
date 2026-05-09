@@ -25,7 +25,7 @@ const Questions = () => {
 		data, totalServerItems, loading, isFetching, isError, fetchData,
 		searchTerm, setSearchTerm, filterStatus, setFilterStatus,
 		sortConfig, setSortConfig, currentPage, setCurrentPage,
-		itemsPerPage, setItemsPerPage, categories, isInitialized, isTrashMode, setIsTrashMode
+		itemsPerPage, setItemsPerPage, categories, isInitialized, isTrashMode, setIsTrashMode, trashItemsCount
 	} = dataHook;
 
 	const { handleFormSubmit, handleDelete, handleRestore, isProcessing } = useQuestionsActions(fetchData, askConfirmation);
@@ -63,7 +63,8 @@ const Questions = () => {
 				setFilterStatus={setFilterStatus} categories={categories}
                 onOpenCleanup={trash.handleCleanupOpen} isTrashMode={isTrashMode} setIsTrashMode={setIsTrashMode}
                 isSuperAdmin={user?.role === 'super_admin'}
-                hasTrashData={totalServerItems > 0}
+                hasTrashData={trashItemsCount > 0}
+                hasActiveData={totalServerItems > 0}
 			/>
 
 			{isError ? (

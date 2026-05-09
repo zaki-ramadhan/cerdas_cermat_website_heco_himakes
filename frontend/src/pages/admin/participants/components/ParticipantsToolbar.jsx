@@ -10,7 +10,8 @@ const ParticipantsToolbar = ({
     setCurrentPage,
     onOpenCleanup,
     isTrashMode, setIsTrashMode, isSuperAdmin,
-    hasTrashData = false
+    hasTrashData = false,
+    hasActiveData = false
 }) => {
     const sortOptions = [
         { v: "newest", l: "Pendaftaran Terbaru", d: "desc" },
@@ -32,13 +33,13 @@ const ParticipantsToolbar = ({
 
     const cleanupOptions = isTrashMode 
         ? [
-            { v: 'restore_all', l: 'Pulihkan Semua Peserta', icon: <RotateCcw size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'restore_all', l: 'Pulihkan Semua Peserta', icon: <RotateCcw size={14} />, targetsTrash: true },
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
           ]
         : [
             { v: 'unverified', l: 'Akun Belum Verifikasi', icon: <UserX size={14} /> },
             { v: 'no_login', l: 'Akun Belum Pernah Login', icon: <UserMinus size={14} /> },
-            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} /> }
+            { v: 'all_trash', l: 'Kosongkan Tempat Sampah', icon: <Trash2 size={14} />, targetsTrash: true }
         ];
 
     return (
@@ -62,6 +63,7 @@ const ParticipantsToolbar = ({
                 onCleanupSelect={onOpenCleanup}
                 onSearchClear={setSearchTerm}
                 hasTrashData={hasTrashData}
+                hasActiveData={hasActiveData}
             />
         </AdminToolbar>
     );

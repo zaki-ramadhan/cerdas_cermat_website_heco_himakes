@@ -25,7 +25,7 @@ const Categories = () => {
 		data, totalServerItems, loading, isFetching, isError, fetchData,
 		searchTerm, setSearchTerm, debouncedSearch, sortConfig, setSortConfig, 
 		currentPage, setCurrentPage, itemsPerPage, setItemsPerPage, isInitialized,
-        isTrashMode, setIsTrashMode
+        isTrashMode, setIsTrashMode, trashItemsCount
 	} = dataHook;
 
 	const { handleFormSubmit, handleDelete, handleRestore } = useCategoriesActions(fetchData, askConfirmation);
@@ -47,7 +47,8 @@ const Categories = () => {
 				sortConfig={sortConfig} setSortConfig={setSortConfig} setIsModalOpen={setIsModalOpen}
 				setEditMode={setEditMode} setFormData={setFormData} onOpenCleanup={trash.handleCleanupOpen}
                 isTrashMode={isTrashMode} setIsTrashMode={setIsTrashMode} isSuperAdmin={user?.role === 'super_admin'}
-                hasTrashData={totalServerItems > 0}
+                hasTrashData={trashItemsCount > 0}
+                hasActiveData={totalServerItems > 0}
 			/>
 
 			{isError ? (
