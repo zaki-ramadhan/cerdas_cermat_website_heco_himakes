@@ -71,8 +71,15 @@ api.interceptors.response.use(
             }
         }
 
-        const isExamFinishFlow = error.config?.url?.includes('/exam/finish') || error.config?.url?.includes('/exam/upload-recording');
-        if (error.response?.status === 403 && error.response?.data?.code === 'EXAM_ALREADY_FINISHED' && !isExamFinishFlow) {
+        const requestUrl = error.config?.url || '';
+        const isParticipantExamRequest = requestUrl.includes('/exam/');
+        const isExamFinishFlow = requestUrl.includes('/exam/finish') || requestUrl.includes('/exam/upload-recording');
+        if (
+            error.response?.status === 403
+            && error.response?.data?.code === 'EXAM_ALREADY_FINISHED'
+            && !isExamFinishFlow
+            && !isParticipantExamRequest
+        ) {
             window.dispatchEvent(new CustomEvent('app-error', { detail: { status: 403 } }));
         }
 
