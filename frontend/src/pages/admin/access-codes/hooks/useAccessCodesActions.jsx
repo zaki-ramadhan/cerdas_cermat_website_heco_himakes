@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
 import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
+import { clearLocalEmailProgress, emitLocalEmailProgress } from "@/utils/emailProgressEvents";
 
 export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
@@ -129,13 +130,38 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
         askConfirmation(
             async () => {
                 const loadToast = toast.loading("Mendaftarkan antrean pengiriman email...");
+                emitLocalEmailProgress({
+                    type: "access_code",
+                    stage: "preparing",
+                    source: "local",
+                    total: 0,
+                    processed: 0,
+                    sent: 0,
+                    failed: 0,
+                    is_finished: false,
+                    message: "Menyiapkan pengiriman email kode akses...",
+                });
                 try {
-                    await api.post("/admin/access-codes/send", { id: item.id });
+                    const res = await api.post("/admin/access-codes/send", { id: item.id });
+                    const total = Number(res.data?.data?.total || 0);
                     toast.update(loadToast, {
                         render: "Proses pengiriman dimulai! Email akan dikirim secara bertahap di latar belakang.",
                         type: "success",
                         isLoading: false,
                         autoClose: 5000
+                    });
+                    emitLocalEmailProgress({
+                        type: "access_code",
+                        stage: "processing",
+                        source: "local",
+                        total,
+                        processed: 0,
+                        sent: 0,
+                        failed: 0,
+                        is_finished: false,
+                        message: total > 0
+                            ? `Antrean email kode akses berhasil dibuat untuk ${total} peserta.`
+                            : "Antrean email kode akses berhasil dibuat.",
                     });
                 } catch (err) {
                     const errorMessage = err.response?.data?.message || "Gagal memulai pengiriman";
@@ -145,6 +171,7 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
                         isLoading: false,
                         autoClose: 3000
                     });
+                    clearLocalEmailProgress({ type: "access_code" });
                 }
             },
             {

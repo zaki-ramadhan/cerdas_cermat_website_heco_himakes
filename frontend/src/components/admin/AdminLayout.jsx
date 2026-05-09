@@ -7,10 +7,15 @@ import { toast } from "react-toastify";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/api/axios";
 import echo from "@/api/echo";
+import { useAdminQueueStatusQuery } from "@/hooks/useAdminQueueStatusQuery";
 import { Button } from "@/components/ui";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import ConfirmModal from "@/components/ConfirmModal";
 import { cn, copyToClipboard } from "@/utils/utils";
+import {
+    EMAIL_PROGRESS_CLEAR_EVENT,
+    EMAIL_PROGRESS_LOCAL_EVENT,
+} from "@/utils/emailProgressEvents";
 
 import GlobalSearch from "./layout/GlobalSearch";
 import NotificationCenter from "./layout/NotificationCenter";
@@ -65,6 +70,7 @@ const AdminLayout = () => {
     const [infoMessage, setInfoMessage] = useState("");
 
     const [emailProgress, setEmailProgress] = useState(null);
+    const queueStatus = useAdminQueueStatusQuery({ enabled: !!user });
 
     const activeTab = location.pathname.split("/").pop() || "dashboard";
 
@@ -101,7 +107,8 @@ const AdminLayout = () => {
         setIsConfirmOpen(true);
     };
 
-    const hasActiveTask = !!emailProgress;
+    const isLocalPreparing = emailProgress?.source === "local" && emailProgress?.stage === "preparing";
+    const hasActiveTask = queueStatus.hasActiveTask || isLocalPreparing;
     const isConfirmTaskLocked = hasActiveTask && confirmConfig?.taskType === "email";
 
     const runConfirmAction = (action, actionId = "confirm") => {
@@ -146,6 +153,54 @@ const AdminLayout = () => {
 
     const progressToastId = useRef(null);
 
+    const resetEmailProgress = () => {
+        if (progressToastId.current) {
+            toast.dismiss(progressToastId.current);
+            progressToastId.current = null;
+        }
+        setEmailProgress(null);
+    };
+
+    const applyEmailProgress = (payload) => {
+        const { total, current, processed, message, type, failed = 0, is_finished = false, stage = "processing" } = payload;
+        setEmailProgress(payload);
+
+        if (type !== "result" && type !== "access_code" && type !== "maintenance") {
+            return;
+        }
+
+        const processedCount = Number(processed ?? current ?? 0);
+        const totalCount = Number(total ?? 0);
+        const failedCount = Number(failed ?? 0);
+        const isPreparing = stage === "preparing";
+        const isOngoing = isPreparing || (!is_finished && (totalCount === 0 || processedCount < totalCount));
+        const toastType = isOngoing ? "info" : (failedCount > 0 ? "warning" : "success");
+
+        if (!progressToastId.current) {
+            progressToastId.current = toast.info(message, {
+                autoClose: false,
+                closeOnClick: false,
+                draggable: false,
+                position: "bottom-right",
+                toastId: "admin-email-progress",
+            });
+            return;
+        }
+
+        toast.update(progressToastId.current, {
+            render: message,
+            type: toastType,
+            autoClose: isOngoing ? false : 5000,
+        });
+
+        if (!isOngoing) {
+            setTimeout(() => {
+                progressToastId.current = null;
+                setEmailProgress(null);
+            }, 5000);
+        }
+    };
+
     useEffect(() => {
         if (!user) return;
 
@@ -153,49 +208,41 @@ const AdminLayout = () => {
             .listen('.violation.logged', (event) => {
             })
             .listen('.email.progress', (event) => {
-                const { total, current, processed, message, type, failed = 0, is_finished = false, stage = "processing" } = event.data;
-                setEmailProgress(event.data);
-
-                if (type === 'result' || type === 'access_code' || type === 'maintenance') {
-                    const processedCount = Number(processed ?? current ?? 0);
-                    const totalCount = Number(total ?? 0);
-                    const failedCount = Number(failed ?? 0);
-                    const isPreparing = stage === "preparing";
-                    const isOngoing = isPreparing || (!is_finished && (totalCount === 0 || processedCount < totalCount));
-                    const toastType = isOngoing ? "info" : (failedCount > 0 ? "warning" : "success");
-
-                    if (!progressToastId.current) {
-                        progressToastId.current = toast.info(message, {
-                            autoClose: false,
-                            closeOnClick: false,
-                            draggable: false,
-                            position: "bottom-right",
-                            toastId: 'admin-email-progress',
-                        });
-                    } else {
-                        toast.update(progressToastId.current, {
-                            render: message,
-                            type: toastType,
-                            autoClose: isOngoing ? false : 5000,
-                        });
-
-                        if (!isOngoing) {
-                            setTimeout(() => {
-                                progressToastId.current = null;
-                                setEmailProgress(null);
-                            }, 5000);
-                        }
-                    }
-                }
+                applyEmailProgress(event.data);
             });
+
+        const handleLocalEmailProgress = (event) => {
+            applyEmailProgress(event.detail);
+        };
+
+        const handleLocalEmailClear = () => {
+            resetEmailProgress();
+        };
+
+        window.addEventListener(EMAIL_PROGRESS_LOCAL_EVENT, handleLocalEmailProgress);
+        window.addEventListener(EMAIL_PROGRESS_CLEAR_EVENT, handleLocalEmailClear);
 
         return () => {
             channel.stopListening('.violation.logged');
             channel.stopListening('.email.progress');
             echo.leaveChannel('admin-notifications');
+            window.removeEventListener(EMAIL_PROGRESS_LOCAL_EVENT, handleLocalEmailProgress);
+            window.removeEventListener(EMAIL_PROGRESS_CLEAR_EVENT, handleLocalEmailClear);
             if (progressToastId.current) toast.dismiss(progressToastId.current);
         };
     }, [user, navigate]);
+
+    useEffect(() => {
+        if (!queueStatus.hasActiveTask && emailProgress?.source === "local" && emailProgress?.stage !== "preparing") {
+            const timer = window.setTimeout(() => {
+                resetEmailProgress();
+            }, 1500);
+
+            return () => window.clearTimeout(timer);
+        }
+
+        return undefined;
+    }, [queueStatus.hasActiveTask, emailProgress]);
 
     const matchEventToMessage = (type, name) => {
         switch (type) {
