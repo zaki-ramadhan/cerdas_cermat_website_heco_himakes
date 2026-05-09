@@ -13,7 +13,6 @@ import { getExamSimulationMode } from '@/utils/examSimulationMode';
 
 import { useExamKeyboard } from './exam/hooks/useExamKeyboard';
 import { useExamEvents } from './exam/hooks/useExamEvents';
-import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
 
 import ExamHeader from './exam/components/ExamHeader';
 import ExamModals from './exam/components/ExamModals';
@@ -61,10 +60,13 @@ const ExamMain = () => {
             window.examScreenStream.getVideoTracks()[0].onended = () => {
                 const currentExam = examRef.current;
                 if (currentExam && !currentExam.isExamComplete && !currentExam.submitting && !currentExam.isDisqualified) {
-                    toast.error("Berbagi layar dihentikan! Sesi Anda akan segera berakhir.", { autoClose: 3000 });
-                    setTimeout(() => {
-                        examRef.current?.handleDisqualified();
-                    }, 3000);
+                    const message = "Berbagi layar berhenti. Aktifkan ulang berbagi layar untuk melanjutkan sesi ujian.";
+                    persistResumeNotice(message);
+                    try {
+                        sessionStorage.setItem('exam_resume_required', '1');
+                    } catch (e) { /* ignore storage errors */ }
+                    toast.error(message, { autoClose: 3500 });
+                    setTimeout(() => navigate('/exam/prep'), 1200);
                 }
             };
         } else if (!isMobileLimitedProctoring && !import.meta.env.DEV) {
@@ -127,15 +129,6 @@ const ExamMain = () => {
     React.useEffect(() => {
         absentSecondsRef.current = absentSeconds;
     }, [absentSeconds]);
-
-    const { isLowLight } = useLowLightMonitor({
-        enabled: isProctoringActive,
-        webcamRef,
-        logEventWithMedia,
-        captureSnapshot
-    });
-
-    const isLowLightLockOpen = isProctoringActive && isLowLight && !exam.isDisqualified && !isConfirmOpen && !isViolationModalOpen;
 
     React.useEffect(() => {
         syncTimeRef.current = syncTime;
@@ -216,7 +209,7 @@ const ExamMain = () => {
         exam,
         isConfirmOpen,
         isViolationModalOpen,
-        isLowLightLockOpen,
+        isLowLightLockOpen: false,
         isOfflineLockOpen,
         handleManualSubmit,
         onScreenshotAttempt: !isMobileLimitedProctoring && simulationMode.isProctoringEnabled
@@ -261,7 +254,7 @@ const ExamMain = () => {
                 absentSeconds={absentSeconds}
                 violationCountDisplay={violationCountDisplay}
                 violationMessage={violationMessage}
-                isLowLightLockOpen={isLowLightLockOpen}
+                isLowLightLockOpen={false}
                 isOfflineLockOpen={isOfflineLockOpen}
                 offlineSeconds={offlineSeconds}
                 offlineGraceSeconds={offlineGraceSeconds}
@@ -297,7 +290,7 @@ const ExamMain = () => {
             />
 
             <div className="flex-1 max-w-[1600px] mx-auto w-full p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 relative">
-                <div className="lg:col-span-9 flex flex-col h-full">
+                <div className="lg:col-span-9 min-w-0 flex flex-col h-full">
                     <ExamQuestionCard
                         currentQuestion={exam.currentQuestion}
                         currentIdx={exam.currentIdx}
@@ -327,7 +320,6 @@ const ExamMain = () => {
                         } : undefined}
                         user={user}
                         simulationMode={simulationMode}
-                        isLowLight={isLowLight}
                         isMobileLimitedProctoring={isMobileLimitedProctoring}
                     />
                     <ExamNavigation

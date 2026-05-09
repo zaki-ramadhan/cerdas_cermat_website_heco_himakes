@@ -10,7 +10,6 @@ import { useAuth } from '@/context/AuthContext';
 import PreparationStep1 from './exam/preparation/components/PreparationStep1';
 import PreparationStep2 from './exam/preparation/components/PreparationStep2';
 import PreparationStep3 from './exam/preparation/components/PreparationStep3';
-import { useLowLightMonitor } from './exam/hooks/useLowLightMonitor';
 import { getAdminProctoringPreference, persistExamSimulationProctoring } from '@/utils/examSimulationMode';
 
 const EXAM_RESUME_NOTICE_KEY = 'exam_resume_notice';
@@ -106,20 +105,6 @@ const ExamPreparation = () => {
         hasServerInProgressAttempt ||
         hasStoredInProgressAttempt ||
         (sessionStorage.getItem('exam_resume_required') === '1' && (hasServerInProgressAttempt || hasStoredInProgressAttempt));
-
-    const { isLowLight } = useLowLightMonitor({
-        enabled: step === 2,
-        webcamRef,
-        logEventWithMedia: null,
-        captureSnapshot: null,
-        enableToast: false,
-        enableLog: false,
-        intervalMs: 2000,
-        thresholdLow: 32,
-        thresholdOk: 46,
-        samplesToTrigger: 5,
-        samplesToRecover: 3,
-    });
 
     useEffect(() => {
         const supportsMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -411,7 +396,6 @@ const ExamPreparation = () => {
                             screenReady={screenReady}
                             browserSupported={browserSupported}
                             isOnline={isOnline}
-                            isLowLight={isLowLight}
                             requestMediaAccess={requestMediaAccess}
                             requestScreenShare={requestScreenShare}
                             onNext={resumeMode ? handleStartExam : () => setStep(3)}

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui";
 import { cn } from "@/utils/utils";
 import { participantMicroLabelClass } from "@/utils/participantTypography";
 
-const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLowLight = false, isMobileLimitedProctoring = false, onMediaTrackInterrupted = null }) => {
+const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isMobileLimitedProctoring = false, onMediaTrackInterrupted = null }) => {
     const isMobileFloating = isMobileLimitedProctoring;
     const statusLabel = !simulationMode.isSimulation
         ? 'Peserta Aktif'
@@ -71,15 +71,6 @@ const ExamProctoringCard = ({ webcamRef, onUserMedia, user, simulationMode, isLo
                         isMobileFloating ? "top-1 left-1 px-1 py-0.5 text-[8px]" : "top-2 left-2 px-2 py-0.5"
                     )}>
                         <div className="w-1.5 h-1.5 bg-white rounded-full" /> {isMobileFloating ? 'SIM' : 'SIMULASI QA + AUDIO'}
-                    </div>
-                )}
-
-                {isLowLight && (
-                    <div className={cn(
-                        `absolute flex items-center gap-1 bg-amber-500/95 text-white rounded-md shadow ${participantMicroLabelClass}`,
-                        isMobileFloating ? "bottom-1 left-1 px-1 py-0.5 text-[8px]" : "bottom-2 left-2 px-2 py-1"
-                    )}>
-                        {isMobileFloating ? 'LOW' : 'Pencahayaan kurang'}
                     </div>
                 )}
 

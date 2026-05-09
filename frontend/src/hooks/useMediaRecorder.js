@@ -430,7 +430,28 @@ export const useMediaRecorder = (user) => {
         canvas.width = 1280;
         canvas.height = 720;
         const ctx = canvas.getContext('2d');
+        const webcamVideo = webcamRef.current?.video || null;
         const faceBase64 = webcamRef.current?.getScreenshot?.() || null;
+
+        const drawWebcamFrame = async (targetCtx, x, y, width, height) => {
+            if (webcamVideo && webcamVideo.readyState >= 2) {
+                targetCtx.drawImage(webcamVideo, x, y, width, height);
+                return true;
+            }
+
+            if (!faceBase64) {
+                return false;
+            }
+
+            const faceImg = new Image();
+            faceImg.src = faceBase64;
+            await new Promise((resolve, reject) => {
+                faceImg.onload = resolve;
+                faceImg.onerror = reject;
+            });
+            targetCtx.drawImage(faceImg, x, y, width, height);
+            return true;
+        };
 
         if (screenStream) {
             const video = document.createElement('video');
@@ -445,11 +466,7 @@ export const useMediaRecorder = (user) => {
             }
             video.pause();
             video.srcObject = null;
-        } else if (faceBase64) {
-            const faceImg = new Image();
-            faceImg.src = faceBase64;
-            await new Promise(r => faceImg.onload = r);
-            ctx.drawImage(faceImg, 0, 0, canvas.width, canvas.height);
+        } else if (await drawWebcamFrame(ctx, 0, 0, canvas.width, canvas.height)) {
 
             ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
             ctx.fillRect(24, canvas.height - 76, 360, 40);
@@ -465,16 +482,16 @@ export const useMediaRecorder = (user) => {
         }
 
         if (webcamRef.current && screenStream) {
-            if (faceBase64) {
-                const faceImg = new Image();
-                faceImg.src = faceBase64;
-                await new Promise(r => faceImg.onload = r);
-                const faceW = 320;
-                const faceH = 240;
+            const faceW = 320;
+            const faceH = 240;
+            const faceX = canvas.width - faceW - 20;
+            const faceY = canvas.height - faceH - 20;
+            const hasFaceFrame = await drawWebcamFrame(ctx, faceX, faceY, faceW, faceH);
+
+            if (hasFaceFrame) {
                 ctx.strokeStyle = "white";
                 ctx.lineWidth = 4;
-                ctx.strokeRect(canvas.width - faceW - 20, canvas.height - faceH - 20, faceW, faceH);
-                ctx.drawImage(faceImg, canvas.width - faceW - 20, canvas.height - faceH - 20, faceW, faceH);
+                ctx.strokeRect(faceX, faceY, faceW, faceH);
             }
         }
 

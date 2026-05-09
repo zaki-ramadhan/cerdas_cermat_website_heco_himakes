@@ -13,7 +13,6 @@ const preparationInlineActionClass = 'text-[10px] sm:text-[11px] font-semibold';
 const PreparationStep2 = ({
     retryKey, webcamRef, handleUserMedia, handleUserMediaError,
     cameraReady, micReady, screenReady, browserSupported, isOnline,
-    isLowLight,
     requestMediaAccess, requestScreenShare, onNext, isMobileDevice, requiresScreenShare = true, nextLabel = "Lanjut"
 }) => {
     const isPreparationReady = cameraReady && micReady && isOnline && browserSupported && (requiresScreenShare ? screenReady : true);
@@ -71,17 +70,6 @@ const PreparationStep2 = ({
                                 </p>
                             </div>
                         </div>
-                        {cameraReady && isLowLight && (
-                            <div className="bg-orange-50/80 p-3 rounded-lg border border-orange-100 flex items-start gap-3">
-                                <div className="p-1.5 bg-orange-100 rounded-md">
-                                    <AlertCircle className="w-3.5 h-3.5 text-orange-700" />
-                                </div>
-                                <div className="space-y-1">
-                                    <h3 className={`${participantMicroLabelClass} text-orange-800`}>PERINGATAN: PENCAHAYAAN KURANG</h3>
-                                    <p className={`text-orange-700 ${preparationNoticeBodyClass}`}>Nyalakan lampu / hadap ke sumber cahaya agar wajah terlihat jelas.</p>
-                                </div>
-                            </div>
-                        )}
                         {isMobileDevice && (
                             <div className="bg-blue-50/80 p-3 rounded-lg border border-blue-100 flex items-start gap-3">
                                 <div className="p-1.5 bg-blue-100 rounded-md">
@@ -117,10 +105,6 @@ const PreparationStep2 = ({
                                 ) : (
                                     <CheckItem label="Snapshot & Rekaman Webcam" status={cameraReady && micReady} />
                                 )}
-                                <CheckItem
-                                    label="Pencahayaan"
-                                    status={cameraReady ? !isLowLight : false}
-                                />
                             </div>
                         </div>
                         <Button

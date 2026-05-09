@@ -26,21 +26,30 @@ class AccessCodeEmailDispatcher
             return false;
         }
 
-        $activeCode = AccessCode::deliverable()->first();
+        $activeCodes = AccessCode::deliverable()
+            ->orderByRaw('CASE WHEN start_at IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('start_at')
+            ->orderBy('created_at')
+            ->get();
 
-        if (!$activeCode) {
+        if ($activeCodes->isEmpty()) {
             return false;
         }
 
-        $cacheKey = "access_code_email_recent:user:{$user->id}:code:{$activeCode->id}";
-        $shouldQueue = Cache::add($cacheKey, now()->timestamp, now()->addMinutes($cooldownMinutes));
+        $queuedAny = false;
 
-        if (!$shouldQueue) {
-            return false;
+        foreach ($activeCodes as $activeCode) {
+            $cacheKey = "access_code_email_recent:user:{$user->id}:code:{$activeCode->id}";
+            $shouldQueue = Cache::add($cacheKey, now()->timestamp, now()->addMinutes($cooldownMinutes));
+
+            if (!$shouldQueue) {
+                continue;
+            }
+
+            SendAccessCodeJob::dispatch($activeCode, [$user->id]);
+            $queuedAny = true;
         }
 
-        SendAccessCodeJob::dispatch($activeCode, [$user->id]);
-
-        return true;
+        return $queuedAny;
     }
 }

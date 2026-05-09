@@ -22,7 +22,15 @@ export const useProctoring = (
     const violationStartRef = useRef(null);
     const activeViolationTypeRef = useRef(null);
     const blurTimerRef = useRef(null);
+    const pendingViolationRef = useRef(null);
     const lastLoggedRef = useRef({ type: null, at: 0 });
+
+    const clearPendingViolation = useCallback(() => {
+        if (pendingViolationRef.current) {
+            clearTimeout(pendingViolationRef.current);
+            pendingViolationRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
         if (isExamActive) {
@@ -186,51 +194,75 @@ export const useProctoring = (
     useEffect(() => {
         if (!isExamActive) return;
 
-        const handleStartViolation = async (eventType, msg, severity, { trackAbsent = true } = {}) => {
+        const handleStartViolation = async (
+            eventType,
+            msg,
+            severity,
+            {
+                trackAbsent = true,
+                activationDelayMs = 0,
+            } = {}
+        ) => {
             if (isGracePeriod) return;
             if (violationStartRef.current) return;
 
-            const now = Date.now();
-            violationStartRef.current = now;
-            activeViolationTypeRef.current = eventType;
+            const activate = async () => {
+                pendingViolationRef.current = null;
+                if (violationStartRef.current) return;
+                if (eventType === 'window_blur' && (document.hidden || document.hasFocus())) return;
+                if (eventType === 'fullscreen_exit' && !!document.fullscreenElement) return;
 
-            if (trackAbsent) {
-                if (!localStorage.getItem('violation_start_time')) {
-                    localStorage.setItem('violation_start_time', now.toString());
+                const now = Date.now();
+                violationStartRef.current = now;
+                activeViolationTypeRef.current = eventType;
+
+                if (trackAbsent) {
+                    if (!localStorage.getItem('violation_start_time')) {
+                        localStorage.setItem('violation_start_time', now.toString());
+                    }
+                } else {
+                    localStorage.removeItem('violation_start_time');
                 }
-            } else {
-                localStorage.removeItem('violation_start_time');
-            }
 
-            triggerViolationUI(msg, true);
+                triggerViolationUI(msg, true);
 
-            const evidenceMessage = describeViolationForEvidence(eventType, msg);
+                const evidenceMessage = describeViolationForEvidence(eventType, msg);
 
-            let evidenceFile = null;
-            if (captureSnapshot) {
-                try {
-                    evidenceFile = await captureSnapshot(evidenceMessage);
-                } catch (e) {
-                    console.error("Gagal mengambil bukti visual:", e);
+                let evidenceFile = null;
+                if (captureSnapshot) {
+                    try {
+                        evidenceFile = await captureSnapshot(evidenceMessage);
+                    } catch (e) {
+                        console.error("Gagal mengambil bukti visual:", e);
+                    }
                 }
+
+                logEventWithMedia(eventType, severity, { message: msg, context: getEvidenceContext() }, evidenceFile, 'image');
+                if (isMobileLimitedProctoring && ['tab_switch', 'window_blur'].includes(eventType)) {
+                    logEventWithMedia('mobile_app_background', 'info', {
+                        message: 'Aplikasi ujian mobile berpindah ke background.',
+                        source_event: eventType,
+                        context: getEvidenceContext(),
+                    });
+                }
+                setIsWindowFocused(false);
+
+                if (typeof requestVideoEvidence === 'function' && ['tab_switch', 'window_blur', 'fullscreen_exit'].includes(eventType)) {
+                    setTimeout(() => requestVideoEvidence(eventType), 0);
+                }
+            };
+
+            clearPendingViolation();
+            if (activationDelayMs > 0) {
+                pendingViolationRef.current = setTimeout(activate, activationDelayMs);
+                return;
             }
 
-            logEventWithMedia(eventType, severity, { message: msg, context: getEvidenceContext() }, evidenceFile, 'image');
-            if (isMobileLimitedProctoring && ['tab_switch', 'window_blur'].includes(eventType)) {
-                logEventWithMedia('mobile_app_background', 'info', {
-                    message: 'Aplikasi ujian mobile berpindah ke background.',
-                    source_event: eventType,
-                    context: getEvidenceContext(),
-                });
-            }
-            setIsWindowFocused(false);
-
-            if (typeof requestVideoEvidence === 'function' && ['tab_switch', 'window_blur', 'fullscreen_exit'].includes(eventType)) {
-                setTimeout(() => requestVideoEvidence(eventType), 0);
-            }
+            activate();
         };
 
         const handleEndViolation = () => {
+            clearPendingViolation();
             if (violationStartRef.current) {
                 const duration = (Date.now() - violationStartRef.current) / 1000;
                 const returnEventMap = {
@@ -268,7 +300,7 @@ export const useProctoring = (
             blurTimerRef.current = setTimeout(() => {
                 blurTimerRef.current = null;
                 if (!document.hidden) {
-                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true });
+                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true, activationDelayMs: 1200 });
                 }
             }, 180);
         };
@@ -283,7 +315,7 @@ export const useProctoring = (
             const isFull = !!document.fullscreenElement;
             setIsFullScreen(isFull);
             if (!isFull) {
-                handleStartViolation('fullscreen_exit', 'Mode Fullscreen wajib aktif!', 'high', { trackAbsent: false });
+                handleStartViolation('fullscreen_exit', 'Mode Fullscreen wajib aktif!', 'high', { trackAbsent: false, activationDelayMs: 1200 });
             } else {
                 handleEndViolation();
             }
@@ -338,13 +370,14 @@ export const useProctoring = (
                 clearTimeout(blurTimerRef.current);
                 blurTimerRef.current = null;
             }
+            clearPendingViolation();
             document.removeEventListener('contextmenu', preventCopyPaste);
             document.removeEventListener('copy', preventCopyPaste);
             document.removeEventListener('cut', preventCopyPaste);
             document.removeEventListener('paste', preventCopyPaste);
             document.removeEventListener('selectstart', preventCopyPaste);
         };
-    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext, describeViolationForEvidence, requiresFullscreen, isMobileLimitedProctoring]);
+    }, [isExamActive, isGracePeriod, triggerViolationUI, logEventWithMedia, captureSnapshot, requestVideoEvidence, getEvidenceContext, describeViolationForEvidence, requiresFullscreen, isMobileLimitedProctoring, clearPendingViolation]);
 
     useEffect(() => {
 

@@ -1,12 +1,10 @@
 import React from "react";
 import ViolationModal from "@/components/ViolationModal";
 import ConfirmModal from "@/components/ConfirmModal";
-import LowLightLockModal from "@/components/LowLightLockModal";
 import OfflineLockModal from "@/components/OfflineLockModal";
 
 const ExamModals = ({
     isViolationModalOpen, isDisqualified, absentSeconds, violationCountDisplay, violationMessage, onViolationAcknowledge,
-    isLowLightLockOpen,
     isOfflineLockOpen, offlineSeconds, offlineGraceSeconds, offlineGraceRemaining, hasOfflineGraceExpired, queuedFinishState,
     isConfirmOpen, setIsConfirmOpen, confirmMessage, onAutoSubmit,
     isDownloadModalOpen, onDownloadCancel, onDownloadConfirm,
@@ -24,7 +22,6 @@ const ExamModals = ({
                 isDisqualified={isDisqualified}
                 absentSeconds={visibleAbsentSeconds}
             />
-            <LowLightLockModal isOpen={!!isLowLightLockOpen} />
             <OfflineLockModal
                 isOpen={!!isOfflineLockOpen}
                 offlineSeconds={offlineSeconds}

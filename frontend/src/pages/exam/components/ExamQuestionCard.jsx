@@ -10,12 +10,12 @@ const ExamQuestionCard = ({
     onOptionSelect, onToggleFlag, onPrev, onNext, onFinish
 }) => {
     return (
-        <Card className="flex-1 flex flex-col min-h-[500px] border-zinc-100 shadow-sm">
+        <Card className="min-w-0 flex-1 flex flex-col min-h-[500px] overflow-hidden border-zinc-100 shadow-sm">
             <div className="border-b border-zinc-50 px-8 py-6 flex justify-between items-center bg-zinc-50/30 rounded-t-xl">
                 <span className="text-sm font-semibold text-zinc-500 uppercase">{currentQuestion?.category?.name || 'UMUM'}</span>
                 <span className="text-sm font-medium text-zinc-400">Soal {currentIdx + 1} / {totalQuestions}</span>
             </div>
-            <div className="p-8 flex-1 overflow-y-auto bg-white relative">
+            <div className="min-w-0 p-8 flex-1 overflow-y-auto overflow-x-hidden bg-white relative">
                 {fetchingQuestion && (
                     <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center gap-3">
                         <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
@@ -24,10 +24,10 @@ const ExamQuestionCard = ({
                 )}
                 {currentQuestion ? (
                     <>
-                        <div className="prose max-w-none mb-8">
+                        <div className="prose max-w-none mb-8 min-w-0 overflow-x-hidden">
                             <QuestionRenderer htmlContent={currentQuestion.question_text} />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl min-w-0">
                             {currentQuestion.options.map((opt, idx) => {
                                 const isSelected = answers[currentQuestion.id] === opt.id;
                                 return (
@@ -45,7 +45,9 @@ const ExamQuestionCard = ({
                                                 isSelected ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-200 text-zinc-400",
                                                 isSavingAnswer && isSelected && "animate-pulse"
                                             )}>{String.fromCharCode(65 + idx)}</div>
-                                            <OptionRenderer htmlContent={opt.option_text} isSelected={isSelected} />
+                                            <div className="min-w-0 flex-1">
+                                                <OptionRenderer htmlContent={opt.option_text} isSelected={isSelected} />
+                                            </div>
                                         </div>
                                     </div>
                                 )

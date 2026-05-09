@@ -71,7 +71,8 @@ api.interceptors.response.use(
             }
         }
 
-        if (error.response?.status === 403 && error.response?.data?.code === 'EXAM_ALREADY_FINISHED') {
+        const isExamFinishFlow = error.config?.url?.includes('/exam/finish') || error.config?.url?.includes('/exam/upload-recording');
+        if (error.response?.status === 403 && error.response?.data?.code === 'EXAM_ALREADY_FINISHED' && !isExamFinishFlow) {
             window.dispatchEvent(new CustomEvent('app-error', { detail: { status: 403 } }));
         }
 

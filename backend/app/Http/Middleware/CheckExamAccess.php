@@ -18,8 +18,14 @@ class CheckExamAccess
         }
 
         $attempt = $user->latestExamAttempt;
+        $allowCompletedAttemptWrite = $request->is('api/exam/finish') || $request->is('api/exam/upload-recording');
 
-        if ($attempt && in_array($attempt->status, ProctoringEventCatalog::completedAttemptStatuses(), true) && !$request->isMethod('get')) {
+        if (
+            $attempt
+            && in_array($attempt->status, ProctoringEventCatalog::completedAttemptStatuses(), true)
+            && !$request->isMethod('get')
+            && !$allowCompletedAttemptWrite
+        ) {
             return response()->json([
                 'message' => 'Anda sudah menyelesaikan ujian ini.',
                 'code' => 'EXAM_ALREADY_FINISHED'
