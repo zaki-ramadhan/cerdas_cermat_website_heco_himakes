@@ -7,6 +7,10 @@ const GlobalAlerts = ({
     hasActiveTask, isTaskAlertVisible, setIsTaskAlertVisible, activeJobsCount,
     showSuccessAlert, setShowSuccessAlert
 }) => {
+    const pendingQueueLabel = activeJobsCount === 1
+        ? "1 proses email masih menunggu di antrean."
+        : `${activeJobsCount} proses email masih menunggu di antrean.`;
+
     return (
         <div className="fixed bottom-4 inset-x-0 md:inset-x-auto md:right-4 z-[60] flex flex-col items-center md:items-end gap-3 select-none pointer-events-none px-4">
             <AnimatePresence mode="popLayout">
@@ -53,8 +57,8 @@ const GlobalAlerts = ({
                                 <Loader2 size={20} className="animate-spin" />
                             </div>
                             <div className="flex-1 text-left">
-                                <p className="text-[13px] font-bold text-zinc-900 tracking-tight leading-none">Mengirim Laporan...</p>
-                                <p className="text-[11px] text-zinc-500 font-medium mt-2 leading-relaxed">{activeJobsCount} email tersisa di antrean.</p>
+                                <p className="text-[13px] font-bold text-zinc-900 tracking-tight leading-none">Antrean Email Sedang Diproses</p>
+                                <p className="text-[11px] text-zinc-500 font-medium mt-2 leading-relaxed">{pendingQueueLabel}</p>
                             </div>
                         </div>
                     </motion.div>

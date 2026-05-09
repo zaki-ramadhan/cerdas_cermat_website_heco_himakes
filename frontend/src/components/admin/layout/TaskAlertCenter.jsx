@@ -11,6 +11,9 @@ const TaskAlertCenter = ({ showInfoAlert, setShowInfoAlert, infoMessage }) => {
     const queueStatus = useAdminQueueStatusQuery({ enabled: !!localStorage.getItem("token") });
     const hasActiveTask = queueStatus.hasActiveTask;
     const activeJobsCount = queueStatus.activeJobsCount;
+    const pendingQueueLabel = activeJobsCount === 1
+        ? "1 proses email masih menunggu di antrean."
+        : `${activeJobsCount} proses email masih menunggu di antrean.`;
 
     useEffect(() => {
         const isActive = hasActiveTask;
@@ -71,8 +74,8 @@ const TaskAlertCenter = ({ showInfoAlert, setShowInfoAlert, infoMessage }) => {
                             <button onClick={() => setIsVisible(false)} className="absolute top-2 right-2 p-1 text-zinc-400 hover:text-zinc-900 rounded-full opacity-0 group-hover:opacity-100 transition-all cursor-pointer"><X size={14} /></button>
                             <div className="h-9 w-9 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100 shrink-0"><Loader2 size={18} className="animate-spin" /></div>
                             <div className="flex-1 text-left">
-                                <p className="text-[13px] font-bold text-zinc-900 tracking-tight">Mengirim Laporan...</p>
-                                <p className="text-[11px] text-zinc-500 font-medium mt-0.5 leading-relaxed">{activeJobsCount} job masih menunggu di antrean.</p>
+                                <p className="text-[13px] font-bold text-zinc-900 tracking-tight">Antrean Email Sedang Diproses</p>
+                                <p className="text-[11px] text-zinc-500 font-medium mt-0.5 leading-relaxed">{pendingQueueLabel}</p>
                             </div>
                         </div>
                     </motion.div>

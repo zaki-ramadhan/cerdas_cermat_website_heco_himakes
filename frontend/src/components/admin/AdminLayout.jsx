@@ -105,10 +105,10 @@ const AdminLayout = () => {
 
         setIsConfirmLoading(true);
         setConfirmLoadingActionId(actionId);
+        setIsConfirmOpen(false);
 
         try {
             await action();
-            setIsConfirmOpen(false);
         } catch (err) {
             console.error("Action failed:", err);
         } finally {
