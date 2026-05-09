@@ -77,8 +77,8 @@ class ExamQuestionController extends Controller
             return response()->json(['message' => 'Sesi tidak valid.'], 403);
         }
 
-        $question = Question::with(['category', 'options' => function ($q) use ($attempt) {
-            $q->select('id', 'question_id', 'option_text')->inRandomOrder($attempt->id);
+        $question = Question::with(['category', 'options' => function ($q) {
+            $q->select('id', 'question_id', 'option_text')->orderBy('id');
         }])->findOrFail($id);
 
         return response()->json($question);
