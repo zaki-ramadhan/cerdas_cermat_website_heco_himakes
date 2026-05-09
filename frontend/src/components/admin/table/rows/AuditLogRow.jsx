@@ -34,8 +34,30 @@ const AuditLogRow = ({ item, index, currentPage, itemsPerPage }) => {
         return "bg-blue-50 text-blue-700 border-blue-100";
     };
 
+    const sanitizeAuditText = (value) => {
+        if (value == null) return "-";
+
+        const text = String(value);
+        if (!text) return "-";
+
+        if (typeof window === "undefined" || typeof document === "undefined") {
+            return text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || "-";
+        }
+
+        const parser = document.createElement("textarea");
+        parser.innerHTML = text;
+
+        const plainText = parser.value
+            .replace(/<[^>]*>/g, " ")
+            .replace(/\u00a0/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        return plainText || "-";
+    };
+
     const parseDetails = (details) => {
-        if (!details || typeof details !== "string") return { summary: details || "-" };
+        if (!details || typeof details !== "string") return { summary: sanitizeAuditText(details || "-") };
 
         try {
             const parsed = JSON.parse(details);
@@ -50,13 +72,13 @@ const AuditLogRow = ({ item, index, currentPage, itemsPerPage }) => {
                 const fields = Array.isArray(parsed.fields) && parsed.fields.length > 0
                     ? ` Field: ${parsed.fields.join(", ")}.`
                     : "";
-                return { summary: `${summary}${fields}`.trim() };
+                return { summary: sanitizeAuditText(`${summary}${fields}`.trim()) };
             }
         } catch (e) {
             // ignore malformed legacy details
         }
 
-        return { summary: details };
+        return { summary: sanitizeAuditText(details) };
     };
 
     const detailText = parseDetails(item.details).summary;

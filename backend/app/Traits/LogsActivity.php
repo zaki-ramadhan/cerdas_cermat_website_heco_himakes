@@ -242,6 +242,24 @@ trait LogsActivity
         return Str::limit((string) $value, 80);
     }
 
+    protected function sanitizeActivityText(?string $value, int $limit = 120): ?string
+    {
+        if (!filled($value)) {
+            return null;
+        }
+
+        $plainText = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plainText = strip_tags($plainText);
+        $plainText = preg_replace('/\s+/u', ' ', str_replace("\xc2\xa0", ' ', $plainText));
+        $plainText = trim((string) $plainText);
+
+        if ($plainText === '') {
+            return null;
+        }
+
+        return Str::limit($plainText, $limit);
+    }
+
     protected function activityLogLabelValue(): ?string
     {
         if ($this instanceof Setting) {
@@ -255,7 +273,7 @@ trait LogsActivity
         foreach (['name', 'code', 'email', 'key', 'question_text', 'title'] as $field) {
             $value = $this->getAttribute($field);
             if (filled($value)) {
-                return Str::limit((string) $value, 120);
+                return $this->sanitizeActivityText((string) $value, 120);
             }
         }
 
