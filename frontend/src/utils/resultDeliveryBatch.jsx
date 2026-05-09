@@ -5,8 +5,8 @@ import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 export const startResultDeliveryBatch = async ({ mode = "remaining", onQueued } = {}) => {
     const loadingToastId = toast.loading(
         mode === "all"
-            ? "Menjadwalkan kirim ulang seluruh hasil ujian..."
-            : "Menjadwalkan pengiriman hasil ujian..."
+            ? "Menyiapkan kirim ulang email hasil ujian..."
+            : "Menyiapkan pengiriman email hasil ujian..."
     );
 
     try {
@@ -17,7 +17,7 @@ export const startResultDeliveryBatch = async ({ mode = "remaining", onQueued } 
         const message = res.data?.message
             || (mode === "all"
                 ? "Antrean kirim ulang seluruh hasil dimulai."
-                : "Antrean pengiriman hasil dimulai.");
+                : "Antrean pengiriman email hasil dimulai.");
 
         if (dispatched) {
             toast.update(loadingToastId, {
@@ -39,7 +39,7 @@ export const startResultDeliveryBatch = async ({ mode = "remaining", onQueued } 
         }
     } catch (err) {
         toast.update(loadingToastId, {
-            render: err.response?.data?.message || "Gagal memulai pengiriman",
+            render: err.response?.data?.message || "Gagal memulai pengiriman email hasil ujian",
             type: "error",
             isLoading: false,
             autoClose: 4000,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\EmailProgressUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Jobs\SendExamResultsJob;
@@ -357,8 +358,29 @@ class ExamResultController extends Controller
                 'queued_count' => 0,
                 'mode' => $mode,
             ], $mode === 'all'
-                ? 'Belum ada hasil ujian selesai yang dapat dikirim ulang.'
-                : 'Semua hasil ujian yang tersedia sudah pernah dikirim.');
+                ? 'Belum ada email hasil ujian selesai yang dapat dikirim ulang.'
+                : 'Semua email hasil ujian yang tersedia sudah pernah dikirim.');
+        }
+
+        try {
+            broadcast(new EmailProgressUpdated([
+                'total' => $deliverableCount,
+                'current' => 0,
+                'processed' => 0,
+                'sent' => 0,
+                'failed' => 0,
+                'is_finished' => false,
+                'stage' => 'preparing',
+                'message' => $mode === 'all'
+                    ? "Menyiapkan kirim ulang email hasil ujian untuk {$deliverableCount} peserta..."
+                    : "Menyiapkan email hasil ujian untuk {$deliverableCount} peserta...",
+                'type' => 'result',
+                'mode' => $mode,
+            ]));
+        } catch (\Throwable $e) {
+            Log::warning('Exam result controller progress broadcast failed', [
+                'message' => $e->getMessage(),
+            ]);
         }
 
         SendExamResultsJob::dispatch($lockKey, $mode);
@@ -379,7 +401,7 @@ class ExamResultController extends Controller
             'queued_count' => $deliverableCount,
             'mode' => $mode,
         ], $mode === 'all'
-            ? 'Proses kirim ulang seluruh hasil ujian dimulai.'
-            : 'Proses pengiriman hasil ujian dimulai.');
+            ? 'Persiapan kirim ulang email hasil ujian dimulai.'
+            : 'Persiapan pengiriman email hasil ujian dimulai.');
     }
 }

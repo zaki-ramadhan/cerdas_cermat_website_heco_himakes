@@ -103,6 +103,7 @@ class SendIndividualParticipantResultJob implements ShouldQueue
                 'sent' => $sent,
                 'failed' => $failed,
                 'is_finished' => $isFinished,
+                'stage' => $isFinished ? 'finished' : 'processing',
                 'message' => $message,
                 'type' => 'result',
             ]));

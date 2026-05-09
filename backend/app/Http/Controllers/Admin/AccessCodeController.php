@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\EmailProgressUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\AccessCode;
 use App\Traits\HandlesTrash;
@@ -170,13 +171,32 @@ class AccessCodeController extends Controller
                 return $this->error('Antrean pengiriman untuk kode akses ini baru saja dibuat. Tunggu beberapa saat sebelum mencoba lagi.', 429);
             }
 
+            try {
+                broadcast(new EmailProgressUpdated([
+                    'total' => count($userIds),
+                    'current' => 0,
+                    'processed' => 0,
+                    'sent' => 0,
+                    'failed' => 0,
+                    'is_finished' => false,
+                    'stage' => 'preparing',
+                    'message' => 'Menyiapkan email kode akses untuk ' . count($userIds) . ' peserta...',
+                    'type' => 'access_code',
+                ]));
+            } catch (\Throwable $e) {
+                \Log::warning('Access code controller progress broadcast failed', [
+                    'message' => $e->getMessage(),
+                    'access_code_id' => $accessCode->id,
+                ]);
+            }
+
             SendAccessCodeJob::dispatch($accessCode, $userIds, $lockKey);
             $this->logActivity(
                 'SEND',
                 'AccessCode',
                 "Menjadwalkan pengiriman kode akses {$accessCode->code} ke " . count($userIds) . " peserta."
             );
-            return $this->success([ 'total' => count($userIds) ], 'Antrean pengiriman kode akses dibuat.');
+            return $this->success([ 'total' => count($userIds) ], 'Persiapan pengiriman email kode akses dimulai.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {

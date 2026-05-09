@@ -66,19 +66,46 @@ class SendAccessCodeJob implements ShouldQueue
                 return false;
             })->values();
 
-            if ($users->isEmpty()) return;
+            if ($users->isEmpty()) {
+                try {
+                    broadcast(new EmailProgressUpdated([
+                        'total' => 0,
+                        'current' => 0,
+                        'processed' => 0,
+                        'sent' => 0,
+                        'failed' => 0,
+                        'is_finished' => true,
+                        'stage' => 'finished',
+                        'message' => 'Tidak ada email kode akses yang dapat diproses.',
+                        'type' => 'access_code',
+                    ]));
+                } catch (\Throwable $e) {
+                    Log::warning('Empty access code batch progress broadcast failed', [
+                        'message' => $e->getMessage(),
+                        'access_code_id' => $accessCode?->id,
+                    ]);
+                }
+                return;
+            }
 
             $total = $users->count();
             $batchId = 'access_' . time();
             $progressKey = 'access_code_progress_' . $batchId;
-            Cache::put($progressKey, 0, now()->addHours(2));
+            Cache::put("{$progressKey}:processed", 0, now()->addHours(2));
+            Cache::put("{$progressKey}:sent", 0, now()->addHours(2));
+            Cache::put("{$progressKey}:failed", 0, now()->addHours(2));
 
             try {
                 broadcast(new EmailProgressUpdated([
-                    'total'   => $total,
-                    'current' => 1,
-                    'message' => "Menyiapkan pengiriman kode akses ke $total peserta...",
-                    'type'    => 'access_code'
+                    'total' => $total,
+                    'current' => 0,
+                    'processed' => 0,
+                    'sent' => 0,
+                    'failed' => 0,
+                    'is_finished' => false,
+                    'stage' => 'processing',
+                    'message' => "Memulai pengiriman email kode akses untuk {$total} peserta...",
+                    'type' => 'access_code',
                 ]));
             } catch (\Throwable $e) {
                 Log::warning('Access code progress broadcast failed', [

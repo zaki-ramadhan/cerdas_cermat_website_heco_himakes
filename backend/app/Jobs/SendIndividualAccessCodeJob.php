@@ -43,7 +43,7 @@ class SendIndividualAccessCodeJob implements ShouldQueue
                 'user_id' => $this->user->id ?? null,
                 'access_code_id' => $this->accessCode->id ?? null,
             ]);
-            $this->updateProgress();
+            $this->updateProgress(false);
             return;
         }
 
@@ -54,24 +54,43 @@ class SendIndividualAccessCodeJob implements ShouldQueue
                 'email' => $freshUser->email,
                 'reason' => $assessment['reason'],
             ]);
-            $this->updateProgress();
+            $this->updateProgress(false);
             return;
         }
 
         Mail::to($freshUser->email)->send(new AccessCodeMail($freshUser, $freshCode));
-        $this->updateProgress();
+        $this->updateProgress(true);
     }
 
-    private function updateProgress(): void
+    private function updateProgress(bool $wasSent = false): void
     {
-        $current = Cache::increment($this->progressKey);
+        $processedKey = "{$this->progressKey}:processed";
+        $sentKey = "{$this->progressKey}:sent";
+        $failedKey = "{$this->progressKey}:failed";
+
+        $current = Cache::increment($processedKey);
+        $wasSent ? Cache::increment($sentKey) : Cache::increment($failedKey);
+
+        $sent = (int) Cache::get($sentKey, 0);
+        $failed = (int) Cache::get($failedKey, 0);
+        $isFinished = $current >= $this->total;
+        $message = $isFinished
+            ? ($failed > 0
+                ? "Batch email kode akses selesai diproses: {$sent} diteruskan ke server email, {$failed} gagal."
+                : "Batch email kode akses selesai diproses. {$sent} email diteruskan ke server email.")
+            : "Memproses email kode akses... ({$current}/{$this->total})";
 
         try {
             broadcast(new \App\Events\EmailProgressUpdated([
-                'total'   => $this->total,
+                'total' => $this->total,
                 'current' => $current,
-                'message' => "Mengirim kode akses... ($current/{$this->total})",
-                'type'    => 'access_code'
+                'processed' => $current,
+                'sent' => $sent,
+                'failed' => $failed,
+                'is_finished' => $isFinished,
+                'stage' => $isFinished ? 'finished' : 'processing',
+                'message' => $message,
+                'type' => 'access_code',
             ]));
         } catch (\Throwable $e) {
             Log::warning('Individual access code progress broadcast failed', [
@@ -81,14 +100,16 @@ class SendIndividualAccessCodeJob implements ShouldQueue
             ]);
         }
 
-        if ($current >= $this->total) {
-            Cache::forget($this->progressKey);
+        if ($isFinished) {
+            Cache::forget($processedKey);
+            Cache::forget($sentKey);
+            Cache::forget($failedKey);
         }
     }
 
     public function failed(Throwable $e): void
     {
         Log::error("Failed to send access code email to {$this->user->email}: " . $e->getMessage());
-        $this->updateProgress();
+        $this->updateProgress(false);
     }
 }

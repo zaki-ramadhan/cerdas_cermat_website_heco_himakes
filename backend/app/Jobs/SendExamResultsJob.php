@@ -33,9 +33,11 @@ class SendExamResultsJob implements ShouldQueue
                 'processed' => 0,
                 'sent' => 0,
                 'failed' => 0,
+                'is_finished' => false,
+                'stage' => 'preparing',
                 'message' => $this->mode === 'all'
-                    ? 'Menyiapkan kirim ulang seluruh hasil ujian...'
-                    : 'Menyiapkan pengiriman hasil ujian yang tersisa...',
+                    ? 'Menyiapkan kirim ulang email hasil ujian...'
+                    : 'Menyiapkan pengiriman email hasil ujian yang tersisa...',
                 'type' => 'result',
                 'mode' => $this->mode,
             ]));

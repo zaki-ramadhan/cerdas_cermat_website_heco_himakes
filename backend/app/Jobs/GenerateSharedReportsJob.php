@@ -31,12 +31,12 @@ class GenerateSharedReportsJob implements ShouldQueue
     public function handle(ExamService $service): void
     {
         try {
-            $this->updateProgress(0, 'Mengambil dan mengolah data peringkat...', 0, 0, 0);
+            $this->updateProgress(0, 'Mengambil dan mengolah data email hasil ujian...', 0, 0, 0, 'preparing');
 
             $processedData = $service->getLeaderboardData();
 
             if ($processedData->isEmpty()) {
-                $this->updateProgress(0, 'Belum ada data hasil ujian yang siap dikirim.', 0, 0, 0);
+                $this->updateProgress(0, 'Belum ada data email hasil ujian yang siap dikirim.', 0, 0, 0, 'finished', true);
                 return;
             }
 
@@ -73,7 +73,7 @@ class GenerateSharedReportsJob implements ShouldQueue
             if ($deliverableItems->isEmpty()) {
                 $this->updateProgress(0, $this->mode === 'all'
                     ? 'Belum ada hasil peserta selesai yang dapat dikirim ulang.'
-                    : 'Semua hasil peserta yang tersedia sudah terkirim.');
+                    : 'Semua email hasil peserta yang tersedia sudah terkirim.', 0, 0, 0, 'finished', true);
                 return;
             }
 
@@ -95,7 +95,8 @@ class GenerateSharedReportsJob implements ShouldQueue
                 "Memulai {$batchLabel} untuk {$total} peserta...",
                 $total,
                 0,
-                0
+                0,
+                'processing'
             );
 
             foreach ($deliverableItems as $item) {
@@ -104,7 +105,7 @@ class GenerateSharedReportsJob implements ShouldQueue
 
         } catch (\Exception $e) {
             Log::error("GenerateSharedReportsJob Failed: " . $e->getMessage());
-            $this->updateProgress(0, 'Terjadi kesalahan saat menyiapkan laporan.');
+            $this->updateProgress(0, 'Terjadi kesalahan saat menyiapkan email hasil ujian.', 0, 0, 0, 'finished', true);
             throw $e;
         } finally {
             if ($this->lockKey) {
@@ -113,7 +114,7 @@ class GenerateSharedReportsJob implements ShouldQueue
         }
     }
 
-    private function updateProgress($current, $message, $total = 100, $sent = 0, $failed = 0)
+    private function updateProgress($current, $message, $total = 100, $sent = 0, $failed = 0, string $stage = 'processing', bool $isFinished = false)
     {
         try {
             broadcast(new EmailProgressUpdated([
@@ -122,6 +123,8 @@ class GenerateSharedReportsJob implements ShouldQueue
                 'processed' => $current,
                 'sent' => $sent,
                 'failed' => $failed,
+                'is_finished' => $isFinished,
+                'stage' => $stage,
                 'message' => $message,
                 'type' => 'result',
                 'mode' => $this->mode,

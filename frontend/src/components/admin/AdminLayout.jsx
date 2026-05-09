@@ -16,6 +16,35 @@ import NotificationCenter from "./layout/NotificationCenter";
 import SystemStatusDropdown from "./layout/SystemStatusDropdown";
 import TaskAlertCenter from "./layout/TaskAlertCenter";
 
+const getEmailProgressMeta = (type) => {
+    switch (type) {
+        case "access_code":
+            return {
+                noun: "email kode akses",
+                preparing: "Sistem sedang menyiapkan batch email kode akses.",
+                progress: "email kode akses",
+            };
+        case "result":
+            return {
+                noun: "email hasil ujian",
+                preparing: "Sistem sedang menyiapkan batch email hasil ujian.",
+                progress: "email hasil ujian",
+            };
+        case "maintenance":
+            return {
+                noun: "email pemeliharaan",
+                preparing: "Sistem sedang menyiapkan batch email pemeliharaan.",
+                progress: "email pemeliharaan",
+            };
+        default:
+            return {
+                noun: "email",
+                preparing: "Sistem sedang menyiapkan batch email.",
+                progress: "email",
+            };
+    }
+};
+
 const AdminLayout = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -100,11 +129,12 @@ const AdminLayout = () => {
     const emailProcessedCount = Number(emailProgress?.processed ?? emailProgress?.current ?? 0);
     const emailSentCount = Number(emailProgress?.sent ?? 0);
     const emailFailedCount = Number(emailProgress?.failed ?? 0);
-    const emailProgressPercent = emailProgress?.total ? Math.min(100, Math.round((emailProcessedCount / emailProgress.total) * 100)) : 0;
+    const emailProgressMeta = getEmailProgressMeta(emailProgress?.type);
+    const emailProgressStage = emailProgress?.stage ?? "processing";
+    const emailProgressPercent = emailProgress?.total ? Math.min(100, Math.round((emailProcessedCount / emailProgress.total) * 100)) : (emailProgressStage === "preparing" ? 10 : 0);
     const emailProgressRemaining = emailProgress?.total
         ? Math.max(0, emailProgress.total - emailProcessedCount)
         : 0;
-    const emailProgressLabel = emailProgress?.type === 'access_code' ? 'kode akses' : 'email hasil';
 
     const progressToastId = useRef(null);
 
@@ -115,14 +145,16 @@ const AdminLayout = () => {
             .listen('.violation.logged', (event) => {
             })
             .listen('.email.progress', (event) => {
-                const { total, current, processed, message, type, failed = 0, is_finished = false } = event.data;
+                const { total, current, processed, message, type, failed = 0, is_finished = false, stage = "processing" } = event.data;
                 setEmailProgress(event.data);
 
-                if (type === 'result' || type === 'access_code') {
+                if (type === 'result' || type === 'access_code' || type === 'maintenance') {
                     const processedCount = Number(processed ?? current ?? 0);
                     const totalCount = Number(total ?? 0);
                     const failedCount = Number(failed ?? 0);
-                    const isOngoing = !is_finished && processedCount < totalCount;
+                    const isPreparing = stage === "preparing";
+                    const isOngoing = isPreparing || (!is_finished && (totalCount === 0 || processedCount < totalCount));
+                    const toastType = isOngoing ? "info" : (failedCount > 0 ? "warning" : "success");
 
                     if (!progressToastId.current) {
                         progressToastId.current = toast.info(message, {
@@ -135,7 +167,7 @@ const AdminLayout = () => {
                     } else {
                         toast.update(progressToastId.current, {
                             render: message,
-                            type: isOngoing ? "info" : (failedCount > 0 ? "warning" : "success"),
+                            type: toastType,
                             autoClose: isOngoing ? false : 5000,
                         });
 
@@ -212,21 +244,30 @@ const AdminLayout = () => {
                         <div className="max-w-7xl mx-auto w-full px-4 md:px-8 py-2 flex flex-col gap-1 animate-in slide-in-from-top duration-300">
                             <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-zinc-500">
                                 <span>{emailProgress.message}</span>
-                                <span>{emailProgressPercent}%</span>
+                                <span>{emailProgressStage === "preparing" ? "Menyiapkan" : `${emailProgressPercent}%`}</span>
                             </div>
-                            <div className="flex items-center justify-between text-[11px] text-zinc-500 font-medium">
-                                <span>{emailProcessedCount}/{emailProgress.total} {emailProgressLabel} diproses</span>
-                                <span>{emailProgressRemaining} tersisa di batch ini</span>
-                            </div>
-                            {emailProgress?.type === 'result' && (
+                            {emailProgressStage === "preparing" ? (
                                 <div className="flex items-center justify-between text-[11px] text-zinc-500 font-medium">
-                                    <span>{emailSentCount} diteruskan ke server email</span>
-                                    <span>{emailFailedCount} gagal diproses</span>
+                                    <span>{emailProgressMeta.preparing}</span>
+                                    <span>{emailProgress?.total ? `${emailProgress.total} email target` : "Menunggu antrean siap"}</span>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-between text-[11px] text-zinc-500 font-medium">
+                                    <span>{emailProcessedCount}/{emailProgress.total} {emailProgressMeta.progress} diproses</span>
+                                    <span>{emailProgressRemaining} tersisa di batch ini</span>
                                 </div>
                             )}
-                            {emailProgress?.type === 'result' && (
+                            {(emailProgress?.total > 0 || emailSentCount > 0 || emailFailedCount > 0) && (
                                 <div className="text-[10px] text-zinc-400 font-medium">
-                                    Status selesai di sini berarti email sudah diproses aplikasi dan diteruskan ke server email. Inbox peserta masih bisa tertunda beberapa menit atau masuk folder spam.
+                                    <div className="flex items-center justify-between gap-3 text-[11px] text-zinc-500 font-medium">
+                                        <span>{emailSentCount} {emailProgressMeta.noun} diteruskan ke server email</span>
+                                        <span>{emailFailedCount} gagal diproses</span>
+                                    </div>
+                                    {emailProgress?.type === 'result' && (
+                                        <div className="mt-1">
+                                            Status selesai di sini berarti email hasil ujian sudah diproses aplikasi dan diteruskan ke server email. Inbox peserta masih bisa tertunda beberapa menit atau masuk folder spam.
+                                        </div>
+                                    )}
                                 </div>
                             )}
                             <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
