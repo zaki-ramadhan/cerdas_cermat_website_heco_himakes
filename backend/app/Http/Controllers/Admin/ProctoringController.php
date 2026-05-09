@@ -9,6 +9,7 @@ use App\Support\ViolationPenaltySettings;
 use App\Support\ProctoringEventCatalog;
 use App\Support\ProctoringMediaStorage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -186,6 +187,7 @@ class ProctoringController extends Controller
         $status = $request->query('status', 'all');
         $simulation = $request->query('simulation') === 'true';
         $accessCodeId = $request->query('access_code_id', 'all');
+        $trash = $request->query('trash') === 'true';
         $excludedEvents = $excludeEvidenceOnly
             ? array_values(array_unique(array_merge(
                 ProctoringEventCatalog::passiveListEvents(),
@@ -193,8 +195,17 @@ class ProctoringController extends Controller
             )))
             : ProctoringEventCatalog::passiveListEvents();
 
-        $query = ProctoringLog::with(['attempt.user:id,name,email', 'attempt.accessCode:id,code', 'media'])
-            ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status) {
+        $query = ProctoringLog::with([
+                'attempt' => fn($q) => $trash ? $q->withTrashed() : $q,
+                'attempt.user:id,name,email',
+                'attempt.accessCode:id,code',
+                'media',
+            ])
+            ->whereHas('attempt', function ($q) use ($simulation, $accessCodeId, $status, $trash) {
+                if ($trash) {
+                    $q->onlyTrashed();
+                }
+
                 $q->where('is_simulation', $simulation);
 
                 if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
@@ -266,10 +277,11 @@ class ProctoringController extends Controller
         $status = $request->query('status', 'all');
         $simulation = $request->query('simulation') === 'true';
         $accessCodeId = $request->query('access_code_id', 'all');
+        $trash = $request->query('trash') === 'true';
         $formalViolationExcludedEvents = ProctoringEventCatalog::excludedFromViolationCount();
         $detailExcludedEvents = ProctoringEventCatalog::passiveListEvents();
 
-        $query = ExamAttempt::query()
+        $query = ($trash ? ExamAttempt::onlyTrashed() : ExamAttempt::query())
             ->select('exam_attempts.*')
             ->where('is_simulation', $simulation)
             ->whereHas('proctoringLogs', function ($q) use ($formalViolationExcludedEvents) {
@@ -571,5 +583,148 @@ class ProctoringController extends Controller
             Log::error('Proctoring Summary Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal memuat ringkasan pelanggaran'], 500);
         }
+    }
+
+    public function destroy(Request $request, $id)
+    {
+        try {
+            $attempt = ExamAttempt::withTrashed()->findOrFail($id);
+
+            if ($request->query('force') === 'true') {
+                DB::transaction(function () use ($attempt) {
+                    $attempt->answers()->delete();
+                    $attempt->proctoringLogs()->delete();
+                    $attempt->forceDelete();
+                });
+
+                (new DashboardController())->broadcastStats();
+
+                return response()->json(['message' => 'Data pelanggaran berhasil dihapus permanen.']);
+            }
+
+            $attempt->delete();
+            (new DashboardController())->broadcastStats();
+
+            return response()->json(['message' => 'Data pelanggaran berhasil dipindahkan ke tempat sampah.']);
+        } catch (\Exception $e) {
+            Log::error('Destroy Proctoring Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal menghapus data pelanggaran'], 500);
+        }
+    }
+
+    public function restore($id)
+    {
+        try {
+            $attempt = ExamAttempt::onlyTrashed()->findOrFail($id);
+            $attempt->restore();
+
+            (new DashboardController())->broadcastStats();
+
+            return response()->json(['message' => 'Data pelanggaran berhasil dipulihkan.']);
+        } catch (\Exception $e) {
+            Log::error('Restore Proctoring Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal memulihkan data pelanggaran'], 500);
+        }
+    }
+
+    public function cleanup(Request $request)
+    {
+        $type = $request->input('type');
+
+        try {
+            return match ($type) {
+                'restore_all' => $this->restoreAllViolationAttempts(),
+                'all_trash' => $this->purgeTrashedViolationAttempts(),
+                'finished' => $this->trashViolationAttemptsByStatus(ProctoringEventCatalog::finishedAttemptStatuses()),
+                'cheated' => $this->trashViolationAttemptsByStatus(['cheated']),
+                'all' => $this->trashViolationAttemptsByStatus(ProctoringEventCatalog::completedAttemptStatuses()),
+                default => response()->json(['message' => 'Kriteria pembersihan pelanggaran tidak valid.'], 422),
+            };
+        } catch (\Exception $e) {
+            Log::error('Cleanup Proctoring Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal memproses pembersihan pelanggaran'], 500);
+        }
+    }
+
+    private function baseViolationAttemptQuery(bool $onlyTrashed = false)
+    {
+        $query = $onlyTrashed ? ExamAttempt::onlyTrashed() : ExamAttempt::query();
+
+        return $query->whereHas('proctoringLogs', function ($q) {
+            $q->whereNotIn('event_type', ProctoringEventCatalog::excludedFromViolationCount());
+        });
+    }
+
+    private function trashViolationAttemptsByStatus(array $statuses)
+    {
+        $query = $this->baseViolationAttemptQuery()
+            ->whereIn('status', $statuses)
+            ->whereNull('deleted_at');
+
+        $count = (clone $query)->count();
+
+        if ($count === 0) {
+            return response()->json([
+                'message' => 'Tidak ada data pelanggaran yang sesuai untuk dipindahkan ke tempat sampah.',
+                'data' => ['processed_count' => 0],
+            ]);
+        }
+
+        $query->delete();
+        (new DashboardController())->broadcastStats();
+
+        return response()->json([
+            'message' => "{$count} data pelanggaran dipindahkan ke tempat sampah.",
+            'data' => ['processed_count' => $count],
+        ]);
+    }
+
+    private function purgeTrashedViolationAttempts()
+    {
+        $attempts = $this->baseViolationAttemptQuery(true)->get();
+        $count = $attempts->count();
+
+        if ($count === 0) {
+            return response()->json([
+                'message' => 'Tempat sampah data pelanggaran sudah kosong.',
+                'data' => ['processed_count' => 0],
+            ]);
+        }
+
+        DB::transaction(function () use ($attempts) {
+            $attempts->each(function (ExamAttempt $attempt) {
+                $attempt->answers()->delete();
+                $attempt->proctoringLogs()->delete();
+                $attempt->forceDelete();
+            });
+        });
+
+        (new DashboardController())->broadcastStats();
+
+        return response()->json([
+            'message' => "{$count} data pelanggaran dihapus permanen dari tempat sampah.",
+            'data' => ['processed_count' => $count],
+        ]);
+    }
+
+    private function restoreAllViolationAttempts()
+    {
+        $attempts = $this->baseViolationAttemptQuery(true)->get();
+        $count = $attempts->count();
+
+        if ($count === 0) {
+            return response()->json([
+                'message' => 'Tidak ada data pelanggaran di tempat sampah untuk dipulihkan.',
+                'data' => ['restored_count' => 0],
+            ]);
+        }
+
+        $attempts->each->restore();
+        (new DashboardController())->broadcastStats();
+
+        return response()->json([
+            'message' => "{$count} data pelanggaran berhasil dipulihkan.",
+            'data' => ['restored_count' => $count],
+        ]);
     }
 }

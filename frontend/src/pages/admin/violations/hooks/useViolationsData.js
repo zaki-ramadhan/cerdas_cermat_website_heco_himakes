@@ -59,6 +59,7 @@ const buildStandaloneRecordingRow = (log, index) => {
 
     return {
         ...log,
+        row_id: log?.exam_attempt_id ?? log?.id,
         event_type: isSessionRecordingReason(log?.details?.reason) ? SESSION_RECORDING_EVENT : log?.event_type,
         original_event_type: log?.event_type,
         name: log.attempt?.user?.name ?? "Unknown",
@@ -122,6 +123,7 @@ const groupViolationLogs = (rawLogs = []) => {
 
         const row = {
             ...log,
+            row_id: log?.exam_attempt_id ?? log?.id,
             name: log.attempt?.user?.name ?? "Unknown",
             email: log.attempt?.user?.email ?? "-",
             evidence_media: [],
@@ -179,6 +181,7 @@ export const useViolationsData = () => {
         return viewMode === "summary"
             ? rawData.map(item => ({
                 ...item,
+                row_id: item.id,
                 name: item.user?.name || "Unknown",
                 email: item.user?.email || "-",
                 last_violation: item.latest_displayed_violation_at || item.last_violation_at || item.updated_at,

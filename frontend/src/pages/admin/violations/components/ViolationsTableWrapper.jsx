@@ -19,6 +19,8 @@ const ViolationsTableWrapper = ({
     handleDetail,
     onCopy,
     handleDelete,
+    handleRestore,
+    isTrashMode,
 }) => {
     const [selectedItem, setSelectedItem] = useState(null);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -49,6 +51,8 @@ const ViolationsTableWrapper = ({
                 onDetail={handleDetail || internalHandleDetail}
                 onCopy={onCopy}
                 onDelete={handleDelete}
+                onRestore={handleRestore}
+                isTrashMode={isTrashMode}
             />
             <DetailModal
                 isOpen={isDetailModalOpen}

@@ -6,6 +6,7 @@ import AdminTable from "@/components/admin/AdminTable";
 import Pagination from "@/components/admin/Pagination";
 import DetailModal from "@/components/admin/DetailModal";
 import StateDisplay from "@/components/admin/StateDisplay";
+import TrashCleanupModal from "@/components/admin/TrashCleanupModal";
 
 import ResultsHeader from "./results/components/ResultsHeader";
 import ResultsToolbar from "./results/components/ResultsToolbar";
@@ -14,6 +15,7 @@ import ResultsBulkActions from "./results/components/ResultsBulkActions";
 import { useResultsData } from "./results/hooks/useResultsData";
 import { useResultsActions } from "./results/hooks/useResultsActions";
 import { useResultsSelection } from "./results/hooks/useResultsSelection";
+import { useAdminTrash } from "@/hooks/useAdminTrash";
 
 const Results = () => {
     const { user, askConfirmation, handleCopy } = useOutletContext();
@@ -29,15 +31,16 @@ const Results = () => {
         sortConfig, setSortConfig, currentPage, setCurrentPage,
         itemsPerPage, setItemsPerPage, categories, isSortLoading,
         setIsSortLoading, isFilterLoading, setIsFilterLoading,
-        isInitialized
+        isInitialized, isTrashMode, setIsTrashMode, trashItemsCount
     } = dataHook;
 
     const {
         selectedIds, setSelectedIds, isBulkMode, setIsBulkMode,
         handleSelectAll, toggleSelection
-    } = useResultsSelection(debouncedSearch, filterStatus, sortConfig, filterAccessCode);
+    } = useResultsSelection(debouncedSearch, filterStatus, filterViolation, sortConfig, filterAccessCode, isTrashMode);
 
-    const { handleDelete, handleBulkDelete, handleExport: handleExportResults, handleSend } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus, user);
+    const { handleDelete, handleBulkDelete, handleExport: handleExportResults, handleSend, handleRestore } = useResultsActions(fetchData, askConfirmation, dataHook.checkQueueStatus, user);
+    const trash = useAdminTrash("/admin/exam-results", fetchData);
 
     const handleDetail = (item) => {
         setSelectedItem(item);
@@ -52,29 +55,35 @@ const Results = () => {
                     onRefresh={() => fetchData(true)}
                     onExport={() => handleExportResults({
                         search: debouncedSearch || "",
+                        status: filterStatus || "all",
                         accessCodeId: filterAccessCode || "all",
                         violationStatus: filterViolation || "all",
                         sortKey: sortConfig.key,
                         sortDir: sortConfig.direction,
                         simulation: false,
-                    })}
+                    })} 
                     onSendResults={handleSend}
                     hasActiveTask={dataHook.hasActiveTask}
-                    hasData={totalServerItems > 0}
+                    hasData={!isTrashMode && totalServerItems > 0}
                 />
             </div>
 
             <ResultsToolbar
                 searchTerm={searchTerm} setSearchTerm={setSearchTerm}
+                filterStatus={filterStatus} setFilterStatus={setFilterStatus}
                 filterViolation={filterViolation} setFilterViolation={setFilterViolation}
                 accessCodes={accessCodes} filterAccessCode={filterAccessCode} setFilterAccessCode={setFilterAccessCode}
                 sortConfig={sortConfig} setSortConfig={setSortConfig}
-                categories={categories}
-                isBulkMode={isBulkMode} setIsBulkMode={setIsBulkMode} setSelectedIds={setSelectedIds}
                 loading={loading}
                 isSortLoading={isSortLoading} setIsSortLoading={setIsSortLoading}
                 isFilterLoading={isFilterLoading} setIsFilterLoading={setIsFilterLoading}
                 setCurrentPage={setCurrentPage}
+                onOpenCleanup={trash.handleCleanupOpen}
+                isTrashMode={isTrashMode}
+                setIsTrashMode={setIsTrashMode}
+                isSuperAdmin={user?.role === "super_admin"}
+                hasTrashData={trashItemsCount > 0}
+                hasActiveData={totalServerItems > 0}
             />
 
             <AnimatePresence>
@@ -82,7 +91,7 @@ const Results = () => {
                     <ResultsBulkActions
                         selectedIds={selectedIds}
                         onClearSelection={() => setSelectedIds([])}
-                        onBulkDelete={() => handleBulkDelete(selectedIds, data, setSelectedIds, setIsBulkMode)}
+                        onBulkDelete={() => handleBulkDelete(selectedIds, data, setSelectedIds, setIsBulkMode, isTrashMode)}
                     />
                 )}
             </AnimatePresence>
@@ -106,13 +115,15 @@ const Results = () => {
                         isInitialized={isInitialized}
                         currentPage={currentPage}
                         itemsPerPage={itemsPerPage}
+                        isTrashMode={isTrashMode}
                         isBulkMode={isBulkMode}
                         selectedIds={selectedIds}
                         onSelect={toggleSelection}
                         onSelectAll={handleSelectAll}
                         onDetail={handleDetail}
                         onCopy={handleCopy}
-                        onDelete={(id) => handleDelete(id, data)}
+                        onDelete={(id) => handleDelete(id, data, isTrashMode)}
+                        onRestore={(id) => handleRestore(id, data)}
                     />
                     {!isError && totalServerItems > 0 && (
                         <div className="border-t border-zinc-100 mt-2">
@@ -137,6 +148,7 @@ const Results = () => {
                 user={user}
                 loading={loading}
             />
+            <TrashCleanupModal trash={trash} targetName="hasil ujian" />
         </div>
     );
 };

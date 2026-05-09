@@ -23,7 +23,8 @@ const ParticipantBaseRow = ({
     extraColumns = [],
     setPreviewMedia,
 }) => {
-    const handleRowClick = () => isBulkMode && onSelect && onSelect(item.id);
+    const rowId = item.row_id ?? item.id;
+    const handleRowClick = () => isBulkMode && onSelect && onSelect(rowId);
     const email = item.email || item.user?.email || item.attempt?.user?.email;
     const name = item.name || item.user?.name || item.attempt?.user?.name || "Unknown";
 
@@ -37,7 +38,7 @@ const ParticipantBaseRow = ({
             )}
         >
             <TableTd.Checkbox
-                id={item.id}
+                id={rowId}
                 isSelected={isSelected}
                 isBulkMode={isBulkMode}
                 onSelect={onSelect}
@@ -86,13 +87,13 @@ const ParticipantBaseRow = ({
             <TableTd align="center">
                 <TableActions>
                     {isTrashMode ? (
-                        onRestore && <TableActions.Restore onClick={() => onRestore(item.id)} />
+                        onRestore && <TableActions.Restore onClick={() => onRestore(rowId)} />
                     ) : (
                         <>
                             {onDetail && <TableActions.Detail onClick={() => onDetail(item)} />}
                             {onDelete && (
                                 <TableActions.Delete
-                                    onClick={() => onDelete(item.id)}
+                                    onClick={() => onDelete(rowId)}
                                     title="Hapus"
                                 />
                             )}

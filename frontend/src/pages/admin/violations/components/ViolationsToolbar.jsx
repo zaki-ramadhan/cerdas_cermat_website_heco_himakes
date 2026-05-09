@@ -1,6 +1,7 @@
 import React from "react";
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List, RotateCcw, ShieldAlert, Trash2 } from "lucide-react";
 import AdminToolbar from "@/components/admin/AdminToolbar";
+import { TrashManagementDropdown } from "@/components/admin/AdminToolbar";
 import { SegmentedControl } from "@/components/ui";
 
 const ViolationsToolbar = ({
@@ -12,7 +13,13 @@ const ViolationsToolbar = ({
     searchTerm, setSearchTerm,
     loading,
     setCurrentPage,
-    isDataEmpty
+    isDataEmpty,
+    onOpenCleanup,
+    isTrashMode,
+    setIsTrashMode,
+    isSuperAdmin,
+    hasTrashData = false,
+    hasActiveData = false,
 }) => {
     const viewOptions = [
         { v: "summary", l: "Ringkasan", icon: <LayoutGrid size={14} /> },
@@ -52,6 +59,18 @@ const ViolationsToolbar = ({
         }))
     ];
 
+    const cleanupOptions = isTrashMode
+        ? [
+            { v: "restore_all", l: "Pulihkan Semua Data Pelanggaran", icon: <RotateCcw size={14} />, targetsTrash: true },
+            { v: "all_trash", l: "Kosongkan Tempat Sampah", icon: <Trash2 size={14} />, targetsTrash: true },
+        ]
+        : [
+            { v: "finished", l: "Pindahkan Pelanggaran Selesai", icon: <ShieldAlert size={14} />, requiresActiveData: true },
+            { v: "cheated", l: "Pindahkan Diskualifikasi", icon: <ShieldAlert size={14} />, requiresActiveData: true },
+            { v: "all", l: "Pindahkan Semua Data Pelanggaran", icon: <Trash2 size={14} />, requiresActiveData: true },
+            { v: "all_trash", l: "Kosongkan Tempat Sampah", icon: <Trash2 size={14} />, targetsTrash: true },
+        ];
+
     return (
         <div className="space-y-3">
             <SegmentedControl
@@ -83,6 +102,16 @@ const ViolationsToolbar = ({
                     currentValue={String(filterAccessCode || "all")}
                     onValueChange={(val) => { setFilterAccessCode(val); setCurrentPage(1); }}
                     isActive={String(filterAccessCode || "all") !== "all"}
+                />
+
+                <TrashManagementDropdown
+                    isTrashMode={isTrashMode}
+                    setIsTrashMode={setIsTrashMode}
+                    cleanupOptions={isSuperAdmin ? cleanupOptions : []}
+                    onCleanupSelect={onOpenCleanup}
+                    onSearchClear={setSearchTerm}
+                    hasTrashData={hasTrashData}
+                    hasActiveData={hasActiveData}
                 />
             </AdminToolbar>
         </div>

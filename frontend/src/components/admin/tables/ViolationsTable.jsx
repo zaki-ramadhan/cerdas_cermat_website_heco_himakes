@@ -17,12 +17,16 @@ const ViolationsTable = ({
     onSelectAll,
     onDetail,
     onDelete,
+    onRestore,
+    isTrashMode = false,
     violationViewMode,
     setPreviewMedia,
     currentPage,
     itemsPerPage
 }) => {
-    const isAllSelected = data.length > 0 && data.every(item => selectedIds.includes(item.id));
+    const rowIds = data.map((item) => item.row_id ?? item.id);
+    const uniqueRowIds = Array.from(new Set(rowIds));
+    const isAllSelected = uniqueRowIds.length > 0 && uniqueRowIds.every((id) => selectedIds.includes(id));
     const columnCount = isBulkMode ? 8 : 7;
 
     const summaryColumns = [
@@ -63,7 +67,7 @@ const ViolationsTable = ({
                             <input
                                 type="checkbox"
                                 checked={isAllSelected}
-                                onChange={() => onSelectAll(data.map(d => d.id), !isAllSelected)}
+                                onChange={() => onSelectAll(uniqueRowIds, !isAllSelected)}
                                 className="w-4 h-4 text-blue-600 border-zinc-300 rounded cursor-pointer"
                             />
                         </TableTh>
@@ -93,14 +97,16 @@ const ViolationsTable = ({
                 ) : (
                     data.map((item, index) => (
                         <ParticipantBaseRow
-                            key={item.id}
+                            key={`${item.row_id ?? item.id}-${index}`}
                             item={item}
                             index={index}
                             isBulkMode={isBulkMode}
-                            isSelected={selectedIds.includes(item.id)}
+                            isSelected={selectedIds.includes(item.row_id ?? item.id)}
                             onSelect={onSelect}
                             onDetail={onDetail}
                             onDelete={onDelete}
+                            onRestore={onRestore}
+                            isTrashMode={isTrashMode}
                             currentPage={currentPage}
                             itemsPerPage={itemsPerPage}
                             extraColumns={violationViewMode === "summary" ? summaryColumns : detailColumns}

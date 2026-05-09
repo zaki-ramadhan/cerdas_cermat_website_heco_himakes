@@ -43,6 +43,18 @@ class BulkActionController extends Controller
             });
     }
 
+    private function purgeAttempt(ExamAttempt $attempt, bool $force = false): void
+    {
+        if ($force) {
+            $attempt->answers()->delete();
+            $attempt->proctoringLogs()->delete();
+            $attempt->forceDelete();
+            return;
+        }
+
+        $attempt->delete();
+    }
+
     private function getRestoreConflict(string $target, $item): ?string
     {
         return match ($target) {
@@ -101,6 +113,7 @@ class BulkActionController extends Controller
                 'categories'   => Category::withTrashed(),
                 'access-codes' => AccessCode::withTrashed(),
                 'results'      => ExamAttempt::withTrashed(),
+                'violations', 'proctoring-summary' => ExamAttempt::withTrashed(),
                 default        => null
             };
 
@@ -145,6 +158,12 @@ class BulkActionController extends Controller
 
                         if ($target === 'categories' && $force && $item instanceof Category) {
                             $this->purgeCategoryQuestions($item);
+                        }
+
+                        if (in_array($target, ['results', 'violations', 'proctoring-summary'], true) && $item instanceof ExamAttempt) {
+                            $this->purgeAttempt($item, $force);
+                            $result['success']++;
+                            continue;
                         }
 
                         $force ? $item->forceDelete() : $item->delete();
@@ -228,9 +247,8 @@ class BulkActionController extends Controller
                 'admins'       => User::where('role', 'admin'),
                 'questions'    => Question::query(),
                 'categories'   => Category::query(),
-                'results'      => ExamAttempt::whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses()),
-                'violations'   => ProctoringLog::query(),
-                'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn(
+                'results'      => ExamAttempt::whereIn('status', ProctoringEventCatalog::completedAttemptStatuses()),
+                'violations', 'proctoring-summary' => ExamAttempt::whereHas('proctoringLogs', fn($q) => $q->whereNotIn(
                     'event_type',
                     ProctoringEventCatalog::excludedFromViolationCount()
                 )),
@@ -251,6 +269,47 @@ class BulkActionController extends Controller
                 }
             }
 
+            if ($target === 'results') {
+                if ($search) {
+                    $query->whereHas('user', fn($q) => $q
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%"));
+                }
+
+                if ($status !== 'all' && in_array($status, ProctoringEventCatalog::completedAttemptStatuses(), true)) {
+                    $query->where('status', $status);
+                }
+
+                $violationStatus = $request->query('violation_status', 'all');
+                if ($violationStatus === 'has_violation') {
+                    $query->whereHas('proctoringLogs', fn($q) => $q->whereNotIn(
+                        'event_type',
+                        ProctoringEventCatalog::excludedFromViolationCount()
+                    ));
+                } elseif ($violationStatus === 'no_violation') {
+                    $query->whereDoesntHave('proctoringLogs', fn($q) => $q->whereNotIn(
+                        'event_type',
+                        ProctoringEventCatalog::excludedFromViolationCount()
+                    ));
+                }
+            }
+
+            if (in_array($target, ['violations', 'proctoring-summary'], true)) {
+                if ($search) {
+                    $query->whereHas('user', fn($q) => $q
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%"));
+                }
+
+                if ($status === 'in_progress') {
+                    $query->where('status', 'in_progress');
+                } elseif ($status === 'finished') {
+                    $query->whereIn('status', ProctoringEventCatalog::finishedAttemptStatuses());
+                } elseif (in_array($status, ['cheated', 'violation'], true)) {
+                    $query->where('status', 'cheated');
+                }
+            }
+
             if ($target === 'questions') {
                 if ($search) $query->where('question_text', 'like', "%{$search}%");
                 if ($categoryId && $categoryId !== 'all') $query->where('category_id', $categoryId);
@@ -261,10 +320,8 @@ class BulkActionController extends Controller
             }
 
             if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
-                if (in_array($target, ['results', 'proctoring-summary'])) {
+                if (in_array($target, ['results', 'proctoring-summary', 'violations'], true)) {
                     $query->where('access_code_id', $accessCodeId);
-                } elseif ($target === 'violations') {
-                    $query->whereHas('attempt', fn($q) => $q->where('access_code_id', $accessCodeId));
                 }
             }
 

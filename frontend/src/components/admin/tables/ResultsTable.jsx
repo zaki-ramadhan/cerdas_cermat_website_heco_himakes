@@ -14,15 +14,32 @@ const ResultsTable = ({
     isLoading = false,
     onDetail,
     onDelete,
+    onRestore,
     currentPage,
-    itemsPerPage
+    itemsPerPage,
+    isTrashMode = false,
+    isBulkMode = false,
+    selectedIds = [],
+    onSelect,
+    onSelectAll,
 }) => {
-    const columnCount = 9;
+    const columnCount = isBulkMode ? 11 : 10;
+    const isAllSelected = data.length > 0 && data.every((item) => selectedIds.includes(item.id));
 
     return (
         <table className="w-full border-collapse">
             <thead>
                 <tr className="border-b border-zinc-100">
+                    {isBulkMode && (
+                        <TableTh isBulkColumn>
+                            <input
+                                type="checkbox"
+                                checked={isAllSelected}
+                                onChange={() => onSelectAll(data.map((item) => item.id), !isAllSelected)}
+                                className="w-4 h-4 text-blue-600 border-zinc-300 rounded cursor-pointer"
+                            />
+                        </TableTh>
+                    )}
                     <TableTh width="60px">No</TableTh>
                     <TableTh width="60px">Rank</TableTh>
                     <TableTh align="left" minWidth="200px">Nama Peserta</TableTh>
@@ -43,8 +60,20 @@ const ResultsTable = ({
                         return (
                             <tr
                                 key={item.id}
-                                className="transition-colors group text-zinc-700 border-b border-zinc-50 hover:bg-zinc-50/50"
+                                onClick={() => isBulkMode && onSelect?.(item.id)}
+                                className={cn(
+                                    "transition-colors group text-zinc-700 border-b border-zinc-50 hover:bg-zinc-50/50",
+                                    isBulkMode && "cursor-pointer",
+                                    selectedIds.includes(item.id) && "bg-blue-50/60"
+                                )}
                             >
+                                <TableTd.Checkbox
+                                    id={item.id}
+                                    isSelected={selectedIds.includes(item.id)}
+                                    isBulkMode={isBulkMode}
+                                    onSelect={() => onSelect?.(item.id)}
+                                />
+
                                 <TableTd.Number 
                                     index={index} 
                                     currentPage={currentPage} 
@@ -132,8 +161,14 @@ const ResultsTable = ({
 
                                 <TableTd align="center">
                                     <TableActions>
-                                        {onDetail && <TableActions.Detail onClick={() => onDetail(item)} title="Lihat Detail Jawaban" />}
-                                        {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} title="Hapus Hasil" />}
+                                        {isTrashMode ? (
+                                            onRestore && <TableActions.Restore onClick={() => onRestore(item.id)} title="Pulihkan Hasil" />
+                                        ) : (
+                                            <>
+                                                {onDetail && <TableActions.Detail onClick={() => onDetail(item)} title="Lihat Detail Jawaban" />}
+                                                {onDelete && <TableActions.Delete onClick={() => onDelete(item.id)} title="Hapus Hasil" />}
+                                            </>
+                                        )}
                                     </TableActions>
                                 </TableTd>
                             </tr>

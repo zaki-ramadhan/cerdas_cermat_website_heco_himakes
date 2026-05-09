@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api from "@/api/axios";
 
-export const useResultsSelection = (debouncedSearch, filterStatus, sortConfig, filterAccessCode) => {
+export const useResultsSelection = (debouncedSearch, filterStatus, filterViolation, sortConfig, filterAccessCode, isTrashMode) => {
     const [selectedIds, setSelectedIds] = useState([]);
     const [isBulkMode, setIsBulkMode] = useState(false);
 
@@ -11,7 +11,7 @@ export const useResultsSelection = (debouncedSearch, filterStatus, sortConfig, f
             const t = setTimeout(() => setSelectedIds([]), 0);
             return () => clearTimeout(t);
         }
-    }, [filterStatus, debouncedSearch, sortConfig, filterAccessCode, selectedIds.length]);
+    }, [filterStatus, filterViolation, debouncedSearch, sortConfig, filterAccessCode, isTrashMode, selectedIds.length]);
 
     const handleSelectAll = async (currentPageIds, shouldSelect) => {
         if (shouldSelect) {
@@ -21,6 +21,8 @@ export const useResultsSelection = (debouncedSearch, filterStatus, sortConfig, f
                     target: "results",
                     search: debouncedSearch,
                     status: filterStatus,
+                    violation_status: filterViolation,
+                    trash: isTrashMode ? "true" : "false",
                 });
                 if (filterAccessCode && filterAccessCode !== "all") {
                     params.set("access_code_id", String(filterAccessCode));

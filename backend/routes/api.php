@@ -120,14 +120,19 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         // Results & Exports (Static routes first)
         Route::get('/exam-results/export', [AdminResultController::class, 'export']);
+        Route::delete('/exam-results/cleanup', [AdminResultController::class, 'cleanup']);
         Route::get('/exam-results', [AdminResultController::class, 'index']);
         Route::get('/exam-results/{id}', [AdminResultController::class, 'show']);
         Route::delete('/participants/reset/{id}', [AdminResultController::class, 'reset']);
+        Route::post('/exam-results/restore/{id}', [AdminResultController::class, 'restore']);
 
         // Proctoring / Violations
         Route::get('/proctoring/export', [ProctoringController::class, 'export']);
         Route::get('/proctoring-summary', [ProctoringController::class, 'summary']);
         Route::get('/proctoring-logs', [ProctoringController::class, 'index']);
+        Route::delete('/proctoring/cleanup', [ProctoringController::class, 'cleanup']);
+        Route::delete('/proctoring/{id}', [ProctoringController::class, 'destroy']);
+        Route::post('/proctoring/restore/{id}', [ProctoringController::class, 'restore']);
 
         // System Settings & Bulk Actions
         Route::get('/settings', [SettingsController::class, 'index']);

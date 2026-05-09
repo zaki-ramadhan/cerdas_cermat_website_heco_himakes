@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -32,6 +33,7 @@ class ExamResultController extends Controller
             $sortKey = $request->query('sort_key', 'score');
             $sortDir = $request->query('sort_dir', 'desc');
             $trash   = $request->query('trash') === 'true';
+            $statusFilter = $request->query('status', 'all');
             $violationStatus = $request->query('violation_status', 'all');
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
@@ -39,10 +41,16 @@ class ExamResultController extends Controller
             $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
             $excludedListEvents = ProctoringEventCatalog::passiveListEvents();
 
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
+            $query = ($trash ? ExamAttempt::onlyTrashed() : ExamAttempt::query())
+                ->where('is_simulation', $simulation)
+                ->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
 
             if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
                 $query->where('access_code_id', $accessCodeId);
+            }
+
+            if ($statusFilter !== 'all' && in_array($statusFilter, ProctoringEventCatalog::completedAttemptStatuses(), true)) {
+                $query->where('status', $statusFilter);
             }
 
              $query->with([
@@ -117,15 +125,22 @@ class ExamResultController extends Controller
             $trash   = false;
             $simulation = $request->query('simulation') === 'true';
             $accessCodeId = $request->query('access_code_id', 'all');
+            $statusFilter = $request->query('status', 'all');
             $violationStatus = $request->query('violation_status', 'all');
             $sortKey = $request->query('sort_key', 'score');
             $sortDir = $request->query('sort_dir', 'desc');
 
             $excludedCountEvents = ProctoringEventCatalog::excludedFromViolationCount();
-            $query = $trash ? ExamAttempt::onlyTrashed() : ExamAttempt::where('is_simulation', $simulation)->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
+            $query = ($trash ? ExamAttempt::onlyTrashed() : ExamAttempt::query())
+                ->where('is_simulation', $simulation)
+                ->whereIn('status', ProctoringEventCatalog::completedAttemptStatuses());
 
             if ($accessCodeId !== 'all' && $accessCodeId !== null && $accessCodeId !== '') {
                 $query->where('access_code_id', $accessCodeId);
+            }
+
+            if ($statusFilter !== 'all' && in_array($statusFilter, ProctoringEventCatalog::completedAttemptStatuses(), true)) {
+                $query->where('status', $statusFilter);
             }
 
             $query->with(['user:id,name,email', 'accessCode:id,code'])
@@ -320,6 +335,80 @@ class ExamResultController extends Controller
             (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
             return $this->success(null, 'Hasil ujian berhasil dipulihkan');
         } catch (\Exception $e) { return $this->error('Gagal memulihkan hasil', 500, $e); }
+    }
+
+    public function cleanup(Request $request)
+    {
+        $type = $request->input('type');
+
+        try {
+            return match ($type) {
+                'restore_all' => $this->restoreAllResults(),
+                'all_trash' => $this->purgeTrashedResults(),
+                'submitted' => $this->trashResultsByStatus(['submitted']),
+                'forced_submitted' => $this->trashResultsByStatus(['forced_submitted']),
+                'cheated' => $this->trashResultsByStatus(['cheated']),
+                'all' => $this->trashResultsByStatus(ProctoringEventCatalog::completedAttemptStatuses()),
+                default => $this->error('Kriteria pembersihan hasil ujian tidak valid.', 422),
+            };
+        } catch (\Exception $e) {
+            return $this->error('Gagal memproses pembersihan hasil ujian', 500, $e);
+        }
+    }
+
+    private function trashResultsByStatus(array $statuses)
+    {
+        $query = ExamAttempt::query()
+            ->whereIn('status', $statuses)
+            ->whereNull('deleted_at');
+
+        $count = (clone $query)->count();
+
+        if ($count === 0) {
+            return $this->success(['processed_count' => 0], 'Tidak ada data hasil ujian yang sesuai untuk dipindahkan ke tempat sampah.');
+        }
+
+        $query->delete();
+        (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
+
+        return $this->success(['processed_count' => $count], "{$count} data hasil ujian dipindahkan ke tempat sampah.");
+    }
+
+    private function purgeTrashedResults()
+    {
+        $trashedAttempts = ExamAttempt::onlyTrashed()->get();
+        $count = $trashedAttempts->count();
+
+        if ($count === 0) {
+            return $this->success(['processed_count' => 0], 'Tempat sampah hasil ujian sudah kosong.');
+        }
+
+        DB::transaction(function () use ($trashedAttempts) {
+            $trashedAttempts->each(function (ExamAttempt $attempt) {
+                $attempt->answers()->delete();
+                $attempt->proctoringLogs()->delete();
+                $attempt->forceDelete();
+            });
+        });
+
+        (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
+
+        return $this->success(['processed_count' => $count], "{$count} data hasil ujian dihapus permanen dari tempat sampah.");
+    }
+
+    private function restoreAllResults()
+    {
+        $trashedAttempts = ExamAttempt::onlyTrashed()->get();
+        $count = $trashedAttempts->count();
+
+        if ($count === 0) {
+            return $this->success(['restored_count' => 0], 'Tidak ada data hasil ujian di tempat sampah untuk dipulihkan.');
+        }
+
+        $trashedAttempts->each->restore();
+        (new \App\Http\Controllers\Admin\DashboardController())->broadcastStats();
+
+        return $this->success(['restored_count' => $count], "{$count} data hasil ujian berhasil dipulihkan.");
     }
 
     public function sendBatchResults(Request $request)

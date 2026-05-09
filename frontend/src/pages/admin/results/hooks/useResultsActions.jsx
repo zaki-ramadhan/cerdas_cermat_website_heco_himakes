@@ -1,5 +1,6 @@
 import { toast } from "react-toastify";
 import api from "@/api/axios";
+import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 import { buildResultDeliveryConfirmation, startResultDeliveryBatch } from "@/utils/resultDeliveryBatch";
 
 export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, user) => {
@@ -12,53 +13,71 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, 
             },
         });
 
-    const handleDelete = async (id, data) => {
+    const handleDelete = async (id, data, isTrashMode = false) => {
         const item = data.find(p => p.id === id);
         if (!item) return;
 
         askConfirmation(
             async () => {
-                const toastId = toast.loading("Sedang menghapus data secara permanen...");
+                const toastId = toast.loading(isTrashMode ? "Sedang menghapus data secara permanen..." : "Sedang memindahkan hasil ke tempat sampah...");
                 try {
-                    await api.delete(`/admin/participants/reset/${id}?force=true`);
-                    toast.update(toastId, { render: "Hasil ujian berhasil dihapus permanen", type: "success", isLoading: false, autoClose: 3000 });
+                    await api.delete(`/admin/participants/reset/${id}${isTrashMode ? "?force=true" : ""}`);
+                    toast.update(toastId, {
+                        render: isTrashMode ? "Hasil ujian berhasil dihapus permanen" : "Hasil ujian berhasil dipindahkan ke tempat sampah",
+                        type: "success",
+                        isLoading: false,
+                        autoClose: 3000
+                    });
                     fetchData();
                 } catch (err) {
                     toast.update(toastId, { render: err.response?.data?.message || "Gagal menghapus hasil ujian", type: "error", isLoading: false, autoClose: 3000 });
                 }
             },
             {
-                title: "Hapus Hasil?",
+                title: isTrashMode ? "Hapus Permanen Hasil?" : "Buang Hasil ke Sampah?",
                 message: (
                     <div className="space-y-4 text-left">
-                        <p className="text-zinc-600 leading-relaxed text-xs md:text-sm">Hasil ujian dari peserta <strong>{item.user?.name}</strong> akan dihapus secara permanen.</p>
+                        <p className="text-zinc-600 leading-relaxed text-xs md:text-sm">
+                            Hasil ujian dari peserta <strong>{item.user?.name}</strong> akan {isTrashMode ? "dihapus secara permanen" : "dipindahkan ke tempat sampah"}.
+                        </p>
                         <ActionImpactNotice 
                             title="Dampak Penghapusan"
                             items={[
-                                { label: "Nilai", desc: "Seluruh skor dan poin peserta ini akan dimusnahkan." },
-                                { label: "Log", desc: "Rekaman kecurangan dan bukti media akan ikut terhapus." },
+                                { label: "Nilai", desc: `Seluruh skor dan poin peserta ini akan ${isTrashMode ? "dimusnahkan" : "diarsipkan ke sampah"}.` },
+                                { label: "Log", desc: `Rekaman kecurangan dan bukti media akan ${isTrashMode ? "ikut terhapus" : "ikut dipindahkan ke sampah"}.` },
                                 { label: "Status", desc: "Peserta dapat mengerjakan ulang jika token masih valid." }
                             ]}
                         />
                     </div>
                 ),
                 type: "danger",
-                confirmText: "Ya, Hapus Permanen"
+                confirmText: isTrashMode ? "Ya, Hapus Permanen" : "Ya, Pindahkan"
             }
         );
     };
 
-    const handleBulkDelete = async (ids, data, setSelectedIds, setIsBulkMode) => {
+    const handleBulkDelete = async (ids, data, setSelectedIds, setIsBulkMode, isTrashMode = false) => {
         askConfirmation(
             async () => {
-                const toastId = toast.loading(`Sedang menghapus ${ids.length} data secara permanen...`);
+                const toastId = toast.loading(
+                    isTrashMode
+                        ? `Sedang menghapus permanen ${ids.length} hasil ujian...`
+                        : `Sedang memindahkan ${ids.length} hasil ujian ke tempat sampah...`
+                );
                 try {
-                    await api.post('/admin/bulk-action', {
-                        action: 'delete_permanently',
-                        ids: ids,
-                        type: 'results'
+                    await api.post(`/admin/bulk-action${isTrashMode ? "?force=true" : ""}`, {
+                        type: 'delete',
+                        target: 'results',
+                        ids,
                     });
-                    toast.update(toastId, { render: `${ids.length} data berhasil dihapus permanen`, type: "success", isLoading: false, autoClose: 3000 });
+                    toast.update(toastId, {
+                        render: isTrashMode
+                            ? `${ids.length} hasil ujian berhasil dihapus permanen`
+                            : `${ids.length} hasil ujian berhasil dipindahkan ke tempat sampah`,
+                        type: "success",
+                        isLoading: false,
+                        autoClose: 3000
+                    });
                     setSelectedIds([]);
                     setIsBulkMode(false);
                     fetchData();
@@ -67,27 +86,68 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, 
                 }
             },
             {
-                title: `Hapus ${ids.length} Hasil?`,
+                title: isTrashMode ? `Hapus Permanen ${ids.length} Hasil?` : `Buang ${ids.length} Hasil ke Sampah?`,
                 message: (
                     <div className="space-y-4 text-left">
-                        <p className="text-zinc-600 leading-relaxed text-xs md:text-sm">Anda akan menghapus <strong>{ids.length} data hasil ujian</strong> terpilih secara massal.</p>
+                        <p className="text-zinc-600 leading-relaxed text-xs md:text-sm">
+                            Anda akan {isTrashMode ? "menghapus permanen" : "memindahkan ke tempat sampah"} <strong>{ids.length} data hasil ujian</strong> terpilih secara massal.
+                        </p>
                         <ActionImpactNotice 
                             title="Peringatan Aksi Masal"
                             items={[
-                                { label: "Data", desc: "Seluruh Nilai, Jawaban, dan Log terpilih akan dimusnahkan." },
-                                { label: "Status", desc: "Tindakan ini permanen dan tidak dapat dibatalkan." }
+                                { label: "Data", desc: `Seluruh nilai, jawaban, dan log terpilih akan ${isTrashMode ? "dimusnahkan" : "diarsipkan ke sampah"}.` },
+                                { label: "Status", desc: isTrashMode ? "Tindakan ini permanen dan tidak dapat dibatalkan." : "Data masih bisa dipulihkan lagi dari tempat sampah." }
                             ]}
                         />
                     </div>
                 ),
                 type: "danger",
-                confirmText: "Ya, Hapus Semua"
+                confirmText: isTrashMode ? "Ya, Hapus Permanen" : "Ya, Pindahkan"
+            }
+        );
+    };
+
+    const handleRestore = async (id, data) => {
+        const item = data.find((result) => result.id === id);
+        if (!item) return;
+
+        askConfirmation(
+            async () => {
+                const toastId = toast.loading("Sedang memulihkan hasil ujian...");
+                try {
+                    await api.post(`/admin/exam-results/restore/${id}`);
+                    toast.update(toastId, { render: "Hasil ujian berhasil dipulihkan", type: "success", isLoading: false, autoClose: 3000 });
+                    fetchData();
+                } catch (err) {
+                    toast.update(toastId, { render: err.response?.data?.message || "Gagal memulihkan hasil ujian", type: "error", isLoading: false, autoClose: 3000 });
+                }
+            },
+            {
+                title: "Pulihkan Hasil Ujian?",
+                message: (
+                    <div className="space-y-3 text-left">
+                        <p className="text-zinc-600 text-xs md:text-sm">
+                            Hasil ujian milik <strong>{item.user?.name}</strong> akan dikembalikan ke daftar aktif.
+                        </p>
+                        <ActionImpactNotice
+                            type="success"
+                            title="Informasi Pemulihan"
+                            items={[
+                                { label: "Nilai", desc: "Skor, penalti, dan status pengiriman hasil akan aktif kembali." },
+                                { label: "Audit", desc: "Log pelanggaran dan bukti terkait ikut kembali terlihat di panel admin." },
+                            ]}
+                        />
+                    </div>
+                ),
+                type: "success",
+                confirmText: "Ya, Pulihkan",
             }
         );
     };
 
     const handleExport = async ({
         search = '',
+        status = 'all',
         accessCodeId = 'all',
         violationStatus = 'all',
         sortKey = 'newest',
@@ -100,6 +160,7 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, 
                 responseType: 'blob',
                 params: {
                     search,
+                    status,
                     access_code_id: accessCodeId,
                     violation_status: violationStatus,
                     sort_key: sortKey,
@@ -145,5 +206,5 @@ export const useResultsActions = (fetchData, askConfirmation, checkQueueStatus, 
         );
     };
 
-    return { handleDelete, handleBulkDelete, handleExport, handleSend };
+    return { handleDelete, handleBulkDelete, handleExport, handleSend, handleRestore };
 };
