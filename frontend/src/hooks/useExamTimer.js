@@ -6,6 +6,10 @@ export const useExamTimer = (initialTime, isActive, onTimeUp) => {
     const notifiedThresholds = useRef(new Set());
 
     useEffect(() => {
+        notifiedThresholds.current.clear();
+    }, [initialTime]);
+
+    useEffect(() => {
         if (!isActive) return undefined;
 
         const interval = setInterval(() => {
@@ -16,27 +20,29 @@ export const useExamTimer = (initialTime, isActive, onTimeUp) => {
                 }
 
                 const nextTime = prev - 1;
-                const midTime = Math.floor(initialTime / 2);
-                const warningTime = Math.floor(initialTime * 0.15);
-
                 const thresholds = [
-                    { time: midTime, label: '50% (Setengah Waktu)' },
-                    { time: warningTime, label: '15% (Waktu Hampir Habis)' },
-                    { time: 300, label: '5 Menit' },
-                    { time: 60, label: '1 Menit' }
+                    { time: 900, label: '15 menit', level: 'info' },
+                    { time: 300, label: '5 menit', level: 'warning' },
+                    { time: 60, label: '1 menit', level: 'error' }
                 ];
 
                 thresholds.forEach((threshold) => {
                     if (nextTime === threshold.time && !notifiedThresholds.current.has(threshold.time) && threshold.time > 0) {
-                        toast.warn(
-                            `Peringatan Waktu!\nSisa waktu ujian Anda tinggal ${threshold.label}.`,
-                            {
-                                toastId: `time-alert-${threshold.time}`,
-                                position: "top-center",
-                                autoClose: 5000,
-                                style: { whiteSpace: 'pre-line' }
-                            }
-                        );
+                        const message = `Sisa waktu ujian Anda tinggal ${threshold.label}.`;
+                        const options = {
+                            toastId: `time-alert-${threshold.time}`,
+                            position: "top-center",
+                            autoClose: threshold.time <= 60 ? 6000 : 5000,
+                        };
+
+                        if (threshold.level === 'error') {
+                            toast.error(message, options);
+                        } else if (threshold.level === 'warning') {
+                            toast.warning(message, options);
+                        } else {
+                            toast.info(message, options);
+                        }
+
                         notifiedThresholds.current.add(threshold.time);
                     }
                 });
