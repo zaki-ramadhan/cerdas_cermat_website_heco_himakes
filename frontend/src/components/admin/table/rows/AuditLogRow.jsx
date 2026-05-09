@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/utils/utils";
+import MathContent from "@/components/MathContent";
 
 const AuditLogRow = ({ item, index, currentPage, itemsPerPage }) => {
     const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
@@ -109,9 +110,10 @@ const AuditLogRow = ({ item, index, currentPage, itemsPerPage }) => {
             </td>
             
             <td className="px-6 py-4 text-xs text-zinc-600 max-w-sm leading-relaxed" title={detailText}>
-                <div className="line-clamp-2 break-words">
-                    {detailText}
-                </div>
+                <MathContent
+                    content={detailText}
+                    className="line-clamp-2 break-words text-xs leading-relaxed text-zinc-600 [&_p]:m-0 [&_.katex-display]:my-0.5 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
+                />
             </td>
         </tr>
     );
