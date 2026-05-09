@@ -100,21 +100,25 @@ const AdminLayout = () => {
         setIsConfirmOpen(true);
     };
 
-    const runConfirmAction = async (action, actionId = "confirm") => {
+    const runConfirmAction = (action, actionId = "confirm") => {
         if (!action) return;
 
-        setIsConfirmLoading(true);
-        setConfirmLoadingActionId(actionId);
         setIsConfirmOpen(false);
+        setConfirmAction(null);
 
-        try {
-            await action();
-        } catch (err) {
-            console.error("Action failed:", err);
-        } finally {
-            setIsConfirmLoading(false);
-            setConfirmLoadingActionId(null);
-        }
+        window.setTimeout(async () => {
+            setIsConfirmLoading(true);
+            setConfirmLoadingActionId(actionId);
+
+            try {
+                await action();
+            } catch (err) {
+                console.error("Action failed:", err);
+            } finally {
+                setIsConfirmLoading(false);
+                setConfirmLoadingActionId(null);
+            }
+        }, 0);
     };
 
     const showProcessInfo = (msg) => {
