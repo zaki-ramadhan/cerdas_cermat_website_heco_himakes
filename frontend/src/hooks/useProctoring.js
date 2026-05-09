@@ -300,9 +300,9 @@ export const useProctoring = (
             blurTimerRef.current = setTimeout(() => {
                 blurTimerRef.current = null;
                 if (!document.hidden) {
-                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true, activationDelayMs: 350 });
+                    handleStartViolation('window_blur', 'Fokus window hilang!', 'warning', { trackAbsent: true, activationDelayMs: 180 });
                 }
-            }, 180);
+            }, 100);
         };
 
         const handleFocus = () => {

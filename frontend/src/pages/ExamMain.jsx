@@ -52,23 +52,38 @@ const ExamMain = () => {
     const syncTimeRef = React.useRef(null);
     const syncAbsentSecondsRef = React.useRef(null);
     const absentSecondsRef = React.useRef(0);
+    const screenShareEndHandlerRef = React.useRef(null);
 
     React.useEffect(() => {
-        if (window.examScreenStream) {
-            setScreenStream(window.examScreenStream);
+        const screenStream = window.examScreenStream;
+        const screenTrack = screenStream?.getVideoTracks?.()?.[0] || null;
 
-            window.examScreenStream.getVideoTracks()[0].onended = () => {
+        if (screenStream && screenTrack) {
+            setScreenStream(screenStream);
+
+            const handleScreenShareEnded = () => {
                 const currentExam = examRef.current;
-                if (currentExam && !currentExam.isExamComplete && !currentExam.submitting && !currentExam.isDisqualified) {
-                    const message = "Berbagi layar berhenti. Aktifkan ulang berbagi layar untuk melanjutkan sesi ujian.";
-                    persistResumeNotice(message);
-                    try {
-                        sessionStorage.setItem('exam_resume_required', '1');
-                    } catch (e) { /* ignore storage errors */ }
-                    toast.error(message, { autoClose: 3500 });
-                    setTimeout(() => navigate('/exam/prep'), 1200);
+                const isFinalExamState = !currentExam
+                    || currentExam.isExamComplete
+                    || currentExam.submitting
+                    || currentExam.isDisqualified
+                    || !!currentExam.queuedFinishState;
+
+                if (isFinalExamState) {
+                    return;
                 }
+
+                const message = "Berbagi layar berhenti. Aktifkan ulang berbagi layar untuk melanjutkan sesi ujian.";
+                persistResumeNotice(message);
+                try {
+                    sessionStorage.setItem('exam_resume_required', '1');
+                } catch (e) { /* ignore storage errors */ }
+                toast.error(message, { autoClose: 3500 });
+                setTimeout(() => navigate('/exam/prep'), 1200);
             };
+
+            screenShareEndHandlerRef.current = handleScreenShareEnded;
+            screenTrack.onended = handleScreenShareEnded;
         } else if (!isMobileLimitedProctoring && !import.meta.env.DEV) {
             const message = "Layar tidak dibagikan. Silakan aktifkan ulang berbagi layar untuk melanjutkan sesi ujian.";
             persistResumeNotice(message);
@@ -78,7 +93,25 @@ const ExamMain = () => {
             toast.error(message);
             setTimeout(() => navigate('/exam/prep'), 3000);
         }
+
+        return () => {
+            if (screenTrack && screenTrack.onended === screenShareEndHandlerRef.current) {
+                screenTrack.onended = null;
+            }
+            screenShareEndHandlerRef.current = null;
+        };
     }, [setScreenStream, navigate, isMobileLimitedProctoring, persistResumeNotice]);
+
+    React.useEffect(() => {
+        if (!exam.isExamComplete && !exam.submitting && !exam.isDisqualified && !exam.queuedFinishState) {
+            return;
+        }
+
+        const screenTrack = window.examScreenStream?.getVideoTracks?.()?.[0] || null;
+        if (screenTrack && screenTrack.onended === screenShareEndHandlerRef.current) {
+            screenTrack.onended = null;
+        }
+    }, [exam.isExamComplete, exam.submitting, exam.isDisqualified, exam.queuedFinishState]);
 
     const handleSyncTime = React.useCallback((t) => syncTimeRef.current?.(t), []);
     const handleSyncAbsentSeconds = React.useCallback((s) => syncAbsentSecondsRef.current?.(s), []);
