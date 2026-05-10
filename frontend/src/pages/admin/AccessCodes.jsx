@@ -9,6 +9,7 @@ import AccessCodesToolbar from "./access-codes/components/AccessCodesToolbar";
 import { useAccessCodesData } from "./access-codes/hooks/useAccessCodesData";
 import { useAccessCodesActions } from "./access-codes/hooks/useAccessCodesActions";
 import { useAdminTrash } from "@/hooks/useAdminTrash";
+import { toJakartaDateTimeLocalValue } from "@/utils/utils";
 
 const AccessCodes = () => {
 	const { user, askConfirmation } = useOutletContext();
@@ -39,7 +40,9 @@ const AccessCodes = () => {
         setEditMode(true);
         setFormData({
             ...item,
-            code: formatCode(item.code)
+            code: formatCode(item.code),
+            start_at: toJakartaDateTimeLocalValue(item.start_at),
+            expires_at: toJakartaDateTimeLocalValue(item.expires_at),
         });
         setErrors({});
         setIsModalOpen(true);

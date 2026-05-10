@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { cn } from '@/utils/utils';
+import { cn, isPastDateTime } from '@/utils/utils';
 
 const EXAM_STATUS_MAP = {
     in_progress: { text: "Sedang Ujian", color: "bg-blue-50 text-blue-700 border-blue-100" },
@@ -54,7 +54,7 @@ export const StatusBadge = ({ type, status, category, usage, limit, isActive = t
 
         case 'access-codes': {
             const isFull = limit > 0 && usage >= limit;
-            const isExpired = expiresAt && new Date(expiresAt) <= new Date();
+            const isExpired = expiresAt && isPastDateTime(expiresAt);
 
             if (!isActive) {
                 content = { text: "Dinonaktifkan", color: "bg-zinc-100 text-zinc-500 border-zinc-200" };

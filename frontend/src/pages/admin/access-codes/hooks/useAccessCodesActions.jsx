@@ -4,6 +4,7 @@ import api from "@/api/axios";
 import { useAdminActions } from "@/hooks/useAdminActions";
 import ActionImpactNotice from "@/components/admin/ActionImpactNotice";
 import { clearLocalEmailProgress, emitLocalEmailProgress } from "@/utils/emailProgressEvents";
+import { fromJakartaDateTimeLocalValue } from "@/utils/utils";
 
 export const useAccessCodesActions = (fetchData, askConfirmation) => {
     const { deleteItem, createOrUpdate } = useAdminActions(fetchData);
@@ -16,7 +17,9 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
 
         const dataToSubmit = {
             ...formData,
-            code: formData.code?.replace(/-/g, '')
+            code: formData.code?.replace(/-/g, ''),
+            start_at: formData.start_at ? fromJakartaDateTimeLocalValue(formData.start_at) : null,
+            expires_at: formData.expires_at ? fromJakartaDateTimeLocalValue(formData.expires_at) : null,
         };
 
         const result = await createOrUpdate("access-codes", editMode, selectedItem?.id, dataToSubmit);

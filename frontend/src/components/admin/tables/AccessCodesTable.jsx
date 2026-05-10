@@ -1,6 +1,6 @@
 import React from 'react';
 import { ClipboardList, Zap } from "lucide-react";
-import { cn, formatDateTime, copyToClipboard } from "@/utils/utils";
+import { cn, formatDateTime, formatDateTimeJakarta, copyToClipboard, isPastDateTime } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge, Tooltip } from "@/components/ui";
 import EmptyStateWrapper from "@/components/admin/EmptyStateWrapper";
@@ -42,7 +42,7 @@ const AccessCodesTable = ({
                     <TableSkeleton rows={itemsPerPage || 10} cols={columnCount} />
                 ) : (
                     data.map((item, index) => {
-                        const isExpired = item.expires_at && new Date(item.expires_at) <= new Date();
+                        const isExpired = item.expires_at && isPastDateTime(item.expires_at);
                         const isFull = item.usage_limit > 0 && item.usage_count >= item.usage_limit;
                         const isUsable = !isExpired && !isFull;
                         const canToggle = item.is_active || isUsable;
@@ -87,7 +87,7 @@ const AccessCodesTable = ({
 
                                 <TableTd align="center" className="text-xs text-zinc-500 font-medium whitespace-nowrap">
                                     <EmptyStateWrapper>
-                                        {formatDateTime(item.expires_at)}
+                                        {formatDateTimeJakarta(item.expires_at)}
                                     </EmptyStateWrapper>
                                 </TableTd>
 

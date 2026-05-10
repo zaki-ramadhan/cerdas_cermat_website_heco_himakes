@@ -1,7 +1,7 @@
 import React from "react";
 import { ClipboardList, Zap } from "lucide-react";
 import { Badge } from "@/components/ui";
-import { cn } from "@/utils/utils";
+import { cn, formatDateTimeJakarta } from "@/utils/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import ActionsCell from "../components/ActionsCell";
 
@@ -52,7 +52,7 @@ const AccessCodeRow = ({ item, index, currentPage, itemsPerPage, isBulkMode, isS
             </td>
             
             <td className="px-6 py-4 text-center text-xs text-zinc-500 font-medium">
-                {item.expires_at ? new Date(item.expires_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "Selamanya"}
+                {item.expires_at ? formatDateTimeJakarta(item.expires_at) : "Selamanya"}
             </td>
             
             <td className="px-6 py-4">

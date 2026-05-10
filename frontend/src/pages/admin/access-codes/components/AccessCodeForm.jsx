@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FormField } from "@/components/FormField";
-import { cn } from "@/utils/utils";
+import { cn, toJakartaDateTimeLocalValue } from "@/utils/utils";
 import { Info } from "lucide-react";
 
 export const AccessCodeForm = ({ formData, setFormData, errors = {} }) => {
@@ -13,14 +13,14 @@ export const AccessCodeForm = ({ formData, setFormData, errors = {} }) => {
             setFormData({ 
                 ...formData, 
                 is_active: true,
-                expires_at: nextWeek.toISOString().slice(0, 16) 
+                expires_at: toJakartaDateTimeLocalValue(nextWeek)
             });
         } else {
             const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
             setFormData({ 
                 ...formData, 
                 is_active: false,
-                expires_at: yesterday.toISOString().slice(0, 16) 
+                expires_at: toJakartaDateTimeLocalValue(yesterday)
             });
         }
     };
