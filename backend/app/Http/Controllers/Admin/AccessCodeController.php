@@ -151,9 +151,11 @@ class AccessCodeController extends Controller
 
             $userIds = $validated['user_ids'] ?? [];
             if (empty($userIds)) {
-                // Default behavior: only send to participants that have not started the exam at all.
+                // Default behavior: send to participants that are not currently in an active exam session.
                 $userIds = User::where('role', 'user')
-                    ->whereDoesntHave('examAttempts')
+                    ->whereDoesntHave('examAttempts', function ($query) {
+                        $query->where('status', 'in_progress');
+                    })
                     ->pluck('id')
                     ->toArray();
             } else {

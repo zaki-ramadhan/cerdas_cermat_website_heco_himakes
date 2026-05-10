@@ -182,7 +182,7 @@ export const useAccessCodesActions = (fetchData, askConfirmation) => {
                 taskType: "email",
                 message: (
                     <div className="space-y-3 text-left">
-                        <p className="text-zinc-600 text-xs md:text-sm">Kode <strong>{item.code}</strong> akan dikirimkan ke <strong>seluruh peserta</strong> yang belum memulai ujian.</p>
+                        <p className="text-zinc-600 text-xs md:text-sm">Kode <strong>{item.code}</strong> akan dikirimkan ke <strong>seluruh peserta</strong> yang saat ini tidak sedang berada dalam sesi ujian aktif.</p>
                         <ActionImpactNotice 
                             type="info"
                             title="Informasi Pengiriman"
