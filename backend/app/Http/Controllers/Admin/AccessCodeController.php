@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Events\EmailProgressUpdated;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Admin\AccessCodeResource;
 use App\Models\AccessCode;
 use App\Traits\HandlesTrash;
 use Illuminate\Http\Request;
@@ -59,7 +60,15 @@ class AccessCodeController extends Controller
             'oldest' => fn($q) => $q->orderBy('created_at', 'asc'),
         ]);
 
-        return response()->json($query->paginate($request->query('per_page', 10)));
+        $paginator = $query->paginate($request->query('per_page', 10));
+
+        return response()->json([
+            'data' => AccessCodeResource::collection($paginator->getCollection()),
+            'total' => $paginator->total(),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'per_page' => $paginator->perPage(),
+        ]);
     }
 
     public function store(Request $request)

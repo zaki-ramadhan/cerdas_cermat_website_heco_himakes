@@ -28,9 +28,10 @@ class AccessCodeResource extends JsonResource
             'usage_limit' => $this->usage_limit,
             'usage_count' => $this->usage_count,
             'is_active' => (bool)$this->is_active,
-            'expires_at' => $this->expires_at ? $this->expires_at->format('Y-m-d H:i:s') : null,
+            'start_at' => $this->start_at?->toISOString(),
+            'expires_at' => $this->expires_at?->toISOString(),
             'status' => $status,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->created_at?->toISOString(),
         ];
     }
 }
