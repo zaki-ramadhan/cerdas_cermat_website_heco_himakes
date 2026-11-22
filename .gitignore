@@ -21,3 +21,4 @@ erd
 
 # Ignore MD files
 *.md
+!README.md
